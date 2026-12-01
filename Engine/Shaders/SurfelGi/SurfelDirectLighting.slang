@@ -6,6 +6,9 @@
 //   Tier 1 — Near-Field Hero Local Lights (Top-4 deterministic IES / LTC Area / Hero Emissive Clusters + deterministic CWBVH8 shadow rays)
 //   Tier 2 — Mid/Far IES & Fixture Rigs (CubeGridPodAtlas baked RGBA32F octahedral tiles, continuous LOD 1..3, energy-conserving blend)
 //   Tier 3 — Static Ambient Lights (StaticToroidalLightClipmap 2-cascade toroidal texture with CellError promotion; emissives in 3D Surfel GI)
+//   Motion policy — emitter cones (Sun disc, area/IES/point radius, emissive orb) are sampled on EVERY frame; motion only swaps the
+//   per-surface STBN rank pattern for a warped low-discrepancy subset, so dragged lights keep their true penumbra width instead of
+//   collapsing to a hard point-light silhouette that re-softens after the drag stops.
 
 #include "SurfelGiCommon.slang"
 
@@ -33,15 +36,17 @@
 [[vk::binding(21, 0)]] RWTexture2D<float4>                        outRawLocalSpec; // (LocalDirectSpec.rgb, LocalScalarVis)
 [[vk::binding(22, 0)]] RWTexture2D<float2>                        outSunVisRaw;    // (Deterministic SunVis [0..1], SunBlockerDistM)
 
-// Deterministic spatial-temporal low-discrepancy jitter (4-frame steady R2 micro-jitter when static; 100% locked center when moving!)
-float2 ComputeDeterministicShadowXi(uint2 Px, uint FrameIdx, uint RayOrdinal, bool LockDeterministicCenter)
+// Deterministic spatial-temporal low-discrepancy emitter jitter for the Tier 0 Sun disc and every Tier 1 local emitter.
+//   Steady state  -> periodic 4-frame R2 rotation of the 64x64 STBN rank pair (zero white-noise scintillation, smooth SVGF convergence).
+//   Motion/settle -> SINGLE-FRAME R2 rotation (one rank-pair step per frame) instead of a frozen, motion-locked sample. The area/IES/
+//                    emissive-orb cone is therefore still drilled across the whole emitter footprint on every drag frame, so a dragged
+//                    light keeps its true penumbra width instead of snapping to a razor-hard point-light silhouette that only
+//                    re-softens once the drag stops. Temporal ghosting is unaffected: Pass 4b still hard-resets SunVis/LocalVis on
+//                    SunMoved / GeomMoved / LightsChanged / settle frames, so each drag frame is a variance-only estimate.
+float2 ComputeDeterministicShadowXi(uint2 Px, uint FrameIdx, uint RayOrdinal, bool MotionRotateSingleFrame)
 {
-    if (LockDeterministicCenter)
-    {
-        return float2(0.5, 0.5);
-    }
-    // Periodic 4-frame R2 + 64x64 STBN spatial rank -> zero white-noise scintillation, smooth 4-frame SVGF penumbra convergence
-    uint Phase = (FrameIdx & 3u) * 4u + (RayOrdinal & 3u);
+    uint Phase = MotionRotateSingleFrame ? (FrameIdx + (RayOrdinal & 3u))
+                                        : (((FrameIdx & 3u) * 4u) + (RayOrdinal & 3u));
     return SurfelSampleBlueNoise2D(sBlueNoise, Px, Phase);
 }
 
@@ -195,11 +200,13 @@ void ComputeEntry(uint3 Tid : SV_DispatchThreadID)
         {
             // Lock to sharp deterministic sun center ray while Sun/objects are moving -> instant zero-ghost response!
             // When static, periodic 4-frame R2 disk jitter yields physically accurate contact-hardening penumbras via SVGF!
-            bool   LockSunCenter = SunMoved || GeomMoved || ShadowSettle;
-            float2 XiSun         = ComputeDeterministicShadowXi(Tid.xy, FrameIdx, 0u, LockSunCenter);
+            // Angular-radius cone sampling is ALWAYS active (motion only warps the low-discrepancy subset) ->
+            // no more razor-sharp "point light" sun penumbra during Sun rotation or object drags.
+            bool   MotionRotateSun = SunMoved || GeomMoved || ShadowSettle;
+            float2 XiSun         = ComputeDeterministicShadowXi(Tid.xy, FrameIdx, 0u, MotionRotateSun);
             float  AngR          = clamp(uFrame.SunDirAndRadius.w * SoftnessScale, 0.004, 0.25);
             float3 SunRayDir     = SunDir;
-            if (!LockSunCenter && AngR > 0.005)
+            if (AngR > 0.005)
             {
                 float3 T, B;
                 SurfelBuildOrthonormalBasis(SunDir, T, B);
@@ -331,7 +338,7 @@ void ComputeEntry(uint3 Tid : SV_DispatchThreadID)
     float  PenumbraWidthSum  = 0.0;
     float  BlockerWeightSum  = 0.0;
 
-    bool LockLocalCenter = GeomMoved || ShadowSettle;
+    bool MotionRotateLocal = GeomMoved || ShadowSettle;
     float3 KeyVis = float3(1.0);
 
     [unroll]
@@ -349,7 +356,7 @@ void ComputeEntry(uint3 Tid : SV_DispatchThreadID)
         if (ShouldTrace)
         {
             GpuSurfelLuminaire64 LumS = Luminaires[Li];
-            float2 Xi = ComputeDeterministicShadowXi(Tid.xy, FrameIdx, Slot + 1u, LockLocalCenter);
+            float2 Xi = ComputeDeterministicShadowXi(Tid.xy, FrameIdx, Slot + 1u, MotionRotateLocal);
             SurfelEmitterSample Sp = SampleSurfelLuminaireShadowRay(LumS, ShadowOrig, Xi, SoftnessScale);
             if (dot(Sp.RayDir, GeomN) <= -0.08)
             {

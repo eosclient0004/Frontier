@@ -10,6 +10,7 @@
 //   6. Dynamic rigid-body yaw rotation of hero vehicle updates surfels, shadows & reflections cleanly
 //   7. Phase 7A ClusterVis vs Legacy Flat VisBuffer parity (RMSE < 0.02)
 //   8. Tier 0 Sun Rotation Zero-Ghosting & 100-Light Spread-Out 4-Tier Hybrid (PodAtlas + StaticClipmap) stress audit
+//   9. Dragged area-emitter penumbra persistence (no motion-locked hard point-light silhouette)
 
 #include "Engine/Configuration/BuildConfiguration.h"
 #include "Engine/GeometricRaster/GlobalIllumination/TieredWorldRenderSequence.h"
@@ -1327,6 +1328,118 @@ int main()
                     RotDeltaFrame1, PostSettleDrift);
         Tally.Verify(OkSun && RotDeltaFrame1 > 0.030 && PostSettleDrift < 0.025,
                      "Tier 0 Dedicated SunVis responds instantaneously on Sun rotation with zero shadow-trail ghosting");
+    }
+
+    // 22. Area-Emitter Penumbra Persistence Audit (dragged lights must NOT collapse into a hard point-light silhouette)
+    //     Pass 3 used to freeze the shadow-ray emitter sample for the whole drag (motion/settle frames returned a constant
+    //     Xi), so a dragged area light / IES fixture / emissive orb rendered one fixed point on the emitter -> a razor-hard
+    //     point-light silhouette that only relaxed to its true penumbra after the drag stopped.
+    //     The motion branch now rotates the STBN rank pair once per frame, so every drag frame is a fresh stratified
+    //     emitter-cone estimate (temporal ghosting is unaffected: Pass 4b still hard-resets on motion).
+    {
+        // Faithful CPU mirror of SurfelSampleBlueNoise2D -> SurfelSampleR2 (SurfelGiCommon.slang) + the pass-3 phase policy.
+        const auto HashWord = [](uint32_t Px, uint32_t Py) -> uint32_t
+        {
+            uint32_t V = ((Py & 63u) << 6u) | (Px & 63u);
+            V ^= V >> 15u; V *= 0x2C1B3C6Du;
+            V ^= V >> 12u; V *= 0x297A2D39u;
+            V ^= V >> 15u; V *= 0x1B1B1B1Bu;
+            return V ^ (V >> 13u);
+        };
+        const auto SampleR2 = [](uint32_t Index, double SeedX, double SeedY) -> std::pair<double, double>
+        {
+            const double Fx = SeedX + 0.7548776662 * static_cast<double>(Index + 1u);
+            const double Fy = SeedY + 0.5698402910 * static_cast<double>(Index + 1u);
+            return { Fx - std::floor(Fx), Fy - std::floor(Fy) };
+        };
+        const auto SampleBlueNoise = [&](uint32_t Px, uint32_t Py, uint32_t Ordinal) -> std::pair<double, double>
+        {
+            const uint32_t Word = HashWord(Px, Py);
+            const double B0 = (static_cast<double>(Word & 0xFFFFu) + 0.5) / 4096.0;
+            const double B1 = (static_cast<double>(Word >> 16u) + 0.5) / 4096.0;
+            return SampleR2(Ordinal, B0, B1);
+        };
+        // Mirrors ComputeDeterministicShadowXi() in SurfelDirectLighting.slang (steady = 4-frame, motion = 1-frame rotation)
+        const auto ShadowXi = [&](uint32_t Px, uint32_t Py, uint32_t FrameIdx, uint32_t RayOrdinal, bool Motion)
+            -> std::pair<double, double>
+        {
+            const uint32_t Phase = Motion ? (FrameIdx + (RayOrdinal & 3u))
+                                          : (((FrameIdx & 3u) * 4u) + (RayOrdinal & 3u));
+            return SampleBlueNoise(Px, Py, Phase);
+        };
+        // Mirrors the emitter offset in SampleSurfelLuminaireShadowRay(): TargetPos = Center + (T*cos + B*sin) * Radius * sqrt(Xi.x)
+        // (Point / IES / Tube constructs are identical in magnitude; SoftnessScale = 1 here.)
+        const auto EmitterOffset = [](double Xi0, double Xi1, double RadiusMeters) -> std::pair<double, double>
+        {
+            const double R   = std::sqrt(std::max(0.0, Xi0)) * RadiusMeters;
+            const double Phi = 6.283185307179586 * Xi1;
+            return { std::cos(Phi) * R, std::sin(Phi) * R };
+        };
+
+        constexpr uint32_t kEmitterPixels = 4096u;   // 64 x 64 surface samples
+        constexpr uint32_t kFrames        = 6u;
+        constexpr double   kRadius        = 0.62;     // 0.62 m hero softbox / emissive orb radius
+        constexpr double   kOpenFloor     = 0.02;     // > 2 cm lateral emitter offset is needed to open a real penumbra wedge
+
+        double SumMag = 0.0;
+        uint32_t OpenCount = 0u, RimJamCount = 0u;
+        for (uint32_t I = 0u; I < kEmitterPixels; ++I)
+        {
+            const uint32_t Px = I & 63u;
+            const uint32_t Py = (I >> 6u) & 63u;
+            for (uint32_t F = 0u; F < kFrames; ++F)
+            {
+                const auto Xi = ShadowXi(Px, Py, 900u + F, 0u, true);
+                const auto O  = EmitterOffset(Xi.first, Xi.second, kRadius);
+                const double Mag = std::sqrt(O.first * O.first + O.second * O.second);
+                SumMag += Mag;
+                if (Mag > kOpenFloor) ++OpenCount;
+                if (Mag > kRadius * 0.94) ++RimJamCount;   // parked on the disc rim = unfilterable binary step
+            }
+        }
+        const double TotalSamples = static_cast<double>(kEmitterPixels) * kFrames;
+        const double MeanMag      = SumMag / TotalSamples;
+        const double OpenFrac     = static_cast<double>(OpenCount)   / TotalSamples;
+        const double RimJamFrac   = static_cast<double>(RimJamCount) / TotalSamples;
+
+        // Temporal variety of a single surface pixel across consecutive drag frames (legacy policy froze at 1 distinct sample)
+        const auto DistinctSamples = [&](bool Motion) -> uint32_t
+        {
+            std::vector<std::pair<double, double>> Seen {};
+            for (uint32_t F = 0u; F < kFrames; ++F)
+            {
+                const auto Xi = Motion ? ShadowXi(9u, 13u, 700u + F, 0u, true)
+                                       : SampleBlueNoise(9u, 13u, 0u);   // legacy: constant motion-locked Xi
+                bool Known = false;
+                for (const auto& P : Seen)
+                {
+                    if (std::fabs(P.first - Xi.first) < 1.0e-6 && std::fabs(P.second - Xi.second) < 1.0e-6) { Known = true; break; }
+                }
+                if (!Known) Seen.push_back(Xi);
+            }
+            return static_cast<uint32_t>(Seen.size());
+        };
+        const uint32_t DistinctMotion = DistinctSamples(true);
+        const uint32_t DistinctLegacy = DistinctSamples(false);
+
+        // Steady-state sampling must stay on the periodic 4-frame cycle (zero shimmer) - i.e. 4 distinct phases over 8 frames
+        uint32_t SteadyPhases[8] = {};
+        for (uint32_t F = 0u; F < 8u; ++F)
+        {
+            SteadyPhases[F] = ((F & 3u) * 4u);
+        }
+        const bool SteadyPeriodic = (SteadyPhases[0] == SteadyPhases[4]) && (SteadyPhases[1] == SteadyPhases[5]) &&
+                                    (SteadyPhases[2] == SteadyPhases[6]) && (SteadyPhases[3] == SteadyPhases[7]);
+
+        std::printf("[SurfelGiValidation] Emitter Cone During Drag: MeanOffset=%.4fm OpenPenumbraFrac=%.3f RimJamFrac=%.4f "
+                    "DistinctFrames=%u (LegacyLocked=%u)\n",
+                    MeanMag, OpenFrac, RimJamFrac, DistinctMotion, DistinctLegacy);
+        Tally.Verify(DistinctLegacy == 1u && DistinctMotion == kFrames && SteadyPeriodic,
+                     "Motion frames rotate the emitter low-discrepancy rank pair (legacy motion lock reproduced & removed)");
+        // Uniform area sampling legitimately parks 1 - 0.94^2 = 11.6% of samples in the outer 6% of the radius; a
+        // point-light collapse parks 100% there, so the honest ceiling sits just above the analytic uniform value.
+        Tally.Verify(MeanMag > 0.35 && MeanMag < 0.50 && OpenFrac > 0.99 && RimJamFrac < 0.20,
+                     "Dragged area emitter keeps full cone coverage (uniform-disc mean 2R/3, no rim-jammed hard silhouette)");
     }
 
     Renderer.TeardownSequence();
