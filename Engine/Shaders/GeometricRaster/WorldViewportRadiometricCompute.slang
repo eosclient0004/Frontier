@@ -1935,7 +1935,10 @@ RayHitReading TraceSceneClosestCwbvh8(float3 Origin, float3 Dir, float MinT, flo
             {
                 uint InstIdx = CwbvhTlasPrimIndices[LeftFirst + I];
                 GpuCwbvhTlasInstance128 Inst = CwbvhTlasInstances[InstIdx];
-                if ((Inst.InstanceFlags.x & kCwbvhInstanceFlagVisible) == 0u)
+                // InstanceFlags.w = resident BLAS node count: an instance whose BLAS owns no 8-wide node pool
+                // (hardware-RTX extraction-only BLAS / failed software build) must never be traversed, otherwise
+                // the traversal walks another asset's node pool under this transform (phantom occluders).
+                if ((Inst.InstanceFlags.x & kCwbvhInstanceFlagVisible) == 0u || Inst.InstanceFlags.w == 0u)
                 {
                     continue;
                 }
@@ -2107,9 +2110,10 @@ bool TraceSceneAnyHitCwbvh8(float3 Origin, float3 Dir, float MinT, float MaxT, u
             {
                 uint InstIdx = CwbvhTlasPrimIndices[LeftFirst + I];
                 GpuCwbvhTlasInstance128 Inst = CwbvhTlasInstances[InstIdx];
-                // Require both Visible (bit 0) AND CastShadows (bit 1)
+                // Require both Visible (bit 0) AND CastShadows (bit 1), and a resident 8-wide node pool (w != 0)
                 if ((Inst.InstanceFlags.x & (kCwbvhInstanceFlagVisible | kCwbvhInstanceFlagCastShadows))
-                    != (kCwbvhInstanceFlagVisible | kCwbvhInstanceFlagCastShadows))
+                    != (kCwbvhInstanceFlagVisible | kCwbvhInstanceFlagCastShadows) ||
+                    Inst.InstanceFlags.w == 0u)
                 {
                     continue;
                 }
@@ -3389,7 +3393,10 @@ float3 ShadeSecondaryBounce(float3 RayOrigin, float3 RayDir)
 
 // Live GPU BVH dynamic shadow ray + optional soft 4-tap cone for MatCap (Engine 0):
 // Ensures dynamic moving objects (gizmo drags, vehicles, physics bodies) cast crisp real-time shadows!
-float SampleMatCapCheapShadow(float3 WorldPos, float3 GeomN, float3 ShadingN, float3 FallbackStudioKeyWorld)
+// NOTE: the 8-wide CWBVH8 nodes store quantised child AABBs, so a hit's reconstructed position can sit slightly
+// *below* the true surface. Without a quantisation-aware origin lift + TMin every front-facing pixel self-hits its
+// own triangle, which is what reads as "the MatCap has many shadows everywhere".
+float SampleMatCapCheapShadow(RayHitReading Hit, float3 FallbackStudioKeyWorld)
 {
     uint MatCapPacked = WorldUniforms.GiControlParams.x;
     uint ShadowMode   = (MatCapPacked >> 3u) & 0x3u;
@@ -3398,15 +3405,28 @@ float SampleMatCapCheapShadow(float3 WorldPos, float3 GeomN, float3 ShadingN, fl
         return 1.0;
     }
     bool   HasSun    = max(WorldUniforms.SolarIrradiancePad.x, max(WorldUniforms.SolarIrradiancePad.y, WorldUniforms.SolarIrradiancePad.z)) > 1.0e-4;
-    float3 ShadowDir = HasSun ? normalize(WorldUniforms.SunDirConeTan.xyz) : FallbackStudioKeyWorld;
-    if (dot(ShadingN, ShadowDir) <= -0.04)
+    float3 StudioDir = normalize(FallbackStudioKeyWorld);
+    float3 SunDirMP  = normalize(WorldUniforms.SunDirConeTan.xyz);
+    // The studio key/fill/rim stack drives MatCap shading, so the occluder ray must follow the STUDIO key. Tracing
+    // the world sun instead (the old behaviour) darkened studio-lit faces by a sun shadow standing in a completely
+    // different direction — the "MatCap is covered in shadows" artefact. Only follow the sun when it agrees with
+    // the studio key within ~70 degrees, which keeps real sunlight shadows looking physical.
+    float3 ShadowDir = (HasSun && dot(StudioDir, SunDirMP) > 0.35) ? SunDirMP : StudioDir;
+    if (dot(Hit.ShadingNormal, ShadowDir) <= -0.04)
     {
         return 0.0;
     }
-    float3 RayOrigin = WorldPos + GeomN * 0.006;
+
+    // Quantisation-aware lift: bounded by the cluster's own self-error, with an extra slope term at grazing angles.
+    const float SelfErr   = clamp(Hit.SelfErrorMeters, 1.5e-3, 2.0e-2);
+    const float EarliestT = max(0.012, SelfErr * 2.5);
+    const float GeomCos   = saturate(dot(Hit.GeomNormal, ShadowDir));
+    const float LiftDist  = max(0.006, SelfErr * (1.0 + 2.5 * (1.0 - GeomCos)));
+    float3 RayOrigin = Hit.Position + Hit.GeomNormal * LiftDist + ShadowDir * (0.35 * LiftDist);
+
     if (ShadowMode == 1u)
     {
-        return TraceSceneAnyHit(RayOrigin, ShadowDir, 0.004, 250.0) ? 0.0 : 1.0;
+        return TraceSceneAnyHit(RayOrigin, ShadowDir, EarliestT, 250.0) ? 0.0 : 1.0;
     }
     // Soft 4-tap deterministic cone shadow
     float3 UpRef = (abs(ShadowDir.z) < 0.99) ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0);
@@ -3414,34 +3434,57 @@ float SampleMatCapCheapShadow(float3 WorldPos, float3 GeomN, float3 ShadingN, fl
     float3 B     = cross(ShadowDir, T);
     float  ConeR = 0.022;
     float  Vis   = 0.0;
-    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + ( T + B) * ConeR), 0.004, 250.0) ? 0.0 : 0.25;
-    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + (-T + B) * ConeR), 0.004, 250.0) ? 0.0 : 0.25;
-    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + ( T - B) * ConeR), 0.004, 250.0) ? 0.0 : 0.25;
-    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + (-T - B) * ConeR), 0.004, 250.0) ? 0.0 : 0.25;
+    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + ( T + B) * ConeR), EarliestT, 250.0) ? 0.0 : 0.25;
+    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + (-T + B) * ConeR), EarliestT, 250.0) ? 0.0 : 0.25;
+    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + ( T - B) * ConeR), EarliestT, 250.0) ? 0.0 : 0.25;
+    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + (-T - B) * ConeR), EarliestT, 250.0) ? 0.0 : 0.25;
     return Vis;
 }
 
+// Studio "cavity" pass for MatCap (Engine 0): a genuine two-scale hemispherical occlusion gather instead of the
+// previous 5-ray probe. A tight 14 cm band resolves panel gaps, door shut-lines, badge recesses and grille slots;
+// a broad 45 cm band resolves wheel wells, cabin interiors and ground/kerb contact. Cavity darkening is cosine
+// weighted and applied on top of the studio key/fill/rim stack, and convex ridges are brightened to keep bevels
+// reading as edges rather than smudges.
 float EvaluateMatCapCavityFactor(RayHitReading Hit, float CavityStrength)
 {
-    float3 N      = Hit.ShadingNormal;
-    float3 UpRef  = (abs(N.z) < 0.99) ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0);
-    float3 T      = normalize(cross(UpRef, N));
-    float3 B      = cross(N, T);
-    float3 Origin = Hit.Position + Hit.GeomNormal * 0.005;
+    const float3 N  = Hit.ShadingNormal;
+    const float3 GN = Hit.GeomNormal;
 
-    // 4 short-range crevice rays + 1 tight contact ray capture seams, panel gaps, wheel wells & floor contact
-    const float C45 = 0.70710678;
-    float Unoccluded = 0.0;
-    Unoccluded += TraceSceneAnyHit(Origin, N * C45 + T * C45, 0.004, 0.55) ? 0.0 : 1.0;
-    Unoccluded += TraceSceneAnyHit(Origin, N * C45 - T * C45, 0.004, 0.55) ? 0.0 : 1.0;
-    Unoccluded += TraceSceneAnyHit(Origin, N * C45 + B * C45, 0.004, 0.55) ? 0.0 : 1.0;
-    Unoccluded += TraceSceneAnyHit(Origin, N * C45 - B * C45, 0.004, 0.55) ? 0.0 : 1.0;
-    float TightContact = TraceSceneAnyHit(Origin, N, 0.004, 0.18) ? 0.35 : 1.0;
-    float CreviceVis   = (Unoccluded * 0.25) * TightContact;
+    const float SelfErr   = clamp(Hit.SelfErrorMeters, 1.5e-3, 2.0e-2);
+    const float EarliestT = max(0.010, SelfErr * 2.5);
+    const float3 Origin   = Hit.Position + GN * max(0.005, SelfErr * 1.5);
 
-    // Analytical ridge accent from geometric-vs-smooth normal bevel curvature
-    float Ridge = saturate(1.0 - dot(Hit.GeomNormal, N));
-    return clamp(lerp(1.0, CreviceVis, saturate(0.68 * CavityStrength)) + Ridge * (0.16 * CavityStrength), 0.15, 1.30);
+    const float3 UpRef = (abs(N.z) < 0.99) ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0);
+    const float3 T     = normalize(cross(UpRef, N));
+    const float3 B     = cross(N, T);
+
+    float TightOcc = 0.0;
+    float BroadOcc = 0.0;
+    // 4 azimuths x 2 radii = 8 short rays/pixel (MatCap engine only): ~2x the old 5-ray probe cost while actually
+    // resolving a crease instead of only sampling the axes.
+    [loop]
+    for (uint I = 0u; I < 4u; ++I)
+    {
+        const float  Azimuth = (float(I) + 0.5) * 1.57079633;
+        const float  Spread  = ((I & 1u) != 0u) ? 0.72 : 0.92; // interleaved depressed / raised hemisphere tilt
+        const float3 Dir     = normalize(N + (cos(Azimuth) * T + sin(Azimuth) * B) * Spread);
+        TightOcc += TraceSceneAnyHit(Origin, Dir, EarliestT, 0.14) ? 1.0 : 0.0;
+        BroadOcc += TraceSceneAnyHit(Origin, Dir, EarliestT, 0.45) ? 1.0 : 0.0;
+    }
+    TightOcc *= 0.25;
+    BroadOcc *= 0.25;
+
+    // Concave-only occlusion: tighter band dominates (contact/seams), broad band supplies ambient hollows.
+    const float Occlusion  = saturate(TightOcc * 0.62 + BroadOcc * 0.38);
+    const float CreviceVis = 1.0 - Occlusion;
+
+    // Analytical ridge accent from geometric-vs-smooth normal bevel curvature.
+    const float Ridge       = saturate(1.0 - dot(GN, N));
+    const float Strength    = saturate(CavityStrength);
+    const float Darkening   = lerp(1.0, CreviceVis, saturate(0.85 * Strength));
+    const float RidgeBoost  = Ridge * (0.22 * Strength);
+    return clamp(Darkening + RidgeBoost, 0.08, 1.25);
 }
 
 float3 EvaluateMatCapSurface(RayHitReading Hit)
@@ -3473,7 +3516,7 @@ float3 EvaluateMatCapSurface(RayHitReading Hit)
     float3 RimDir  = normalize(float3(0.0, 0.85, 0.52));
     float3 StudioKeyWorld = normalize(CamR * KeyDir.x + CamU * KeyDir.y - CamFwd * KeyDir.z);
 
-    float SunVis   = SampleMatCapCheapShadow(Hit.Position, Hit.GeomNormal, N, StudioKeyWorld);
+    float SunVis   = SampleMatCapCheapShadow(Hit, StudioKeyWorld);
     float Rough    = clamp(Mat.SpecParams.x, 0.02, 1.0);
     float Metal    = saturate(Mat.SpecParams.y);
     float3 Base    = Mat.DiffuseAlbedoRoughness.xyz;
@@ -3497,10 +3540,13 @@ float3 EvaluateMatCapSurface(RayHitReading Hit)
     float StudioL  = 0.14 + 0.88 * KeyDiff + 0.34 * FillDiff;
     float Cavity   = (CavityOn && CavityStr > 1.0e-3) ? EvaluateMatCapCavityFactor(Hit, CavityStr) : 1.0;
 
-    float3 Shaded = Base * (StudioL * (1.0 - Metal * 0.78) + KeySpec * SpecGain * Metal)
-                  + float3(KeySpec * SpecGain * (1.0 - Metal))
-                  + float3(0.26, 0.28, 0.32) * RimGlow;
-    return Shaded * Cavity + Mat.EmissiveRadiancePad.xyz;
+    // Cavity attenuates the diffuse/ambient term fully and the (already energy-bounded) specular term only
+    // partially, so crevices darken while bevel highlights and clear-coat glints survive inside seams.
+    const float3 DiffuseTerm = Base * (StudioL * (1.0 - Metal * 0.78)) * Cavity;
+    const float3 SpecularTerm = (float3(KeySpec * SpecGain * Metal)
+                              + float3(KeySpec * SpecGain * (1.0 - Metal))
+                              + float3(0.26, 0.28, 0.32) * RimGlow) * lerp(1.0, Cavity, 0.35);
+    return DiffuseTerm + SpecularTerm + Mat.EmissiveRadiancePad.xyz;
 }
 
 //------------------------------------------------------------------------------------------------------------------------

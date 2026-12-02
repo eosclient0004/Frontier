@@ -423,6 +423,15 @@ void EditorLifecycle::PopulateWorldSceneSession(uint32_t RenderWidthPx, uint32_t
     }
     LastGizmoSlot = {};
 
+    // Drain in-flight GPU submissions and drop every renderer cache keyed by pointers into the outgoing scene graph
+    // BEFORE the old bundle is destroyed. Without this, switching levels from the Project Browser kept per-asset
+    // CWBVH8 BLAS entries addressed by the freed cluster pyramids (the next level's geometry could reuse those
+    // addresses and inherit phantom shadow casters) and could submit a TLAS rebuild on top of an in-flight frame.
+    if (GpuWorldRenderer != nullptr && GpuWorldRenderer->QueryReady())
+    {
+        GpuWorldRenderer->ResetSceneBoundCaches();
+    }
+
     // Destroy prior scene's RAII handles, Outliner/Inspector bindings & stale per-entry state before loading the new scene!
     EnvironmentRegistry.Reset();
     EnvironmentRegistry.BindWorldRegister(nullptr);
@@ -4053,6 +4062,9 @@ bool EditorLifecycle::ExecuteExternalDesktopTick(double Δt)
                 DisplayCfg.EmissiveShadowRayBudget != LastEmissiveShadowRays ||
                 DisplayCfg.GizmoCoordinateSpaceIndex != LastGizmoSpaceIndex ||
                 DisplayCfg.MatcapChannelIndex != LastMatcapChannel ||
+                DisplayCfg.MatcapShadowIndex != LastMatcapShadowIdx ||
+                DisplayCfg.MatcapCavityEnabled != LastMatcapCavityOn ||
+                std::abs(DisplayCfg.MatcapCavityStrength - LastMatcapCavityStr) > 0.001f ||
                 std::abs(DisplayCfg.MatcapRimGain - LastMatcapRimGain) > 0.001f ||
                 std::abs(DisplayCfg.CameraFocalLengthMm - LastCameraFocalMm) > 0.01f ||
                 std::abs(DisplayCfg.CameraSensorWidthMm - LastCameraSensorMm) > 0.01f ||
@@ -4120,6 +4132,9 @@ bool EditorLifecycle::ExecuteExternalDesktopTick(double Δt)
             LastEmissiveShadowRays = DisplayCfg.EmissiveShadowRayBudget;
             LastGizmoSpaceIndex    = DisplayCfg.GizmoCoordinateSpaceIndex;
             LastMatcapChannel      = DisplayCfg.MatcapChannelIndex;
+            LastMatcapShadowIdx    = DisplayCfg.MatcapShadowIndex;
+            LastMatcapCavityOn     = DisplayCfg.MatcapCavityEnabled;
+            LastMatcapCavityStr    = DisplayCfg.MatcapCavityStrength;
             LastMatcapRimGain      = DisplayCfg.MatcapRimGain;
             LastCameraFocalMm      = DisplayCfg.CameraFocalLengthMm;
             LastCameraSensorMm     = DisplayCfg.CameraSensorWidthMm;

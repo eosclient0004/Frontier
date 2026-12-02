@@ -1047,7 +1047,12 @@ void BuildCompressedBvh8Tlas(
             continue;
         }
         const CompressedBvh8Blas* Blas = BlasTable[P.BlasIndex];
-        if (Blas->NodeCount == 0u && Blas->TriangleCount == 0u)
+        // Only instances with a real 8-wide node pool may enter the shared TLAS: a BLAS that carries shading
+        // attributes but no tinybvh nodes (hardware-RTX extraction-only BLAS, or a failed software build) has
+        // BlasOffsets pointing at ANOTHER asset's node pool. The software CWBVH8 traversal starts at
+        // BlasOffsets[0] and has no per-instance bound, so such a phantom instance would trace a different
+        // asset's triangles under this instance's transform — the "many shadows / cavity everywhere" regression.
+        if (Blas->NodeCount == 0u || Blas->NodesFloat4.size() < static_cast<std::size_t>(Blas->NodeCount) * 5u)
         {
             continue;
         }

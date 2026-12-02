@@ -6153,7 +6153,15 @@ bool VulkanWorldRenderSequence::DispatchGpuScenePrecompute(
         static_cast<uint64_t>(CoarseShadowOffsetTexels) +
         static_cast<uint64_t>(CachedSunCascade.ResolutionTexels) * static_cast<uint64_t>(CachedSunCascade.ResolutionTexels);
     const uint64_t ShadowDepthBytes = ShadowDepthTexels * sizeof(float);
+    // A resized/recreated depth buffer is NOT zeroed by the allocator: stale 0.0f depth would read back as
+    // "everything is occluded" (RecD - 0 > Bias) for any cascade that is not recomputed this frame, which is
+    // exactly the "many shadows / whole scene shadowed after a switch" symptom. Remember the capacity so the
+    // freshly allocated range is initialised to the 1e6 no-occluder sentinel below.
+    const uint64_t PrevSolarShadowDepthCapacity = SolarShadowDepthBuffer.ByteCapacity;
     EnsureDeviceBufferCapacity(SolarShadowDepthBuffer, ShadowDepthBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+    const bool ShadowDepthBufferReallocated =
+        (SolarShadowDepthBuffer.ByteCapacity != PrevSolarShadowDepthCapacity) ||
+        (SolarShadowDepthBuffer.ByteCapacity < ShadowDepthBytes);
 
     EnsureDeviceBufferCapacity(OutputPixelBuffer, 64ull, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
     EnsureDeviceBufferCapacity(AccumulationHdrBuffer, 64ull, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
@@ -6327,11 +6335,25 @@ bool VulkanWorldRenderSequence::DispatchGpuScenePrecompute(
     const bool DoFineShadow   = HasActiveSolarIrradiance && ((EffectiveMask & kPrecomputeFineShadow) != 0u);
     const bool DoCoarseShadow = HasActiveSolarIrradiance && ((EffectiveMask & kPrecomputeCoarseShadow) != 0u);
 
-    if ((UploadedBvhCount == 0u && UploadedCwbvhTlasNodeCount == 0u) || !HasActiveSolarIrradiance)
+    const bool HaveSceneAccel = (UploadedBvhCount != 0u || UploadedCwbvhTlasNodeCount != 0u);
+    if (!HaveSceneAccel || !HasActiveSolarIrradiance || ShadowDepthBufferReallocated)
     {
         vkCmdFillBuffer(Cmd, SolarShadowDepthBuffer.BufferHandle, 0ull, ShadowDepthBytes, 0x49742400u); // 1.0e6f
+        if (HaveSceneAccel && HasActiveSolarIrradiance)
+        {
+            // Make the sentinel clear visible to the cascade compute dispatch recorded right below.
+            VkMemoryBarrier ClearBarrier {};
+            ClearBarrier.sType         = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+            ClearBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+            ClearBarrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+            vkCmdPipelineBarrier(
+                Cmd,
+                VK_PIPELINE_STAGE_TRANSFER_BIT,
+                VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                0u, 1u, &ClearBarrier, 0u, nullptr, 0u, nullptr);
+        }
     }
-    else if (DoFineShadow || DoCoarseShadow)
+    if (HaveSceneAccel && (DoFineShadow || DoCoarseShadow))
     {
         WorldViewportUniformBlockStd140 ShadowUni = Uniforms;
         ShadowUni.GiControlParams[1] = (!DoFineShadow && DoCoarseShadow) ? 1u : 0u;
@@ -8037,6 +8059,62 @@ void VulkanWorldRenderSequence::SynchronizeCompressedBvh8Accelerator(
     CachedCwbvhTlasTransformSig  = RawSig;
 }
 
+void VulkanWorldRenderSequence::ResetSceneBoundCaches() noexcept
+{
+    // Retire every submission that could still reference scene-bound device state BEFORE the host tears the old
+    // scene bundle down (Project Browser level switch / session change). Submitting a TLAS or combined-BLAS
+    // rebuild on top of an in-flight frame is the classic 4 GB Turing "level switch -> device lost" crash.
+    FlushAllAsyncDispatches();
+    RetirePendingPrecompute(true);
+    RetirePendingTransform(true);
+
+    PendingTlasNodes.clear();
+    PendingTlasInstances.clear();
+    PendingTlasPrimIndices.clear();
+    PendingTlasGpuCopy = false;
+
+    // The per-asset BLAS cache is keyed by `const ClusterPyramid*`. Once the old ShowcaseWorldSceneBundle is
+    // destroyed those keys are dangling, and a newly allocated pyramid of the next level can reuse one of those
+    // addresses — resurrecting the previous level's BLAS (phantom shadow casters) or returning a BLAS built from
+    // freed vertex data. Drop the whole table on every scene replacement.
+    CwbvhBlasCache.clear();
+    ActiveCwbvhBlasTable.clear();
+    ActiveCwbvhNodeBases.clear();
+    ActiveCwbvhTriBasesFloat4.clear();
+    ActiveCwbvhShadingBases.clear();
+    CombinedCwbvhBvhScratch.clear();
+    CombinedCwbvhTrisScratch.clear();
+    CombinedCwbvhShadingScratch.clear();
+
+    CachedCwbvhBlasTableSig     = 0ull;
+    CachedCwbvhTlasTransformSig = 0ull;
+    UploadedCwbvhNodeCount      = 0u;
+    UploadedCwbvhTriCount       = 0u;
+    UploadedCwbvhTlasNodeCount  = 0u;
+    UploadedCwbvhInstanceCount  = 0u;
+    UploadedCwbvhUniqueBlasCount = 0u;
+
+    if (HardwareRayTracingActive)
+    {
+        HardwareRtAccel.ReleaseResources();
+    }
+
+    ResidentClusterBvhActive = false;
+    CachedResidentTransformSig = 0ull;
+    TemporalHistoryValid       = false;
+    PrevHiZValid               = false;
+
+    if (SurfelGiPass != nullptr && SurfelGiPass->Ready())
+    {
+        SurfelGiPass->ReleaseTransientViewportTargets();
+    }
+
+    // Force a full (non fast-path) scene synchronisation for the incoming level.
+    SceneUploadedOnce       = false;
+    CascadeFocusInitialized = false;
+    LastRenderedUsedSurfelGi = false;
+}
+
 void VulkanWorldRenderSequence::SynchronizeSceneResources(
     const WorldSceneSpecification& Scene,
     bool                           RebuildShadows,
@@ -8965,6 +9043,20 @@ bool VulkanWorldRenderSequence::ExecuteWorldRenderDispatch(
     RetirePendingPrecompute(false);
     RetirePendingTransform(false);
     LastViewportTiming = {};
+
+    // Engine-switch fence: hopping engines (e.g. 3D Surfel GI -> High-End CWBVH8 GI, or Surfel GI -> Path Tracer)
+    // makes the incoming engine rebound descriptor sets and reallocate the CWBVH8 pool, Hi-Z GTAO targets and the
+    // half-res accumulations that the outgoing engine may still be reading in an in-flight submission. On a 4 GB
+    // Turing card that unresolved hazard faults the GPU, and the driver latches VK_ERROR_DEVICE_LOST which only
+    // surfaces one submit later as "vkQueueSubmit failed with VkResult -4" in the ImGui present. This also has to
+    // run BEFORE the engine-specific scene synchronisation below, because that path performs blocking buffer
+    // uploads (legacy flat BVH4 / cascade depth) that must not overlap queued work.
+    const uint32_t IncomingEngineOrdinal = static_cast<uint32_t>(Config.Engine);
+    if (LastRenderedEngineOrdinal != UINT32_MAX && LastRenderedEngineOrdinal != IncomingEngineOrdinal)
+    {
+        FlushAllAsyncDispatches();
+    }
+    LastRenderedEngineOrdinal = IncomingEngineOrdinal;
 
     if (!EnsureSamplerResources())
     {
@@ -10776,9 +10868,11 @@ bool VulkanWorldRenderSequence::ExecuteWorldRenderDispatch(
         if (SplitHighEndStrips)
         {
             // Keep each software CWBVH8 compute submit ~40-90 ms on Turing SM_75 / low-VRAM GPUs (~20x below 2.0s WDDM TdrDelay)
+            // Strict-VRAM 4 GB Turing parts (GTX 1650 SUPER class) get a much tighter strip so a single compute
+            // submit stays far below the 2 s WDDM TdrDelay even with cold shader caches right after an engine switch.
             const uint32_t TargetRows = (PrimaryProgramHandle == HighEndBvhProgramHandle)
-                ? (LowVramBudgetAdapter ? 80u : 112u)
-                : (LowVramBudgetAdapter ? 128u : 192u);
+                ? (LowVramBudgetAdapter ? 48u : 112u)
+                : (LowVramBudgetAdapter ? 80u : 192u);
             const uint32_t RowsPerChunk = std::max(64u, (TargetRows + 7u) & ~7u);
             uint32_t       StripIdx     = 0u;
             for (uint32_t StripY = 0u; StripY < HeightPx; StripY += RowsPerChunk, ++StripIdx)

@@ -127,6 +127,14 @@ public:
         bool                           RebuildShadows          = true,
         bool                           DeferDynamicForSurfelGi = false);
 
+    // Drops every cache that is keyed by pointers/indices into a specific scene graph: per-asset CWBVH8 BLAS entries,
+    // the combined CWBVH8 pool, the resident cluster BVH, Surfel GI targets and in-flight submissions. MUST be called
+    // whenever the host replaces the world scene (Project Browser level switch, new session, blank scene) because the
+    // per-asset BLAS cache is keyed by `const ClusterPyramid*` — after the old bundle is destroyed those addresses are
+    // dangling and a freshly allocated pyramid can land on one of them, resurrecting another level's BLAS (phantom
+    // shadow casters) or leaving the renderer holding freed scene memory (level-switch crash).
+    void ResetSceneBoundCaches() noexcept;
+
     void QueryLastRenderedPickDimensions(uint32_t& OutWidthPx, uint32_t& OutHeightPx) const noexcept
     {
         OutWidthPx  = LastRenderedPickWidthPx;
@@ -672,6 +680,7 @@ private:
     uint32_t                                LastRenderedPickWidthPx      = 0u;
     uint32_t                                LastRenderedPickHeightPx     = 0u;
     bool                                    LastRenderedUsedSurfelGi     = false;
+    uint32_t                                LastRenderedEngineOrdinal    = UINT32_MAX; // [idx]- Engine ordinal of the last recorded viewport frame (switch fencing)
     bool                                    HasValidRadiometricPickGBuf  = false;
     bool                                    LegacyFlatSceneNeedsSync     = false;
     bool                                    LowVramBudgetAdapter         = true;

@@ -489,7 +489,7 @@ SurfelRayHit TraceSurfelClosestHit(
             {
                 uint InstSlot = TlasPrimIndices[LeftFirst + P];
                 GpuCwbvhTlasInstance128 Inst = TlasInstances[InstSlot];
-                if ((Inst.InstanceFlags.x & kCwbvhInstanceFlagVisible) == 0u)
+                if ((Inst.InstanceFlags.x & kCwbvhInstanceFlagVisible) == 0u || Inst.InstanceFlags.w == 0u)
                 {
                     continue;
                 }
@@ -740,7 +740,8 @@ SurfelShadowHit TraceSurfelShadowTransmittance(
                 uint ShadowMask      = HeroGlassAndClosest
                     ? (kCwbvhInstanceFlagCastShadows | kCwbvhInstanceThinGlassShadowBit)
                     : kCwbvhInstanceFlagCastShadows;
-                if ((InstanceBitmask & kCwbvhInstanceFlagVisible) == 0u || (InstanceBitmask & ShadowMask) == 0u)
+                if ((InstanceBitmask & kCwbvhInstanceFlagVisible) == 0u || (InstanceBitmask & ShadowMask) == 0u ||
+                    Inst.InstanceFlags.w == 0u)
                 {
                     continue;
                 }
@@ -883,7 +884,7 @@ bool TraceSurfelShadowOccludedFast(
             {
                 GpuCwbvhTlasInstance128 Inst = TlasInstances[TlasPrimIndices[LeftFirst + P]];
                 if ((Inst.InstanceFlags.x & (kCwbvhInstanceFlagVisible | kCwbvhInstanceFlagCastShadows)) !=
-                    (kCwbvhInstanceFlagVisible | kCwbvhInstanceFlagCastShadows))
+                    (kCwbvhInstanceFlagVisible | kCwbvhInstanceFlagCastShadows) || Inst.InstanceFlags.w == 0u)
                 {
                     continue;
                 }

@@ -209,7 +209,8 @@ SurfelShadowHit TraceDirectShadowSharedSram(
                 uint ShadowMask = HeroGlassMode
                     ? (kCwbvhInstanceFlagCastShadows | kCwbvhInstanceThinGlassShadowBit)
                     : kCwbvhInstanceFlagCastShadows;
-                if ((InstanceBitmask & kCwbvhInstanceFlagVisible) == 0u || (InstanceBitmask & ShadowMask) == 0u)
+                if ((InstanceBitmask & kCwbvhInstanceFlagVisible) == 0u || (InstanceBitmask & ShadowMask) == 0u ||
+                    Inst.InstanceFlags.w == 0u)
                 {
                     continue;
                 }
