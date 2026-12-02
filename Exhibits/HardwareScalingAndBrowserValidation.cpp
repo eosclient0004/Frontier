@@ -620,7 +620,42 @@ int main()
                 std::fprintf(stderr, "[FAIL] MatCap cavity comparison render failed.\n");
                 return 1;
             }
-            // Floor pixels ~0.35 m laterally beside the 0.28m-elevated chassis must NOT have ghost cavity silhouettes!
+            // (a) The studio must stay LIT: a regression that blanket-shadows every surface (unbounded shadow rays
+            //     hitting the cyclorama shell, or a cavity term multiplied to black) collapses mean luma to near zero.
+            const auto MeanLuma = [](const std::vector<uint8_t>& Rgba) -> double
+            {
+                double Sum = 0.0;
+                for (std::size_t P = 0u; P * 4u + 2u < Rgba.size(); P += 1u)
+                {
+                    Sum += 0.2126 * static_cast<double>(Rgba[P * 4u + 0u])
+                         + 0.7152 * static_cast<double>(Rgba[P * 4u + 1u])
+                         + 0.0722 * static_cast<double>(Rgba[P * 4u + 2u]);
+                }
+                return Sum / static_cast<double>(Rgba.size() / 4u);
+            };
+            const double LumaNoCav   = MeanLuma(RgbaNoCav);
+            const double LumaWithCav = MeanLuma(RgbaWithCav);
+            if (LumaNoCav < 24.0 || LumaWithCav < 24.0)
+            {
+                std::fprintf(stderr, "[FAIL] MatCap studio collapsed to black (MeanLuma NoCav=%.2f WithCav=%.2f, both must exceed 24).\n",
+                    LumaNoCav, LumaWithCav);
+                return 1;
+            }
+
+            // (b) Cavity must actually DO something on shaded geometry (creases/ridges), or it is not wired up.
+            int MaxCavDelta = 0;
+            for (std::size_t Off = 0u; Off + 3u < RgbaNoCav.size(); Off += 4u)
+            {
+                MaxCavDelta = std::max(MaxCavDelta, std::abs(static_cast<int>(RgbaWithCav[Off]) - static_cast<int>(RgbaNoCav[Off])));
+            }
+            if (MaxCavDelta < 3)
+            {
+                std::fprintf(stderr, "[FAIL] MatCap cavity toggle changed no pixel (max |delta| = %d) - cavity shading is inert.\n",
+                    MaxCavDelta);
+                return 1;
+            }
+
+            // (c) Floor pixels ~0.35 m laterally beside the 0.28m-elevated chassis must NOT have ghost cavity silhouettes!
             for (uint32_t SampleX : { 48u, 56u, 136u, 144u })
             {
                 const std::size_t Off = (static_cast<std::size_t>(96u) * 192u + SampleX) * 4u;

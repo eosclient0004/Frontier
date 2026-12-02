@@ -2428,9 +2428,17 @@ static const uint  HiZGtaoActiveBit               = 1u;         // [mask]  - Ena
 
 float EvaluateInterleavedGradientNoise01(uint2 PixelXY)
 {
-    // Jimenez Interleaved Gradient Noise (spatially decorrelated per pixel; advances only when Temporal SVGF is active)
-    uint   FrameSeq = QueryTemporalFrameSeq() & 63u;
-    float2 P        = float2(PixelXY) + float(FrameSeq) * float2(5.588238, 3.196152);
+    // Dither only where something will AVERAGE it away: QueryTemporalFrameSeq() is forced to 0 by the host whenever
+    // the Temporal SVGF history is inactive (MatCap, OpenPbrDirect, path tracers, settled stills). Emitting IGN there
+    // too baked a fixed per-pixel stipple into every shadow, which reads as "extra shadows" on low-end GTX hardware.
+    const uint TempSeq = QueryTemporalFrameSeq();
+    if (TempSeq == 0u)
+    {
+        return 0.5;
+    }
+    // Jimenez IGN, spatially decorrelated per pixel and rotating with the temporal sequence (sub-pixel jitter that
+    // the SVGF history filters instead of freezing).
+    float2 P = float2(PixelXY) + float(TempSeq & 63u) * float2(5.588238, 3.196152);
     return frac(52.9829189 * frac(dot(P, float2(0.06711056, 0.00583715))));
 }
 
@@ -3062,9 +3070,12 @@ float SampleCascadedSunShadowFast(float3 WorldPos, float3 GeomN, float3 N, float
     uint   FineRes   = uint(WorldUniforms.FineCascadeParams.x + 0.5);
     if (CoarseRes < 4u && FineRes < 4u)
     {
-        // When orthographic shadow cascades are not uploaded (e.g. WideTreeRayQuery / High-End CWBVH8 GI),
-        // trace an exact AnyHit shadow ray instead of sampling an uninitialized dummy buffer.
-        return TraceSceneAnyHit(BiasedPos, SunDir, 0.012, 120.0) ? 0.0 : TermFade;
+        // Orthographic cascades not uploaded this frame (fresh scene switch, deferred SurfelGi pass, or a tier that
+        // skips cascade rendering): fall back to the analytic terminator only. Never trace a long AnyHit sun ray per
+        // pixel here: inside an enclosed studio shell the dome itself occludes the sun, which blackened every lit
+        // surface, and one BVH shadow ray per screen pixel blew past the Windows TDR watchdog on 4 GB GTX hardware
+        // (latched VK_ERROR_DEVICE_LOST). The cascade table is re-uploaded on the following frame.
+        return TermFade;
     }
 
     float2 CenterTXY;
@@ -3077,7 +3088,9 @@ float SampleCascadedSunShadowFast(float3 WorldPos, float3 GeomN, float3 N, float
         float Bias       = TexelM * (1.40 + 0.95 * SlopeScale);
         return SampleShadowVisBilinear(CenterTXY, RecD, Bias, Res, BufOffs) * TermFade;
     }
-    return TraceSceneAnyHit(BiasedPos, SunDir, 0.016, 120.0) ? 0.0 : TermFade;
+    // Outside every cascade extent: cascades simply do not cover this pixel, so keep it lit (analytic terminator).
+    // Tracing a 120 m BVH shadow ray here is both wrong for enclosed sets and a TDR hazard on low-VRAM GTX parts.
+    return TermFade;
 }
 
 bool QueryCascadeCardinalOpen(float2 CenterTXY, float RadiusPx, float RecD, float Bias, uint Res, uint BufOffs)
@@ -3410,6 +3423,9 @@ float3 ShadeSecondaryBounce(float3 RayOrigin, float3 RayDir)
 
 // Live GPU BVH dynamic shadow ray + stratified rotated 4-tap Vogel soft cone for MatCap (Engine 0):
 // Ensures dynamic moving objects (gizmo drags, vehicles, physics bodies) cast smooth, ghost-free real-time shadows!
+// Both modes are deliberately RANGE-LIMITED (contact 3.0 m, soft 8.0 m). An unbounded ray toward the key direction is
+// occluded by the cyclorama studio shell itself, which blanketed every surface in hard shadow ("many shadows") while
+// adding a full BVH trace per screen pixel that is a Windows TDR hazard on 4 GB GTX parts.
 float SampleMatCapCheapShadow(float3 WorldPos, float3 GeomN, float3 ShadingN, float3 FallbackStudioKeyWorld, uint2 PixelXY)
 {
     uint MatCapPacked = WorldUniforms.GiControlParams.x;
@@ -3420,15 +3436,14 @@ float SampleMatCapCheapShadow(float3 WorldPos, float3 GeomN, float3 ShadingN, fl
     }
     bool   HasSun    = max(WorldUniforms.SolarIrradiancePad.x, max(WorldUniforms.SolarIrradiancePad.y, WorldUniforms.SolarIrradiancePad.z)) > 1.0e-4;
     float3 ShadowDir = HasSun ? normalize(WorldUniforms.SunDirConeTan.xyz) : FallbackStudioKeyWorld;
-    float  TermFade  = EvaluateSmoothTerminatorFade(GeomN, ShadingN, ShadowDir);
-    if (TermFade <= 1.0e-4)
+    if (dot(ShadingN, ShadowDir) <= -0.04)
     {
-        return 0.0;
+        return 0.0; // Classic back-face key reject: no trace needed, no smooth-terminator crush.
     }
-    float3 RayOrigin = ComputeSmoothSurfaceRayOrigin(WorldPos, GeomN, ShadingN, 0.006);
+    float3 RayOrigin = WorldPos + GeomN * 0.006;
     if (ShadowMode == 1u)
     {
-        return (TraceSceneAnyHit(RayOrigin, ShadowDir, 0.004, 250.0) ? 0.0 : 1.0) * TermFade;
+        return TraceSceneAnyHit(RayOrigin, ShadowDir, 0.004, 3.0) ? 0.0 : 1.0;
     }
 
     // Stratified 4-tap Vogel disc with static per-pixel IGN rotation (denoised bilaterally in DenoiseCompositeEntry)
@@ -3444,17 +3459,18 @@ float SampleMatCapCheapShadow(float3 WorldPos, float3 GeomN, float3 ShadingN, fl
         float R   = sqrt((float(Tap) + 0.5) * 0.25) * ConeR;
         float Ang = float(Tap) * 2.39996323 + RotPhi;
         float3 Dir = normalize(ShadowDir + (T * cos(Ang) + B * sin(Ang)) * R);
-        Vis += TraceSceneAnyHit(RayOrigin, Dir, 0.004, 250.0) ? 0.0 : 0.25;
+        Vis += TraceSceneAnyHit(RayOrigin, Dir, 0.004, 8.0) ? 0.0 : 0.25;
     }
-    return Vis * TermFade;
+    return Vis;
 }
 
-// Short-range (<= 7.2 cm) distance-attenuated crease & contact AO for MatCap cavity:
-// Captures tight panel shutlines, vents, wheel-arch crevices, and tire-ground contact patches while remaining
-// strictly shorter than vehicle underbody clearance so it NEVER projects ghost silhouettes onto studio floors.
+// Short-range (<= 16 cm) crease & contact occlusion for MatCap cavity: captures tight panel shut-lines, vents,
+// wheel-arch creases and tire-ground contact patches. AnyHit (not closest-hit) keeps this to four early-out tris
+// per tap on the software CWBVH8 path, and the short range stays under vehicle underbody clearance so it can NEVER
+// project a ghost silhouette of an elevated chassis onto the studio floor.
 float EvaluateMatCapShortCreviceVis(RayHitReading Hit, uint2 PixelXY)
 {
-    const float MaxRange = 0.072;
+    const float MaxRange = 0.160; // 16 cm: reads panel shut-lines & wheel-arch creases, stays under chassis clearance
     float3 N = Hit.ShadingNormal;
     float3 T, B;
     ConstructOrthonormalBasis(N, T, B);
@@ -3472,19 +3488,15 @@ float EvaluateMatCapShortCreviceVis(RayHitReading Hit, uint2 PixelXY)
         float3 RayD = normalize(N * CosElev + (T * cos(Ang) + B * sin(Ang)) * SinElev);
         if (dot(RayD, Hit.GeomNormal) <= 0.05)
         {
-            continue;
+            continue; // Never cast along/behind the geometric face: kills curved-fender self-darkening.
         }
-        RayHitReading CavHit = TraceSceneClosest(Origin, RayD, 0.0025, MaxRange);
-        if (CavHit.Hit)
+        if (TraceSceneAnyHit(Origin, RayD, 0.0025, MaxRange))
         {
-            float DistFalloff = saturate(1.0 - CavHit.Distance / MaxRange);
-            DistFalloff      *= DistFalloff;
-            // Reject nearly coplanar smooth surfaces so curved fenders never self-darken
-            float AngleCrease = saturate(1.10 - max(0.0, dot(CavHit.ShadingNormal, N)));
-            OccSum           += DistFalloff * AngleCrease;
+            OccSum += 0.25;
         }
     }
-    return saturate(1.0 - OccSum * 0.34);
+    // Floored at 0.30 so a fully occluded groove reads as deep cavity detail, never as an unlit black hole.
+    return clamp(1.0 - OccSum * 1.40, 0.30, 1.0);
 }
 
 void EvaluateMatCapSurfaceSplit(
@@ -7499,10 +7511,11 @@ void DenoiseCompositeEntry(uint3 DispatchThreadID : SV_DispatchThreadID)
             float  CurvY = ContY ? (dot(normalize(GBufNormAo[IdxU].xyz) - normalize(GBufNormAo[IdxD].xyz), CamU) * 0.5) : 0.0;
             float  Curv  = clamp((CurvX + CurvY) * 1.65, -1.0, 1.0);
 
-            float ValleyDarken = 1.0 + min(0.0, Curv) * saturate(0.48 * CavityStr);
-            float RidgeAccent  = max(0.0, Curv) * (0.20 * CavityStr);
+            float ValleyDarken = 1.0 + min(0.0, Curv) * saturate(0.55 * CavityStr);
+            float RidgeAccent  = max(0.0, Curv) * (0.30 * CavityStr);
             float CreviceVis   = lerp(1.0, FiltCrevice, saturate(0.80 * CavityStr));
-            CavityMod          = clamp(CreviceVis * ValleyDarken + RidgeAccent, 0.22, 1.28);
+            // Floored at 0.58 (was 0.22): cavity detail must modulate the studio key light, never swallow it whole.
+            CavityMod = clamp(CreviceVis * ValleyDarken + RidgeAccent, 0.58, 1.30);
         }
 
         FinalHdr = (DirectBase.xyz + SunContrib.xyz * FiltSunVis) * CavityMod + AlbedoPack.xyz;

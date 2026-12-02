@@ -420,6 +420,12 @@ private:
     DeviceBufferResource   MaterialEntryBuffer             {};
     DeviceBufferResource   OutputPixelBuffer               {};
     DeviceBufferResource   SolarShadowDepthBuffer          {};
+    // Zero-filled scratch bound to any descriptor slot whose real transient buffer is absent this frame. Slots are
+    // bound with VK_WHOLE_SIZE, so the fallback must cover the LARGEST footprint a shader can index (full-res G-buffer
+    // ping-pongs and the dual sun cascade depth array); aliasing onto a small buffer instead is an out-of-range read
+    // of bound device memory, which latches VK_ERROR_DEVICE_LOST on NVIDIA drivers (Silent on software ICDs).
+    DeviceBufferResource   DescriptorFallbackBuffer        {};
+    bool                   DescriptorFallbackNeedsClear    = true;
     DeviceBufferResource   AccumulationHdrBuffer           {};
     DeviceBufferResource   AtmosphericSkyViewLutBuffer     {};
     DeviceBufferResource   LunarSurfaceAtlasBuffer         {};

@@ -1277,6 +1277,8 @@ void VulkanWorldRenderSequence::TeardownSequence() noexcept
         BoundDevice->ReleaseBuffer(MaterialEntryBuffer);
         BoundDevice->ReleaseBuffer(OutputPixelBuffer);
         BoundDevice->ReleaseBuffer(SolarShadowDepthBuffer);
+        BoundDevice->ReleaseBuffer(DescriptorFallbackBuffer);
+        DescriptorFallbackNeedsClear = true;
         BoundDevice->ReleaseBuffer(AccumulationHdrBuffer);
         BoundDevice->ReleaseBuffer(AtmosphericSkyViewLutBuffer);
         BoundDevice->ReleaseBuffer(LunarSurfaceAtlasBuffer);
@@ -6202,6 +6204,25 @@ bool VulkanWorldRenderSequence::DispatchGpuScenePrecompute(
     const uint64_t ShadowDepthBytes = ShadowDepthTexels * sizeof(float);
     EnsureDeviceBufferCapacity(SolarShadowDepthBuffer, ShadowDepthBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
 
+    // The fallback scratch below is bound with VK_WHOLE_SIZE wherever a real transient buffer is missing, so it must
+    // cover the largest footprint any bound shader can index this frame: the dual-cascade depth array OR a full-res
+    // float4 G-buffer ping-pong. Anything smaller turns a "missing buffer" alias into an out-of-range access.
+    uint32_t FallbackExtentW = 0u;
+    uint32_t FallbackExtentH = 0u;
+    QueryLastRenderedPickDimensions(FallbackExtentW, FallbackExtentH);
+    const uint64_t FallbackPixelBudget =
+        std::max<uint64_t>(1344ull, static_cast<uint64_t>(FallbackExtentW)) *
+        std::max<uint64_t>(896ull,  static_cast<uint64_t>(FallbackExtentH));
+    const uint64_t FallbackBytes = std::max<uint64_t>(
+        std::max<uint64_t>(ShadowDepthBytes, FallbackPixelBudget * 16ull), 1ull << 20ull);
+    if (DescriptorFallbackBuffer.ByteCapacity < FallbackBytes)
+    {
+        DescriptorFallbackNeedsClear = true; // Fresh or grown allocation: zero it once so aliased reads are benign.
+    }
+    EnsureDeviceBufferCapacity(
+        DescriptorFallbackBuffer, FallbackBytes,
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+
     EnsureDeviceBufferCapacity(OutputPixelBuffer, 64ull, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
     EnsureDeviceBufferCapacity(AccumulationHdrBuffer, 64ull, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
     EnsureDeviceBufferCapacity(GBufPosMaskBuffer, 64ull, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
@@ -6297,37 +6318,55 @@ bool VulkanWorldRenderSequence::DispatchGpuScenePrecompute(
 
     auto ConstructPrecomputeSlots = [&](uint64_t UniOffs) -> std::array<ComputeSlotDescriptor, 53u>
     {
+        // Never alias a missing buffer onto another live (much smaller) resource: an out-of-range index against it
+        // faults the device. DescriptorFallbackBuffer is sized above to cover every indexable footprint.
         auto SafeSsb = [&](VkBuffer Candidate) noexcept -> VkBuffer
         {
-            return (Candidate != VK_NULL_HANDLE) ? Candidate : BvhEntryBuffer.BufferHandle;
+            return (Candidate != VK_NULL_HANDLE) ? Candidate : DescriptorFallbackBuffer.BufferHandle;
+        };
+
+        // Per-pixel G-buffer / SVGF / Hi-Z slots are only guaranteed a 64 B placeholder by the precompute pass above
+        // (the viewport pass grows them lazily), so a full-resolution dispatch against a not-yet-grown buffer used to
+        // read AND write past its end: the classic silent-on-SwiftShader, VK_ERROR_DEVICE_LOST-on-NVIDIA fault. Any
+        // slot smaller than the footprint its shader indexes is redirected to the zero-filled fallback instead.
+        const uint64_t FallbackBindingBytes = FallbackPixelBudget * 16ull;
+        auto SizedSsb = [&](DeviceBufferResource& Res, uint64_t RequiredBytes) noexcept -> VkBuffer
+        {
+            if ((Res.BufferHandle != VK_NULL_HANDLE) && (Res.ByteCapacity >= RequiredBytes))
+            {
+                return Res.BufferHandle;
+            }
+            return (DescriptorFallbackBuffer.BufferHandle != VK_NULL_HANDLE)
+                ? DescriptorFallbackBuffer.BufferHandle
+                : Res.BufferHandle;
         };
         return {{
             {  0u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, PrecomputeUniformBuffer.BufferHandle,               sizeof(WorldViewportUniformBlockStd140), UniOffs },
             {  1u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(BvhEntryBuffer.BufferHandle),               VK_WHOLE_SIZE },
             {  2u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(ShadedTriangleBuffer.BufferHandle),         VK_WHOLE_SIZE },
             {  3u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(MaterialEntryBuffer.BufferHandle),          VK_WHOLE_SIZE },
-            {  4u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(OutputPixelBuffer.BufferHandle),            VK_WHOLE_SIZE },
+            {  4u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(OutputPixelBuffer, FallbackPixelBudget * 4ull), VK_WHOLE_SIZE },
             {  5u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(SolarShadowDepthBuffer.BufferHandle),       VK_WHOLE_SIZE },
-            {  6u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(AccumulationHdrBuffer.BufferHandle),        VK_WHOLE_SIZE },
+            {  6u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(AccumulationHdrBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
             {  7u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(AtmosphericSkyViewLutBuffer.BufferHandle),  VK_WHOLE_SIZE },
             {  8u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(LunarSurfaceAtlasBuffer.BufferHandle),      VK_WHOLE_SIZE },
             {  9u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(BakedLensFlareAtlasBuffer.BufferHandle),    VK_WHOLE_SIZE },
-            { 10u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(GBufPosMaskBuffer.BufferHandle),            VK_WHOLE_SIZE },
-            { 11u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(GBufNormAoBuffer.BufferHandle),             VK_WHOLE_SIZE },
-            { 12u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(GBufDirectBaseBuffer.BufferHandle),         VK_WHOLE_SIZE },
-            { 13u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(GBufSunContribBuffer.BufferHandle),         VK_WHOLE_SIZE },
-            { 14u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(GBufAlbedoBuffer.BufferHandle),             VK_WHOLE_SIZE },
-            { 15u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PingShadowAoBuffer.BufferHandle),           VK_WHOLE_SIZE },
-            { 16u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PongShadowAoBuffer.BufferHandle),           VK_WHOLE_SIZE },
-            { 17u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(CloudRadiometricBuffer.BufferHandle),       VK_WHOLE_SIZE },
+            { 10u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(GBufPosMaskBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 11u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(GBufNormAoBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 12u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(GBufDirectBaseBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 13u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(GBufSunContribBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 14u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(GBufAlbedoBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 15u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(PingShadowAoBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 16u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(PongShadowAoBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 17u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(CloudRadiometricBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
             { 18u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(ProjectedCatalogStarBuffer.BufferHandle),   VK_WHOLE_SIZE },
             { 19u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(StellarTileBinsBuffer.BufferHandle),        VK_WHOLE_SIZE },
             { 20u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PlanetaryCloudNoiseBuffer.BufferHandle),    VK_WHOLE_SIZE },
             { 21u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(RawCatalogStarBuffer.BufferHandle),         VK_WHOLE_SIZE },
             { 22u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PhotometricProfileTableBuffer.BufferHandle),VK_WHOLE_SIZE },
             { 23u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PhotometricLampEntryBuffer.BufferHandle),   VK_WHOLE_SIZE },
-            { 24u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PingIndirectIrradianceBuffer.BufferHandle), VK_WHOLE_SIZE },
-            { 25u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PongIndirectIrradianceBuffer.BufferHandle), VK_WHOLE_SIZE },
+            { 24u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(PingIndirectIrradianceBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 25u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(PongIndirectIrradianceBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
             { 26u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(ActiveClusterMaskBuffer.BufferHandle),      MaskSliceOffsetBytes, 0ull },
             { 27u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, PrimaryVisImage2D.ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
             { 28u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(CockpitDisplayAtlasBuffer.BufferHandle),    VK_WHOLE_SIZE },
@@ -6336,8 +6375,8 @@ bool VulkanWorldRenderSequence::DispatchGpuScenePrecompute(
             { 31u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(SurfelRadiosityBuffer.BufferHandle),        VK_WHOLE_SIZE },
             { 32u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PortalPairBuffer.BufferHandle),             VK_WHOLE_SIZE },
             { 33u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(ClipInstanceRangeBuffer.BufferHandle),      VK_WHOLE_SIZE },
-            { 34u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PingDirectDiffuseBuffer.BufferHandle),      VK_WHOLE_SIZE },
-            { 35u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(PongDirectDiffuseBuffer.BufferHandle),      VK_WHOLE_SIZE },
+            { 34u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(PingDirectDiffuseBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 35u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(PongDirectDiffuseBuffer, FallbackBindingBytes), VK_WHOLE_SIZE },
             { 36u, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_NULL_HANDLE, 0ull, 0ull, PrimaryVisDepthImage2D.ViewHandle, NearestClampSampler2D, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
             MakeWorldAccelSlot37(UseShadowHwRt, HardwareRtAccel.QueryTopLevelHandle(), SafeSsb(CwbvhNodeBuffer.BufferHandle)),
             { 38u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(CwbvhTriBuffer.BufferHandle),               VK_WHOLE_SIZE },
@@ -6351,10 +6390,10 @@ bool VulkanWorldRenderSequence::DispatchGpuScenePrecompute(
             { 46u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(ClusterHeaderPoolBuffer.BufferHandle),      VK_WHOLE_SIZE },
             { 47u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(ClusterInstanceTableBuffer.BufferHandle),   VK_WHOLE_SIZE },
             { 48u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(VisibleClusterDrawBuffer.BufferHandle),     VK_WHOLE_SIZE },
-            { 49u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(TemporalIndirectBufferA.BufferHandle),      VK_WHOLE_SIZE },
-            { 50u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(TemporalIndirectBufferB.BufferHandle),      VK_WHOLE_SIZE },
-            { 51u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(TemporalMomentsBufferA.BufferHandle),       VK_WHOLE_SIZE },
-            { 52u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SafeSsb(TemporalMomentsBufferB.BufferHandle),       VK_WHOLE_SIZE },
+            { 49u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(TemporalIndirectBufferA, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 50u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(TemporalIndirectBufferB, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 51u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(TemporalMomentsBufferA, FallbackBindingBytes), VK_WHOLE_SIZE },
+            { 52u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SizedSsb(TemporalMomentsBufferB, FallbackBindingBytes), VK_WHOLE_SIZE },
         }};
     };
 
@@ -6364,6 +6403,19 @@ bool VulkanWorldRenderSequence::DispatchGpuScenePrecompute(
     if (Cmd == VK_NULL_HANDLE)
     {
         return false;
+    }
+
+    if (DescriptorFallbackNeedsClear && DescriptorFallbackBuffer.BufferHandle != VK_NULL_HANDLE)
+    {
+        vkCmdFillBuffer(
+            Cmd, DescriptorFallbackBuffer.BufferHandle, 0ull,
+            static_cast<VkDeviceSize>(DescriptorFallbackBuffer.ByteCapacity), 0u);
+        const VkMemoryBarrier ClearedBar {
+            VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr,
+            VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT };
+        vkCmdPipelineBarrier(Cmd, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0u, 1u, &ClearedBar, 0u, nullptr, 0u, nullptr);
+        DescriptorFallbackNeedsClear = false;
     }
 
     RecordPendingCwbvhTlasUpload(Cmd, 0u);
