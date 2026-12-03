@@ -3215,8 +3215,150 @@ float3 ShadeSecondaryBounce(float3 RayOrigin, float3 RayDir)
     return ShadeSecondaryHitNoTrace(Hit, RayDir);
 }
 
+// MatCap short-range ray (Engine 0). Returns the closest hit distance in [MinT, MaxT), or MaxT when nothing
+// is hit. Distance only: no shading attributes are fetched, which keeps the per-pixel cavity and shadow rays
+// cheap.
+//   ShadowCastersOnly = true  : key-light shadow ray. MatCap draws every surface opaque, so glass has to block
+//                               the key light too, while the engine-wide TraceSceneAnyHit deliberately skips
+//                               glass. CastShadows is honoured exactly like TraceSceneAnyHit, so non-casting
+//                               set pieces (garage roof, ceiling truss, slate floor) stay transparent.
+//   ShadowCastersOnly = false : cavity ray over every visible surface, like TraceSceneClosest.
+[noinline]
+float TraceSceneMatCapRayDistance(float3 Origin, float3 Dir, float MinT, float MaxT, bool ShadowCastersOnly)
+{
+    uint CwbvhTlasCount = WorldUniforms.SurfelStepControl.w;
+    uint ActiveClips    = (WorldUniforms.GiPortalCounts.w >> 8u) & 0xFFu;
+    if (CwbvhTlasCount == 0u || ActiveClips != 0u)
+    {
+        if (ShadowCastersOnly)
+        {
+            return TraceSceneAnyHit(Origin, Dir, MinT, MaxT) ? MinT : MaxT;
+        }
+        RayHitReading LegacyHit = TraceSceneClosest(Origin, Dir, MinT, MaxT);
+        return LegacyHit.Distance;
+    }
+    const uint RequiredInstanceBits = ShadowCastersOnly
+        ? (kCwbvhInstanceFlagVisible | kCwbvhInstanceFlagCastShadows)
+        : kCwbvhInstanceFlagVisible;
+
+    float3 SafeDir = select(abs(Dir) > float3(1.0e-8), Dir, float3(1.0e-8));
+    float3 InvDir  = 1.0 / SafeDir;
+
+    float BestT = MaxT;
+    GpuCwbvhTlasNode32 RootNode = CwbvhTlasNodes[0u];
+    if (IntersectTlasAabbMinT(Origin, InvDir, RootNode.BoundsMinLeftFirst.xyz, RootNode.BoundsMaxCount.xyz, MinT, BestT) >= BestT)
+    {
+        return MaxT;
+    }
+
+    static const uint kTlasStackMax = 24u;
+    uint TlasStack[kTlasStackMax];
+    TlasStack[0]  = 0u;
+    uint StackPtr = 0u;
+    uint NodeIdx = 0u;
+
+    [loop]
+    for (;;)
+    {
+        if (NodeIdx >= CwbvhTlasCount)
+        {
+            if (StackPtr == 0u) break;
+            NodeIdx = TlasStack[--StackPtr];
+            continue;
+        }
+
+        GpuCwbvhTlasNode32 Node = CwbvhTlasNodes[NodeIdx];
+        uint PrimCnt   = asuint(Node.BoundsMaxCount.w);
+        uint LeftFirst = asuint(Node.BoundsMinLeftFirst.w);
+        if (PrimCnt > 0u)
+        {
+            for (uint I = 0u; I < PrimCnt; ++I)
+            {
+                uint InstIdx = CwbvhTlasPrimIndices[LeftFirst + I];
+                GpuCwbvhTlasInstance128 Inst = CwbvhTlasInstances[InstIdx];
+                if ((Inst.InstanceFlags.x & RequiredInstanceBits) != RequiredInstanceBits)
+                {
+                    continue;
+                }
+
+                float3 LocalO = float3(
+                    dot(Inst.WorldToLocalRow0.xyz, Origin) + Inst.WorldToLocalRow0.w,
+                    dot(Inst.WorldToLocalRow1.xyz, Origin) + Inst.WorldToLocalRow1.w,
+                    dot(Inst.WorldToLocalRow2.xyz, Origin) + Inst.WorldToLocalRow2.w);
+                float3 LocalD = float3(
+                    dot(Inst.WorldToLocalRow0.xyz, Dir),
+                    dot(Inst.WorldToLocalRow1.xyz, Dir),
+                    dot(Inst.WorldToLocalRow2.xyz, Dir));
+
+                float2 IgnUV    = float2(0.0, 0.0);
+                uint   IgnPrim  = 0u;
+                float3 IgnGeomN = float3(0.0, 0.0, 1.0);
+                TraverseSingleBlasCwbvh8(
+                    CwbvhNodes,
+                    CwbvhTris,
+                    Inst.BlasOffsets.x,
+                    Inst.BlasOffsets.y,
+                    LocalO,
+                    LocalD,
+                    MinT,
+                    BestT,
+                    false,
+                    IgnUV,
+                    IgnPrim,
+                    IgnGeomN);
+            }
+            if (StackPtr == 0u) break;
+            NodeIdx = TlasStack[--StackPtr];
+        }
+        else
+        {
+            uint LeftIdx  = LeftFirst;
+            uint RightIdx = LeftFirst + 1u;
+            GpuCwbvhTlasNode32 LeftNode  = CwbvhTlasNodes[LeftIdx];
+            GpuCwbvhTlasNode32 RightNode = CwbvhTlasNodes[RightIdx];
+            float DistL = IntersectTlasAabbMinT(Origin, InvDir, LeftNode.BoundsMinLeftFirst.xyz,  LeftNode.BoundsMaxCount.xyz,  MinT, BestT);
+            float DistR = IntersectTlasAabbMinT(Origin, InvDir, RightNode.BoundsMinLeftFirst.xyz, RightNode.BoundsMaxCount.xyz, MinT, BestT);
+            if (DistL > DistR)
+            {
+                float TmpD = DistL; DistL = DistR; DistR = TmpD;
+                uint  TmpI = LeftIdx; LeftIdx = RightIdx; RightIdx = TmpI;
+            }
+            if (DistL >= BestT)
+            {
+                if (StackPtr == 0u) break;
+                NodeIdx = TlasStack[--StackPtr];
+            }
+            else
+            {
+                NodeIdx = LeftIdx;
+                if (DistR < BestT && StackPtr < kTlasStackMax)
+                {
+                    TlasStack[StackPtr++] = RightIdx;
+                }
+            }
+        }
+    }
+    return BestT;
+}
+
+// One MatCap key-light shadow tap: 1.0 when nothing blocks, otherwise smoothstep(FadeStart, Reach, distance)
+// (FadeStart 0 gives the crisp binary sun shadow).
+float SampleMatCapShadowTap(float3 RayOrigin, float3 Dir, float Reach, float FadeStart)
+{
+    float Dist = TraceSceneMatCapRayDistance(RayOrigin, Dir, 0.004, Reach, true);
+    if (Dist >= Reach)
+    {
+        return 1.0;
+    }
+    return (FadeStart > 0.0) ? smoothstep(FadeStart, Reach, Dist) : 0.0;
+}
+
 // Live GPU BVH dynamic shadow ray + optional soft 4-tap cone for MatCap (Engine 0):
 // Ensures dynamic moving objects (gizmo drags, vehicles, physics bodies) cast crisp real-time shadows!
+//   * Scene has a sun : crisp 250 m shadow along the sun.
+//   * No sun          : the view-space key is a virtual light without a position, so it only gets a contact
+//                       shadow that fades out between 1.8 m and 3.5 m (a 1.3 m car stays fully crisp). Tracing
+//                       it 250 m let any shadow-casting wall, truss or backdrop black out the viewport.
 float SampleMatCapCheapShadow(float3 WorldPos, float3 GeomN, float3 ShadingN, float3 FallbackStudioKeyWorld)
 {
     uint MatCapPacked = WorldUniforms.GiControlParams.x;
@@ -3231,10 +3373,23 @@ float SampleMatCapCheapShadow(float3 WorldPos, float3 GeomN, float3 ShadingN, fl
     {
         return 0.0;
     }
+    // Geometric terminator ramp. A triangle turned away from the light sits in its own shadow, and the
+    // double-sided BVH used to re-hit that very triangle from 6 mm above it, which painted a hard black band
+    // with visible triangle edges on every smooth-shaded body. The ramp keeps the edge continuous without
+    // tracing those triangles.
+    float GeoTerm = saturate(dot(GeomN, ShadowDir) * 8.0);
+    if (GeoTerm <= 0.0)
+    {
+        return 0.0;
+    }
+
+    const float Reach     = HasSun ? 250.0 : 3.5;
+    const float FadeStart = HasSun ? 0.0   : 1.8;
+
     float3 RayOrigin = WorldPos + GeomN * 0.006;
     if (ShadowMode == 1u)
     {
-        return TraceSceneAnyHit(RayOrigin, ShadowDir, 0.004, 250.0) ? 0.0 : 1.0;
+        return SampleMatCapShadowTap(RayOrigin, ShadowDir, Reach, FadeStart) * GeoTerm;
     }
     // Soft 4-tap deterministic cone shadow
     float3 UpRef = (abs(ShadowDir.z) < 0.99) ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0);
@@ -3242,11 +3397,22 @@ float SampleMatCapCheapShadow(float3 WorldPos, float3 GeomN, float3 ShadingN, fl
     float3 B     = cross(ShadowDir, T);
     float  ConeR = 0.022;
     float  Vis   = 0.0;
-    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + ( T + B) * ConeR), 0.004, 250.0) ? 0.0 : 0.25;
-    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + (-T + B) * ConeR), 0.004, 250.0) ? 0.0 : 0.25;
-    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + ( T - B) * ConeR), 0.004, 250.0) ? 0.0 : 0.25;
-    Vis += TraceSceneAnyHit(RayOrigin, normalize(ShadowDir + (-T - B) * ConeR), 0.004, 250.0) ? 0.0 : 0.25;
-    return Vis;
+    Vis += SampleMatCapShadowTap(RayOrigin, normalize(ShadowDir + ( T + B) * ConeR), Reach, FadeStart) * 0.25;
+    Vis += SampleMatCapShadowTap(RayOrigin, normalize(ShadowDir + (-T + B) * ConeR), Reach, FadeStart) * 0.25;
+    Vis += SampleMatCapShadowTap(RayOrigin, normalize(ShadowDir + ( T - B) * ConeR), Reach, FadeStart) * 0.25;
+    Vis += SampleMatCapShadowTap(RayOrigin, normalize(ShadowDir + (-T - B) * ConeR), Reach, FadeStart) * 0.25;
+    return Vis * GeoTerm;
+}
+
+// One distance-attenuated MatCap cavity ray: closest hit over all visible geometry inside Reach, weight
+// (1 - t / Reach). The ray is kept at least 0.25 above the geometric tangent plane because smooth normals can
+// lean more than 45 degrees off their triangle, which used to send crevice rays back into the surface
+// (double-sided BVH -> false occlusion on car bodies and tyres).
+float SampleMatCapCavityRay(float3 Origin, float3 Dir, float3 GeomN, float Reach)
+{
+    float3 SafeDir = normalize(Dir + GeomN * max(0.0, 0.25 - dot(Dir, GeomN)));
+    float  Dist    = TraceSceneMatCapRayDistance(Origin, SafeDir, 0.004, Reach, false);
+    return (Dist < Reach) ? saturate(1.0 - Dist / Reach) : 0.0;
 }
 
 float EvaluateMatCapCavityFactor(RayHitReading Hit, float CavityStrength)
@@ -3255,20 +3421,26 @@ float EvaluateMatCapCavityFactor(RayHitReading Hit, float CavityStrength)
     float3 UpRef  = (abs(N.z) < 0.99) ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0);
     float3 T      = normalize(cross(UpRef, N));
     float3 B      = cross(N, T);
-    float3 Origin = Hit.Position + Hit.GeomNormal * 0.005;
+    float3 G      = Hit.GeomNormal;
+    float3 Origin = Hit.Position + G * 0.005;
 
-    // 4 short-range crevice rays + 1 tight contact ray capture seams, panel gaps, wheel wells & floor contact
-    const float C45 = 0.70710678;
-    float Unoccluded = 0.0;
-    Unoccluded += TraceSceneAnyHit(Origin, N * C45 + T * C45, 0.004, 0.55) ? 0.0 : 1.0;
-    Unoccluded += TraceSceneAnyHit(Origin, N * C45 - T * C45, 0.004, 0.55) ? 0.0 : 1.0;
-    Unoccluded += TraceSceneAnyHit(Origin, N * C45 + B * C45, 0.004, 0.55) ? 0.0 : 1.0;
-    Unoccluded += TraceSceneAnyHit(Origin, N * C45 - B * C45, 0.004, 0.55) ? 0.0 : 1.0;
-    float TightContact = TraceSceneAnyHit(Origin, N, 0.004, 0.18) ? 0.35 : 1.0;
-    float CreviceVis   = (Unoccluded * 0.25) * TightContact;
+    // 4 short-range crevice rays + 1 tight contact ray capture seams, panel gaps, wheel wells & floor contact.
+    // Each ray fades with distance, so contact patches darken smoothly instead of projecting hard "ghost"
+    // silhouettes of everything within reach (the old binary 0.55 m reach stamped the chassis underside,
+    // suspension and exhaust shapes onto the floor beneath an elevated car).
+    const float C45          = 0.70710678;
+    const float CreviceReach = 0.30;
+    const float ContactReach = 0.16;
+    float Occlusion = 0.0;
+    Occlusion += SampleMatCapCavityRay(Origin, N * C45 + T * C45, G, CreviceReach);
+    Occlusion += SampleMatCapCavityRay(Origin, N * C45 - T * C45, G, CreviceReach);
+    Occlusion += SampleMatCapCavityRay(Origin, N * C45 + B * C45, G, CreviceReach);
+    Occlusion += SampleMatCapCavityRay(Origin, N * C45 - B * C45, G, CreviceReach);
+    float Contact    = SampleMatCapCavityRay(Origin, N, G, ContactReach);
+    float CreviceVis = (1.0 - Occlusion * 0.25) * (1.0 - Contact);
 
     // Analytical ridge accent from geometric-vs-smooth normal bevel curvature
-    float Ridge = saturate(1.0 - dot(Hit.GeomNormal, N));
+    float Ridge = saturate(1.0 - dot(G, N));
     return clamp(lerp(1.0, CreviceVis, saturate(0.68 * CavityStrength)) + Ridge * (0.16 * CavityStrength), 0.15, 1.30);
 }
 
