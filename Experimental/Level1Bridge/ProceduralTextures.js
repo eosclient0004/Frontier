@@ -531,3 +531,82 @@ export function createHighwaySignTexture({ route = "101", title = "BAY CROSSING"
 
   return toTexture(c, { colorSpace: THREE.SRGBColorSpace, repeatX: 1, repeatY: 1 });
 }
+
+// ── 7. Inter-Deck Transfer Ramp Asphalt & Overhead Directional Signboard ──
+export function createRampAsphaltTexture() {
+  const W = 256;
+  const H = 512;
+  const rng = mulberry32(77301);
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#2b2e33";
+  ctx.fillRect(0, 0, W, H);
+  const img = ctx.getImageData(0, 0, W, H);
+  for (let i = 0; i < W * H; i++) {
+    const n = (rng() - 0.5) * 22;
+    const idx = i * 4;
+    img.data[idx] = Math.max(20, Math.min(82, 43 + n));
+    img.data[idx + 1] = Math.max(20, Math.min(84, 45 + n));
+    img.data[idx + 2] = Math.max(24, Math.min(90, 49 + n));
+    img.data[idx + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // Crisp edge lines (left amber merge edge, right solid white)
+  ctx.fillStyle = "rgba(245, 185, 50, 0.9)";
+  ctx.fillRect(14, 0, 8, H);
+  ctx.fillStyle = "rgba(232, 236, 240, 0.9)";
+  ctx.fillRect(W - 22, 0, 8, H);
+
+  // Subtle painted forward chevron guide arrow on ramp deck
+  ctx.strokeStyle = "rgba(238, 242, 246, 0.52)";
+  ctx.lineWidth = 10;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(W * 0.3, H * 0.62);
+  ctx.lineTo(W * 0.5, H * 0.42);
+  ctx.lineTo(W * 0.7, H * 0.62);
+  ctx.stroke();
+
+  return toTexture(c, { colorSpace: THREE.SRGBColorSpace, repeatX: 1, repeatY: 4 });
+}
+
+export function createRampSignTexture({ direction = "up", title = "UPPER DECK", subtitle = "TRANSFER RAMP  ↗" } = {}) {
+  const W = 512;
+  const H = 160;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = direction === "up" ? "#0d5c3e" : "#124270";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#f1f5f9";
+  ctx.lineWidth = 7;
+  ctx.strokeRect(10, 10, W - 20, H - 20);
+
+  // Big directional triangle icon
+  ctx.fillStyle = direction === "up" ? "#34d399" : "#38bdf8";
+  ctx.beginPath();
+  if (direction === "up") {
+    ctx.moveTo(64, 38);
+    ctx.lineTo(100, 114);
+    ctx.lineTo(28, 114);
+  } else {
+    ctx.moveTo(64, 118);
+    ctx.lineTo(100, 42);
+    ctx.lineTo(28, 42);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.textAlign = "left";
+  ctx.font = "800 38px sans-serif";
+  ctx.fillText(title, 124, 76);
+  ctx.fillStyle = "#dbeafe";
+  ctx.font = "600 21px sans-serif";
+  ctx.fillText(subtitle, 124, 118);
+
+  return toTexture(c, { colorSpace: THREE.SRGBColorSpace, repeatX: 1, repeatY: 1 });
+}

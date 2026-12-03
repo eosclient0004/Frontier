@@ -369,6 +369,9 @@ export function bootBridgeViewer() {
     const botY = bridge?.getDeckY(0, "bottom") || 49;
     const towerH = bridge?.params.towerHeight || 172;
     const startZ = -halfMain - 75;
+    const firstRamp = bridge?.deckRamps?.[1] || bridge?.deckRamps?.[0];
+    const rampZ = firstRamp ? (firstRamp.zEntryStart + firstRamp.zSlopeEnd) * 0.5 : -140;
+    const rampY = firstRamp ? firstRamp.getY(rampZ) : topY - 4;
     return {
       hero: { pos: [265, 132, 330], target: [0, 68, 0] },
       topDeck: {
@@ -378,6 +381,10 @@ export function bootBridgeViewer() {
       bottomDeck: {
         pos: [6.8, (bridge?.getDeckY(startZ, "bottom") || 45) + 2.6, startZ],
         target: [6.0, botY + 2.8, halfMain * 0.45],
+      },
+      ramp: {
+        pos: [(bridge?.params.deckWidth || 34) * 0.5 + 34, rampY + 14, rampZ - 54],
+        target: [(bridge?.params.deckWidth || 34) * 0.5 + 3, rampY + 2, rampZ + 12],
       },
       truss: { pos: [42, topY - 19, halfMain * 0.35], target: [0, topY - 5, -halfMain * 0.15] },
       saddle: { pos: [44, towerH + 10, -halfMain + 38], target: [16, towerH - 22, 20] },
@@ -431,7 +438,7 @@ export function bootBridgeViewer() {
     if (el) {
       el.innerHTML = `
         <span><b>${s.decks === 2 ? "Double Deck" : "Single Deck"}</b> (${s.decks * 6} Lanes)</span>
-        <span><b>${s.totalLengthMeters}m</b> Span</span>
+        <span><b>${s.rampCount || 0}</b> Transfer Ramps</span>
         <span><b>${traffic?.vehicles.length || 0}</b> Live Vehicles</span>
         <span><b>${construction?.zones.length || 0}</b> Roadwork Zones</span>
         <span><b>${(s.triangles / 1000).toFixed(1)}k</b> Bridge Tris</span>
@@ -451,6 +458,8 @@ export function bootBridgeViewer() {
 
     const botCam = document.querySelector('[data-cam="bottomDeck"]');
     if (botCam) botCam.disabled = !params.doubleDeck;
+    const rampCam = document.querySelector('[data-cam="ramp"]');
+    if (rampCam) rampCam.disabled = !params.doubleDeck;
 
     const deckSwitchBtn = document.getElementById("btn-switch-deck");
     if (deckSwitchBtn) {
@@ -589,20 +598,45 @@ export function bootBridgeViewer() {
       }
       traffic.update(dt);
 
-      // Dynamic Chase Camera when Drive & Weave Mode is active!
+      // Dynamic Chase Camera when Drive & Weave Mode is active (follows exact Ramp elevation too!)
       if (simSettings.driveMode && bridge) {
         const pl = traffic.player;
-        const py = bridge.getDeckY(pl.z, pl.deck);
+        const py = Number.isFinite(pl.y) ? pl.y : bridge.getDeckY(pl.z, pl.deck);
         chaseTargetPos.set(pl.x - pl.vx * 0.08, py + 3.35, pl.z - 10.2);
         chaseLookAt.set(pl.x, py + 1.55, pl.z + 24);
         const lerp = 1 - Math.exp(-dt * 9.5);
         camera.position.lerp(chaseTargetPos, lerp);
         camera.lookAt(chaseLookAt);
 
-        // Speedometer & deck indicator readout
+        // Keep HUD deck indicator synced when player physically drives up/down a transfer ramp!
+        if (simSettings.activeDeck !== pl.deck) {
+          simSettings.activeDeck = pl.deck;
+          updateHudBadges();
+        }
+
         const speedEl = document.getElementById("drive-speed");
         if (speedEl) {
-          speedEl.textContent = `${Math.round(pl.speed * 3.6)} km/h · ${pl.deck === "bottom" ? "BOTTOM DECK" : "TOP DECK"}`;
+          const deckLbl = pl.activeRamp
+            ? (pl.activeRamp.toDeck === "top" ? "▲ CLIMBING TO TOP DECK" : "▼ DESCENDING TO BOTTOM DECK")
+            : (pl.deck === "bottom" ? "BOTTOM DECK" : "TOP DECK");
+          speedEl.textContent = `${Math.round(pl.speed * 3.6)} km/h · ${deckLbl}`;
+        }
+
+        const rampPrompt = document.getElementById("ramp-prompt");
+        if (rampPrompt) {
+          if (pl.activeRamp) {
+            rampPrompt.style.display = "inline-flex";
+            rampPrompt.textContent =
+              pl.activeRamp.toDeck === "top"
+                ? "▲ ON TRANSFER RAMP → UPPER DECK"
+                : "▼ ON TRANSFER RAMP → LOWER DECK";
+          } else if (pl.nearbyRamp) {
+            rampPrompt.style.display = "inline-flex";
+            const dest = pl.nearbyRamp.ramp.toDeck === "top" ? "UPPER DECK ▲" : "LOWER DECK ▼";
+            rampPrompt.textContent = `← RAMP IN ${pl.nearbyRamp.dist}m · Steer Left [A] for ${dest}`;
+          } else {
+            rampPrompt.style.display = "none";
+          }
         }
       }
     }

@@ -6,6 +6,8 @@ import {
   createConcreteTextureSet,
   createSteelCableTextureSet,
   createHighwaySignTexture,
+  createRampAsphaltTexture,
+  createRampSignTexture,
 } from "./ProceduralTextures.js";
 
 /*==========================================================================================================================================
@@ -104,8 +106,9 @@ export function getLaneCenterX(deckWidth, lanesPerDirection, sideSign, laneIdx) 
   return sideSign * offsetFromCenter;
 }
 
-// ── Build Reusable Modular 16m Deck Bay Geometry Set (Supports Single & Double-Deck!) ──
-function buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY) {
+// ── Build Reusable Modular 16m Deck Bay Geometry Set (Supports Single/Double-Deck + Vierendeel Ramp Portal Openings!) ──
+function buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY, opts = {}) {
+  const { openTopPlusX = false, openBottomPlusX = false } = opts;
   const L = p.bayLength;
   const W = p.deckWidth;
   const halfW = W / 2;
@@ -113,16 +116,23 @@ function buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY) {
   const trussX = halfW + 0.42;
   const slabThick = 0.78;
 
-  // 1. Asphalt Roadway Slabs (Top Deck + optional Bottom Deck!)
+  // 1. Asphalt Roadway Slabs (Top Deck + optional Bottom Deck + Ramp Merge Aprons!)
   const asphaltParts = [];
   const topSlab = new THREE.BoxGeometry(W - 0.6, slabThick, L);
   topSlab.translate(0, -slabThick / 2, 0);
   asphaltParts.push(topSlab);
+  if (openTopPlusX) {
+    // Seamless asphalt throat apron bridging out to the cantilevered transfer ramp
+    asphaltParts.push(boxGeo(4.8, slabThick, L, halfW + 1.85, -slabThick / 2, 0));
+  }
 
   if (p.doubleDeck) {
     const botSlab = new THREE.BoxGeometry(W - 0.6, slabThick, L);
     botSlab.translate(0, lowerDeckOffsetY - slabThick / 2, 0);
     asphaltParts.push(botSlab);
+    if (openBottomPlusX) {
+      asphaltParts.push(boxGeo(4.8, slabThick, L, halfW + 1.85, lowerDeckOffsetY - slabThick / 2, 0));
+    }
   }
   const asphaltGeo = safeMerge(asphaltParts);
 
@@ -137,11 +147,13 @@ function buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY) {
   concreteParts.push(njTop);
 
   for (const s of [-1, 1]) {
-    const ob = new THREE.ExtrudeGeometry(outerBarrier, { depth: L, bevelEnabled: false });
-    ob.translate(s * (halfW - 0.38), 0, -L / 2);
-    concreteParts.push(ob);
-    // Cantilevered pedestrian sidewalk deck (Top Deck)
-    concreteParts.push(boxGeo(walkW, 0.34, L, s * (halfW + walkW / 2), 0.12, 0));
+    const skipTopEdge = s === 1 && openTopPlusX;
+    if (!skipTopEdge) {
+      const ob = new THREE.ExtrudeGeometry(outerBarrier, { depth: L, bevelEnabled: false });
+      ob.translate(s * (halfW - 0.38), 0, -L / 2);
+      concreteParts.push(ob);
+      concreteParts.push(boxGeo(walkW, 0.34, L, s * (halfW + walkW / 2), 0.12, 0));
+    }
   }
 
   // Bottom Deck barriers & emergency service curbs
@@ -151,11 +163,13 @@ function buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY) {
     concreteParts.push(njBot);
 
     for (const s of [-1, 1]) {
-      const obBot = new THREE.ExtrudeGeometry(outerBarrier, { depth: L, bevelEnabled: false });
-      obBot.translate(s * (halfW - 0.38), lowerDeckOffsetY, -L / 2);
-      concreteParts.push(obBot);
-      // Lower deck concrete inspection ledge right inside the truss walls
-      concreteParts.push(boxGeo(0.7, 0.28, L, s * (halfW + 0.05), lowerDeckOffsetY + 0.14, 0));
+      const skipBotEdge = s === 1 && openBottomPlusX;
+      if (!skipBotEdge) {
+        const obBot = new THREE.ExtrudeGeometry(outerBarrier, { depth: L, bevelEnabled: false });
+        obBot.translate(s * (halfW - 0.38), lowerDeckOffsetY, -L / 2);
+        concreteParts.push(obBot);
+        concreteParts.push(boxGeo(0.7, 0.28, L, s * (halfW + 0.05), lowerDeckOffsetY + 0.14, 0));
+      }
     }
   }
   const concreteGeo = safeMerge(concreteParts);
@@ -167,31 +181,45 @@ function buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY) {
 
   for (const s of [-1, 1]) {
     const x = s * trussX;
-    // Upper & lower box chords
+    const isPortalOpen = s === 1 && openBottomPlusX;
+    const skipTopRail = s === 1 && openTopPlusX;
+
+    // Upper & lower box chords (always continuous for structural load path!)
     steelParts.push(boxGeo(0.98, 0.88, L, x, topY, 0));
     steelParts.push(boxGeo(0.98, 0.88, L, x, botY, 0));
 
-    // Vertical truss columns (start, middle, end)
-    for (const zp of [-L / 2 + 0.28, 0, L / 2 - 0.28]) {
-      steelParts.push(boxGeo(0.7, effectiveTrussD - 0.6, 0.64, x, (topY + botY) / 2, zp));
-      steelParts.push(boxGeo(1.12, 1.4, 1.5, x, topY - 0.35, zp));
-      steelParts.push(boxGeo(1.12, 1.4, 1.5, x, botY + 0.35, zp));
+    // Vertical truss columns (omit center post on open Vierendeel Ramp Portal bays!)
+    const postZList = isPortalOpen ? [-L / 2 + 0.38, L / 2 - 0.38] : [-L / 2 + 0.28, 0, L / 2 - 0.28];
+    for (const zp of postZList) {
+      const pw = isPortalOpen ? 0.96 : 0.7;
+      steelParts.push(boxGeo(pw, effectiveTrussD - 0.6, 0.82, x, (topY + botY) / 2, zp));
+      steelParts.push(boxGeo(1.18, 1.45, 1.6, x, topY - 0.35, zp));
+      steelParts.push(boxGeo(1.18, 1.45, 1.6, x, botY + 0.35, zp));
     }
 
-    // Warren diagonal web struts framing the panoramic side windows of the Bottom Deck!
-    const pA = new THREE.Vector3(x, botY + 0.35, -L / 2 + 0.3);
-    const pB = new THREE.Vector3(x, topY - 0.35, 0);
-    const pC = new THREE.Vector3(x, botY + 0.35, L / 2 - 0.3);
-    steelParts.push(strutBetween(pA, pB, 0.58, 0.54));
-    steelParts.push(strutBetween(pB, pC, 0.58, 0.54));
+    if (isPortalOpen) {
+      // Heavy reinforced Vierendeel portal lintel beam & corner haunches framing the open ramp mouth!
+      steelParts.push(boxGeo(1.12, 1.35, L, x, topY - 0.6, 0));
+      for (const ez of [-1, 1]) {
+        const h1 = new THREE.Vector3(x, topY - 2.6, ez * (L / 2 - 0.5));
+        const h2 = new THREE.Vector3(x, topY - 0.9, ez * (L / 2 - 2.6));
+        steelParts.push(strutBetween(h1, h2, 0.85, 0.72));
+      }
+    } else {
+      // Standard Warren diagonal web struts framing the panoramic side windows
+      const pA = new THREE.Vector3(x, botY + 0.35, -L / 2 + 0.3);
+      const pB = new THREE.Vector3(x, topY - 0.35, 0);
+      const pC = new THREE.Vector3(x, botY + 0.35, L / 2 - 0.3);
+      steelParts.push(strutBetween(pA, pB, 0.58, 0.54));
+      steelParts.push(strutBetween(pB, pC, 0.58, 0.54));
 
-    // Secondary opposing diagonals (lighter when double-deck so ocean views from bottom deck stay super dramatic!)
-    const diagW = p.doubleDeck ? 0.3 : 0.36;
-    const pD = new THREE.Vector3(x, topY - 0.35, -L / 2 + 0.3);
-    const pE = new THREE.Vector3(x, botY + 0.35, 0);
-    const pF = new THREE.Vector3(x, topY - 0.35, L / 2 - 0.3);
-    steelParts.push(strutBetween(pD, pE, diagW, diagW));
-    steelParts.push(strutBetween(pE, pF, diagW, diagW));
+      const diagW = p.doubleDeck ? 0.3 : 0.36;
+      const pD = new THREE.Vector3(x, topY - 0.35, -L / 2 + 0.3);
+      const pE = new THREE.Vector3(x, botY + 0.35, 0);
+      const pF = new THREE.Vector3(x, topY - 0.35, L / 2 - 0.3);
+      steelParts.push(strutBetween(pD, pE, diagW, diagW));
+      steelParts.push(strutBetween(pE, pF, diagW, diagW));
+    }
 
     // Cantilever sidewalk brackets underneath top walkways
     for (const zb of [-6, -2, 2, 6]) {
@@ -200,17 +228,19 @@ function buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY) {
       steelParts.push(strutBetween(b1, b2, 0.26, 0.28));
     }
 
-    // Top Pedestrian Guardrail
-    const railX = s * (halfW + walkW - 0.14);
-    steelParts.push(boxGeo(0.16, 0.12, L, railX, 1.42, 0));
-    steelParts.push(boxGeo(0.12, 0.1, L, railX, 0.42, 0));
-    for (let zr = -L / 2 + 0.8; zr <= L / 2 - 0.4; zr += 1.6) {
-      const isMain = Math.abs(zr % 4) < 0.9;
-      steelParts.push(boxGeo(isMain ? 0.18 : 0.08, 1.25, isMain ? 0.18 : 0.08, railX, 0.84, zr));
+    // Top Pedestrian Guardrail (omitted at Top Deck ramp merge portal!)
+    if (!skipTopRail) {
+      const railX = s * (halfW + walkW - 0.14);
+      steelParts.push(boxGeo(0.16, 0.12, L, railX, 1.42, 0));
+      steelParts.push(boxGeo(0.12, 0.1, L, railX, 0.42, 0));
+      for (let zr = -L / 2 + 0.8; zr <= L / 2 - 0.4; zr += 1.6) {
+        const isMain = Math.abs(zr % 4) < 0.9;
+        steelParts.push(boxGeo(isMain ? 0.18 : 0.08, 1.25, isMain ? 0.18 : 0.08, railX, 0.84, zr));
+      }
     }
 
-    // Double-Deck Interior Safety Side-Guardrail along lower truss edges
-    if (p.doubleDeck) {
+    // Double-Deck Interior Safety Side-Guardrail (omitted at Bottom Deck ramp merge portal!)
+    if (p.doubleDeck && !isPortalOpen) {
       steelParts.push(boxGeo(0.14, 0.26, L, s * (halfW + 0.16), lowerDeckOffsetY + 1.1, 0));
       steelParts.push(boxGeo(0.14, 0.14, L, s * (halfW + 0.16), lowerDeckOffsetY + 1.85, 0));
     }
@@ -657,49 +687,124 @@ export function generateSuspensionBridge(userParams = {}) {
       emissiveIntensity: 3.5,
       roughness: 0.2,
     }),
+    rampAsphalt: new THREE.MeshStandardMaterial({
+      map: createRampAsphaltTexture(),
+      roughness: 0.88,
+      metalness: 0.06,
+    }),
+    rampUpGlow: new THREE.MeshStandardMaterial({
+      color: "#6ee7b7",
+      emissive: new THREE.Color("#10b981"),
+      emissiveIntensity: 3.4,
+      roughness: 0.2,
+    }),
+    rampDownGlow: new THREE.MeshStandardMaterial({
+      color: "#7dd3fc",
+      emissive: new THREE.Color("#0ea5e9"),
+      emissiveIntensity: 3.4,
+      roughness: 0.2,
+    }),
+    rampSignUp: new THREE.MeshStandardMaterial({
+      map: createRampSignTexture({ direction: "up", title: "UPPER DECK", subtitle: "TRANSFER RAMP  ▲" }),
+      roughness: 0.4,
+      metalness: 0.1,
+    }),
+    rampSignDown: new THREE.MeshStandardMaterial({
+      map: createRampSignTexture({ direction: "down", title: "LOWER DECK", subtitle: "TRANSFER RAMP  ▼" }),
+      roughness: 0.4,
+      metalness: 0.1,
+    }),
   };
 
   const root = new THREE.Group();
   root.name = "Level1_ProceduralSuspensionBridge";
 
-  // ── 1. Modular Articulated Deck Bays (Top + Optional Bottom Deck!) ──
-  const bayTemplates = buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY);
+  // ── 0. Plan Parametric Inter-Deck Transfer Ramp Locations (when Double Deck = ON) ──
+  const totalBays = evenMainBays + sideBays * 2 + appBays * 2;
+  const startZ = -totalHalfLen + p.bayLength / 2;
+  const bayZ = (idx) => startZ + idx * p.bayLength;
+
+  // Define 4 clean non-overlapping inter-deck connector ramps along +X (2 TOP->BOTTOM, 2 BOTTOM->TOP)
+  const rampSpecs = [];
+  const bayPortalMap = new Map(); // bayIndex -> "openTopPlusX" | "openBottomPlusX"
+  if (p.doubleDeck) {
+    const southSideStart = appBays + 1;
+    const mainStart = appBays + sideBays + 2;
+    const mainEnd = appBays + sideBays + evenMainBays - 2;
+    const northSideStart = appBays + sideBays + evenMainBays + 1;
+
+    const spanBays = 4; // 64m smooth ramp incline (~7.8° grade) + 16m entry portal + 16m exit portal = 96m total!
+    const candidates = [
+      { id: "ramp-1", entryBay: southSideStart, exitBay: southSideStart + spanBays + 1, fromDeck: "top", toDeck: "bottom", label: "South Lower Ramp" },
+      { id: "ramp-2", entryBay: mainStart, exitBay: mainStart + spanBays + 1, fromDeck: "bottom", toDeck: "top", label: "Main Span Upper Ramp" },
+      { id: "ramp-3", entryBay: Math.max(mainStart + spanBays + 4, mainEnd - spanBays - 2), exitBay: Math.max(mainStart + spanBays + 4, mainEnd - spanBays - 2) + spanBays + 1, fromDeck: "top", toDeck: "bottom", label: "Midspan Lower Ramp" },
+      { id: "ramp-4", entryBay: northSideStart, exitBay: northSideStart + spanBays + 1, fromDeck: "bottom", toDeck: "top", label: "North Upper Ramp" },
+    ];
+
+    for (const c of candidates) {
+      if (c.entryBay >= 1 && c.exitBay < totalBays - 1 && c.exitBay - c.entryBay >= 4) {
+        // Ensure ramp stays cleanly away from tower shafts (±halfMain)
+        const zA = bayZ(c.entryBay);
+        const zB = bayZ(c.exitBay);
+        const crossesTower = (zA < -halfMain && zB > -halfMain) || (zA < halfMain && zB > halfMain);
+        if (!crossesTower) {
+          rampSpecs.push(c);
+          bayPortalMap.set(c.entryBay, c.fromDeck === "top" ? "openTopPlusX" : "openBottomPlusX");
+          bayPortalMap.set(c.exitBay, c.toDeck === "top" ? "openTopPlusX" : "openBottomPlusX");
+        }
+      }
+    }
+  }
+
+  // ── 1. Modular Articulated Deck Bays (Standard + Vierendeel Ramp Portal Bays!) ──
+  const bayTemplatesStd = buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY, {});
+  const bayTemplatesOpenTop = p.doubleDeck
+    ? buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY, { openTopPlusX: true })
+    : null;
+  const bayTemplatesOpenBot = p.doubleDeck
+    ? buildBayGeometryTemplates(p, effectiveTrussD, lowerDeckOffsetY, { openBottomPlusX: true })
+    : null;
+
   const deckGroup = new THREE.Group();
   deckGroup.name = "ModularDeckBays";
   const deckBays = [];
 
-  const totalBays = evenMainBays + sideBays * 2 + appBays * 2;
-  const startZ = -totalHalfLen + p.bayLength / 2;
-
   for (let i = 0; i < totalBays; i++) {
-    const z = startZ + i * p.bayLength;
+    const z = bayZ(i);
     const y = getDeckY(z);
     const slope = getDeckSlope(z);
     const zone = Math.abs(z) <= halfMain ? "main" : Math.abs(z) <= suspHalfLen ? "side" : "approach";
+    const portalType = bayPortalMap.get(i) || "standard";
+    const tpl =
+      portalType === "openTopPlusX"
+        ? bayTemplatesOpenTop
+        : portalType === "openBottomPlusX"
+          ? bayTemplatesOpenBot
+          : bayTemplatesStd;
 
     const bayGroup = new THREE.Group();
     bayGroup.position.set(0, y, z);
     bayGroup.rotation.x = -Math.atan(slope);
 
-    const mAsph = new THREE.Mesh(bayTemplates.asphaltGeo, mats.asphalt);
+    const mAsph = new THREE.Mesh(tpl.asphaltGeo, mats.asphalt);
     mAsph.receiveShadow = true;
     bayGroup.add(mAsph);
 
-    const mConc = new THREE.Mesh(bayTemplates.concreteGeo, mats.concrete);
+    const mConc = new THREE.Mesh(tpl.concreteGeo, mats.concrete);
     mConc.castShadow = true;
     mConc.receiveShadow = true;
     bayGroup.add(mConc);
 
-    const mSteel = new THREE.Mesh(bayTemplates.steelGeo, mats.steel);
+    const mSteel = new THREE.Mesh(tpl.steelGeo, mats.steel);
     mSteel.castShadow = true;
     mSteel.receiveShadow = true;
     bayGroup.add(mSteel);
 
-    const mDark = new THREE.Mesh(bayTemplates.darkGeo, mats.darkSteel);
+    const mDark = new THREE.Mesh(tpl.darkGeo, mats.darkSteel);
     bayGroup.add(mDark);
 
-    if (bayTemplates.lowerLightGeo) {
-      const mTunnel = new THREE.Mesh(bayTemplates.lowerLightGeo, mats.tunnelLight);
+    if (tpl.lowerLightGeo) {
+      const mTunnel = new THREE.Mesh(tpl.lowerLightGeo, mats.tunnelLight);
       bayGroup.add(mTunnel);
     }
 
@@ -707,6 +812,7 @@ export function generateSuspensionBridge(userParams = {}) {
     deckBays.push({
       index: i,
       zone,
+      portalType,
       z,
       baseY: y,
       basePitch: -Math.atan(slope),
@@ -714,6 +820,171 @@ export function generateSuspensionBridge(userParams = {}) {
     });
   }
   root.add(deckGroup);
+
+  // ── 1B. Cantilevered Steel Inter-Deck Transfer Ramps (Physical Bottom ↔ Top Deck Driving!) ──
+  const deckRamps = [];
+  if (p.doubleDeck && rampSpecs.length) {
+    const rampRoot = new THREE.Group();
+    rampRoot.name = "InterDeckTransferRamps";
+    const halfW = p.deckWidth / 2;
+    const rampCenterX = halfW + 4.55;
+    const rampWidth = 5.2;
+    const rampHalfW = rampWidth / 2;
+
+    for (const spec of rampSpecs) {
+      const zEntryStart = bayZ(spec.entryBay) - p.bayLength / 2;
+      const zSlopeStart = bayZ(spec.entryBay) + p.bayLength / 2;
+      const zSlopeEnd = bayZ(spec.exitBay) - p.bayLength / 2;
+      const zExitEnd = bayZ(spec.exitBay) + p.bayLength / 2;
+      const slopeLen = zSlopeEnd - zSlopeStart;
+      const isUp = spec.toDeck === "top";
+
+      // Smooth cubic Hermite S-curve elevation along the transfer ramp
+      const getRampY = (z) => {
+        const t = Math.max(0, Math.min(1, (z - zSlopeStart) / slopeLen));
+        const s = t * t * (3 - 2 * t);
+        const yFrom = getDeckY(z, spec.fromDeck);
+        const yTo = getDeckY(z, spec.toDeck);
+        return yFrom * (1 - s) + yTo * s;
+      };
+      const getRampSlope = (z) => {
+        const eps = 0.25;
+        return (getRampY(z + eps) - getRampY(z - eps)) / (2 * eps);
+      };
+
+      const rampGroup = new THREE.Group();
+      const steelParts = [];
+      const concreteParts = [];
+      const glowParts = [];
+
+      // Build smooth segmented ramp roadway, box-girder underside, side crash barriers & cantilever support struts
+      const segs = 22;
+      const totalRampZ0 = zEntryStart;
+      const totalRampZ1 = zExitEnd;
+      const dz = (totalRampZ1 - totalRampZ0) / segs;
+
+      for (let k = 0; k < segs; k++) {
+        const z0 = totalRampZ0 + k * dz;
+        const z1 = z0 + dz;
+        const zm = (z0 + z1) * 0.5;
+        const y0 = getRampY(z0);
+        const y1 = getRampY(z1);
+        const ym = (y0 + y1) * 0.5;
+        const dy = y1 - y0;
+        const segLen = Math.hypot(dz, dy) + 0.08;
+        const pitch = -Math.atan2(dy, dz);
+
+        // Asphalt surface segment
+        const asphSeg = new THREE.Mesh(new THREE.BoxGeometry(rampWidth - 0.5, 0.55, segLen), mats.rampAsphalt);
+        asphSeg.position.set(rampCenterX, ym - 0.28, zm);
+        asphSeg.rotation.x = pitch;
+        asphSeg.receiveShadow = true;
+        rampGroup.add(asphSeg);
+
+        // Structural steel box-girder spine directly underneath ramp slab
+        steelParts.push(boxGeo(rampWidth + 0.35, 0.85, segLen, rampCenterX, ym - 0.92, zm, pitch, 0, 0));
+
+        // Outer safety concrete crash barrier & steel guardrail (always present on far +X edge!)
+        concreteParts.push(boxGeo(0.45, 1.05, segLen, rampCenterX + rampHalfW - 0.15, ym + 0.5, zm, pitch, 0, 0));
+        steelParts.push(boxGeo(0.14, 0.14, segLen, rampCenterX + rampHalfW - 0.15, ym + 1.38, zm, pitch, 0, 0));
+
+        // Inner concrete guardrail ONLY along the mid-ramp body (omitted at entry/exit portal throats so cars merge cleanly!)
+        const inMouth = zm < zSlopeStart + 1.2 || zm > zSlopeEnd - 1.2;
+        if (!inMouth) {
+          concreteParts.push(boxGeo(0.42, 0.95, segLen, rampCenterX - rampHalfW + 0.15, ym + 0.45, zm, pitch, 0, 0));
+        }
+
+        // Glowing directional lane-guide chevron beacons along outer ramp wall
+        if (k % 2 === 0) {
+          glowParts.push(boxGeo(0.16, 0.26, 0.72, rampCenterX + rampHalfW - 0.42, ym + 0.88, zm, pitch, 0, 0));
+        }
+
+        // Cantilevered diagonal steel support brackets anchoring the ramp cleanly back into the bridge stiffening truss!
+        if (k % 2 === 1) {
+          const trussX = halfW + 0.45;
+          const trussBotY = getDeckY(zm, "top") - effectiveTrussD;
+          const trussTopY = getDeckY(zm, "top") - 0.65;
+          // Horizontal cantilever arm under ramp
+          steelParts.push(
+            strutBetween(
+              new THREE.Vector3(trussX, ym - 1.05, zm),
+              new THREE.Vector3(rampCenterX + rampHalfW - 0.3, ym - 1.05, zm),
+              0.46,
+              0.52
+            )
+          );
+          // Diagonal compression knee-brace down to lower truss chord (or tension hanger up to upper chord!)
+          const anchorY = ym - 1.05 > trussBotY + 2.4 ? trussBotY + 0.2 : trussTopY - 0.2;
+          steelParts.push(
+            strutBetween(
+              new THREE.Vector3(trussX, anchorY, zm),
+              new THREE.Vector3(rampCenterX + rampHalfW * 0.55, ym - 1.15, zm),
+              0.42,
+              0.44
+            )
+          );
+        }
+      }
+
+      // Overhead Steel Portal Archway & Illuminated Directional Signboard right at the Ramp Entry Throat!
+      const signZ = zEntryStart + 3.0;
+      const signY = getDeckY(signZ, spec.fromDeck);
+      const signH = isUp ? 5.6 : 6.4;
+      steelParts.push(boxGeo(0.4, signH, 0.4, halfW + 1.5, signY + signH / 2, signZ));
+      steelParts.push(boxGeo(0.4, signH, 0.4, rampCenterX + rampHalfW, signY + signH / 2, signZ));
+      steelParts.push(boxGeo(rampWidth + 1.8, 0.42, 0.42, rampCenterX - 0.2, signY + signH, signZ));
+
+      const signMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(5.2, 1.55, 0.18),
+        isUp ? mats.rampSignUp : mats.rampSignDown
+      );
+      signMesh.position.set(rampCenterX - 0.25, signY + signH - 0.65, signZ - 0.22);
+      signMesh.rotation.y = Math.PI; // Faces approaching northbound (+Z) drivers!
+      rampGroup.add(signMesh);
+
+      // Glowing floor entry beacon markers guiding players into the open slip-lane mouth
+      for (let gIdx = 0; gIdx < 4; gIdx++) {
+        const gz = zEntryStart + 2 + gIdx * 3.5;
+        const gy = getDeckY(gz, spec.fromDeck);
+        glowParts.push(boxGeo(0.28, 0.12, 1.2, halfW + 1.25 + gIdx * 0.65, gy + 0.08, gz));
+      }
+
+      const steelMesh = new THREE.Mesh(safeMerge(steelParts), mats.steel);
+      steelMesh.castShadow = true;
+      steelMesh.receiveShadow = true;
+      rampGroup.add(steelMesh);
+
+      const concMesh = new THREE.Mesh(safeMerge(concreteParts), mats.concrete);
+      concMesh.castShadow = true;
+      concMesh.receiveShadow = true;
+      rampGroup.add(concMesh);
+
+      const glowMesh = new THREE.Mesh(safeMerge(glowParts), isUp ? mats.rampUpGlow : mats.rampDownGlow);
+      rampGroup.add(glowMesh);
+
+      rampRoot.add(rampGroup);
+      deckRamps.push({
+        id: spec.id,
+        label: spec.label,
+        fromDeck: spec.fromDeck,
+        toDeck: spec.toDeck,
+        sideSign: 1,
+        entryBay: spec.entryBay,
+        exitBay: spec.exitBay,
+        zEntryStart,
+        zSlopeStart,
+        zSlopeEnd,
+        zExitEnd,
+        centerX: rampCenterX,
+        width: rampWidth,
+        innerX: rampCenterX - rampHalfW + 0.65,
+        outerX: rampCenterX + rampHalfW - 0.85,
+        getY: getRampY,
+        getSlope: getRampSlope,
+      });
+    }
+    root.add(rampRoot);
+  }
 
   // ── 2. Two Monumental Art-Deco Towers ──
   const towers = [
@@ -739,14 +1010,23 @@ export function generateSuspensionBridge(userParams = {}) {
     mainCables.push({ side: s, curve, mesh: cableMesh });
   }
 
-  // ── 4. Paired Vertical Suspender Ropes + Cast-Steel Cable Bands ──
+  // ── 4. Paired Vertical Suspender Ropes + Cast-Steel Cable Bands (Clear of Ramp Merge Portals!) ──
   const suspNodes = deckBays.filter((bay) => bay.zone !== "approach" && Math.abs(Math.abs(bay.z) - halfMain) >= 8);
   const ropeGeo = new THREE.CylinderGeometry(0.085, 0.085, 1, 8);
   const bandGeo = new THREE.CylinderGeometry(p.cableRadius + 0.16, p.cableRadius + 0.16, 1.05, 12);
   bandGeo.rotateX(Math.PI / 2);
 
-  const ropeInst = new THREE.InstancedMesh(ropeGeo, mats.suspenderSteel, suspNodes.length * 4);
-  const bandInst = new THREE.InstancedMesh(bandGeo, mats.darkSteel, suspNodes.length * 2);
+  // Count active suspender positions (skip +X suspender right inside ramp merge portal bays so vehicles never clip a rope!)
+  const activeSuspPairs = [];
+  for (const bay of suspNodes) {
+    for (const s of [-1, 1]) {
+      if (s === 1 && bayPortalMap.has(bay.index)) continue;
+      activeSuspPairs.push({ bay, s });
+    }
+  }
+
+  const ropeInst = new THREE.InstancedMesh(ropeGeo, mats.suspenderSteel, activeSuspPairs.length * 2);
+  const bandInst = new THREE.InstancedMesh(bandGeo, mats.darkSteel, activeSuspPairs.length);
   ropeInst.castShadow = true;
 
   const dummy = new THREE.Object3D();
@@ -754,30 +1034,28 @@ export function generateSuspensionBridge(userParams = {}) {
   let ropeIdx = 0;
   let bandIdx = 0;
 
-  for (const bay of suspNodes) {
+  for (const { bay, s } of activeSuspPairs) {
     const z = bay.z;
     const cy = getMainCableY(z);
     const dy = bay.baseY - 0.35;
     const len = Math.max(1.0, cy - dy);
     const slope = getMainCableY(z + 0.5) - getMainCableY(z - 0.5);
+    const x = s * cableX;
 
-    for (const s of [-1, 1]) {
-      const x = s * cableX;
-      dummy.position.set(x, cy, z);
-      dummy.rotation.set(-Math.atan(slope), 0, 0);
-      dummy.scale.set(1, 1, 1);
+    dummy.position.set(x, cy, z);
+    dummy.rotation.set(-Math.atan(slope), 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    bandInst.setMatrixAt(bandIdx++, dummy.matrix);
+
+    for (const dz of [-0.18, 0.18]) {
+      dummy.position.set(x, dy + len / 2, z + dz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, len, 1);
       dummy.updateMatrix();
-      bandInst.setMatrixAt(bandIdx++, dummy.matrix);
-
-      for (const dz of [-0.18, 0.18]) {
-        dummy.position.set(x, dy + len / 2, z + dz);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, len, 1);
-        dummy.updateMatrix();
-        ropeInst.setMatrixAt(ropeIdx, dummy.matrix);
-        suspenders.push({ bayIndex: bay.index, instanceId: ropeIdx, side: s, x, z: z + dz, topY: cy, bottomY: dy });
-        ropeIdx++;
-      }
+      ropeInst.setMatrixAt(ropeIdx, dummy.matrix);
+      suspenders.push({ bayIndex: bay.index, instanceId: ropeIdx, side: s, x, z: z + dz, topY: cy, bottomY: dy });
+      ropeIdx++;
     }
   }
   ropeInst.instanceMatrix.needsUpdate = true;
@@ -872,6 +1150,7 @@ export function generateSuspensionBridge(userParams = {}) {
     effectiveTrussD,
     lowerDeckOffsetY,
     deckBays,
+    deckRamps,
     towers,
     mainCables,
     suspenders,
@@ -890,6 +1169,7 @@ export function generateSuspensionBridge(userParams = {}) {
       mainSpanMeters: p.mainSpan,
       towerHeightMeters: p.towerHeight,
       bayCount: deckBays.length,
+      rampCount: deckRamps.length,
       suspenderCount: suspenders.length,
       decks: p.doubleDeck ? 2 : 1,
       triangles: Math.round(triangles),
