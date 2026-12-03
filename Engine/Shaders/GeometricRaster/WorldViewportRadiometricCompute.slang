@@ -2615,6 +2615,21 @@ void EvaluateAreaQuadLightSplit(
         frac(float(RngSalt & 0xFFFFu) * 0.7548776662 + ShadowJitter01 + float(TempSeq) * 0.7548776662),
         frac(float((RngSalt >> 8u) & 0xFFFFu) * 0.5698402910 + ShadowJitter01 * 0.61803399 + float(TempSeq) * 0.5698402910));
     float3 RayOrig  = Pos + GeomN * 0.014;
+    if (WorldUniforms.EngineShadowReflPad.x <= 3u)
+    {
+        // Interactive engines: one ray to the quad centre, so a static light and static geometry give the same
+        // shadow on every frame. The rotated taps below are the same for every pixel and only advance with the
+        // frame, so they moved the whole shadow every frame; the path tracers keep them.
+        float3 ToC   = Center - RayOrig;
+        float  DistC = length(ToC);
+        if (DistC <= 1.0e-4) return;
+        float3 DirC = ToC / DistC;
+        if (dot(N, DirC) <= 0.0) return;
+        if (TraceSceneAnyHit(RayOrig, DirC, 0.024, max(0.040, DistC - 0.035))) return;
+        OutDiffIrrad = RawDiffIrrad;
+        OutSpecHdr   = RawSpecHdr;
+        return;
+    }
     uint   VisCnt   = 0u;
     uint   ValidCnt = 0u;
     [loop]
@@ -3580,7 +3595,10 @@ float EvaluateExactEmissiveVisibility(
     }
     float3 DirC = ToC / DistC;
 
-    bool UseJitter = !SingleRayMode && (LightRadius > 0.03) && (EngineMode != 1u || IsTemporalSvgfActive());
+    // Interactive engines (MatCap / OpenPBR / Surfel GI / High-End) trace one ray to the light centre. The jitter
+    // below is the same for every pixel and only advances with the frame, so it moved the whole shadow of the light
+    // every frame. The path tracers keep it because they average it over samples.
+    bool UseJitter = !SingleRayMode && (LightRadius > 0.03) && (EngineMode >= 4u);
     uint TapCount  = 1u;
     if (UseJitter && EngineMode >= 2u && EngineMode <= 3u && !IsTemporalSvgfActive())
     {

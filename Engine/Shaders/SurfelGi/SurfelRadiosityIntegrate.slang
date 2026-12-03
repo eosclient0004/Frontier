@@ -145,7 +145,7 @@ void ComputeEntry(uint3 Tid : SV_DispatchThreadID)
         if (Li == 0xFFFFFFFFu) continue;
         GpuSurfelLuminaire64 LumS = Luminaires[Li];
         float2 Xi = SurfelSampleR2((StepCounter & 31u) * 2u + Sr, Jitter2D);
-        SurfelEmitterSample Sp = SampleSurfelLuminaireShadowRay(LumS, RayOrigin, Xi, uFrame.QualityKnobs.y);
+        SurfelEmitterSample Sp = SampleSurfelLuminaireShadowRay(LumS, RayOrigin, Xi, uFrame.QualityKnobs.y, false);
         if (dot(Sp.RayDir, SNorm) > -0.05)
         {
             bool Occluded = TraceSurfelShadowOccludedFast(

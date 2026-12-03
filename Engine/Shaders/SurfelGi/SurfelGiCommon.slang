@@ -1549,7 +1549,9 @@ float3 SampleSphericalRectangleSolidAngle(float3 Origin, float3 Center, float3 A
     return Origin + Ex * Xu + Ey * Yv + Ez * Z0;
 }
 
-SurfelEmitterSample SampleSurfelLuminaireShadowRay(GpuSurfelLuminaire64 Lum, float3 Origin, float2 Xi, float SoftnessScale)
+// LockCenter = true aims the shadow ray at the exact light centre instead of a sampled point. The sampled point is
+// the same for every pixel, so when it advances with the frame the entire shadow moves with it.
+SurfelEmitterSample SampleSurfelLuminaireShadowRay(GpuSurfelLuminaire64 Lum, float3 Origin, float2 Xi, float SoftnessScale, bool LockCenter)
 {
     SurfelEmitterSample Out;
     uint  Cat = uint(Lum.CenterAndCategory.w + 0.5);
@@ -1559,13 +1561,17 @@ SurfelEmitterSample SampleSurfelLuminaireShadowRay(GpuSurfelLuminaire64 Lum, flo
     {
         float3 SunDir = normalize(Lum.CenterAndCategory.xyz);
         float  AngR   = clamp(Lum.AxisUAndParamU.w * S, 0.004, 0.30);
-        float3 T, B;
-        SurfelBuildOrthonormalBasis(SunDir, T, B);
-        float R   = sqrt(Xi.x) * AngR;
-        float Phi = kSurfelTau * Xi.y;
-        Out.RayDir       = normalize(SunDir + (T * cos(Phi) + B * sin(Phi)) * R);
+        Out.RayDir       = SunDir;
         Out.RayDist      = 250.0;
         Out.SourceRadius = AngR * 20.0;
+        if (!LockCenter)
+        {
+            float3 T, B;
+            SurfelBuildOrthonormalBasis(SunDir, T, B);
+            float R   = sqrt(Xi.x) * AngR;
+            float Phi = kSurfelTau * Xi.y;
+            Out.RayDir = normalize(SunDir + (T * cos(Phi) + B * sin(Phi)) * R);
+        }
         return Out;
     }
 
@@ -1576,24 +1582,30 @@ SurfelEmitterSample SampleSurfelLuminaireShadowRay(GpuSurfelLuminaire64 Lum, flo
         float  QuadScale = min(1.25, S);
         float  EffW      = max(0.01, Lum.AxisUAndParamU.w * QuadScale);
         float  EffH      = max(0.01, Lum.AxisVAndParamV.w * QuadScale);
-        TargetPos = SampleSphericalRectangleSolidAngle(
-            Origin,
-            Lum.CenterAndCategory.xyz,
-            Lum.AxisUAndParamU.xyz * QuadScale,
-            Lum.AxisVAndParamV.xyz * QuadScale,
-            EffW,
-            EffH,
-            Xi);
+        if (!LockCenter)
+        {
+            TargetPos = SampleSphericalRectangleSolidAngle(
+                Origin,
+                Lum.CenterAndCategory.xyz,
+                Lum.AxisUAndParamU.xyz * QuadScale,
+                Lum.AxisVAndParamV.xyz * QuadScale,
+                EffW,
+                EffH,
+                Xi);
+        }
         SrcRad = length(float2(Lum.AxisUAndParamU.w, Lum.AxisVAndParamV.w)) * 0.5 * S;
     }
     else if (Cat == 1u) // IES
     {
-        float3 T, B;
-        SurfelBuildOrthonormalBasis(normalize(Lum.AxisVAndParamV.xyz), T, B);
-        float R   = sqrt(Xi.x) * Lum.AxisUAndParamU.w * S;
-        float Phi = kSurfelTau * Xi.y;
-        TargetPos = Lum.CenterAndCategory.xyz + (T * cos(Phi) + B * sin(Phi)) * R;
-        SrcRad    = Lum.AxisUAndParamU.w * S;
+        SrcRad = Lum.AxisUAndParamU.w * S;
+        if (!LockCenter)
+        {
+            float3 T, B;
+            SurfelBuildOrthonormalBasis(normalize(Lum.AxisVAndParamV.xyz), T, B);
+            float R   = sqrt(Xi.x) * Lum.AxisUAndParamU.w * S;
+            float Phi = kSurfelTau * Xi.y;
+            TargetPos = Lum.CenterAndCategory.xyz + (T * cos(Phi) + B * sin(Phi)) * R;
+        }
     }
     else if (Cat == 2u) // Cylindrical Tube / Linear Strip Batten (anisotropic axial + radial sampling)
     {
@@ -1601,13 +1613,14 @@ SurfelEmitterSample SampleSurfelLuminaireShadowRay(GpuSurfelLuminaire64 Lum, flo
         float  SegHalfL = length(HalfSeg);
         float  TubeRad  = max(0.015, Lum.AxisUAndParamU.w) * S;
         float3 AxisDir  = (SegHalfL > 1.0e-4) ? (HalfSeg / SegHalfL) : float3(1.0, 0.0, 0.0);
-        float3 SpinePos = Lum.CenterAndCategory.xyz + HalfSeg * (Xi.x * 2.0 - 1.0);
+        float  Axial    = LockCenter ? 0.0 : (Xi.x * 2.0 - 1.0);
+        float3 SpinePos = Lum.CenterAndCategory.xyz + HalfSeg * Axial;
         float3 ToSpine  = SpinePos - Origin;
         float3 ViewAxis = (dot(ToSpine, ToSpine) > 1.0e-6) ? normalize(ToSpine) : float3(0.0, 0.0, 1.0);
         float3 Ortho    = cross(AxisDir, ViewAxis);
         float  OrthoLen = length(Ortho);
         Ortho           = (OrthoLen > 1.0e-4) ? (Ortho / OrthoLen) : float3(0.0, 1.0, 0.0);
-        TargetPos       = SpinePos + Ortho * ((Xi.y * 2.0 - 1.0) * TubeRad);
+        TargetPos       = SpinePos + Ortho * (LockCenter ? 0.0 : ((Xi.y * 2.0 - 1.0) * TubeRad));
         float  SinAxial = sqrt(saturate(1.0 - pow(dot(AxisDir, ViewAxis), 2.0)));
         SrcRad          = max(TubeRad, SegHalfL * SinAxial * 0.65);
     }
@@ -1626,9 +1639,10 @@ SurfelEmitterSample SampleSurfelLuminaireShadowRay(GpuSurfelLuminaire64 Lum, flo
             // Sample front spherical cap facing Origin and stop right before the physical CWBVH shell so CastShadows=true never self-occludes!
             float SinMax2  = saturate((OrbRad * OrbRad) / max(DistCenter2, OrbRad * OrbRad * 1.08));
             float CosMax   = sqrt(max(0.0, 1.0 - SinMax2));
-            float CosTheta = lerp(1.0, CosMax, saturate(Xi.x * min(1.0, S)));
+            float U1       = LockCenter ? 0.0 : saturate(Xi.x * min(1.0, S));
+            float CosTheta = lerp(1.0, CosMax, U1);
             float SinTheta = sqrt(max(0.0, 1.0 - CosTheta * CosTheta));
-            float Phi      = kSurfelTau * Xi.y;
+            float Phi      = LockCenter ? 0.0 : (kSurfelTau * Xi.y);
             Out.RayDir     = normalize(T * (SinTheta * cos(Phi)) + B * (SinTheta * sin(Phi)) + Dir * CosTheta);
             float BProj    = dot(ToL, Out.RayDir);
             float Disc     = max(0.0, BProj * BProj - (DistCenter2 - OrbRad * OrbRad));
@@ -1637,10 +1651,13 @@ SurfelEmitterSample SampleSurfelLuminaireShadowRay(GpuSurfelLuminaire64 Lum, flo
             Out.SourceRadius = OrbRad * S;
             return Out;
         }
-        float R   = sqrt(Xi.x) * OrbRad * S;
-        float Phi = kSurfelTau * Xi.y;
-        TargetPos = Lum.CenterAndCategory.xyz + (T * cos(Phi) + B * sin(Phi)) * R;
-        SrcRad    = OrbRad * S;
+        SrcRad = OrbRad * S;
+        if (!LockCenter)
+        {
+            float R   = sqrt(Xi.x) * OrbRad * S;
+            float Phi = kSurfelTau * Xi.y;
+            TargetPos = Lum.CenterAndCategory.xyz + (T * cos(Phi) + B * sin(Phi)) * R;
+        }
     }
 
     float3 ToS = TargetPos - Origin;

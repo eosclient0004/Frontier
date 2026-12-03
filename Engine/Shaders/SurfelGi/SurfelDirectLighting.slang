@@ -96,18 +96,6 @@ float3 UnpackRgb9e5(uint P)
         float((P >> 18u) & 511u)) * Scale;
 }
 
-// Deterministic spatial-temporal low-discrepancy jitter (16-frame R2 with 64x64 STBN stratification)
-float2 ComputeDeterministicShadowXi(uint2 Px, uint FrameIdx, uint RayOrdinal, bool LockDeterministicCenter, bool FastMotionCycle)
-{
-    if (LockDeterministicCenter)
-    {
-        return float2(0.5, 0.5);
-    }
-    uint CycleMask = FastMotionCycle ? 3u : 15u;
-    uint Phase     = (FrameIdx & CycleMask) * 5u + (RayOrdinal & 7u);
-    return SurfelSampleBlueNoise2D(sBlueNoise, Px, Phase);
-}
-
 // Single-site zero-spill shadow traversal backed by on-chip groupshared SRAM stacks
 SurfelShadowHit TraceDirectShadowSharedSram(
     uint   GroupIdx,
@@ -708,13 +696,6 @@ void ComputeEntry(uint3 Tid : SV_DispatchThreadID, uint GroupIdx : SV_GroupIndex
     float3 ShadeN   = normalize(NormDep.xyz);
     float3 ViewDir  = normalize(uFrame.CamOriginTanX.xyz - WorldPos);
 
-    uint   FrameIdx      = uFrame.ViewportAndFrame.z;
-    uint   FlagsMask     = uint(uFrame.SkyGroundAndFlags.w + 0.5);
-    bool   LightsChanged = ((FlagsMask & 128u)  != 0u);
-    bool   SunMoved      = ((FlagsMask & 2048u) != 0u);
-    bool   GeomMoved     = ((FlagsMask & 256u)  != 0u);
-    bool   ShadowSettle  = ((FlagsMask & 4096u) != 0u);
-    bool   MotionActive  = GeomMoved || LightsChanged || ShadowSettle;
     float  SoftnessScale = clamp(uFrame.QualityKnobs.y, 0.1, 2.5);
     float3 ShadowOrig    = WorldPos + GeomN * clamp(0.0025 + NormDep.w * 0.0005, 0.002, 0.015);
 
@@ -893,17 +874,8 @@ void ComputeEntry(uint3 Tid : SV_DispatchThreadID, uint GroupIdx : SV_GroupIndex
             }
             else
             {
-                bool   LockSunCenter = SunMoved || GeomMoved || ShadowSettle;
-                float2 XiSun         = ComputeDeterministicShadowXi(Tid.xy, FrameIdx, 0u, LockSunCenter, false);
-                float  AngR          = clamp(uFrame.SunDirAndRadius.w * SoftnessScale, 0.004, 0.25);
-                if (!LockSunCenter && AngR > 0.005)
-                {
-                    float3 T, B;
-                    SurfelBuildOrthonormalBasis(SunDirNorm, T, B);
-                    float R   = sqrt(XiSun.x) * AngR;
-                    float Phi = kSurfelTau * XiSun.y;
-                    RayDir    = normalize(SunDirNorm + (T * cos(Phi) + B * sin(Phi)) * R);
-                }
+                // One ray along the sun itself. A sampled direction is the same for every pixel, so advancing it
+                // with the frame moved the whole sun shadow every frame.
                 HeroGlass = true;
                 DoTrace   = true;
             }
@@ -926,8 +898,9 @@ void ComputeEntry(uint3 Tid : SV_DispatchThreadID, uint GroupIdx : SV_GroupIndex
                 if (ShouldTrace)
                 {
                     GpuSurfelLuminaire64 LumS = Luminaires[Li];
-                    float2 Xi = ComputeDeterministicShadowXi(Tid.xy, FrameIdx, Slot + 1u, false, MotionActive);
-                    SurfelEmitterSample Sp = SampleSurfelLuminaireShadowRay(LumS, ShadowOrig, Xi, SoftnessScale);
+                    // LockCenter: the ray always aims at the light centre, so a static light and static geometry
+                    // give the same shadow on every frame. SourceRadius still drives the penumbra width estimate.
+                    SurfelEmitterSample Sp = SampleSurfelLuminaireShadowRay(LumS, ShadowOrig, float2(0.5, 0.5), SoftnessScale, true);
                     RayDir       = Sp.RayDir;
                     RayMaxT      = Sp.RayDist;
                     SourceRadius = Sp.SourceRadius;
