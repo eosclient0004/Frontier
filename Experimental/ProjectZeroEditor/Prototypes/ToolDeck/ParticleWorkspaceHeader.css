@@ -1,0 +1,487 @@
+/*==========================================================================================================================================
+                                                        PARTICLEWORKSPACEHEADER.CSS
+============================================================================================================================================
+  🧩 Custom header and dock container styling for the embedded Particle Workspace inside ToolDeck.
+     Matches ToolDeck's dark monochrome + #3b82f6 accent aesthetic while hosting the real FluidEditor Outliner, Inspector, and Timeline
+     scoped inside .pz-particle-embed so zero rules leak into ToolDeck's other workspaces. */
+
+/* ── Custom Particle Workspace Header ── */
+.pw-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: linear-gradient(180deg, #16171b 0%, #121316 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  min-height: 54px;
+  position: relative;
+  z-index: 6;
+}
+
+.pw-header-left,
+.pw-header-centre,
+.pw-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pw-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 11px 0 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #1a1b20;
+  color: #f2f3f5;
+  text-align: left;
+  transition: background 0.14s, border-color 0.14s;
+  max-width: 280px;
+}
+.pw-brand:hover,
+.pw-brand.open {
+  background: #202229;
+  border-color: rgba(59, 130, 246, 0.45);
+}
+
+.pw-emblem {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 25%, rgba(59, 130, 246, 0.35), rgba(245, 165, 36, 0.16) 72%, rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(59, 130, 246, 0.38);
+  color: #7cc0ff;
+}
+
+.pw-brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.18;
+}
+.pw-brand-copy strong {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #f2f3f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pw-brand-copy small {
+  font-size: 10px;
+  color: #8f949e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pw-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.12);
+  color: #8cc5ff;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.pw-pill-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34c759;
+  box-shadow: 0 0 6px rgba(52, 199, 89, 0.7);
+}
+
+/* Playback capsule */
+.pw-transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 34px;
+  padding: 3px 6px 3px 4px;
+  border-radius: 999px;
+  background: #17181d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pw-play-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 0;
+  background: #f0f1f4;
+  color: #111215;
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s, background 0.12s;
+}
+.pw-play-btn:hover {
+  background: #ffffff;
+}
+.pw-play-btn.playing {
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+.pw-icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: #a6aab3;
+  display: grid;
+  place-items: center;
+  transition: background 0.12s, color 0.12s;
+}
+.pw-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f2f3f5;
+}
+
+.pw-clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: #e6e8ec;
+  padding: 0 7px 0 5px;
+  white-space: nowrap;
+}
+.pw-clock span {
+  color: #6e727b;
+  font-size: 10.5px;
+  margin-left: 3px;
+}
+
+/* Right actions */
+.pw-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  height: 30px;
+  border-radius: 999px;
+  background: #16171b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pw-segmented button {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: #9398a3;
+  font-size: 11px;
+  transition: background 0.12s, color 0.12s;
+}
+.pw-segmented button:hover {
+  color: #e6e8ec;
+}
+.pw-segmented button.on {
+  background: #f0f1f4;
+  color: #111215;
+  font-weight: 500;
+}
+
+.pw-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #1a1b20;
+  color: #c5c9d2;
+  font-size: 11px;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.pw-chip-btn:hover {
+  background: #23252c;
+  color: #ffffff;
+}
+.pw-chip-btn.on {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(59, 130, 246, 0.55);
+  color: #93c5fd;
+}
+.pw-chip-btn.primary {
+  background: #f0f1f4;
+  border-color: #f0f1f4;
+  color: #111215;
+  font-weight: 500;
+}
+.pw-chip-btn.primary:hover {
+  background: #ffffff;
+}
+
+/* Header dropdown popovers */
+.pw-popover {
+  position: absolute;
+  top: 52px;
+  left: 14px;
+  width: 310px;
+  max-height: 380px;
+  overflow-y: auto;
+  background: #14151a;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 14px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
+  padding: 8px;
+  z-index: 40;
+}
+.pw-popover.right {
+  left: auto;
+  right: 14px;
+  width: 280px;
+}
+.pw-popover-title {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7c818c;
+  padding: 6px 9px 5px;
+}
+.pw-popover-search {
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  margin-bottom: 6px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0d0e11;
+  color: #f2f3f5;
+  font: inherit;
+  font-size: 11.5px;
+  outline: none;
+}
+.pw-popover-search:focus {
+  border-color: rgba(59, 130, 246, 0.6);
+}
+.pw-popover-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #d6dae2;
+  text-align: left;
+  transition: background 0.12s;
+}
+.pw-popover-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.pw-popover-row.current {
+  background: rgba(59, 130, 246, 0.16);
+  color: #ffffff;
+}
+.pw-popover-row span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pw-popover-row strong {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pw-popover-row small {
+  font-size: 10px;
+  color: #848994;
+}
+
+/* ── Embedded Particle Dock Wrappers (.pz-particle-embed) ── */
+.pw-dock-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: #0f1012;
+  position: relative;
+  flex: none;
+}
+
+.pw-dock-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pw-dock-body > .panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Draggable dock dividers matching ToolDeck */
+.pw-divider-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 12;
+}
+.pw-divider-v.right {
+  right: -3px;
+}
+.pw-divider-v.left {
+  left: -3px;
+}
+.pw-divider-v:hover {
+  background: rgba(59, 130, 246, 0.35);
+}
+
+.pw-timeline-wrap {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: #0f1012;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  min-height: 132px;
+}
+.pw-divider-h {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: row-resize;
+  z-index: 12;
+}
+.pw-divider-h:hover {
+  background: rgba(59, 130, 246, 0.4);
+}
+.pw-timeline-wrap > .timeline-dock {
+  flex: 1;
+  min-height: 0;
+  height: 100% !important;
+  border-top: 0;
+}
+
+/* Decoupled viewport readout inside Particle Workspace */
+.pw-viewport-stage {
+  flex: 1;
+  min-height: 120px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 45%, rgba(59, 130, 246, 0.07), transparent 72%),
+    radial-gradient(ellipse 52% 42% at 50% 62%, rgba(245, 165, 36, 0.045), transparent 70%),
+    #0b0c0e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.pw-viewport-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(circle at 50% 50%, #000 32%, transparent 86%);
+  pointer-events: none;
+}
+.pw-viewport-card {
+  position: relative;
+  z-index: 2;
+  width: min(460px, calc(100% - 36px));
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: rgba(18, 19, 23, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+}
+.pw-viewport-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7cc0ff;
+  margin-bottom: 6px;
+}
+.pw-viewport-card h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #f2f3f5;
+}
+.pw-viewport-card p {
+  margin: 0 0 12px;
+  font-size: 11.5px;
+  color: #8f949e;
+  line-height: 1.45;
+}
+.pw-viewport-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pw-viewport-chip {
+  font-size: 10.5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #1a1c22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #c6cad4;
+}
+.pw-viewport-chip.active {
+  background: rgba(245, 165, 36, 0.18);
+  border-color: rgba(245, 165, 36, 0.5);
+  color: #ffd080;
+}
+.pw-viewport-corner {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  font-size: 11px;
+  color: #7c818c;
+  z-index: 2;
+}
+.pw-viewport-status {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  font-size: 10.5px;
+  color: #7c818c;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 2;
+}
+.pw-viewport-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
