@@ -899,7 +899,9 @@ export function bootBridgeViewer() {
       }
     }
 
-    const failRes = failureSystem.update(dt, elapsed, windState.intensity);
+    const isDry = simSettings.worldMode === "dry";
+    const surfaceFloorY = isDry ? 0.5 : ocean.uniforms.uWaterLevel.value;
+    const failRes = failureSystem.update(dt, elapsed, windState.intensity, surfaceFloorY, isDry);
     const flash = clouds.update(dt, camera.position);
     let shipRes = { cameraShake: 0, impactAlert: null };
     if (simSettings.worldMode === "ocean") {

@@ -450,6 +450,22 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         }
       }
 
+      // Check upcoming Bridge Failure / Collapse Chasm ahead -> approaching traffic SLAMS ON BRAKES instead of driving into the disaster!
+      let panicBrake = false;
+      const failCur = failureSystem ? failureSystem.sampleRoadAt(v.z, v.x, v.deck) : null;
+      if (failCur && failCur.hazardZ !== null) {
+        const distToHazard = (failCur.hazardZ - v.z) * v.dir;
+        if (failCur.collapsed) {
+          // Already caught on the violently tilting/collapsing span! Cut engine throttle & let gravity slide/tumble the car!
+          panicBrake = true;
+          speedCap = 0;
+        } else if (distToHazard > 20 && distToHazard < 220) {
+          // Approaching a failed/collapsed bridge ahead -> brake hard to a realistic panic stop!
+          panicBrake = true;
+          speedCap = distToHazard < 95 ? 0 : Math.min(speedCap, (distToHazard - 85) * 0.22);
+        }
+      }
+
       // Check spilled Cargo Ship shipping containers blocking Top Deck lanes!
       let blockedAhead = false;
       for (let bIdx = 0; bIdx < roadBlockers.length; bIdx++) {
@@ -518,9 +534,9 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         }
       }
 
-      const accel = speedCap < v.speed ? 16 : 6.5;
+      const accel = speedCap < v.speed ? (panicBrake ? 24 : 16) : 6.5;
       v.speed += Math.sign(speedCap - v.speed) * Math.min(Math.abs(speedCap - v.speed), accel * dt);
-      v.speed = Math.max(blockedAhead ? 0 : 3, v.speed);
+      v.speed = Math.max(blockedAhead || panicBrake ? 0 : 3, v.speed);
 
       // Integrate lateral wind slip + human driver counter-steer correction back to desired lane!
       v.windSlipVx += windPushAccel * dt;
@@ -563,15 +579,26 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
       if (failInfo?.inGap) {
         v.falling = true;
         v.fallY = v.mesh.position.y;
-        v.fallVy = -2.5;
+        v.fallVy = -3.0;
         v.fallPitch = 0.25 * v.dir;
-        v.fallRoll = v.bodyRoll;
+        v.fallRoll = v.bodyRoll + (failInfo.roll || 0);
         continue;
       }
 
-      // Gravity slide along steeply tilted cable-snapped deck!
+      // On steeply tilted cable-snapped deck, real gravity slides cars sideways — and if roll > 22°, cars tumble OVER the broken guardrail!
       if (failInfo && Math.abs(failInfo.roll) > 0.08) {
-        v.windSlipVx += -9.81 * Math.sin(failInfo.roll) * 0.85 * dt;
+        const gravSlide = -14.5 * Math.sin(failInfo.roll);
+        v.windSlipVx += gravSlide * dt;
+        v.x += gravSlide * 0.45 * dt;
+        if (Math.abs(failInfo.roll) > 0.36 && (Math.abs(v.x) > halfW - 3.2 || Math.abs(v.x) < 2.2)) {
+          v.falling = true;
+          v.fallY = failInfo.y;
+          v.fallVy = -2.0;
+          v.windSlipVx = Math.sign(gravSlide) * 7.5;
+          v.fallPitch = 0.3;
+          v.fallRoll = failInfo.roll;
+          continue;
+        }
       }
 
       const y = failInfo ? failInfo.y : bridge.getDeckY(v.z, v.deck);

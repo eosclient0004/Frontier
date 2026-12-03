@@ -963,8 +963,9 @@ export function generateSuspensionBridge(userParams = {}) {
 
   // ── 1B. BUILD CENTER SPLIT-ROAD UNDERGROUND RAMPS + OUTER SIDE CANTILEVERED RAMPS ──
   const deckRamps = [];
+  let rampRoot = null;
   if (p.doubleDeck) {
-    const rampRoot = new THREE.Group();
+    rampRoot = new THREE.Group();
     rampRoot.name = "AllInterDeckTransferRamps";
     const halfW = p.deckWidth / 2;
 
@@ -1292,6 +1293,7 @@ export function generateSuspensionBridge(userParams = {}) {
 
   const dummy = new THREE.Object3D();
   const suspenders = [];
+  const bandMeta = [];
   let ropeIdx = 0;
   let bandIdx = 0;
 
@@ -1307,7 +1309,9 @@ export function generateSuspensionBridge(userParams = {}) {
     dummy.rotation.set(-Math.atan(slope), 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    bandInst.setMatrixAt(bandIdx++, dummy.matrix);
+    bandInst.setMatrixAt(bandIdx, dummy.matrix);
+    bandMeta.push({ bayIndex: bay.index, instanceId: bandIdx, side: s, z });
+    bandIdx++;
 
     for (const dz of [-0.18, 0.18]) {
       dummy.position.set(x, dy + len / 2, z + dz);
@@ -1437,9 +1441,12 @@ export function generateSuspensionBridge(userParams = {}) {
     suspenders,
     ropeInst,
     bandInst,
+    bandMeta,
     poleInst,
     bulbInst,
     lampBays,
+    gantries,
+    rampRoot,
     anchorages,
     viaducts,
     mats,
