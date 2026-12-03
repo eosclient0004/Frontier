@@ -1,7 +1,9 @@
 # 🚩 Gtx Switch Stability + Hardware Scaling Plan (`2026-12-02`)
 
-> **TL;DR**: The branch is hard-reset to **`82be297`** (the "6 fixes" commit) and force-pushed; the previous build is
-> archived as `7fd29f8`. Nothing else has been changed yet. This plan covers, in order: **(0)** your verification of the
+> **TL;DR**: The branch was hard-reset to **`82be297`** (the "6 fixes" commit) and force-pushed; the previous build is
+> archived as `7fd29f8`. Since the reset: `2bc2b73` + `1707bab` (MatCap view-key shadow / cavity fix and its CPU
+> reference, §1.2) and `5b0c491` (Phase 1.1, §4.1). Nothing has been compiled or run yet — this sandbox has no Vulkan
+> SDK, `slangc` or build toolchain. This plan covers, in order: **(0)** your verification of the
 > reset build, **(1)** the HighEnd ↔ Low-End GTX switch, **(2)** High-End shadow stability, **(3)** `SystemHardwareProfile`,
 > **(4)** multithreaded startup baking + persistent caches, **(5)** hardware RTX. Each phase is one commit, verified on
 > your machine before the next starts. Only one of the report's four "root causes" survives source verification on this
@@ -13,8 +15,8 @@
 
 | Item | Value |
 | :--- | :--- |
-| Branch | `arena/433e09d9-frontier` → `82be297` (forced update, remote verified) |
-| Working tree | identical to `82be297` (`git status` clean) |
+| Branch | `arena/433e09d9-frontier` → `82be297` (forced update, remote verified), now at `5b0c491` |
+| Working tree | clean; `82be297` plus the commits listed in the TL;DR |
 | Previous build | `7fd29f8` — recoverable from the remote object store / local reflog; **not** used as a base |
 | Forbidden commits | `ec824ef` and `2d338eb` are **not** used, referenced, or cherry-picked. The earlier base was `f73fb32`, the commit *before* `ec824ef`; you asked for `82be297`, and that is now the base. |
 
@@ -24,6 +26,25 @@
   rig fell back to baked pods and **Surfel GI shadows disappeared**. That was my error; it is gone with the reset.
 - I restored blue-noise dithering in the shadow sampler. `82be297` deliberately removed dithering; restoring it would
   undo a decision you made. The reset removes it.
+
+### 1.2 MatCap viewport shading fix (done — `2bc2b73` + `1707bab`, separate from this plan)
+
+`82be297` already carried a "MatCap shadows+cavity" change, but three defects remained in
+`WorldViewportRadiometricCompute.slang` (Engine 0 viewport shading). All three are fixed in `2bc2b73`:
+
+| Defect on `82be297` | Fix |
+| :--- | :--- |
+| With no sun (Lobby 1 / 2), the view-space key traced a **250 m** any-hit ray, so any shadow-casting wall, truss or backdrop blacked out the whole viewport | `SampleMatCapShadowTap` fades a hit between `FadeStart` and `Reach`; the view-space key uses **3.5 m / 1.8 m**, a sun keeps the crisp 250 m shadow |
+| The double-sided BVH re-hit the surface triangle from 6 mm above it on every smooth-shaded body (hard black band with visible triangle edges) | Geometric terminator ramp `saturate(dot(GeomN, ShadowDir) * 8)` in `SampleMatCapCheapShadow` |
+| The cavity test was a binary 0.55 m any-hit, which stamped hard silhouettes of the chassis, suspension and exhaust onto the floor under an elevated car | `SampleMatCapCavityRay` weights by closest-hit distance `1 - t / Reach` (0.30 m crevice, 0.16 m contact) and holds each ray 0.25 above the geometric tangent plane |
+
+The shadow ray now runs through one distance-only TLAS + CWBVH8 walk
+(`TraceSceneMatCapRayDistance`) that requires `Visible | CastShadows` but ignores the per-triangle opaque bit, so glass
+blocks the key light like every other MatCap surface.
+
+`1707bab` adds `Automation/GenerateMatCapShadowCavityReference.py`, a CPU reference of the same math, and the reference
+sheets in `Exhibits/Images/MatCap/` (`viewkey`, `viewkeywall`, `sun`, before / after, plus a zoom on the car). It checks
+the algorithm only — reach, occluder set, terminator ramp, cavity reach and falloff — and is **not** an engine capture.
 
 ---
 
@@ -66,6 +87,12 @@ I will not touch shadows until I have your High-End observation on this base.
 | :--- | :--- | :--- |
 | 1 | In the `if (LastRenderedUsedSurfelGi)` transition block (`VulkanWorldRenderSequence.cpp:8480`), after `FlushAllAsyncDispatches()`, call `SurfelGiPass->ReleaseTransientViewportTargets()` **when `LowVramBudgetAdapter` is true** | Mirrors the existing one-directional release at `10584`; the method already retires the pooled viewport images, force-reaps, and clears history. High-VRAM cards keep the pool, so no reallocation hitch is introduced there. |
 | 2 | Add a one-line log of device-local usage before / after the release and after the first High-End allocation (`QueryDeviceLocalVramBytes()`, plus `VK_EXT_memory_budget` when exposed) | If the crash survives, we have numbers instead of guesses. |
+
+**Status — implemented in `5b0c491`; not compiled or run yet** (no Vulkan SDK, `slangc` or build toolchain in this
+sandbox). Please build, then switch High-End → 3D Surfel GI → High-End on the GTX. Three `[VulkanWorldRenderSequence]`
+lines in the console carry the numbers: around the Surfel GI release, at the end of the first dispatch of the new engine,
+and around the existing High-End release on Surfel GI entry. `budget 0.0` means the driver does not expose
+`VK_EXT_memory_budget`; the release itself does not depend on it.
 
 ### 4.2 Only if the crash survives 4.1 (second commit, each gated on your result)
 
