@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Frontier — Level 1: 100% Procedural Giant Suspension Bridge</title>
+<style>
+  :root {
+    --glass: rgba(12, 14, 19, 0.78);
+    --glass-hi: rgba(20, 23, 31, 0.88);
+    --border: rgba(255, 255, 255, 0.11);
+    --border-hi: rgba(255, 255, 255, 0.24);
+    --text: #f3f5f8;
+    --muted: #9aa3b2;
+    --accent: #f59e0b;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #080a0f; color: var(--text);
+    font: 400 12.5px/1.4 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #viewport { position: fixed; inset: 0; }
+  #viewport canvas { display: block; width: 100%; height: 100%; }
+
+  /* Top Floating Title & Environment Strip */
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    pointer-events: none;
+  }
+  .hud-top > * { pointer-events: auto; }
+
+  .title-pill {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+  }
+  .title-pill .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #d94a2b; box-shadow: 0 0 10px rgba(217, 74, 43, 0.85);
+  }
+  .title-pill strong { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+  .title-pill span { font-size: 11px; color: var(--muted); }
+
+  .pill-bar {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 4px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+  }
+  .pill-btn {
+    height: 27px; padding: 0 12px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.14s; white-space: nowrap;
+  }
+  .pill-btn:hover { color: var(--text); }
+  .pill-btn.active { background: #f3f5f8; color: #0e1015; font-weight: 600; }
+
+  /* Bottom Floating Camera & Telemetry Bar */
+  .hud-bottom {
+    position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 10;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+    pointer-events: none;
+  }
+  .hud-bottom > * { pointer-events: auto; }
+
+  .stats-bar {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    padding: 8px 14px; border-radius: 12px;
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    font-size: 11px; color: var(--muted);
+  }
+  .stats-bar b { color: var(--text); font-weight: 600; }
+
+  /* Right Collapsible Procedural Engineering Panel */
+  .param-panel {
+    position: fixed; top: 64px; right: 16px; width: 272px; z-index: 10;
+    border-radius: 14px; background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(16px); overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+  .param-head {
+    padding: 10px 13px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); background: rgba(255, 255, 255, 0.03);
+  }
+  .param-head strong { font-size: 12px; font-weight: 600; }
+  .param-head button {
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: var(--muted);
+    border-radius: 999px; font-size: 10.5px; padding: 2px 9px; cursor: pointer;
+  }
+  .param-body {
+    padding: 12px 13px; display: flex; flex-direction: column; gap: 11px;
+  }
+  .param-panel.collapsed .param-body { display: none; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field-row {
+    display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
+  }
+  .field-row b { color: var(--text); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: #f59e0b; height: 4px; }
+
+  .swatch-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .swatch-btn {
+    height: 26px; border-radius: 7px; border: 2px solid transparent; cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .swatch-btn:hover { transform: scale(1.04); }
+  .swatch-btn.active { border-color: #ffffff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
+  .hint {
+    font-size: 10.5px; color: var(--muted); line-height: 1.45;
+    padding-top: 6px; border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div id="viewport"></div>
+
+<header class="hud-top">
+  <div class="title-pill">
+    <i class="dot"></i>
+    <strong>Level 1 · Procedural Suspension Bridge</strong>
+    <span>Step 1: Realistic 100% Procedural Structure</span>
+  </div>
+  <div class="pill-bar" aria-label="Environment Lighting">
+    <button type="button" class="pill-btn active" data-env="golden">Golden Hour</button>
+    <button type="button" class="pill-btn" data-env="midday">Midday Clear</button>
+    <button type="button" class="pill-btn" data-env="storm">Pacific Fog</button>
+    <button type="button" class="pill-btn" data-env="twilight">Twilight Dusk</button>
+  </div>
+</header>
+
+<aside class="param-panel" id="param-panel">
+  <div class="param-head">
+    <strong>Procedural Engineering</strong>
+    <button type="button" id="btn-toggle-panel">Toggle</button>
+  </div>
+  <div class="param-body">
+    <div class="field">
+      <div class="field-row"><span>Main Span</span><b id="param-span-val">448m</b></div>
+      <input type="range" id="param-span" min="256" max="640" step="32" value="448" />
+    </div>
+    <div class="field">
+      <div class="field-row"><span>Tower Height</span><b id="param-tower-val">168m</b></div>
+      <input type="range" id="param-tower" min="120" max="220" step="4" value="168" />
+    </div>
+    <div class="field">
+      <div class="field-row"><span>Deck Width (6 Lanes)</span><b id="param-width-val">34m</b></div>
+      <input type="range" id="param-width" min="26" max="44" step="2" value="34" />
+    </div>
+    <div class="field">
+      <div class="field-row"><span>Under-Deck Truss Depth</span><b id="param-truss-val">6.8m</b></div>
+      <input type="range" id="param-truss" min="4.5" max="10.5" step="0.3" value="6.8" />
+    </div>
+    <div class="field">
+      <div class="field-row"><span>Steel &amp; Road Weathering</span><b id="param-weather-val">35%</b></div>
+      <input type="range" id="param-weather" min="0" max="1" step="0.05" value="0.35" />
+    </div>
+    <div class="field">
+      <div class="field-row"><span>Structural Steel Finish</span></div>
+      <div class="swatch-row">
+        <button type="button" class="swatch-btn active" data-paint="#b83c24" style="background:#b83c24" title="International Orange"></button>
+        <button type="button" class="swatch-btn" data-paint="#4e5b68" style="background:#4e5b68" title="Pacific Steel Slate"></button>
+        <button type="button" class="swatch-btn" data-paint="#aeb6be" style="background:#aeb6be" title="Suspension Silver"></button>
+        <button type="button" class="swatch-btn" data-paint="#7a4432" style="background:#7a4432" title="Weathered Oxide"></button>
+      </div>
+    </div>
+    <div class="hint">
+      100% procedural geometry &amp; PBR textures. Every 16m bay is an independent articulated group ready for Step 2 traffic, seismic sway/buckling, snapping &amp; overgrown faults.
+    </div>
+  </div>
+</aside>
+
+<footer class="hud-bottom">
+  <div class="stats-bar" id="bridge-stats">Generating procedural bridge...</div>
+  <div class="pill-bar" aria-label="Camera Presets">
+    <button type="button" class="pill-btn active" data-cam="hero">Hero Aerial</button>
+    <button type="button" class="pill-btn" data-cam="driver">Driver POV</button>
+    <button type="button" class="pill-btn" data-cam="truss">Under-Deck Truss</button>
+    <button type="button" class="pill-btn" data-cam="saddle">Tower Saddle</button>
+    <button type="button" class="pill-btn" data-cam="caisson">Waterline Caisson</button>
+    <button type="button" class="pill-btn" data-cam="profile">Side Profile</button>
+  </div>
+</footer>
+
+<script type="module" src="./BridgeBundle.js"></script>
+</body>
+</html>
