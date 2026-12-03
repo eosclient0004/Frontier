@@ -1,125 +1,62 @@
 import * as THREE from "three";
-import { createEarthTexture } from "./ProceduralSciFiTextures.js";
 import { generateCollapsingMegaship } from "./ProceduralMegashipGenerator.js";
+import { createMegashipPhysics } from "./MegashipPhysics.js";
+import { createAtmosphereEnvironment } from "./AtmosphereEnvironment.js";
 import { createMegashipChaosSim } from "./MegashipChaosSim.js";
 
 /*==========================================================================================================================================
-  LEVEL 2 — COLLAPSING SCI-FI MEGASHIP VIEWER APP
-  - Unreal-Style Free-Fly Camera: WASD move, E/Q up/down, Shift boost, Mouse-Drag look, Wheel fly speed
-  - Dual Exterior Worlds:
-      1. Earth Atmospheric Re-Entry: fiery orange/amber plasma streaks rushing past every window + glowing Earth horizon + intense explosions
-      2. Deep Space: 2,800 stars + giant backlit procedural Earth with atmospheric halo + orbital asteroids + vacuum hull-breach decompression!
-  - WebGPU Adapter Detection + High-FPS ACES Filmic PBR Renderer
+  LEVEL 2 — MASSIVE COLLAPSING SPACE STATION VIEWER APP
+  - Unreal-Style Free-Fly Camera: WASD fly, E/Q up/down, Shift boost, Mouse-Drag look, Scroll fly speed
+  - Dual Camera Reference Frame:
+      • "ship" (Interior Exploration): flies freely anywhere inside the 1.44 km branching station while riding real ship roll/pitch so you
+        NEVER clip through walls and watch the real Earth & rushing clouds violently tilt outside the panoramic windows!
+      • "world" (Exterior Fall View): hovers freely in world space watching the entire 1.44 km multi-wing capital station fall, burn & turn!
+  - Procedural PMREM Metallic Environment Map for realistic titanium bulkhead reflections
 ==========================================================================================================================================*/
 
-const CAMERA_BOOKMARKS = {
-  panoramic: { pos: [-3.5, 6.2, -104], yaw: 0.08, pitch: -0.06, label: "Panoramic Deck" },
-  industrial: { pos: [0.0, 5.8, -182], yaw: 0.0, pitch: -0.04, label: "Orange Tunnel" },
-  hangar: { pos: [-14.0, 12.5, -274], yaw: 0.25, pitch: -0.18, label: "Hangar Hub" },
-  airlock: { pos: [0.0, 5.2, -128], yaw: 0.0, pitch: -0.03, label: "Airlock Portal" },
-  detach: { pos: [-5.5, 7.5, -18], yaw: 0.14, pitch: -0.1, label: "Detach & Swing" },
-  lab: { pos: [0.0, 5.5, 108], yaw: 0.0, pitch: -0.04, label: "White Lab" },
-  exterior: { pos: [148, 62, -165], yaw: -0.82, pitch: -0.22, label: "Exterior Hull" },
+const SECTOR_BOOKMARKS = {
+  exterior: { pos: [340, 145, -390], yaw: 0.72, pitch: -0.24, frame: "world", label: "Exterior Fall" },
+  hangar: { pos: [-16, 14, -595], yaw: Math.PI + 0.14, pitch: -0.1, frame: "ship", label: "Hangar Bay" },
+  engine: { pos: [115, 11, -370], yaw: Math.PI, pitch: -0.02, frame: "ship", label: "Engine Core" },
+  cargo: { pos: [-115, 6.5, -380], yaw: Math.PI, pitch: -0.04, frame: "ship", label: "Cargo Wing" },
+  nexus: { pos: [0, 11, -120], yaw: Math.PI, pitch: -0.1, frame: "ship", label: "4-Way Nexus" },
+  panoramic: { pos: [82, 7.2, -35], yaw: Math.PI - 0.18, pitch: -0.05, frame: "ship", label: "Panoramic Deck" },
+  bridge: { pos: [-6, 8.2, 188], yaw: Math.PI + 0.08, pitch: -0.08, frame: "ship", label: "Detach Bridge" },
+  lab: { pos: [72, 6.2, 425], yaw: Math.PI, pitch: -0.04, frame: "ship", label: "White Lab" },
+  escape: { pos: [0, 11, 665], yaw: Math.PI, pitch: -0.08, frame: "ship", label: "Escape Launch" },
 };
 
-function createStarfield() {
-  const count = 2800;
-  const pos = new Float32Array(count * 3);
-  const col = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const r = 1400 + Math.random() * 1400;
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.acos(2 * Math.random() - 1);
-    pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    pos[i * 3 + 1] = r * Math.cos(phi);
-    pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+function createMetallicEnvTexture(renderer) {
+  // Fast lightweight PMREM studio/sky environment map so metallic sci-fi hulls & glass reflect realistically!
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color("#10223b");
 
-    const tint = Math.random();
-    col[i * 3] = tint < 0.2 ? 0.72 : 1.0;
-    col[i * 3 + 1] = tint < 0.2 ? 0.86 : tint < 0.4 ? 0.92 : 1.0;
-    col[i * 3 + 2] = tint < 0.4 ? 1.0 : 0.84;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  const mat = new THREE.PointsMaterial({
-    size: 5.5,
-    vertexColors: true,
-    sizeAttenuation: true,
-    transparent: true,
-    opacity: 0.95,
-  });
-  return new THREE.Points(geo, mat);
-}
+  const skyBand = new THREE.Mesh(
+    new THREE.SphereGeometry(20, 16, 12),
+    new THREE.MeshBasicMaterial({ color: "#3b82c4", side: THREE.BackSide })
+  );
+  envScene.add(skyBand);
 
-function createReentryPlasmaStreaks() {
-  // 280 fiery high-velocity re-entry plasma ribbons hurtling past the megaship windows!
-  const group = new THREE.Group();
-  const geo = new THREE.BoxGeometry(0.65, 0.65, 36);
-  const matHot = new THREE.MeshBasicMaterial({
-    color: "#ff8528",
-    transparent: true,
-    opacity: 0.72,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const matCore = new THREE.MeshBasicMaterial({
-    color: "#ffe19c",
-    transparent: true,
-    opacity: 0.85,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const streaks = [];
-  for (let i = 0; i < 240; i++) {
-    const m = new THREE.Mesh(geo, i % 3 === 0 ? matCore : matHot);
-    const side = i % 2 === 0 ? 1 : -1;
-    const dist = 26 + Math.random() * 115;
-    const ang = (Math.random() - 0.5) * Math.PI * 1.1;
-    m.position.set(
-      side * (24 + Math.abs(Math.cos(ang)) * dist),
-      Math.sin(ang) * dist * 0.7,
-      (Math.random() - 0.5) * 760
-    );
-    m.scale.set(0.5 + Math.random() * 1.4, 0.5 + Math.random() * 1.4, 0.7 + Math.random() * 2.2);
-    group.add(m);
-    streaks.push({ mesh: m, speed: 240 + Math.random() * 220 });
-  }
-  return { group, streaks };
-}
+  const warmPanel = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 8),
+    new THREE.MeshBasicMaterial({ color: "#ffab60", side: THREE.DoubleSide })
+  );
+  warmPanel.position.set(0, -10, 0);
+  warmPanel.rotation.x = Math.PI * 0.5;
+  envScene.add(warmPanel);
 
-function createAtmosphereBackdrop() {
-  const geo = new THREE.SphereGeometry(2600, 32, 20);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    uniforms: {
-      uTopColor: { value: new THREE.Color("#1f0c16") },
-      uMidColor: { value: new THREE.Color("#9e2b14") },
-      uBottomColor: { value: new THREE.Color("#ff8b2b") },
-    },
-    vertexShader: `
-      varying vec3 vWorldPos;
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uTopColor;
-      uniform vec3 uMidColor;
-      uniform vec3 uBottomColor;
-      varying vec3 vWorldPos;
-      void main() {
-        float h = normalize(vWorldPos).y;
-        vec3 col = mix(uMidColor, uTopColor, smoothstep(0.0, 0.65, h));
-        col = mix(col, uBottomColor, smoothstep(0.15, -0.55, h));
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-  return new THREE.Mesh(geo, mat);
+  const coolPanel = new THREE.Mesh(
+    new THREE.PlaneGeometry(16, 16),
+    new THREE.MeshBasicMaterial({ color: "#bce4ff", side: THREE.DoubleSide })
+  );
+  coolPanel.position.set(8, 10, -6);
+  coolPanel.lookAt(0, 0, 0);
+  envScene.add(coolPanel);
+
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  return rt.texture;
 }
 
 export class MegashipViewerApp {
@@ -134,88 +71,56 @@ export class MegashipViewerApp {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.24;
+    this.renderer.toneMappingExposure = 1.18;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     // ── Scene & Camera ──
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color("#04070e");
-    this.scene.fog = new THREE.FogExp2("#281410", 0.0022);
+    this.scene.background = new THREE.Color("#061022");
+    this.scene.fog = new THREE.FogExp2("#284666", 0.00038);
+    this.scene.environment = createMetallicEnvTexture(this.renderer);
 
-    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.3, 6000);
-    this.camPos = new THREE.Vector3(-3.5, 6.2, -104);
-    this.camYaw = 0.08;
-    this.camPitch = -0.06;
-    this.flySpeed = 48; // meters/sec (mouse wheel adjusts!)
+    this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.4, 9500);
+    this.camFrame = "ship"; // "ship" (rides inside moving station!) | "world" (hovers outside watching it tumble!)
+    this.camPos = new THREE.Vector3(82, 7.2, -35);
+    this.camYaw = Math.PI - 0.18;
+    this.camPitch = -0.05;
+    this.flySpeed = 68;
 
-    // ── Exterior Worlds (Space vs Atmospheric Re-Entry!) ──
-    this.stars = createStarfield();
-    this.scene.add(this.stars);
-
-    this.atmoBackdrop = createAtmosphereBackdrop();
-    this.scene.add(this.atmoBackdrop);
-
-    // Giant Earth visible outside the panoramic windows!
-    const earthTex = createEarthTexture();
-    this.earthGroup = new THREE.Group();
-    const earthMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(520, 48, 36),
-      new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.72, metalness: 0.08 })
-    );
-    this.earthGroup.add(earthMesh);
-    // Atmospheric blue rim halo around Earth
-    const haloMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(536, 40, 28),
-      new THREE.MeshBasicMaterial({
-        color: "#4da8ff",
-        transparent: true,
-        opacity: 0.18,
-        side: THREE.BackSide,
-        blending: THREE.AdditiveBlending,
-      })
-    );
-    this.earthGroup.add(haloMesh);
-    this.earthGroup.position.set(780, -320, 120);
-    this.scene.add(this.earthGroup);
-
-    // Re-Entry Fiery Plasma Streaks rushing past windows in Atmosphere mode!
-    this.reentry = createReentryPlasmaStreaks();
-    this.scene.add(this.reentry.group);
-
-    // ── Lighting ──
-    this.hemiLight = new THREE.HemisphereLight("#c4dcff", "#382418", 0.75);
+    // ── Global Realistic Daylight / Stratospheric Lighting ──
+    this.hemiLight = new THREE.HemisphereLight("#9cc9f5", "#4a3328", 0.95);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight("#fff1d6", 2.6);
-    this.sunLight.position.set(220, 140, -180);
-    this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight = new THREE.DirectionalLight("#fff5e2", 3.1);
+    this.sunLight.position.set(550, 320, -770);
     this.scene.add(this.sunLight);
 
-    // Glowing fiery exterior fill light for Atmospheric Re-Entry
-    this.reentryFill = new THREE.DirectionalLight("#ff6e24", 2.4);
-    this.reentryFill.position.set(-180, -60, 160);
-    this.scene.add(this.reentryFill);
+    // Warm upward bounce from incandescent plasma bow-shockwave below the plunging hull
+    this.shockBounce = new THREE.DirectionalLight("#ff7c30", 1.85);
+    this.shockBounce.position.set(-120, -450, 120);
+    this.scene.add(this.shockBounce);
 
-    // ── Build Procedural 576m Sci-Fi Megaship + Chaos Simulation! ──
+    // ── Core Simulation Modules ──
+    this.physics = createMegashipPhysics();
+    this.atmosphere = createAtmosphereEnvironment(this.scene);
     this.megaship = generateCollapsingMegaship();
     this.scene.add(this.megaship.root);
 
-    this.chaos = createMegashipChaosSim(this.megaship);
-    this.scene.add(this.chaos.exteriorRoot);
+    this.chaos = createMegashipChaosSim(this.megaship, this.physics);
+    this.scene.add(this.chaos.exteriorDebrisRoot);
 
-    // Start in Atmospheric Re-Entry mode (user can toggle Space Mode with 1 click!)
+    // Start in Panoramic Deck so user IMMEDIATELY sees branching corridors, AI racers & rushing clouds outside the glass!
     this.setRegime("atmosphere");
     this.jumpToBookmark("panoramic");
+    // Launch an initial visible debris collision on the Port Wing 1.2s in so user sees REAL impact torque immediately!
+    setTimeout(() => this.chaos.launchImpactOnZone("port_cargo_wing"), 1200);
 
-    // ── Unreal-Style Free-Fly Controls (WASD + E/Q + Shift + Mouse Drag Look + Wheel Speed) ──
+    // ── Unreal-Style Free-Fly Controls ──
     this.keys = new Set();
     this.isDragging = false;
     this.lastMouse = { x: 0, y: 0 };
     this._bindControls();
-
-    // Detect WebGPU support for badge
     this._detectWebGPU();
 
     window.addEventListener("resize", this._onResize);
@@ -223,14 +128,14 @@ export class MegashipViewerApp {
   }
 
   async _detectWebGPU() {
-    let badge = "WebGL2 Engine (WebGPU Ready)";
+    let badge = "WebGL2 PBR · PMREM Active";
     try {
       if (typeof navigator !== "undefined" && navigator.gpu) {
         const adapter = await navigator.gpu.requestAdapter();
-        if (adapter) badge = "WebGPU Hardware Detected · High-FPS PBR";
+        if (adapter) badge = "WebGPU Ready · PBR + PMREM";
       }
     } catch {
-      // Fallback safely
+      // safe fallback
     }
     if (this.hud.onGpuBadge) this.hud.onGpuBadge(badge);
   }
@@ -239,21 +144,15 @@ export class MegashipViewerApp {
     window.addEventListener("keydown", (e) => {
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
       this.keys.add(e.code);
-      if (e.code === "KeyR") {
-        this.camPitch = 0;
-      }
+      if (e.code === "KeyR") this.camPitch = 0;
     });
-    window.addEventListener("keyup", (e) => {
-      this.keys.delete(e.code);
-    });
+    window.addEventListener("keyup", (e) => this.keys.delete(e.code));
 
     this.canvas.addEventListener("mousedown", (e) => {
       this.isDragging = true;
       this.lastMouse = { x: e.clientX, y: e.clientY };
     });
-    window.addEventListener("mouseup", () => {
-      this.isDragging = false;
-    });
+    window.addEventListener("mouseup", () => (this.isDragging = false));
     window.addEventListener("mousemove", (e) => {
       if (!this.isDragging) return;
       const dx = e.clientX - this.lastMouse.x;
@@ -267,19 +166,49 @@ export class MegashipViewerApp {
       "wheel",
       (e) => {
         e.preventDefault();
-        this.flySpeed = Math.max(10, Math.min(190, this.flySpeed * (e.deltaY < 0 ? 1.15 : 0.87)));
+        this.flySpeed = Math.max(14, Math.min(280, this.flySpeed * (e.deltaY < 0 ? 1.15 : 0.87)));
       },
       { passive: false }
     );
   }
 
-  _updateUnrealCamera(dt, shake) {
-    const quat = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.camPitch, this.camYaw, 0, "YXZ"));
-    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(quat);
+  setCameraFrame(frame) {
+    if (frame === this.camFrame) return;
+    // Convert current camera position cleanly between ship-local and world space so view doesn't jump!
+    if (frame === "world") {
+      this.megaship.root.localToWorld(this.camPos);
+    } else {
+      this.megaship.root.worldToLocal(this.camPos);
+    }
+    this.camFrame = frame;
+  }
+
+  jumpToBookmark(key) {
+    const b = SECTOR_BOOKMARKS[key];
+    if (!b) return;
+    this.camFrame = b.frame;
+    this.camPos.set(b.pos[0], b.pos[1], b.pos[2]);
+    this.camYaw = b.yaw;
+    this.camPitch = b.pitch;
+  }
+
+  setRegime(regime) {
+    const isSpace = regime === "space";
+    this.physics.setRegime(regime);
+    this.shockBounce.intensity = isSpace ? 0.08 : 1.85;
+    this.sunLight.intensity = isSpace ? 3.4 : 3.0;
+    this.hemiLight.intensity = isSpace ? 0.55 : 0.98;
+    this.scene.fog.color.setHex(isSpace ? 0x050a14 : 0x2a4e75);
+    this.scene.fog.density = isSpace ? 0.00018 : 0.00036;
+  }
+
+  _updateUnrealCamera(dt, impactJolt) {
+    const localQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.camPitch, this.camYaw, 0, "YXZ"));
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(localQuat);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(localQuat);
     const up = new THREE.Vector3(0, 1, 0);
 
-    const boost = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") ? 2.4 : 1.0;
+    const boost = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") ? 2.5 : 1.0;
     const move = this.flySpeed * boost * dt;
 
     if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) this.camPos.addScaledVector(forward, move);
@@ -289,62 +218,20 @@ export class MegashipViewerApp {
     if (this.keys.has("KeyE") || this.keys.has("Space")) this.camPos.addScaledVector(up, move);
     if (this.keys.has("KeyQ") || this.keys.has("ControlLeft")) this.camPos.addScaledVector(up, -move);
 
-    // Subtle tactile camera shake when interior explosions or asteroid strikes hit nearby
-    const sx = shake > 0.01 ? (Math.random() - 0.5) * shake * 0.85 : 0;
-    const sy = shake > 0.01 ? (Math.random() - 0.5) * shake * 0.85 : 0;
-    this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
-    this.camera.quaternion.copy(quat);
-  }
+    const shake = impactJolt > 0.05 ? impactJolt * 0.75 : 0;
+    const sx = shake ? (Math.random() - 0.5) * shake : 0;
+    const sy = shake ? (Math.random() - 0.5) * shake : 0;
 
-  jumpToBookmark(key) {
-    const b = CAMERA_BOOKMARKS[key];
-    if (!b) return;
-    this.camPos.set(b.pos[0], b.pos[1], b.pos[2]);
-    // Note: in Three.js -Z is forward, so yaw = Math.PI looks down +Z corridor!
-    this.camYaw = key === "exterior" ? b.yaw : Math.PI + b.yaw;
-    this.camPitch = b.pitch;
-  }
-
-  setRegime(regime) {
-    const isSpace = regime === "space";
-    this.chaos.setRegime(regime);
-
-    this.stars.visible = isSpace;
-    this.atmoBackdrop.visible = !isSpace;
-    this.reentry.group.visible = !isSpace;
-    this.reentryFill.intensity = isSpace ? 0.15 : 2.6;
-    this.sunLight.color.setHex(isSpace ? 0xffffff : 0xffcfa0);
-    this.sunLight.intensity = isSpace ? 3.0 : 2.2;
-    this.hemiLight.color.setHex(isSpace ? 0x9ec5ff : 0xffb380);
-    this.hemiLight.groundColor.setHex(isSpace ? 0x182230 : 0x552212);
-    this.scene.fog.color.setHex(isSpace ? 0x050912 : 0x33160f);
-    this.scene.fog.density = isSpace ? 0.00055 : 0.0021;
-
-    // Position Earth dramatically right outside the panoramic glass windows!
-    if (isSpace) {
-      this.earthGroup.position.set(740, -140, 80);
+    if (this.camFrame === "ship") {
+      // Transform camera seamlessly into the physically rolling & pitching station frame!
+      const worldPos = this.camPos.clone().add(new THREE.Vector3(sx, sy, 0));
+      this.megaship.root.localToWorld(worldPos);
+      this.camera.position.copy(worldPos);
+      this.camera.quaternion.copy(this.megaship.root.quaternion).multiply(localQuat);
     } else {
-      this.earthGroup.position.set(620, -640, 120);
+      this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
+      this.camera.quaternion.copy(localQuat);
     }
-  }
-
-  setRollMode(mode) {
-    this.chaos.setRollMode(mode);
-  }
-
-  setHullBreach(on) {
-    this.chaos.setHullBreach(on);
-  }
-
-  triggerExplosion() {
-    this.chaos.triggerExplosion();
-  }
-
-  triggerAsteroidStrike() {
-    if (this.chaos.getState().regime !== "space") {
-      this.setRegime("space");
-    }
-    this.chaos.triggerAsteroidStrike();
   }
 
   _onResize = () => {
@@ -358,63 +245,78 @@ export class MegashipViewerApp {
     const dt = Math.min(0.05, this.clock.getDelta());
     this.elapsed += dt;
 
-    // Slowly rotate giant Earth outside the panoramic glass windows
-    this.earthGroup.rotation.y += dt * 0.018;
+    // 1. Update REAL 6-DOF Falling & Impact-Torque Physics!
+    const physOut = this.physics.update(dt, this.elapsed);
+    this.megaship.root.quaternion.copy(physOut.quaternion);
+    if (physOut.shudder) {
+      this.megaship.root.rotateZ(physOut.shudder);
+    }
+    this.megaship.root.updateMatrixWorld(true);
 
-    // Animate fiery plasma re-entry streaks roaring past the windows in Atmosphere mode!
-    if (this.reentry.group.visible) {
-      for (const s of this.reentry.streaks) {
-        s.mesh.position.z -= s.speed * dt;
-        if (s.mesh.position.z < -380) s.mesh.position.z = 380;
-      }
+    // 2. Update Real Altitude-Reactive Falling Atmosphere & Cloud Decks!
+    this.atmosphere.update(dt, this.elapsed, this.physics.state);
+    if (this.physics.state.regime === "atmosphere") {
+      this.shockBounce.intensity = 0.5 + physOut.reentryHeat * 2.0;
     }
 
-    const telemetry = this.chaos.update(dt, this.elapsed, this.camPos);
-    this._updateUnrealCamera(dt, telemetry.cameraShake);
+    // 3. Update Camera first so world pos is fresh for Airlock proximity sensors!
+    this._updateUnrealCamera(dt, physOut.impactJolt);
+
+    // 4. Update Branching AI Racers, Colliding Debris/Asteroids, 10 Airlocks & Tumbling Cargo!
+    this.chaos.update(dt, this.elapsed, physOut, this.camera.position);
 
     this.renderer.render(this.scene, this.camera);
 
     if (this.hud.onTelemetry) {
       this.hud.onTelemetry({
-        ...telemetry,
-        flySpeed: Math.round(this.flySpeed),
+        altitudeKm: (physOut.altitudeM / 1000).toFixed(1),
+        fallSpeed: Math.round(physOut.fallSpeedMps),
+        mach: physOut.machNumber.toFixed(1),
+        rollDeg: physOut.rollDeg,
+        pitchDeg: physOut.pitchDeg,
+        rollRateDeg: physOut.rollRateDeg,
+        lastCause: physOut.lastCause,
         openAirlocks: this.megaship.airlocks.filter((a) => a.openAmount > 0.35).length,
+        totalAirlocks: this.megaship.airlocks.length,
+        flySpeed: Math.round(this.flySpeed),
+        camFrame: this.camFrame,
       });
     }
   };
 }
 
-// ── Auto-Mount when Loaded in Browser ──
+// ── Auto-Mount in Browser ──
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   window.addEventListener("DOMContentLoaded", () => {
     const canvas = document.getElementById("megaship-canvas");
     if (!canvas) return;
 
     const elGpu = document.getElementById("gpu-badge");
-    const elAlert = document.getElementById("status-alert");
+    const elCause = document.getElementById("torque-cause");
+    const elAlt = document.getElementById("tele-alt");
+    const elFall = document.getElementById("tele-fall");
     const elRoll = document.getElementById("tele-roll");
     const elAirlocks = document.getElementById("tele-airlocks");
     const elSpeed = document.getElementById("tele-speed");
-    const elBay6 = document.getElementById("tele-bay6");
+    const btnFrame = document.getElementById("btn-frame");
 
     const app = new MegashipViewerApp(canvas, {
       onGpuBadge: (txt) => {
         if (elGpu) elGpu.textContent = txt;
       },
       onTelemetry: (t) => {
-        if (elAlert) elAlert.textContent = t.statusAlert;
-        if (elRoll) elRoll.textContent = `${t.rollDeg}°`;
-        if (elAirlocks) elAirlocks.textContent = `${t.openAirlocks} / 5`;
+        if (elCause) elCause.textContent = t.lastCause;
+        if (elAlt) elAlt.textContent = `${t.altitudeKm} km`;
+        if (elFall) elFall.textContent = t.fallSpeed > 0 ? `-${t.fallSpeed} m/s (M${t.mach})` : "ORBITAL 0G";
+        if (elRoll) elRoll.textContent = `${t.rollDeg}° (${t.rollRateDeg >= 0 ? "+" : ""}${t.rollRateDeg}°/s)`;
+        if (elAirlocks) elAirlocks.textContent = `${t.openAirlocks} / ${t.totalAirlocks}`;
         if (elSpeed) elSpeed.textContent = `${t.flySpeed} m/s`;
-        if (elBay6) {
-          elBay6.textContent = t.bay6Detached ? "DETACHED!" : "LOCKED";
-          elBay6.style.color = t.bay6Detached ? "#ff7733" : "#34d399";
-        }
+        if (btnFrame) btnFrame.textContent = t.camFrame === "ship" ? "Cam Frame: Ship Deck" : "Cam Frame: World Space";
       },
     });
     window.__megashipApp = app;
 
-    // Bind UI Buttons
+    // Regime buttons
     document.querySelectorAll("[data-regime]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-regime]").forEach((b) => b.classList.remove("active"));
@@ -423,14 +325,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       });
     });
 
-    document.querySelectorAll("[data-roll]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-roll]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        app.setRollMode(btn.dataset.roll);
-      });
-    });
-
+    // Camera Sector Bookmarks
     document.querySelectorAll("[data-cam]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-cam]").forEach((b) => b.classList.remove("active"));
@@ -439,21 +334,44 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       });
     });
 
+    // Physical Impact & Torque Triggers
+    document.getElementById("btn-hit-port")?.addEventListener("click", () => {
+      app.chaos.launchImpactOnZone("port_cargo_wing");
+    });
+    document.getElementById("btn-hit-engine")?.addEventListener("click", () => {
+      app.chaos.launchImpactOnZone("starboard_engine_bay");
+    });
+    document.getElementById("btn-blow-thruster")?.addEventListener("click", () => {
+      app.physics.triggerThrusterBlowout(1);
+    });
+    document.getElementById("btn-wing-explode")?.addEventListener("click", () => {
+      app.chaos.triggerWingExplosion();
+    });
+
     const btnBreach = document.getElementById("btn-breach");
     let breachOn = false;
     btnBreach?.addEventListener("click", () => {
       breachOn = !breachOn;
-      app.setHullBreach(breachOn);
+      app.chaos.setHullBreach(breachOn);
       btnBreach.classList.toggle("danger-active", breachOn);
-      btnBreach.textContent = breachOn ? "Seal Bay 4 Hull Breach" : "Shatter Bay 4 Glass (Decompress!)";
+      btnBreach.textContent = breachOn ? "Seal Starboard Breach" : "Shatter Starboard Glass (Decompress)";
     });
 
-    document.getElementById("btn-explode")?.addEventListener("click", () => app.triggerExplosion());
-    document.getElementById("btn-asteroid")?.addEventListener("click", () => {
-      document.querySelectorAll("[data-regime]").forEach((b) => {
-        b.classList.toggle("active", b.dataset.regime === "space");
-      });
-      app.triggerAsteroidStrike();
+    document.getElementById("btn-reset-drop")?.addEventListener("click", () => {
+      app.physics.resetOrbitalDrop();
+    });
+
+    const btnRcs = document.getElementById("btn-rcs");
+    let rcsOn = true;
+    btnRcs?.addEventListener("click", () => {
+      rcsOn = !rcsOn;
+      app.physics.setRcsDamper(rcsOn);
+      btnRcs.classList.toggle("active", rcsOn);
+      btnRcs.textContent = rcsOn ? "RCS Damper: ON" : "RCS Damper: FREE TUMBLE";
+    });
+
+    btnFrame?.addEventListener("click", () => {
+      app.setCameraFrame(app.camFrame === "ship" ? "world" : "ship");
     });
   });
 }

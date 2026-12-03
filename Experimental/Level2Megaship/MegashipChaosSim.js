@@ -1,14 +1,19 @@
 import * as THREE from "three";
 import { createSciFiCrateTexture } from "./ProceduralSciFiTextures.js";
+import {
+  buildNavigationAdjacency,
+  HULL_IMPACT_ZONES,
+  STATION_NODES,
+  STATION_SEGMENTS,
+} from "./StationGraphLayout.js";
 
 /*==========================================================================================================================================
-  LEVEL 2 — MEGASHIP CHAOS, DECOMPRESSION, ASTEROID IMPACTS, ROLLING GRAVITY & SIMULATED AI RACERS
-  - Ship Roll Physics: 0° Level · 40° Steep Bank · 90° Sideways Wall-Run · Auto Chaos Roll
-  - Space Mode: Hull Breach air-pressure decompression vortex sucking loose cargo & debris into vacuum + Asteroids smashing hull/cargo!
-  - Atmospheric Re-Entry Mode: Collapsing explosions, fireballs, electrical sparks, flickering emergency lights & heavy shifting gravity!
-  - Modular Chaos: Bay 6 detaches & re-attaches with docking sparks; Bay 7 swings like a giant steel pendulum!
-  - 5 Proximity-Activated Circular Airlocks (open smoothly when simulated AI racers OR your WASD camera approaches, seal when clear!)
-  - 6 Simulated AI Sci-Fi Racers continuously racing & weaving end-to-end across all 576m of the collapsing megaship!
+  LEVEL 2 — REAL IMPACT-DRIVEN CHAOS, BRANCHING AI RACERS, COLLISION DEBRIS & DECOMPRESSION SIM
+  - NO FAKE RANDOM TURNING: Every roll & pitch of the 1.44 km megaship is driven by real physical collisions, off-center explosions & thruster blowouts!
+  - 12 Simulated AI Sci-Fi Racers navigating the full branching Space Station graph (T-Junctions, Cargo Wing, Fusion Engine Bay, Panoramic Decks, Labs!)
+  - 28 Colliding Asteroids & Blazing Falling Station Debris Fragments physically slamming into specific wings & generating real τ = r × J torque!
+  - 64 Loose Cargo Crates & Drums obeying real ship-frame gravity g_local + Space Decompression vacuum suction out the shattered Starboard Deck!
+  - 10 Proximity-Activated Circular Airlocks cycling dynamically for AI racers AND your Unreal WASD free-fly camera!
 ==========================================================================================================================================*/
 
 function mulberry32(seed) {
@@ -22,25 +27,25 @@ function mulberry32(seed) {
   };
 }
 
-function createSoftParticleTexture(kind) {
+function createParticleTexture(kind) {
   const c = document.createElement("canvas");
   c.width = 64;
   c.height = 64;
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
   if (kind === "fire") {
-    g.addColorStop(0, "rgba(255,252,215,1)");
-    g.addColorStop(0.32, "rgba(255,138,28,0.92)");
-    g.addColorStop(0.7, "rgba(195,38,14,0.52)");
-    g.addColorStop(1, "rgba(50,18,12,0)");
+    g.addColorStop(0, "rgba(255,254,225,1)");
+    g.addColorStop(0.32, "rgba(255,148,38,0.92)");
+    g.addColorStop(0.68, "rgba(205,42,16,0.52)");
+    g.addColorStop(1, "rgba(40,14,10,0)");
   } else if (kind === "air") {
-    g.addColorStop(0, "rgba(225,244,255,0.88)");
-    g.addColorStop(0.45, "rgba(160,218,255,0.42)");
-    g.addColorStop(1, "rgba(120,190,255,0)");
+    g.addColorStop(0, "rgba(225,246,255,0.88)");
+    g.addColorStop(0.5, "rgba(150,215,255,0.4)");
+    g.addColorStop(1, "rgba(110,185,255,0)");
   } else {
-    g.addColorStop(0, "rgba(255,246,195,1)");
-    g.addColorStop(0.4, "rgba(255,175,60,0.88)");
-    g.addColorStop(1, "rgba(255,90,15,0)");
+    g.addColorStop(0, "rgba(255,248,200,1)");
+    g.addColorStop(0.4, "rgba(255,180,60,0.86)");
+    g.addColorStop(1, "rgba(255,95,20,0)");
   }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
@@ -49,197 +54,241 @@ function createSoftParticleTexture(kind) {
   return tex;
 }
 
-// ── Build One Sleek Futuristic Sci-Fi Racing Craft (for Simulated AI Players!) ──
 function createSciFiRacerMesh(bodyHex, glowHex, sharedMats) {
   const g = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.26, metalness: 0.68 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.24, metalness: 0.72 });
   const glowMat = new THREE.MeshStandardMaterial({
     color: glowHex,
     emissive: new THREE.Color(glowHex),
-    emissiveIntensity: 4.2,
+    emissiveIntensity: 4.5,
     roughness: 0.15,
   });
 
-  // Low aerodynamic wedge fuselage
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.72, 4.9), bodyMat);
-  hull.position.set(0, 0.78, 0);
-  hull.castShadow = true;
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.75, 5.2), bodyMat);
+  hull.position.set(0, 0.8, 0);
   g.add(hull);
 
-  // Tapered nose cone & twin side air-intake nacelles
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.45, 1.8), bodyMat);
-  nose.position.set(0, 0.62, 2.8);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 2.0), bodyMat);
+  nose.position.set(0, 0.65, 3.0);
   g.add(nose);
 
   for (const s of [-1, 1]) {
-    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.62, 3.6), sharedMats.darkChassis);
-    pod.position.set(s * 1.28, 0.68, -0.35);
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.65, 3.8), sharedMats.darkChassis);
+    pod.position.set(s * 1.35, 0.7, -0.35);
     g.add(pod);
-    // Glowing plasma thruster exhaust nozzles at stern (-Z)
-    const thrust = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.55, 10), glowMat);
-    thrust.rotation.x = Math.PI / 2;
-    thrust.position.set(s * 0.92, 0.78, -2.55);
-    g.add(thrust);
-    // Bright white forward headlights cutting through corridor haze!
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.14), sharedMats.headlight);
-    head.position.set(s * 0.65, 0.72, 3.68);
-    g.add(head);
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.6, 10), glowMat);
+    nozzle.rotation.x = Math.PI / 2;
+    nozzle.position.set(s * 0.96, 0.8, -2.75);
+    g.add(nozzle);
+    const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.15), sharedMats.headlight);
+    headlight.position.set(s * 0.7, 0.75, 3.9);
+    g.add(headlight);
   }
 
-  // Sleek tinted canopy dome + neon dorsal fin strip
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.48, 2.1), sharedMats.canopyGlass);
-  canopy.position.set(0, 1.22, 0.15);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 2.2), sharedMats.canopy);
+  canopy.position.set(0, 1.25, 0.15);
   g.add(canopy);
 
-  const neonStrip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 3.8), glowMat);
-  neonStrip.position.set(0, 1.18, -0.45);
-  g.add(neonStrip);
+  const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 4.1), glowMat);
+  dorsal.position.set(0, 1.22, -0.45);
+  g.add(dorsal);
 
-  // Subtle underglow hover ring
-  const hoverRing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 3.8), glowMat);
-  hoverRing.position.set(0, 0.32, 0);
-  g.add(hoverRing);
-
-  return { mesh: g, bodyMat, glowMat };
+  return g;
 }
 
-export function createMegashipChaosSim(megaship) {
+export function createMegashipChaosSim(megaship, physics) {
   const simRoot = new THREE.Group();
-  simRoot.name = "MegashipChaosEntities";
-  // Mounted INSIDE megaship.root so all interior cargo, explosions, decompression streams & racers share ship-local space!
+  simRoot.name = "StationInteriorChaosSim";
   megaship.root.add(simRoot);
 
-  // Exterior space asteroids mounted in WORLD space (passed back so viewer adds to scene)
-  const exteriorRoot = new THREE.Group();
-  exteriorRoot.name = "SpaceAsteroidsAndExteriorDebris";
+  // Exterior colliding debris / blazing falling station chunks / space asteroids!
+  const exteriorDebrisRoot = new THREE.Group();
+  exteriorDebrisRoot.name = "CollidingDebrisAndAsteroids";
 
-  const rng = mulberry32(202602);
-  const fireTex = createSoftParticleTexture("fire");
-  const airTex = createSoftParticleTexture("air");
-  const sparkTex = createSoftParticleTexture("spark");
+  const rng = mulberry32(202611);
+  const fireTex = createParticleTexture("fire");
+  const airTex = createParticleTexture("air");
+  const sparkTex = createParticleTexture("spark");
 
   const sharedMats = {
-    darkChassis: new THREE.MeshStandardMaterial({ color: "#1a1e26", roughness: 0.4, metalness: 0.8 }),
-    canopyGlass: new THREE.MeshStandardMaterial({ color: "#0b1420", roughness: 0.1, metalness: 0.9 }),
-    headlight: new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#e0f2ff", emissiveIntensity: 4.5 }),
-    asteroidRock: new THREE.MeshStandardMaterial({ color: "#68625c", roughness: 0.92, metalness: 0.08 }),
-    debrisSteel: new THREE.MeshStandardMaterial({ color: "#404752", roughness: 0.6, metalness: 0.65 }),
+    darkChassis: new THREE.MeshStandardMaterial({ color: "#191e26", roughness: 0.42, metalness: 0.82 }),
+    canopy: new THREE.MeshStandardMaterial({ color: "#0b1522", roughness: 0.1, metalness: 0.92 }),
+    headlight: new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#e6f6ff", emissiveIntensity: 4.5 }),
+    asteroidRock: new THREE.MeshStandardMaterial({ color: "#6a635c", roughness: 0.92, metalness: 0.08 }),
+    burningHullChunk: new THREE.MeshStandardMaterial({
+      color: "#3d332e",
+      emissive: "#ff5a14",
+      emissiveIntensity: 1.8,
+      roughness: 0.65,
+      metalness: 0.55,
+    }),
   };
 
-  const crateTexA = createSciFiCrateTexture("#e0711f");
-  const crateTexB = createSciFiCrateTexture("#2294c8");
-  const crateTexC = createSciFiCrateTexture("#d4a01c");
   const crateMats = [
-    new THREE.MeshStandardMaterial({ map: crateTexA, roughness: 0.56, metalness: 0.42 }),
-    new THREE.MeshStandardMaterial({ map: crateTexB, roughness: 0.56, metalness: 0.42 }),
-    new THREE.MeshStandardMaterial({ map: crateTexC, roughness: 0.56, metalness: 0.42 }),
+    new THREE.MeshStandardMaterial({ map: createSciFiCrateTexture("#e0711f"), roughness: 0.55, metalness: 0.44 }),
+    new THREE.MeshStandardMaterial({ map: createSciFiCrateTexture("#0ea5e9"), roughness: 0.55, metalness: 0.44 }),
+    new THREE.MeshStandardMaterial({ map: createSciFiCrateTexture("#eab308"), roughness: 0.55, metalness: 0.44 }),
   ];
 
-  // ── 1. 36 Loose Rigid-Body Sci-Fi Cargo Crates & Fuel Drums (Slide, Tumble & Suck Out Breaches!) ──
-  const cargoGeoBox = new THREE.BoxGeometry(2.4, 2.2, 3.2);
-  const cargoGeoDrum = new THREE.CylinderGeometry(0.95, 0.95, 2.3, 10);
+  // ── 1. 64 Loose Rigid-Body Cargo Crates & Fuel Drums Distributed Across ALL Sectors & Wings! ──
+  const cargoGeoBox = new THREE.BoxGeometry(2.6, 2.3, 3.4);
+  const cargoGeoDrum = new THREE.CylinderGeometry(1.0, 1.0, 2.4, 10);
   const cargoItems = [];
 
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 68; i++) {
+    const seg =
+      i >= 64
+        ? STATION_SEGMENTS.find((s) => s.id === "seg_obs_r1")
+        : STATION_SEGMENTS[i % STATION_SEGMENTS.length];
+    const nA = STATION_NODES[seg.from];
+    const nB = STATION_NODES[seg.to];
+    const t = 0.15 + rng() * 0.7;
+    const cx = THREE.MathUtils.lerp(nA.x, nB.x, t);
+    const cz = THREE.MathUtils.lerp(nA.z, nB.z, t);
+    const dx = nB.x - nA.x;
+    const dz = nB.z - nA.z;
+    const segLen = Math.hypot(dx, dz);
+    const dirX = dx / Math.max(1, segLen);
+    const dirZ = dz / Math.max(1, segLen);
+    const rightX = dirZ;
+    const rightZ = -dirX;
+
+    const latOffset = (rng() - 0.5) * (seg.width * 0.58);
+    const x = cx + rightX * latOffset;
+    const z = cz + rightZ * latOffset;
+    const y = 1.4 + rng() * 3.0;
+
     const isDrum = i % 4 === 0;
     const mesh = new THREE.Mesh(isDrum ? cargoGeoDrum : cargoGeoBox, crateMats[i % crateMats.length]);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    const z = -265 + (i / 36) * 530 + (rng() - 0.5) * 14;
-    const x = (rng() - 0.5) * 15;
-    const y = 1.3 + rng() * 3.5;
     mesh.position.set(x, y, z);
     simRoot.add(mesh);
 
     cargoItems.push({
       mesh,
-      halfR: isDrum ? 1.15 : 1.35,
-      homeZ: z,
+      seg,
+      nA,
+      nB,
+      segLen,
+      dirX,
+      dirZ,
+      rightX,
+      rightZ,
+      halfW: seg.width * 0.46,
+      maxH: seg.height - 1.5,
+      halfR: isDrum ? 1.2 : 1.45,
       x,
       y,
       z,
-      vx: (rng() - 0.5) * 2,
+      vx: 0,
       vy: 0,
-      vz: (rng() - 0.5) * 2,
+      vz: 0,
       rx: rng() * 3,
       ry: rng() * 3,
       rz: rng() * 3,
-      vrx: (rng() - 0.5) * 1.2,
-      vry: (rng() - 0.5) * 1.2,
-      vrz: (rng() - 0.5) * 1.2,
+      vrx: (rng() - 0.5) * 0.8,
+      vry: (rng() - 0.5) * 0.8,
+      vrz: (rng() - 0.5) * 0.8,
       suckedOut: false,
     });
   }
 
-  // ── 2. 6 Simulated AI Sci-Fi Racers Navigating End-to-End Across the Collapsing Megaship! ──
-  const racerPalettes = [
-    ["#e63946", "#ff6b6b"],
+  // ── 2. 12 Simulated AI Sci-Fi Racers Navigating the Full Branching Space Station Graph! ──
+  const adj = buildNavigationAdjacency();
+  const racerColors = [
+    ["#ef4444", "#ff6b6b"],
     ["#0ea5e9", "#38bdf8"],
     ["#f59e0b", "#fcd34d"],
     ["#10b981", "#34d399"],
     ["#a855f7", "#d8b4fe"],
     ["#f8fafc", "#67e8f9"],
   ];
-  const racers = [];
-  const racerMats = [];
 
-  for (let i = 0; i < 6; i++) {
-    const [bodyHex, glowHex] = racerPalettes[i];
-    const built = createSciFiRacerMesh(bodyHex, glowHex, sharedMats);
-    racerMats.push(built.bodyMat, built.glowMat);
-    const startZ = -260 + i * 86;
-    const laneX = ((i % 3) - 1) * 5.2;
-    built.mesh.position.set(laneX, 0.35, startZ);
-    simRoot.add(built.mesh);
+  const startNodes = [
+    "hangar_south",
+    "j_aft_split",
+    "cargo_south",
+    "engine_south",
+    "spine_mid",
+    "engine_mid",
+    "j_nexus",
+    "obs_port_south",
+    "obs_stbd_south",
+    "j_obs_merge",
+    "j_lab_split",
+    "lab_stbd_south",
+  ];
+
+  const racers = [];
+  for (let i = 0; i < 12; i++) {
+    const [bHex, gHex] = racerColors[i % racerColors.length];
+    const mesh = createSciFiRacerMesh(bHex, gHex, sharedMats);
+    simRoot.add(mesh);
+
+    const fromId = startNodes[i % startNodes.length];
+    const outs = adj[fromId];
+    const pick = outs[Math.floor(rng() * outs.length)];
+    const nA = STATION_NODES[fromId];
+    const nB = STATION_NODES[pick.to];
+    const startT = rng() * 0.65;
 
     racers.push({
-      id: `racer-${i + 1}`,
-      mesh: built.mesh,
-      x: laneX,
-      y: 0.35,
-      z: startZ,
-      vx: 0,
-      vy: 0,
-      speed: 36 + (i % 3) * 6.5,
-      baseSpeed: 36 + (i % 3) * 6.5,
-      targetLaneX: laneX,
-      laneChangeTimer: 1.5 + rng() * 2.5,
-      wallAngle: 0, // smoothly banks onto 40° or 90° corridor walls!
-    });
-  }
-
-  // ── 3. Space Asteroids & Orbital Debris Smashing Into the Megaship Hull & Cargo! ──
-  const asteroidGeo = new THREE.DodecahedronGeometry(1.0, 1);
-  const asteroids = [];
-  for (let i = 0; i < 18; i++) {
-    const sc = 2.4 + rng() * 6.8;
-    const mesh = new THREE.Mesh(asteroidGeo, sharedMats.asteroidRock);
-    mesh.scale.set(sc * (0.8 + rng() * 0.4), sc * (0.7 + rng() * 0.5), sc * (0.8 + rng() * 0.4));
-    exteriorRoot.add(mesh);
-    asteroids.push({
+      id: `ai-racer-${i + 1}`,
       mesh,
-      scale: sc,
-      x: (rng() - 0.5) * 320,
-      y: (rng() - 0.5) * 140,
-      z: (rng() - 0.5) * 560,
-      vx: -(24 + rng() * 38),
-      vy: (rng() - 0.5) * 12,
-      vz: -(18 + rng() * 32),
-      vrx: (rng() - 0.5) * 2.5,
-      vry: (rng() - 0.5) * 2.5,
-      isStriker: i < 3, // 3 dedicated striker asteroids that periodically slam right into the hull/cargo!
+      fromId,
+      toId: pick.to,
+      seg: pick.seg,
+      t: startT,
+      laneOffset: (rng() - 0.5) * 8,
+      targetLaneOffset: (rng() - 0.5) * 8,
+      speed: 44 + (i % 4) * 7.5,
+      x: THREE.MathUtils.lerp(nA.x, nB.x, startT),
+      y: 0.45,
+      z: THREE.MathUtils.lerp(nA.z, nB.z, startT),
+      yaw: 0,
+      bankAngle: 0,
     });
   }
 
-  // ── 4. Dynamic Interior Explosion Fireballs, Sparks & Space Decompression Air-Vortex Particles ──
-  const fireCount = 160;
+  // ── 3. 28 Colliding Asteroids & Burning Station Debris Chunks (Physically Hit Wings & Torque Ship!) ──
+  const rockGeo = new THREE.DodecahedronGeometry(1.0, 1);
+  const girderGeo = new THREE.BoxGeometry(3.2, 1.4, 9.5);
+  const projectiles = [];
+
+  for (let i = 0; i < 28; i++) {
+    const isGirder = i % 3 === 0;
+    const sc = isGirder ? 2.2 + rng() * 2.8 : 4.5 + rng() * 9.5;
+    const mesh = new THREE.Mesh(
+      isGirder ? girderGeo : rockGeo,
+      isGirder ? sharedMats.burningHullChunk : sharedMats.asteroidRock
+    );
+    mesh.scale.set(sc, sc * (0.75 + rng() * 0.45), sc * (0.8 + rng() * 0.4));
+    exteriorDebrisRoot.add(mesh);
+
+    projectiles.push({
+      mesh,
+      isGirder,
+      scale: sc,
+      x: (rng() - 0.5) * 900,
+      y: (rng() - 0.5) * 500,
+      z: -700 + rng() * 1500,
+      vx: (rng() - 0.5) * 65,
+      vy: 45 + rng() * 70, // in Atmosphere, loose falling debris rises relative to the heavier plunging station OR strikes it!
+      vz: (rng() - 0.5) * 55,
+      vrx: (rng() - 0.5) * 2.4,
+      vry: (rng() - 0.5) * 2.4,
+      targetingZone: null,
+    });
+  }
+
+  // ── 4. Fireball, Spark & Vacuum Decompression Air-Vortex Particle Systems ──
+  const fireCount = 220;
   const firePos = new Float32Array(fireCount * 3);
-  const fireVel = Array.from({ length: fireCount }, () => ({ vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1 }));
+  const fireVel = Array.from({ length: fireCount }, () => ({ vx: 0, vy: 0, vz: 0, life: 0 }));
   const fireGeo = new THREE.BufferGeometry();
   fireGeo.setAttribute("position", new THREE.BufferAttribute(firePos, 3));
   const fireMat = new THREE.PointsMaterial({
     map: fireTex,
-    size: 13.5,
+    size: 18,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -249,14 +298,14 @@ export function createMegashipChaosSim(megaship) {
   firePoints.frustumCulled = false;
   simRoot.add(firePoints);
 
-  const sparkCount = 180;
+  const sparkCount = 240;
   const sparkPos = new Float32Array(sparkCount * 3);
   const sparkVel = Array.from({ length: sparkCount }, () => ({ vx: 0, vy: 0, vz: 0, life: 0 }));
   const sparkGeo = new THREE.BufferGeometry();
   sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
   const sparkMat = new THREE.PointsMaterial({
     map: sparkTex,
-    size: 2.8,
+    size: 3.4,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -266,21 +315,22 @@ export function createMegashipChaosSim(megaship) {
   sparkPoints.frustumCulled = false;
   simRoot.add(sparkPoints);
 
-  // Decompression Vacuum Suction Air Stream (rushing out of the blown Bay 4 Panoramic Window at x = +11, y = 7, z = -72!)
-  const airCount = 140;
+  // Starboard Panoramic Deck Breach point (seg_obs_r1 around x = +98, y = 7.5, z = +10)
+  const breachPos = new THREE.Vector3(98, 7.5, 10);
+  const airCount = 160;
   const airPos = new Float32Array(airCount * 3);
   const airMeta = Array.from({ length: airCount }, (_, i) => ({
     phase: (i / airCount) % 1,
-    speed: 0.75 + rng() * 0.85,
-    startX: -10 + rng() * 14,
-    startY: 1.5 + rng() * 10,
-    startZ: -92 + rng() * 44,
+    speed: 0.75 + rng() * 0.9,
+    startX: 74 + rng() * 14,
+    startY: 1.5 + rng() * 11,
+    startZ: -38 + rng() * 96,
   }));
   const airGeo = new THREE.BufferGeometry();
   airGeo.setAttribute("position", new THREE.BufferAttribute(airPos, 3));
   const airMat = new THREE.PointsMaterial({
     map: airTex,
-    size: 7.5,
+    size: 8.5,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -289,94 +339,69 @@ export function createMegashipChaosSim(megaship) {
   airPoints.frustumCulled = false;
   simRoot.add(airPoints);
 
-  // Dynamic Explosion Flash PointLight
-  const blastLight = new THREE.PointLight(0xff7a22, 0, 95, 1.3);
+  const blastLight = new THREE.PointLight(0xff7722, 0, 180, 1.3);
   simRoot.add(blastLight);
 
   // ── Runtime Chaos State ──
   const state = {
-    regime: "atmosphere", // "atmosphere" (Re-Entry Collapse!) | "space" (Orbital Zero-G + Decompression + Asteroids!)
-    rollMode: "auto",     // "0" | "40" | "90" | "auto"
-    shipRollRad: 0,
-    targetRollRad: THREE.MathUtils.degToRad(40),
     hullBreachActive: false,
-    breachPos: new THREE.Vector3(10.5, 7.2, -72), // Bay 4 starboard panoramic windows!
-    detachCycle: true,
-    swingActive: true,
-    bay6DetachedFrac: 0,
-    bay7SwingAngle: 0,
-    explosionTimer: 2.8,
-    cameraShake: 0,
-    statusAlert: "ATMOSPHERIC RE-ENTRY — STRUCTURAL COLLAPSE IN PROGRESS",
+    nextCollisionTimer: 3.5, // Periodic real incoming debris/asteroid strikes!
+    nextExplosionTimer: 5.5,
+    bridgeDetachFrac: 0,
+    bridgeSwingRad: 0,
+    impactCount: 0,
   };
 
-  function getCorridorHalfWidthAt(z) {
-    // Hangar & Escape bays (z < -192 or z > 192) are 42m wide; inner tunnels are 22m wide
-    return Math.abs(z) > 192 ? 17.5 : 8.6;
-  }
-
-  function getCorridorHeightAt(z) {
-    return Math.abs(z) > 192 ? 18.5 : 12.0;
-  }
-
-  function triggerExplosion(zPos = null, xPos = null) {
-    const z = zPos !== null ? zPos : -220 + Math.random() * 440;
-    const hw = getCorridorHalfWidthAt(z);
-    const x = xPos !== null ? xPos : (Math.random() - 0.5) * (hw * 1.3);
-    const y = 2.0 + Math.random() * 7.5;
-
+  function spawnBlastVisuals(x, y, z, power = 1.0) {
     blastLight.position.set(x, y, z);
-    blastLight.intensity = 220;
-    state.cameraShake = Math.max(state.cameraShake, 0.92);
+    blastLight.intensity = 340 * power;
 
-    // Spawn fiery blast plume
-    let fSpawned = 0;
-    for (let i = 0; i < fireCount && fSpawned < 46; i++) {
-      if (fireVel[i].life > 0.1) continue;
+    let fCount = 0;
+    for (let i = 0; i < fireCount && fCount < 55; i++) {
+      if (fireVel[i].life > 0.08) continue;
       const a = Math.random() * Math.PI * 2;
-      const spd = 4 + Math.random() * 14;
-      firePos[i * 3] = x + (Math.random() - 0.5) * 3;
-      firePos[i * 3 + 1] = y + (Math.random() - 0.5) * 2.5;
-      firePos[i * 3 + 2] = z + (Math.random() - 0.5) * 3;
+      const spd = (5 + Math.random() * 18) * power;
+      firePos[i * 3] = x + (Math.random() - 0.5) * 4;
+      firePos[i * 3 + 1] = y + (Math.random() - 0.5) * 3;
+      firePos[i * 3 + 2] = z + (Math.random() - 0.5) * 4;
       fireVel[i] = {
         vx: Math.cos(a) * spd,
-        vy: 3 + Math.random() * 10,
+        vy: 3 + Math.random() * 14,
         vz: Math.sin(a) * spd,
-        life: 0.75 + Math.random() * 0.75,
-        maxLife: 1.5,
+        life: 0.9 + Math.random() * 0.85,
       };
-      fSpawned++;
+      fCount++;
     }
     fireGeo.attributes.position.needsUpdate = true;
-    fireMat.opacity = 0.95;
+    fireMat.opacity = 0.96;
 
-    // Spawn hot electrical & shrapnel sparks
-    let sSpawned = 0;
-    for (let i = 0; i < sparkCount && sSpawned < 60; i++) {
+    let sCount = 0;
+    for (let i = 0; i < sparkCount && sCount < 70; i++) {
       if (sparkVel[i].life > 0.05) continue;
       const a = Math.random() * Math.PI * 2;
-      const spd = 9 + Math.random() * 26;
+      const spd = (12 + Math.random() * 34) * power;
       sparkPos[i * 3] = x;
       sparkPos[i * 3 + 1] = y;
       sparkPos[i * 3 + 2] = z;
       sparkVel[i] = {
         vx: Math.cos(a) * spd,
-        vy: 4 + Math.random() * 16,
+        vy: 5 + Math.random() * 20,
         vz: Math.sin(a) * spd,
-        life: 0.55 + Math.random() * 0.95,
+        life: 0.65 + Math.random() * 1.1,
       };
-      sSpawned++;
+      sCount++;
     }
     sparkGeo.attributes.position.needsUpdate = true;
     sparkMat.opacity = 1.0;
 
-    // Shockwave blasts nearby loose cargo crates flying!
+    // Blast shockwave throws nearby cargo crates violently!
     for (const c of cargoItems) {
+      if (c.suckedOut) continue;
       const d = Math.hypot(c.x - x, c.y - y, c.z - z);
-      if (d < 42 && !c.suckedOut) {
-        const push = (1 - d / 42) * 22;
+      if (d < 85) {
+        const push = (1 - d / 85) * 28 * power;
         c.vx += ((c.x - x) / Math.max(1, d)) * push;
-        c.vy += 6 + push * 0.55;
+        c.vy += 8 + push * 0.6;
         c.vz += ((c.z - z) / Math.max(1, d)) * push;
         c.vrx += (Math.random() - 0.5) * 6;
         c.vry += (Math.random() - 0.5) * 6;
@@ -384,144 +409,262 @@ export function createMegashipChaosSim(megaship) {
     }
   }
 
+  /**
+   * Launch a REAL visible giant colliding object (burning hull fragment or space asteroid) aimed at a specific wing!
+   * When it physically reaches the hull hitbox, it explodes and applies REAL torque τ = r × J to the megaship!
+   */
+  function launchImpactOnZone(zoneId = null) {
+    const zone =
+      HULL_IMPACT_ZONES.find((z) => z.id === zoneId) ||
+      HULL_IMPACT_ZONES[Math.floor(Math.random() * HULL_IMPACT_ZONES.length)];
+
+    // Pick a striker projectile and launch it directly on a visible intercept trajectory toward that wing!
+    const p = projectiles[state.impactCount % 6];
+    const sideSign = zone.x >= 0 ? 1 : -1;
+    p.x = zone.x + sideSign * 210;
+    p.y = zone.y + (physics.state.regime === "atmosphere" ? -145 : 70);
+    p.z = zone.z + (Math.random() - 0.5) * 90;
+
+    const toTarget = new THREE.Vector3(zone.x - p.x, zone.y - p.y, zone.z - p.z).normalize();
+    const speed = 215;
+    p.vx = toTarget.x * speed;
+    p.vy = toTarget.y * speed;
+    p.vz = toTarget.z * speed;
+    p.targetingZone = zone;
+    p.mesh.scale.setScalar(11.5);
+    state.impactCount++;
+  }
+
+  /**
+   * Trigger an immediate off-center explosion inside a wing that physically torques & rolls the whole megaship!
+   */
+  function triggerWingExplosion(zoneId = null) {
+    const zone =
+      HULL_IMPACT_ZONES.find((z) => z.id === zoneId) ||
+      HULL_IMPACT_ZONES[Math.floor(Math.random() * HULL_IMPACT_ZONES.length)];
+
+    spawnBlastVisuals(zone.x, zone.y + 4, zone.z, 1.35);
+
+    // Physical blast force pushes UP/DOWN & INWARD on that wing -> REAL torque τ = r × F rolls & pitches the megaship!
+    const sideSign = zone.x >= 0 ? 1 : -1;
+    const impulse = new THREE.Vector3(
+      -sideSign * 380,
+      sideSign * -1450, // heavy vertical kick on Port or Starboard wing creates massive realistic 40°-90° roll torque!
+      (Math.random() - 0.5) * 400
+    );
+    physics.applyPhysicalImpulse(
+      new THREE.Vector3(zone.x, zone.y, zone.z),
+      impulse,
+      `EXPLOSION AT ${zone.name.toUpperCase()}`
+    );
+  }
+
   function setHullBreach(on) {
     state.hullBreachActive = Boolean(on);
-    const bay4 = megaship.bays[4];
-    if (bay4?.breachableGlasses) {
-      bay4.breachableGlasses.forEach((pane) => {
-        pane.visible = !state.hullBreachActive;
-      });
-    }
+    megaship.breachableGlasses.forEach((pane) => {
+      pane.visible = !state.hullBreachActive;
+    });
     if (state.hullBreachActive) {
-      triggerExplosion(-72, 9.5);
-      state.statusAlert =
-        state.regime === "space"
-          ? "⚠ HULL BREACH IN BAY 4 — DECOMPRESSION VACUUM SUCTION ACTIVE!"
-          : "⚠ VIEWPORT SHATTERED IN BAY 4 — SUPERHEATED RE-ENTRY AIR RUSHING IN!";
+      spawnBlastVisuals(breachPos.x - 4, breachPos.y, breachPos.z, 1.15);
+      // Explosive decompression jet pushes sideways on the starboard deck -> real physical torque!
+      physics.applyPhysicalImpulse(
+        breachPos.clone(),
+        new THREE.Vector3(-420, -680, 0),
+        "STARBOARD PANORAMIC HULL BREACH DECOMPRESSION"
+      );
     } else {
-      // Recall sucked-out cargo crates back inside
+      // Recall sucked-out cargo back into Starboard Observation Gallery
       cargoItems.forEach((c) => {
         if (c.suckedOut) {
           c.suckedOut = false;
-          c.x = (Math.random() - 0.5) * 12;
-          c.y = 3.5;
-          c.z = c.homeZ;
+          c.x = 85 + (Math.random() - 0.5) * 10;
+          c.y = 3;
+          c.z = 10 + (Math.random() - 0.5) * 40;
           c.vx = c.vy = c.vz = 0;
         }
       });
     }
   }
 
-  function triggerAsteroidStrike() {
-    // Send a dramatic giant asteroid smashing directly into the Panoramic Window / Cargo zone!
-    const a = asteroids[0];
-    a.x = 125;
-    a.y = 14;
-    a.z = -58;
-    a.vx = -62;
-    a.vy = -4;
-    a.vz = -6;
-    state.statusAlert = "⚠ INCOMING ORBITAL ASTEROID IMPACTING CARGO DECK!";
-  }
-
-  function setRegime(regime) {
-    state.regime = regime === "space" ? "space" : "atmosphere";
-    exteriorRoot.visible = state.regime === "space";
-    if (state.regime === "space") {
-      state.statusAlert = state.hullBreachActive
-        ? "ORBITAL SPACE — HULL BREACH DECOMPRESSION & ASTEROID FIELD"
-        : "ORBITAL SPACE — ZERO-G CARGO DRIFT & INCOMING ASTEROIDS";
-    } else {
-      state.statusAlert = "EARTH ATMOSPHERIC RE-ENTRY — SEVERE COLLAPSE, EXPLOSIONS & ROLL";
-    }
-  }
-
-  function setRollMode(mode) {
-    state.rollMode = String(mode);
-    if (mode === "0") state.targetRollRad = 0;
-    else if (mode === "40") state.targetRollRad = THREE.MathUtils.degToRad(40);
-    else if (mode === "90") state.targetRollRad = THREE.MathUtils.degToRad(90);
-  }
-
-  function update(dt, elapsed, cameraWorldPos) {
+  function update(dt, elapsed, physOut, cameraWorldPos) {
     const step = Math.min(0.05, dt);
-    state.cameraShake = Math.max(0, state.cameraShake - step * 0.85);
-    blastLight.intensity = Math.max(0, blastLight.intensity - step * 260);
+    blastLight.intensity = Math.max(0, blastLight.intensity - step * 320);
 
-    // ── 1. Whole-Ship Dynamic Roll (0° / 40° / 90° / Auto Chaos Cycle!) ──
-    if (state.rollMode === "auto") {
-      // Smoothly cycles between 0° Level -> 40° Bank -> 90° Sideways Wall-Run -> -40° Counter-Bank!
-      const cyc = (elapsed * 0.085) % 4;
-      if (cyc < 1) state.targetRollRad = 0;
-      else if (cyc < 2) state.targetRollRad = THREE.MathUtils.degToRad(40);
-      else if (cyc < 3) state.targetRollRad = THREE.MathUtils.degToRad(90);
-      else state.targetRollRad = THREE.MathUtils.degToRad(-40);
-    }
-    state.shipRollRad += (state.targetRollRad - state.shipRollRad) * (1 - Math.exp(-step * 1.15));
-    // Add heavy structural re-entry shudder when burning in Earth's atmosphere!
-    const shudder =
-      state.regime === "atmosphere" ? Math.sin(elapsed * 19) * 0.004 + Math.cos(elapsed * 11) * 0.003 : 0;
-    megaship.root.rotation.z = state.shipRollRad + shudder;
+    // ── 1. Animate Colossal Fusion Reactor Core Rings inside Starboard Engine Bay! ──
+    megaship.reactorRings.forEach((ring, idx) => {
+      ring.rotation.z += step * (idx % 2 === 0 ? 1.45 : -1.85);
+      ring.rotation.x += step * (idx % 3 === 0 ? 0.45 : -0.32);
+    });
 
-    // ── 2. Modular Chaos: Bay 6 DETACHES & RE-ATTACHES + Bay 7 SWINGS LIKE A PENDULUM! ──
-    const bay6 = megaship.bays[6];
-    if (bay6 && state.detachCycle) {
-      // Smooth hydraulic detach/re-attach wave every ~14 seconds
-      const wave = Math.max(0, Math.sin(elapsed * 0.45 - 0.6));
-      const frac = Math.pow(wave, 2.2);
-      state.bay6DetachedFrac = frac;
-      bay6.group.position.set(frac * 8.5, -frac * 2.8, bay6.zCenter);
-      bay6.group.rotation.z = frac * 0.16;
-      // Sparks & amber flickering while detached!
-      bay6.bayLight.color.setHex(frac > 0.15 ? 0xff6b22 : 0xffb366);
-      bay6.bayLight.intensity = bay6.baseLightIntensity * (frac > 0.15 ? 0.55 + 0.55 * Math.sin(elapsed * 22) : 1.0);
+    // Flicker sector lights during heavy re-entry impacts!
+    megaship.sectorLights.forEach((sl, idx) => {
+      const flicker =
+        physOut.impactJolt > 0.25 || sl.zone === "connector"
+          ? 0.55 + 0.45 * Math.abs(Math.sin(elapsed * (16 + idx)))
+          : 1.0;
+      sl.light.intensity = sl.baseIntensity * flicker;
+    });
+
+    // ── 2. Detaching & Swinging Exposed Transfer Bridge (Responds to REAL Impact Jolts & Roll!) ──
+    if (megaship.detachBridge) {
+      const targetDetach = Math.max(0, Math.sin(elapsed * 0.35)) * (0.45 + physOut.impactJolt * 0.75);
+      state.bridgeDetachFrac += (Math.min(1, targetDetach) - state.bridgeDetachFrac) * Math.min(1, step * 2.4);
+      const bp = megaship.detachBridge.basePos;
+      megaship.detachBridge.group.position.set(
+        bp.x + state.bridgeDetachFrac * 11.5,
+        bp.y - state.bridgeDetachFrac * 3.8,
+        bp.z
+      );
+      megaship.detachBridge.group.rotation.z = state.bridgeDetachFrac * 0.22;
     }
 
-    const bay7 = megaship.bays[7];
-    if (bay7 && state.swingActive) {
-      const swAmp = state.regime === "atmosphere" ? 0.34 : 0.22; // swings up to ±20°!
-      const ang = Math.sin(elapsed * 1.15) * swAmp;
-      state.bay7SwingAngle = ang;
-      bay7.group.rotation.z = ang;
-      bay7.group.position.set(Math.sin(elapsed * 1.15) * 3.8, -Math.abs(Math.sin(elapsed * 1.15)) * 1.4, bay7.zCenter);
-      bay7.bayLight.intensity = bay7.baseLightIntensity * (0.45 + 0.55 * Math.abs(Math.sin(elapsed * 14)));
+    if (megaship.swingBridge) {
+      const swingTarget =
+        Math.sin(elapsed * 1.1) * (0.18 + physOut.impactJolt * 0.25) - physOut.rollRateDeg * 0.004;
+      state.bridgeSwingRad += (swingTarget - state.bridgeSwingRad) * Math.min(1, step * 3.0);
+      const sp = megaship.swingBridge.basePos;
+      megaship.swingBridge.group.rotation.z = state.bridgeSwingRad;
+      megaship.swingBridge.group.position.set(
+        sp.x + Math.sin(state.bridgeSwingRad) * 14,
+        sp.y - (1 - Math.cos(state.bridgeSwingRad)) * 8,
+        sp.z
+      );
     }
 
-    // ── 3. Periodic Interior Explosions (Frequent in Atmospheric Re-Entry, Occasional in Space!) ──
-    state.explosionTimer -= step;
-    if (state.explosionTimer <= 0) {
-      triggerExplosion();
-      state.explosionTimer = state.regime === "atmosphere" ? 2.4 + Math.random() * 2.8 : 6.5 + Math.random() * 5.0;
+    // ── 3. Periodic Real Incoming Colliding Debris / Asteroid Strikes & Wing Explosions! ──
+    state.nextCollisionTimer -= step;
+    if (state.nextCollisionTimer <= 0) {
+      launchImpactOnZone();
+      state.nextCollisionTimer = physOut.regime === "atmosphere" ? 5.2 + Math.random() * 3.5 : 4.5 + Math.random() * 3.0;
     }
 
-    // ── 4. Proximity-Activated Circular Sci-Fi Airlock Blast Doors! ──
-    // Convert Unreal camera world pos into ship-local space so flying close ALSO opens airlocks!
+    state.nextExplosionTimer -= step;
+    if (state.nextExplosionTimer <= 0) {
+      if (physOut.regime === "atmosphere") {
+        triggerWingExplosion();
+      }
+      state.nextExplosionTimer = 7.5 + Math.random() * 4.5;
+    }
+
+    // ── 4. Update 28 Colliding Asteroids & Burning Falling Station Debris! ──
+    for (const p of projectiles) {
+      p.x += p.vx * step;
+      p.y += p.vy * step;
+      p.z += p.vz * step;
+      p.mesh.rotation.x += p.vrx * step;
+      p.mesh.rotation.y += p.vry * step;
+
+      if (p.targetingZone) {
+        const tz = p.targetingZone;
+        const dist = Math.hypot(p.x - tz.x, p.y - tz.y, p.z - tz.z);
+        if (dist < 28) {
+          // PHYSICAL COLLISION!! Explosion + Real Off-Center Rigid-Body Torque τ = r × J!
+          spawnBlastVisuals(tz.x, tz.y + 4, tz.z, 1.5);
+          const impactImpulse = new THREE.Vector3(p.vx * 5.2, p.vy * 9.5, p.vz * 3.5);
+          const objType = physics.state.regime === "space" ? "ASTEROID STRIKE" : "FALLING DEBRIS COLLISION";
+          physics.applyPhysicalImpulse(
+            new THREE.Vector3(tz.x, tz.y, tz.z),
+            impactImpulse,
+            `${objType} ON ${tz.name.toUpperCase()}`
+          );
+          p.targetingZone = null;
+          p.x = (Math.random() - 0.5) * 900;
+          p.y = -320;
+          p.z = -500 + Math.random() * 1100;
+          p.vx = (Math.random() - 0.5) * 60;
+          p.vy = 60 + Math.random() * 80;
+          p.vz = (Math.random() - 0.5) * 50;
+          p.mesh.scale.setScalar(p.scale);
+        }
+      } else {
+        // Ambient asteroids / upward-streaming falling wreckage around the hull
+        if (p.y > 460 || p.y < -480 || Math.abs(p.x) > 760 || Math.abs(p.z) > 1050) {
+          const side = Math.random() > 0.5 ? 1 : -1;
+          p.x = side * (160 + Math.random() * 440);
+          p.y = physics.state.regime === "atmosphere" ? -380 : (Math.random() - 0.5) * 320;
+          p.z = -620 + Math.random() * 1380;
+          p.vx = physics.state.regime === "space" ? -side * (30 + Math.random() * 40) : (Math.random() - 0.5) * 40;
+          p.vy = physics.state.regime === "atmosphere" ? 95 + Math.random() * 115 : (Math.random() - 0.5) * 20;
+        }
+      }
+      p.mesh.position.set(p.x, p.y, p.z);
+    }
+
+    // ── 5. 12 Simulated AI Sci-Fi Racers Navigating Branching Splits & T-Junctions! ──
+    const rollRad = Math.atan2(physOut.gLocal.x, Math.max(0.1, -physOut.gLocal.y));
+    for (const r of racers) {
+      const nA = STATION_NODES[r.fromId];
+      const nB = STATION_NODES[r.toId];
+      const segLen = Math.max(10, Math.hypot(nB.x - nA.x, nB.z - nA.z));
+      r.t += (r.speed * step) / segLen;
+
+      if (r.t >= 1.0) {
+        r.t = 0;
+        r.fromId = r.toId;
+        let outs = adj[r.fromId];
+        if (!outs || outs.length === 0) {
+          // Reached Forward Escape Launch Bay -> loop cleanly back into Aft Docking Hangar!
+          r.fromId = "hangar_south";
+          outs = adj[r.fromId];
+        }
+        // Choose forward-progressing or cross-junction branch dynamically!
+        const nextPick = outs[Math.floor(Math.random() * outs.length)];
+        r.toId = nextPick.to;
+        r.seg = nextPick.seg;
+        r.targetLaneOffset = (Math.random() - 0.5) * Math.min(12, r.seg.width * 0.45);
+      }
+
+      const curA = STATION_NODES[r.fromId];
+      const curB = STATION_NODES[r.toId];
+      const dx = curB.x - curA.x;
+      const dz = curB.z - curA.z;
+      const len = Math.max(1, Math.hypot(dx, dz));
+      const rightX = dz / len;
+      const rightZ = -dx / len;
+
+      r.laneOffset += (r.targetLaneOffset - r.laneOffset) * Math.min(1, step * 2.5);
+      r.x = THREE.MathUtils.lerp(curA.x, curB.x, r.t) + rightX * r.laneOffset;
+      r.z = THREE.MathUtils.lerp(curA.z, curB.z, r.t) + rightZ * r.laneOffset;
+
+      // Ride up slightly onto lower corridor wall when real impact torque rolls the station past 45°!
+      const tiltAbs = Math.abs(rollRad);
+      const targetY = tiltAbs > 0.7 ? 1.5 + Math.min(3.5, (tiltAbs - 0.7) * 4.2) : 0.48;
+      r.y += (targetY - r.y) * Math.min(1, step * 4);
+
+      const targetYaw = Math.atan2(dx, dz);
+      r.yaw = targetYaw;
+      r.bankAngle += (THREE.MathUtils.clamp(rollRad * 0.85, -1.35, 1.35) - r.bankAngle) * Math.min(1, step * 4);
+
+      r.mesh.position.set(r.x, r.y, r.z);
+      r.mesh.rotation.order = "YXZ";
+      r.mesh.rotation.y = r.yaw;
+      r.mesh.rotation.z = r.bankAngle;
+    }
+
+    // ── 6. 10 Proximity-Activated Circular Airlock Blast Doors Across ALL Wings & Junctions! ──
     const camLocal = cameraWorldPos.clone();
     megaship.root.worldToLocal(camLocal);
 
     for (const door of megaship.airlocks) {
       let triggered = false;
-      // Check all 6 simulated AI racers approaching or passing through
       for (const r of racers) {
-        if (Math.abs(r.z - door.z) < 42) {
+        if (Math.hypot(r.x - door.localPos.x, r.z - door.localPos.z) < 48) {
           triggered = true;
           break;
         }
       }
-      // Also open smoothly when the user flies up close with the Unreal WASD camera!
-      if (!triggered && Math.abs(camLocal.z - door.z) < 26 && Math.abs(camLocal.x) < 16) {
+      if (!triggered && Math.hypot(camLocal.x - door.localPos.x, camLocal.z - door.localPos.z) < 34) {
         triggered = true;
       }
 
       door.targetOpen = triggered ? 1 : 0;
       door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, step * 5.2);
 
-      const slideDist = door.openAmount * (door.openR + 1.4);
-      door.leftLeaf.position.x = -door.leafW * 0.5 - slideDist;
-      door.rightLeaf.position.x = door.leafW * 0.5 + slideDist;
+      const slide = door.openAmount * (door.openR + 1.4);
+      door.leftLeaf.position.x = -door.leafW * 0.5 - slide;
+      door.rightLeaf.position.x = door.leafW * 0.5 + slide;
       door.collarMesh.rotation.z = door.openAmount * Math.PI * 0.65;
 
-      // Dynamic LED Status Light: Green (Open) / Amber (Cycling) / Red (Sealed)
       if (door.openAmount > 0.72) {
         door.statusMat.color.setHex(0x34d399);
         door.statusMat.emissive.setHex(0x10b981);
@@ -529,31 +672,30 @@ export function createMegashipChaosSim(megaship) {
         door.statusMat.color.setHex(0xfbbf24);
         door.statusMat.emissive.setHex(0xf59e0b);
       } else {
-        door.statusMat.color.setHex(0xff4438);
-        door.statusMat.emissive.setHex(0xff2e22);
+        door.statusMat.color.setHex(0xff3b30);
+        door.statusMat.emissive.setHex(0xff2a20);
       }
     }
 
-    // ── 5. Loose Rigid-Body Cargo Crates & Drums (Shifting 40°/90° Gravity OR Zero-G Vacuum Decompression!) ──
-    // True ship-local gravity vector rotated by -shipRollRad!
-    const gMag = state.regime === "atmosphere" ? 21.0 : 1.6; // full gravity in Re-Entry, near-zero-G float in Space!
-    const gx = Math.sin(state.shipRollRad) * gMag;
-    const gy = -Math.cos(state.shipRollRad) * gMag;
+    // ── 7. 64 Loose Cargo Crates & Drums Obeying REAL Ship-Local Gravity + Space Decompression Suction! ──
+    const gx = physOut.gLocal.x;
+    const gy = physOut.gLocal.y;
+    const gz = physOut.gLocal.z;
+    const isSpace = physOut.regime === "space";
 
     for (const c of cargoItems) {
       if (c.suckedOut) {
-        // Tumbling off into deep space vacuum outside the breached window!
         c.x += c.vx * step;
         c.y += c.vy * step;
         c.z += c.vz * step;
         c.rx += c.vrx * step;
         c.ry += c.vry * step;
-        if (c.x > 160) {
-          // Respawn fresh loose crate inside hangar so action stays alive continuously
+        if (c.x > 290) {
+          // Respawn fresh crate inside Starboard Observation Deck so suction remains active
           c.suckedOut = false;
-          c.x = -6 + (Math.random() - 0.5) * 6;
-          c.y = 3 + Math.random() * 4;
-          c.z = -110 + Math.random() * 65;
+          c.x = 84 + (Math.random() - 0.5) * 10;
+          c.y = 3.5;
+          c.z = 10 + (Math.random() - 0.5) * 55;
           c.vx = c.vy = c.vz = 0;
         }
         c.mesh.position.set(c.x, c.y, c.z);
@@ -561,40 +703,38 @@ export function createMegashipChaosSim(megaship) {
         continue;
       }
 
-      // Apply rotated gravity vector (pushes crates onto side walls at 90°!)
       c.vx += gx * step;
       c.vy += gy * step;
+      c.vz += gz * step;
 
-      // In Space Mode with Hull Breach active: strong air-pressure decompression suction pulls nearby cargo toward the blown window!
-      const inBreachOpening =
-        state.hullBreachActive && Math.abs(c.z - state.breachPos.z) < 22 && c.y > 1.2 && c.y < 11.8;
-
+      // Space Hull Breach Decompression Vortex Suction out the Shattered Starboard Observation Windows!
+      const inBreachZone = state.hullBreachActive && Math.abs(c.z - breachPos.z) < 55 && c.x > 66;
       if (state.hullBreachActive) {
-        const dx = state.breachPos.x - c.x;
-        const dy = state.breachPos.y - c.y;
-        const dz = state.breachPos.z - c.z;
+        const dx = breachPos.x - c.x;
+        const dy = breachPos.y - c.y;
+        const dz = breachPos.z - c.z;
         const dist = Math.hypot(dx, dy, dz);
-        if (dist < 78) {
-          const suction = (state.regime === "space" ? 68 : 24) * Math.pow(1 - dist / 78, 1.15);
-          c.vx += (dx / Math.max(1, dist)) * suction * step;
-          c.vy += (dy / Math.max(1, dist)) * suction * step;
-          c.vz += (dz / Math.max(1, dist)) * suction * step;
-          c.vrx += 2.2 * step;
-          c.vry += 2.6 * step;
-          // Sucked right out the shattered panoramic window into deep space!
-          if (state.regime === "space" && inBreachOpening && c.x > 6.8) {
+        if (dist < 95) {
+          const pull = (isSpace ? 76 : 28) * Math.pow(1 - dist / 95, 1.1);
+          c.vx += (dx / Math.max(1, dist)) * pull * step;
+          c.vy += (dy / Math.max(1, dist)) * pull * step;
+          c.vz += (dz / Math.max(1, dist)) * pull * step;
+          c.vrx += 2.0 * step;
+          c.vry += 2.2 * step;
+          if (isSpace && inBreachZone && c.x > 93) {
             c.suckedOut = true;
-            c.vx = 30 + Math.random() * 16;
-            c.vy = (Math.random() - 0.5) * 9;
-            c.vz = (Math.random() - 0.5) * 9;
+            c.vx = 36 + Math.random() * 18;
+            c.vy = (Math.random() - 0.5) * 10;
+            c.vz = (Math.random() - 0.5) * 10;
             continue;
           }
         }
       }
 
-      c.vx *= Math.exp(-step * (state.regime === "space" ? 0.32 : 0.9));
-      c.vy *= Math.exp(-step * (state.regime === "space" ? 0.32 : 0.5));
-      c.vz *= Math.exp(-step * (state.regime === "space" ? 0.32 : 1.1));
+      const drag = Math.exp(-step * (isSpace ? 0.25 : 0.72));
+      c.vx *= drag;
+      c.vy *= Math.exp(-step * (isSpace ? 0.25 : 0.4));
+      c.vz *= drag;
 
       c.x += c.vx * step;
       c.y += c.vy * step;
@@ -603,132 +743,42 @@ export function createMegashipChaosSim(megaship) {
       c.ry += c.vry * step;
       c.rz += c.vrz * step;
 
-      // Bounce realistically off Floor, Ceiling, AND Side Walls (so at 90° roll, the side wall acts as the new floor!)
-      const hw = getCorridorHalfWidthAt(c.z);
-      const ch = getCorridorHeightAt(c.z);
-      const bounce = state.regime === "space" ? 0.65 : 0.32;
+      // Keep cargo bounded inside its corridor cross-section (bouncing off floor, ceiling & side walls!)
+      const relX = c.x - c.nA.x;
+      const relZ = c.z - c.nA.z;
+      const along = relX * c.dirX + relZ * c.dirZ;
+      const lateral = relX * c.rightX + relZ * c.rightZ;
+      const bounce = isSpace ? 0.62 : 0.32;
 
       if (c.y < c.halfR) {
         c.y = c.halfR;
         c.vy = Math.abs(c.vy) * bounce;
-        c.vrx *= 0.88;
-        c.vrz *= 0.88;
-      } else if (c.y > ch - c.halfR) {
-        c.y = ch - c.halfR;
+      } else if (c.y > c.maxH) {
+        c.y = c.maxH;
         c.vy = -Math.abs(c.vy) * bounce;
       }
-      if (c.x > hw - c.halfR && !(state.regime === "space" && inBreachOpening)) {
-        c.x = hw - c.halfR;
-        c.vx = -Math.abs(c.vx) * bounce;
-        c.vrx *= 0.88;
-      } else if (c.x < -(hw - c.halfR)) {
-        c.x = -(hw - c.halfR);
-        c.vx = Math.abs(c.vx) * bounce;
-        c.vrx *= 0.88;
-      }
-      if (c.z > 274) {
-        c.z = 274;
-        c.vz = -Math.abs(c.vz) * bounce;
-      } else if (c.z < -274) {
-        c.z = -274;
-        c.vz = Math.abs(c.vz) * bounce;
+
+      const maxLat = c.halfW - c.halfR;
+      if (Math.abs(lateral) > maxLat && !(isSpace && inBreachZone && lateral > 0)) {
+        const clampedLat = Math.sign(lateral) * maxLat;
+        const clampedAlong = THREE.MathUtils.clamp(along, 6, c.segLen - 6);
+        c.x = c.nA.x + c.dirX * clampedAlong + c.rightX * clampedLat;
+        c.z = c.nA.z + c.dirZ * clampedAlong + c.rightZ * clampedLat;
+        c.vx *= -bounce;
+        c.vz *= -bounce;
+      } else if (along < 4 || along > c.segLen - 4) {
+        const clampedAlong = THREE.MathUtils.clamp(along, 4, c.segLen - 4);
+        c.x = c.nA.x + c.dirX * clampedAlong + c.rightX * lateral;
+        c.z = c.nA.z + c.dirZ * clampedAlong + c.rightZ * lateral;
+        c.vx *= -bounce;
+        c.vz *= -bounce;
       }
 
       c.mesh.position.set(c.x, c.y, c.z);
       c.mesh.rotation.set(c.rx, c.ry, c.rz);
     }
 
-    // ── 6. 6 Simulated AI Sci-Fi Racers Navigating End-to-End Through the Chaotic Megaship! ──
-    for (let i = 0; i < racers.length; i++) {
-      const r = racers[i];
-      r.laneChangeTimer -= step;
-      const hw = getCorridorHalfWidthAt(r.z) - 2.2;
-
-      if (r.laneChangeTimer <= 0) {
-        r.laneChangeTimer = 1.4 + Math.random() * 2.2;
-        r.targetLaneX = (Math.random() - 0.5) * (hw * 1.45);
-      }
-
-      // Dynamic Obstacle Avoidance: weave sharply around sliding/tumbling cargo crates ahead!
-      for (const c of cargoItems) {
-        if (c.suckedOut || c.y > 4.5) continue;
-        const dz = c.z - r.z;
-        if (dz > 2 && dz < 34 && Math.abs(c.x - r.x) < 3.6) {
-          r.targetLaneX = c.x > 0 ? Math.max(-hw, c.x - 5.2) : Math.min(hw, c.x + 5.2);
-        }
-      }
-
-      // If Bay 6 is currently detaching sideways, racers track its moving deck center & boost across!
-      let deckOffsetX = 0;
-      let deckOffsetY = 0;
-      let localRoll = 0;
-      if (r.z > 0 && r.z < 48) {
-        deckOffsetX = state.bay6DetachedFrac * 8.5;
-        deckOffsetY = -state.bay6DetachedFrac * 2.8;
-        localRoll = state.bay6DetachedFrac * 0.16;
-      } else if (r.z >= 48 && r.z < 96) {
-        deckOffsetX = Math.sin(elapsed * 1.15) * 3.8;
-        deckOffsetY = -Math.abs(Math.sin(elapsed * 1.15)) * 1.4;
-        localRoll = state.bay7SwingAngle;
-      }
-
-      // Decompression sideways suction tug when racing past the blown Bay 4 window!
-      let suctionPullX = 0;
-      if (state.hullBreachActive && Math.abs(r.z - state.breachPos.z) < 28) {
-        suctionPullX = state.regime === "space" ? 8.5 : 3.5;
-      }
-
-      // Smooth lateral weaving & wall-adaptation when ship rolls 40° or 90°!
-      const desiredX = Math.max(-hw, Math.min(hw, r.targetLaneX)) + deckOffsetX;
-      r.vx += ((desiredX - r.x) * 4.5 + suctionPullX - r.vx * 3.2) * step;
-      r.x = Math.max(-hw - 1 + deckOffsetX, Math.min(hw + 1 + deckOffsetX, r.x + r.vx * step));
-
-      // When ship rolls past 55° toward 90°, racers dynamically magnetic-ride slightly up the lower "wall-floor"!
-      const wallFactor = Math.max(0, (Math.abs(state.shipRollRad) - 0.65) / 0.92);
-      const wallSign = Math.sign(state.shipRollRad) || 1;
-      const targetWallY = wallFactor > 0.05 ? 1.8 + wallFactor * 3.2 : 0.35;
-      r.y += (targetWallY + deckOffsetY - r.y) * Math.min(1, step * 5);
-      r.wallAngle += (wallFactor * wallSign * 1.25 + localRoll - r.wallAngle) * Math.min(1, step * 5);
-
-      r.z += r.speed * step;
-      if (r.z > 276) {
-        r.z = -276;
-        r.x = ((i % 3) - 1) * 6.5;
-      }
-
-      r.mesh.position.set(r.x, r.y, r.z);
-      r.mesh.rotation.order = "YXZ";
-      r.mesh.rotation.y = Math.atan2(r.vx, Math.max(12, r.speed)) * 0.75;
-      r.mesh.rotation.z = r.wallAngle - r.vx * 0.025;
-    }
-
-    // ── 7. Space Asteroids Flying Past Windows & Smashing Hull/Cargo! ──
-    if (state.regime === "space") {
-      for (const a of asteroids) {
-        a.x += a.vx * step;
-        a.y += a.vy * step;
-        a.z += a.vz * step;
-        a.mesh.rotation.x += a.vrx * step;
-        a.mesh.rotation.y += a.vry * step;
-
-        // Striker asteroid slams directly into the megaship hull/cargo deck!
-        if (a.isStriker && Math.abs(a.x) < 22 && Math.abs(a.y) < 16 && Math.abs(a.z) < 240) {
-          triggerExplosion(a.z, Math.sign(a.x) * 8);
-          a.x = 140 + Math.random() * 140;
-          a.y = (Math.random() - 0.5) * 40;
-          a.z = -160 + Math.random() * 320;
-        }
-
-        if (a.x < -260 || a.z < -380) {
-          a.x = 160 + Math.random() * 160;
-          a.y = (Math.random() - 0.5) * 110;
-          a.z = -240 + Math.random() * 520;
-        }
-        a.mesh.position.set(a.x, a.y, a.z);
-      }
-    }
-
-    // ── 8. Update Fireballs, Sparks & Space Decompression Air-Vortex Particles ──
+    // ── 8. Update Explosion Fireballs, Sparks & Vacuum Air Stream ──
     if (fireMat.opacity > 0.01) {
       let alive = 0;
       const arr = fireGeo.attributes.position.array;
@@ -746,7 +796,7 @@ export function createMegashipChaosSim(megaship) {
         }
       }
       fireGeo.attributes.position.needsUpdate = true;
-      fireMat.opacity = alive > 0 ? Math.min(0.95, alive / 28) : 0;
+      fireMat.opacity = alive > 0 ? Math.min(0.96, alive / 28) : 0;
     }
 
     if (sparkMat.opacity > 0.01) {
@@ -756,7 +806,8 @@ export function createMegashipChaosSim(megaship) {
         const sp = sparkVel[i];
         if (sp.life > 0) {
           sp.life -= step;
-          sp.vy -= (state.regime === "atmosphere" ? 18 : 2) * step;
+          sp.vx += gx * step * 0.4;
+          sp.vy += gy * step * 0.4;
           arr[i * 3] += sp.vx * step;
           arr[i * 3 + 1] += sp.vy * step;
           arr[i * 3 + 2] += sp.vz * step;
@@ -764,76 +815,36 @@ export function createMegashipChaosSim(megaship) {
         }
       }
       sparkGeo.attributes.position.needsUpdate = true;
-      sparkMat.opacity = alive > 0 ? Math.min(1, alive / 24) : 0;
+      sparkMat.opacity = alive > 0 ? Math.min(1.0, alive / 26) : 0;
     }
 
-    // Decompression Air-Vortex Rush out the shattered Bay 4 Panoramic Window!
     if (state.hullBreachActive) {
-      airMat.opacity = state.regime === "space" ? 0.72 : 0.42;
+      airMat.opacity = isSpace ? 0.78 : 0.45;
       const arr = airGeo.attributes.position.array;
       for (let i = 0; i < airCount; i++) {
         const m = airMeta[i];
         const t = (m.phase + elapsed * m.speed) % 1.0;
-        const ease = t * t; // accelerates violently as it nears the vacuum breach!
-        const bp = state.breachPos;
-        const px = m.startX + (bp.x + 28 - m.startX) * ease;
-        const py = m.startY + (bp.y - m.startY) * ease + Math.sin(t * 14 + i) * (1 - t) * 1.4;
-        const pz = m.startZ + (bp.z - m.startZ) * ease;
-        arr[i * 3] = px;
-        arr[i * 3 + 1] = py;
-        arr[i * 3 + 2] = pz;
+        const ease = t * t;
+        arr[i * 3] = m.startX + (breachPos.x + 36 - m.startX) * ease;
+        arr[i * 3 + 1] = m.startY + (breachPos.y - m.startY) * ease;
+        arr[i * 3 + 2] = m.startZ + (breachPos.z - m.startZ) * ease;
       }
       airGeo.attributes.position.needsUpdate = true;
     } else {
       airMat.opacity = 0;
     }
-
-    return {
-      regime: state.regime,
-      rollDeg: Math.round(THREE.MathUtils.radToDeg(state.shipRollRad)),
-      cameraShake: state.cameraShake,
-      hullBreachActive: state.hullBreachActive,
-      bay6Detached: state.bay6DetachedFrac > 0.2,
-      statusAlert: state.statusAlert,
-    };
-  }
-
-  function dispose() {
-    simRoot.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-    });
-    exteriorRoot.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-    });
-    Object.values(sharedMats).forEach((m) => m.dispose());
-    crateMats.forEach((m) => m.dispose());
-    racerMats.forEach((m) => m.dispose());
-    crateTexA.dispose();
-    crateTexB.dispose();
-    crateTexC.dispose();
-    fireTex.dispose();
-    airTex.dispose();
-    sparkTex.dispose();
-    fireMat.dispose();
-    airMat.dispose();
-    sparkMat.dispose();
   }
 
   return {
     simRoot,
-    exteriorRoot,
+    exteriorDebrisRoot,
     racers,
     cargoItems,
-    asteroids,
-    setRegime,
-    setRollMode,
+    projectiles,
+    launchImpactOnZone,
+    triggerWingExplosion,
     setHullBreach,
-    setDetachCycle: (on) => (state.detachCycle = Boolean(on)),
-    setSwingActive: (on) => (state.swingActive = Boolean(on)),
-    triggerExplosion,
-    triggerAsteroidStrike,
     getState: () => ({ ...state }),
     update,
-    dispose,
   };
 }

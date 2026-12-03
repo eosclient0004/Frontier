@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Frontier Level 2 — Collapsing Sci-Fi Megaship</title>
+    <title>Frontier Level 2 — Collapsing 1.44 km Space Station Megaship</title>
     <style>
       * {
         box-sizing: border-box;
@@ -15,7 +15,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: #05080f;
+        background: #050a14;
         color: #e6edf5;
         font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
         user-select: none;
@@ -33,27 +33,28 @@
       /* Top Telemetry Banner */
       .hud-top {
         position: fixed;
-        top: 14px;
-        left: 14px;
-        right: 14px;
+        top: 12px;
+        left: 12px;
+        right: 12px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
         pointer-events: none;
         z-index: 20;
       }
       .title-card {
-        background: rgba(11, 16, 26, 0.84);
-        border: 1px solid rgba(255, 134, 46, 0.42);
+        background: rgba(9, 15, 26, 0.86);
+        border: 1px solid rgba(56, 189, 248, 0.35);
         border-left: 4px solid #f07b22;
         backdrop-filter: blur(10px);
-        padding: 10px 16px;
+        padding: 9px 14px;
         border-radius: 6px;
         pointer-events: auto;
+        max-width: 560px;
       }
       .title-card h1 {
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
@@ -61,21 +62,22 @@
       }
       .title-sub {
         margin-top: 3px;
-        font-size: 11px;
+        font-size: 10.5px;
+        font-family: "JetBrains Mono", monospace;
         color: #ffad66;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.03em;
         font-weight: 600;
       }
+
       .telemetry-strip {
         display: flex;
         align-items: center;
         gap: 14px;
-        background: rgba(11, 16, 26, 0.84);
-        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(9, 15, 26, 0.86);
+        border: 1px solid rgba(148, 163, 184, 0.24);
         backdrop-filter: blur(10px);
-        padding: 9px 14px;
+        padding: 8px 14px;
         border-radius: 6px;
-        font-size: 11px;
         pointer-events: auto;
       }
       .tele-item {
@@ -92,135 +94,131 @@
       .tele-val {
         font-family: "JetBrains Mono", monospace;
         font-weight: 700;
-        font-size: 12px;
+        font-size: 11.5px;
         color: #38bdf8;
       }
       #gpu-badge {
         background: rgba(16, 185, 129, 0.14);
-        border: 1px solid rgba(16, 185, 129, 0.4);
+        border: 1px solid rgba(16, 185, 129, 0.42);
         color: #34d399;
         padding: 4px 8px;
         border-radius: 4px;
         font-size: 10px;
         font-weight: 600;
-        letter-spacing: 0.04em;
       }
 
       /* Right Control Panel */
       .hud-panel {
         position: fixed;
-        top: 86px;
-        right: 14px;
-        width: 282px;
-        background: rgba(11, 16, 26, 0.86);
+        top: 82px;
+        right: 12px;
+        width: 288px;
+        background: rgba(9, 15, 26, 0.88);
         border: 1px solid rgba(148, 163, 184, 0.24);
         backdrop-filter: blur(12px);
         border-radius: 8px;
-        padding: 12px;
+        padding: 11px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 11px;
         z-index: 20;
       }
       .sec-label {
-        font-size: 10px;
+        font-size: 9.5px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         color: #94a3b8;
-        margin-bottom: 6px;
+        margin-bottom: 5px;
       }
       .btn-row {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
         gap: 6px;
       }
-      .btn-row.four {
-        grid-template-columns: repeat(4, 1fr);
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
       }
       button {
-        background: rgba(30, 41, 59, 0.78);
+        background: rgba(30, 41, 59, 0.8);
         border: 1px solid rgba(148, 163, 184, 0.25);
         color: #dce6f2;
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 600;
-        padding: 7px 6px;
+        padding: 7px 7px;
         border-radius: 5px;
         cursor: pointer;
         transition: all 0.14s ease;
       }
       button:hover {
-        background: rgba(51, 65, 85, 0.92);
-        border-color: rgba(240, 123, 34, 0.65);
+        background: rgba(51, 65, 85, 0.94);
+        border-color: rgba(240, 123, 34, 0.7);
         color: #ffffff;
       }
       button.active {
         background: rgba(240, 123, 34, 0.26);
         border-color: #f07b22;
         color: #ffd3ad;
-        box-shadow: 0 0 10px rgba(240, 123, 34, 0.25);
+        box-shadow: 0 0 10px rgba(240, 123, 34, 0.22);
       }
       button.danger {
         width: 100%;
-        background: rgba(185, 28, 28, 0.25);
+        background: rgba(185, 28, 28, 0.26);
         border-color: rgba(248, 113, 113, 0.45);
         color: #fecaca;
       }
       button.danger:hover,
       button.danger-active {
-        background: rgba(220, 38, 38, 0.55);
+        background: rgba(220, 38, 38, 0.56);
         border-color: #ef4444;
         color: #ffffff;
       }
-      .stack {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
 
-      /* Bottom Camera Bookmarks + Unreal Free-Fly Legend */
+      /* Bottom Sector Bookmarks + Unreal Free-Fly Legend */
       .hud-bottom {
         position: fixed;
-        bottom: 14px;
-        left: 14px;
-        right: 14px;
+        bottom: 12px;
+        left: 12px;
+        right: 12px;
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
         pointer-events: none;
         z-index: 20;
       }
       .cam-bar {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
-        background: rgba(11, 16, 26, 0.86);
+        gap: 5px;
+        background: rgba(9, 15, 26, 0.88);
         border: 1px solid rgba(148, 163, 184, 0.24);
         backdrop-filter: blur(10px);
-        padding: 8px 10px;
+        padding: 7px 9px;
         border-radius: 8px;
         pointer-events: auto;
       }
       .cam-bar button {
-        padding: 6px 10px;
+        padding: 6px 9px;
       }
       .controls-hint {
-        background: rgba(11, 16, 26, 0.84);
-        border: 1px solid rgba(56, 189, 248, 0.3);
+        background: rgba(9, 15, 26, 0.86);
+        border: 1px solid rgba(56, 189, 248, 0.32);
         backdrop-filter: blur(10px);
-        padding: 8px 12px;
+        padding: 7px 11px;
         border-radius: 8px;
-        font-size: 11px;
+        font-size: 10.5px;
         color: #cbd5e1;
-        line-height: 1.5;
+        line-height: 1.45;
         pointer-events: auto;
       }
       .controls-hint kbd {
         background: #1e293b;
         border: 1px solid #475569;
         border-radius: 3px;
-        padding: 1px 5px;
+        padding: 1px 4px;
         font-size: 10px;
         color: #38bdf8;
         font-family: monospace;
@@ -230,84 +228,93 @@
   <body>
     <canvas id="megaship-canvas"></canvas>
 
-    <!-- TOP STATUS & TELEMETRY -->
+    <!-- TOP TELEMETRY -->
     <div class="hud-top">
       <div class="title-card">
-        <h1>Level 2 — Collapsing Sci-Fi Megaship (576m)</h1>
-        <div id="status-alert" class="title-sub">ATMOSPHERIC RE-ENTRY — STRUCTURAL COLLAPSE IN PROGRESS</div>
+        <h1>Level 2 — Falling 1.44 km Multi-Sector Space Station (>2.6 km Tracks)</h1>
+        <div id="torque-cause" class="title-sub">EARTH ATMOSPHERIC RE-ENTRY — REAL FALLING &amp; IMPACT TORQUE</div>
       </div>
 
       <div class="telemetry-strip">
         <div class="tele-item">
-          <span class="tele-label">Ship Roll</span>
-          <span id="tele-roll" class="tele-val">0°</span>
+          <span class="tele-label">Altitude</span>
+          <span id="tele-alt" class="tele-val">46.0 km</span>
         </div>
         <div class="tele-item">
-          <span class="tele-label">Open Airlocks</span>
-          <span id="tele-airlocks" class="tele-val">0 / 5</span>
+          <span class="tele-label">Descent Rate</span>
+          <span id="tele-fall" class="tele-val">-310 m/s</span>
         </div>
         <div class="tele-item">
-          <span class="tele-label">Bay 6 Connector</span>
-          <span id="tele-bay6" class="tele-val">LOCKED</span>
+          <span class="tele-label">Impact Roll</span>
+          <span id="tele-roll" class="tele-val">0° (0°/s)</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">Airlocks</span>
+          <span id="tele-airlocks" class="tele-val">0 / 10</span>
         </div>
         <div class="tele-item">
           <span class="tele-label">AI Racers</span>
-          <span class="tele-val">6 ACTIVE</span>
+          <span class="tele-val">12 BRANCHING</span>
         </div>
         <div class="tele-item">
-          <span class="tele-label">Cam Speed</span>
-          <span id="tele-speed" class="tele-val">48 m/s</span>
+          <span class="tele-label">Fly Speed</span>
+          <span id="tele-speed" class="tele-val">68 m/s</span>
         </div>
-        <div id="gpu-badge">Detecting WebGPU...</div>
+        <div id="gpu-badge">Detecting GPU...</div>
       </div>
     </div>
 
-    <!-- RIGHT CHAOS CONTROLS -->
+    <!-- RIGHT PHYSICS & IMPACT TORQUE CONTROLS -->
     <div class="hud-panel">
       <div>
-        <div class="sec-label">Flight Regime (Outside Windows)</div>
+        <div class="sec-label">Flight Regime (Real Atmosphere vs Orbit)</div>
         <div class="btn-row">
-          <button data-regime="atmosphere" class="active">Earth Re-Entry</button>
-          <button data-regime="space">Deep Space</button>
+          <button data-regime="atmosphere" class="active">Earth Fall (Atmosphere)</button>
+          <button data-regime="space">Deep Space Orbit</button>
         </div>
       </div>
 
       <div>
-        <div class="sec-label">Megaship Roll Tilt (Working Deck)</div>
-        <div class="btn-row four">
-          <button data-roll="0">0°</button>
-          <button data-roll="40">40°</button>
-          <button data-roll="90">90°</button>
-          <button data-roll="auto" class="active">Auto</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="sec-label">Chaos &amp; Breach Events</div>
+        <div class="sec-label">Physical Impact &amp; Torque Events (τ = r × J)</div>
         <div class="stack">
-          <button id="btn-breach" class="danger">Shatter Bay 4 Glass (Decompress!)</button>
-          <button id="btn-explode">Trigger Interior Explosion</button>
-          <button id="btn-asteroid">Launch Space Asteroid Impact</button>
+          <button id="btn-hit-port">Strike Port Cargo Wing (Debris/Asteroid)</button>
+          <button id="btn-hit-engine">Strike Starboard Engine Bay</button>
+          <button id="btn-blow-thruster">Blow Starboard Fusion Thruster</button>
+          <button id="btn-wing-explode">Trigger Off-Center Wing Explosion</button>
+          <button id="btn-breach" class="danger">Shatter Starboard Glass (Decompress)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Station Attitude &amp; Camera Frame</div>
+        <div class="btn-row">
+          <button id="btn-rcs" class="active">RCS Damper: ON</button>
+          <button id="btn-reset-drop">Reset Drop (58km)</button>
+        </div>
+        <div class="stack" style="margin-top: 5px">
+          <button id="btn-frame">Cam Frame: Ship Deck</button>
         </div>
       </div>
     </div>
 
-    <!-- BOTTOM BOOKMARKS + UNREAL WASD LEGEND -->
+    <!-- BOTTOM SECTOR BOOKMARKS + UNREAL WASD LEGEND -->
     <div class="hud-bottom">
       <div class="cam-bar">
+        <button data-cam="exterior">Exterior Fall</button>
+        <button data-cam="hangar">Hangar Bay</button>
+        <button data-cam="engine">Engine Core</button>
+        <button data-cam="cargo">Cargo Wing</button>
+        <button data-cam="nexus">4-Way Nexus</button>
         <button data-cam="panoramic" class="active">Panoramic Deck</button>
-        <button data-cam="industrial">Orange Tunnel</button>
-        <button data-cam="hangar">Hangar Hub</button>
-        <button data-cam="airlock">Airlock Portal</button>
-        <button data-cam="detach">Detach &amp; Swing</button>
+        <button data-cam="bridge">Detach Bridge</button>
         <button data-cam="lab">White Lab</button>
-        <button data-cam="exterior">Exterior Hull</button>
+        <button data-cam="escape">Escape Launch</button>
       </div>
 
       <div class="controls-hint">
-        <strong>Unreal Free-Fly Camera:</strong>
-        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Fly · <kbd>E</kbd>/<kbd>Q</kbd> Up/Down ·
-        <kbd>Shift</kbd> Boost · <strong>Drag Mouse</strong> Look · <strong>Scroll</strong> Speed
+        <strong>Unreal Free-Fly:</strong>
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move · <kbd>E</kbd>/<kbd>Q</kbd> Up/Down ·
+        <kbd>Shift</kbd> Boost · <strong>Drag</strong> Look · <strong>Scroll</strong> Speed
       </div>
     </div>
 

@@ -13394,6 +13394,69 @@ var BoxGeometry = class _BoxGeometry extends BufferGeometry {
     return new _BoxGeometry(data.width, data.height, data.depth, data.widthSegments, data.heightSegments, data.depthSegments);
   }
 };
+var CircleGeometry = class _CircleGeometry extends BufferGeometry {
+  /**
+   * Constructs a new circle geometry.
+   *
+   * @param {number} [radius=1] - Radius of the circle.
+   * @param {number} [segments=32] - Number of segments (triangles), minimum = `3`.
+   * @param {number} [thetaStart=0] - Start angle for first segment in radians.
+   * @param {number} [thetaLength=Math.PI*2] - The central angle, often called theta,
+   * of the circular sector in radians. The default value results in a complete circle.
+   */
+  constructor(radius = 1, segments = 32, thetaStart = 0, thetaLength = Math.PI * 2) {
+    super();
+    this.type = "CircleGeometry";
+    this.parameters = {
+      radius,
+      segments,
+      thetaStart,
+      thetaLength
+    };
+    segments = Math.max(3, segments);
+    const indices = [];
+    const vertices = [];
+    const normals = [];
+    const uvs = [];
+    const vertex2 = new Vector3();
+    const uv = new Vector2();
+    vertices.push(0, 0, 0);
+    normals.push(0, 0, 1);
+    uvs.push(0.5, 0.5);
+    for (let s = 0, i = 3; s <= segments; s++, i += 3) {
+      const segment = thetaStart + s / segments * thetaLength;
+      vertex2.x = radius * Math.cos(segment);
+      vertex2.y = radius * Math.sin(segment);
+      vertices.push(vertex2.x, vertex2.y, vertex2.z);
+      normals.push(0, 0, 1);
+      uv.x = (vertices[i] / radius + 1) / 2;
+      uv.y = (vertices[i + 1] / radius + 1) / 2;
+      uvs.push(uv.x, uv.y);
+    }
+    for (let i = 1; i <= segments; i++) {
+      indices.push(i, i + 1, 0);
+    }
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  /**
+   * Factory method for creating an instance of this class from the given
+   * JSON object.
+   *
+   * @param {Object} data - A JSON object representing the serialized geometry.
+   * @return {CircleGeometry} A new instance.
+   */
+  static fromJSON(data) {
+    return new _CircleGeometry(data.radius, data.segments, data.thetaStart, data.thetaLength);
+  }
+};
 var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
   /**
    * Constructs a new cylinder geometry.
@@ -28875,6 +28938,1459 @@ var WebGLRenderer = class {
 };
 
 // Experimental/Level2Megaship/ProceduralSciFiTextures.js
+function seededRandom2(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = s * 1664525 + 1013904223 >>> 0;
+    return s / 4294967296;
+  };
+}
+function drawHazardStripe(ctx, x, y, w, h, cA = "#e8941e", cB = "#181c22", step = 18) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.fillStyle = cB;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = cA;
+  for (let i = -h; i < w + h; i += step * 2) {
+    ctx.beginPath();
+    ctx.moveTo(x + i, y);
+    ctx.lineTo(x + i + step, y);
+    ctx.lineTo(x + i + step - h, y + h);
+    ctx.lineTo(x + i - h, y + h);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function createSciFiBulkheadSet({
+  baseHex = "#2a3038",
+  panelHex = "#39414d",
+  accentHex = "#e06d1c",
+  trimHex = "#181c22",
+  style = "industrial",
+  repeatX = 2,
+  repeatY = 1
+} = {}) {
+  const W = 512;
+  const H = 512;
+  const rng = seededRandom2(style === "lab" ? 7711 : style === "engine" ? 9921 : 4412);
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  const cb = document.createElement("canvas");
+  cb.width = W;
+  cb.height = H;
+  const bctx = cb.getContext("2d");
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, W, H);
+  bctx.fillStyle = "#808080";
+  bctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 650; i++) {
+    const x = rng() * W;
+    const y = rng() * H;
+    const len = 18 + rng() * 90;
+    ctx.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.045)";
+    ctx.fillRect(x, y, len, 1.5);
+  }
+  const cols = 4;
+  const rows = 3;
+  const pw = W / cols;
+  const ph = H / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let k = 0; k < cols; k++) {
+      const px = k * pw + 6;
+      const py = r * ph + 6;
+      const w = pw - 12;
+      const h = ph - 12;
+      const grad = ctx.createLinearGradient(px, py, px, py + h);
+      grad.addColorStop(0, panelHex);
+      grad.addColorStop(0.5, baseHex);
+      grad.addColorStop(1, trimHex);
+      ctx.fillStyle = grad;
+      ctx.fillRect(px, py, w, h);
+      bctx.fillStyle = "#b8b8b8";
+      bctx.fillRect(px + 2, py + 2, w - 4, h - 4);
+      bctx.strokeStyle = "#222222";
+      bctx.lineWidth = 4;
+      bctx.strokeRect(px, py, w, h);
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px, py + h);
+      ctx.lineTo(px, py);
+      ctx.lineTo(px + w, py);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px, py, w, h);
+      for (const [bx, by] of [
+        [px + 8, py + 8],
+        [px + w - 8, py + 8],
+        [px + 8, py + h - 8],
+        [px + w - 8, py + h - 8]
+      ]) {
+        ctx.fillStyle = "rgba(0,0,0,0.55)";
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        bctx.fillStyle = "#ffffff";
+        bctx.beginPath();
+        bctx.arc(bx, by, 2.5, 0, Math.PI * 2);
+        bctx.fill();
+      }
+      if (r === 1 && k % 2 === 1) {
+        ctx.fillStyle = "#10141a";
+        ctx.fillRect(px + 12, py + 24, w - 24, h - 48);
+        bctx.fillStyle = "#282828";
+        bctx.fillRect(px + 12, py + 24, w - 24, h - 48);
+        for (let vy = py + 30; vy < py + h - 26; vy += 9) {
+          ctx.fillStyle = style === "lab" ? "#cfd7e0" : "#4b5563";
+          ctx.fillRect(px + 15, vy, w - 30, 3.5);
+          bctx.fillStyle = "#d0d0d0";
+          bctx.fillRect(px + 15, vy, w - 30, 3.5);
+        }
+      }
+    }
+  }
+  if (style === "industrial") {
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(0, H * 0.56, W, 38);
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.fillRect(0, H * 0.56, W, 4);
+    ctx.fillRect(0, H * 0.56 + 34, W, 4);
+    drawHazardStripe(ctx, 0, H - 30, W, 22, "#e8941e", "#161a20", 18);
+  } else if (style === "engine") {
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(0, H * 0.44, W, 22);
+    ctx.fillStyle = "#11161e";
+    ctx.fillRect(0, H * 0.44 + 22, W, 16);
+    drawHazardStripe(ctx, 0, H - 28, W, 20, "#f59e0b", "#141920", 16);
+  } else {
+    ctx.fillStyle = "#151a22";
+    ctx.fillRect(0, H * 0.62, W, 32);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(0, H * 0.62 + 13, W, 5);
+  }
+  if (style !== "lab") {
+    for (let i = 0; i < 45; i++) {
+      const gx = rng() * W;
+      const gy = rng() * H * 0.6;
+      const gh = 30 + rng() * 110;
+      const g = ctx.createLinearGradient(gx, gy, gx, gy + gh);
+      g.addColorStop(0, "rgba(10,12,16,0.26)");
+      g.addColorStop(1, "rgba(10,12,16,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(gx, gy, 3 + rng() * 8, gh);
+    }
+  }
+  const map = new CanvasTexture(c);
+  map.wrapS = RepeatWrapping;
+  map.wrapT = RepeatWrapping;
+  map.repeat.set(repeatX, repeatY);
+  map.colorSpace = SRGBColorSpace;
+  const bumpMap = new CanvasTexture(cb);
+  bumpMap.wrapS = RepeatWrapping;
+  bumpMap.wrapT = RepeatWrapping;
+  bumpMap.repeat.set(repeatX, repeatY);
+  return { map, bumpMap };
+}
+function createSciFiFloorSet({ style = "industrial", repeatX = 3, repeatY = 8 } = {}) {
+  const W = 512;
+  const H = 512;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  const cb = document.createElement("canvas");
+  cb.width = W;
+  cb.height = H;
+  const bctx = cb.getContext("2d");
+  if (style === "lab") {
+    ctx.fillStyle = "#d9e0e8";
+    ctx.fillRect(0, 0, W, H);
+    bctx.fillStyle = "#909090";
+    bctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#5b6574";
+    ctx.lineWidth = 3;
+    bctx.strokeStyle = "#222222";
+    bctx.lineWidth = 5;
+    for (let i = 0; i <= W; i += 128) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, H);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(W, i);
+      ctx.stroke();
+      bctx.beginPath();
+      bctx.moveTo(i, 0);
+      bctx.lineTo(i, H);
+      bctx.stroke();
+      bctx.beginPath();
+      bctx.moveTo(0, i);
+      bctx.lineTo(W, i);
+      bctx.stroke();
+    }
+    ctx.fillStyle = "#1e2530";
+    ctx.fillRect(W * 0.38, 0, W * 0.24, H);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(W * 0.37, 0, 5, H);
+    ctx.fillRect(W * 0.63 - 5, 0, 5, H);
+  } else {
+    ctx.fillStyle = "#232830";
+    ctx.fillRect(0, 0, W, H);
+    bctx.fillStyle = "#707070";
+    bctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#2f3640";
+    ctx.fillRect(0, 0, W * 0.26, H);
+    ctx.fillRect(W * 0.74, 0, W * 0.26, H);
+    ctx.fillStyle = "#11151b";
+    ctx.fillRect(W * 0.28, 0, W * 0.44, H);
+    bctx.fillStyle = "#1e1e1e";
+    bctx.fillRect(W * 0.28, 0, W * 0.44, H);
+    for (let y = 0; y < H; y += 22) {
+      ctx.fillStyle = "#3b4452";
+      ctx.fillRect(W * 0.28, y, W * 0.44, 7);
+      bctx.fillStyle = "#dcdcdc";
+      bctx.fillRect(W * 0.28, y, W * 0.44, 7);
+    }
+    for (let x = W * 0.31; x < W * 0.7; x += 48) {
+      ctx.fillStyle = "#485261";
+      ctx.fillRect(x, 0, 6, H);
+      bctx.fillStyle = "#ffffff";
+      bctx.fillRect(x, 0, 6, H);
+    }
+    ctx.fillStyle = style === "engine" ? "#38bdf8" : "#e88a1e";
+    ctx.fillRect(W * 0.245, 0, 11, H);
+    ctx.fillRect(W * 0.755 - 11, 0, 11, H);
+    ctx.strokeStyle = "#12151a";
+    ctx.lineWidth = 4;
+    for (let y = 0; y <= H; y += 128) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+  }
+  const map = new CanvasTexture(c);
+  map.wrapS = RepeatWrapping;
+  map.wrapT = RepeatWrapping;
+  map.repeat.set(repeatX, repeatY);
+  map.colorSpace = SRGBColorSpace;
+  const bumpMap = new CanvasTexture(cb);
+  bumpMap.wrapS = RepeatWrapping;
+  bumpMap.wrapT = RepeatWrapping;
+  bumpMap.repeat.set(repeatX, repeatY);
+  return { map, bumpMap };
+}
+function createAirlockDoorTexture(doorCode = "AIRLOCK 01") {
+  const W = 512;
+  const H = 512;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#3b434e");
+  grad.addColorStop(0.5, "#262c34");
+  grad.addColorStop(1, "#1a1e24");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#11151b";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+  ctx.strokeStyle = "#525d6c";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(32, 32, W - 64, H - 64);
+  ctx.strokeStyle = "#191e26";
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(40, 40);
+  ctx.lineTo(W - 40, H - 40);
+  ctx.moveTo(W - 40, 40);
+  ctx.lineTo(40, H - 40);
+  ctx.stroke();
+  drawHazardStripe(ctx, 20, 44, W - 40, 28, "#e68a1c", "#14181e", 22);
+  drawHazardStripe(ctx, 20, H - 72, W - 40, 28, "#e68a1c", "#14181e", 22);
+  ctx.fillStyle = "#10141b";
+  ctx.fillRect(W * 0.14, H * 0.41, W * 0.72, 92);
+  ctx.strokeStyle = "#e68a1c";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(W * 0.14, H * 0.41, W * 0.72, 92);
+  ctx.fillStyle = "#ffaa44";
+  ctx.font = "bold 36px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(doorCode, W * 0.5, H * 0.49);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "bold 18px monospace";
+  ctx.fillText("PRESSURE SEAL \xB7 PROXIMITY AUTO", W * 0.5, H * 0.545);
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+function createSectorSignTexture(title, subtitle, accentHex = "#f59e0b") {
+  const W = 512;
+  const H = 160;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#0e131b";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, W - 12, H - 12);
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(14, 14, 14, H - 28);
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 42px monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(title, 44, 78);
+  ctx.fillStyle = accentHex;
+  ctx.font = "bold 24px monospace";
+  ctx.fillText(subtitle, 44, 124);
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+function createSciFiCrateTexture(accentHex = "#e0711f") {
+  const W = 256;
+  const H = 256;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#363e4a";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#181d24";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, W - 10, H - 10);
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(18, 22, W - 36, 36);
+  drawHazardStripe(ctx, 18, H - 50, W - 36, 26, "#e8941e", "#151920", 14);
+  ctx.strokeStyle = "#1b212a";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(26, 74, W - 52, H - 138);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "bold 22px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("CARGO \xB7 MAG-LOCK", W / 2, H / 2 + 8);
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+function createCloudPuffTexture() {
+  const S = 128;
+  const c = document.createElement("canvas");
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext("2d");
+  const puffs = [
+    [64, 64, 46, 0.72],
+    [44, 58, 34, 0.55],
+    [84, 60, 36, 0.55],
+    [62, 46, 32, 0.5],
+    [66, 76, 34, 0.45]
+  ];
+  for (const [x, y, r, a] of puffs) {
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, `rgba(255,255,255,${a})`);
+    g.addColorStop(0.55, `rgba(232,240,252,${a * 0.45})`);
+    g.addColorStop(1, "rgba(210,224,242,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+function createEarthTexture() {
+  const W = 1024;
+  const H = 512;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  const rng = seededRandom2(202699);
+  const ocean = ctx.createLinearGradient(0, 0, 0, H);
+  ocean.addColorStop(0, "#1d4e82");
+  ocean.addColorStop(0.25, "#0d386b");
+  ocean.addColorStop(0.5, "#082952");
+  ocean.addColorStop(0.75, "#0c3a6e");
+  ocean.addColorStop(1, "#23598c");
+  ctx.fillStyle = ocean;
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 16; i++) {
+    const cx = rng() * W;
+    const cy = 65 + rng() * (H - 130);
+    const rx = 55 + rng() * 145;
+    const ry = 28 + rng() * 82;
+    ctx.fillStyle = "rgba(38, 152, 178, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx * 1.14, ry * 1.14, (rng() - 0.5) * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    const isDesert = rng() > 0.55;
+    ctx.fillStyle = isDesert ? "#9b865d" : "#2f6b40";
+    for (let k = 0; k < 6; k++) {
+      ctx.beginPath();
+      ctx.ellipse(
+        cx + (rng() - 0.5) * rx * 0.8,
+        cy + (rng() - 0.5) * ry * 0.8,
+        rx * (0.35 + rng() * 0.45),
+        ry * (0.35 + rng() * 0.45),
+        (rng() - 0.5) * 1.2,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = "rgba(235, 245, 255, 0.88)";
+  ctx.fillRect(0, 0, W, 24);
+  ctx.fillRect(0, H - 26, W, 26);
+  for (let i = 0; i < 85; i++) {
+    const x = rng() * W;
+    const y = 30 + rng() * (H - 60);
+    const rw = 35 + rng() * 130;
+    const rh = 7 + rng() * 22;
+    ctx.fillStyle = `rgba(255,255,255,${0.22 + rng() * 0.45})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rw, rh, (rng() - 0.5) * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+
+// Experimental/Level2Megaship/StationGraphLayout.js
+var STATION_NODES = {
+  hangar_south: { id: "hangar_south", x: 0, y: 0, z: -610, w: 72, h: 30, zone: "hangar", label: "AFT HANGAR" },
+  j_aft_split: { id: "j_aft_split", x: 0, y: 0, z: -440, w: 54, h: 24, zone: "junction", label: "T-JUNCTION A1 \xB7 3-WAY SPLIT" },
+  // Three Parallel Aft-Mid Wings (Port Cargo, Central Spine, Starboard Colossal Engine Bay!)
+  cargo_south: { id: "cargo_south", x: -115, y: 0, z: -440, w: 28, h: 16, zone: "industrial", label: "PORT CARGO ENTRY" },
+  cargo_mid: { id: "cargo_mid", x: -115, y: 0, z: -240, w: 30, h: 16, zone: "junction", label: "CARGO CROSS T-JUNCTION" },
+  cargo_north: { id: "cargo_north", x: -115, y: 0, z: -60, w: 28, h: 16, zone: "industrial", label: "PORT CARGO EXIT" },
+  spine_mid: { id: "spine_mid", x: 0, y: 0, z: -240, w: 32, h: 16, zone: "junction", label: "SPINE CROSS-JUNCTION" },
+  engine_south: { id: "engine_south", x: 115, y: 0, z: -440, w: 46, h: 30, zone: "engine", label: "ENGINE BAY SOUTH" },
+  engine_mid: { id: "engine_mid", x: 115, y: 0, z: -240, w: 56, h: 34, zone: "engine", label: "FUSION REACTOR CORE" },
+  engine_north: { id: "engine_north", x: 115, y: 0, z: -60, w: 46, h: 30, zone: "engine", label: "ENGINE BAY NORTH" },
+  // Central 4-Way Command Nexus Plaza
+  j_nexus: { id: "j_nexus", x: 0, y: 0, z: -60, w: 68, h: 26, zone: "nexus", label: "COMMAND NEXUS \xB7 4-WAY HUB" },
+  // Split Port & Starboard Panoramic Observation Galleries (Glass Viewports Out to Atmosphere / Earth / Space!)
+  obs_port_south: { id: "obs_port_south", x: -85, y: 0, z: -60, w: 28, h: 16, zone: "panoramic", label: "PORT OBSERVATION" },
+  obs_port_mid: { id: "obs_port_mid", x: -85, y: 0, z: 75, w: 28, h: 16, zone: "panoramic", label: "PORT GLASS CROSS" },
+  obs_port_north: { id: "obs_port_north", x: -85, y: 0, z: 200, w: 28, h: 16, zone: "panoramic", label: "PORT OBS EXIT" },
+  obs_stbd_south: { id: "obs_stbd_south", x: 85, y: 0, z: -60, w: 28, h: 16, zone: "panoramic", label: "STARBOARD OBSERVATION" },
+  obs_stbd_mid: { id: "obs_stbd_mid", x: 85, y: 0, z: 75, w: 28, h: 16, zone: "panoramic", label: "STARBOARD BREACH DECK" },
+  obs_stbd_north: { id: "obs_stbd_north", x: 85, y: 0, z: 200, w: 28, h: 16, zone: "panoramic", label: "STARBOARD OBS EXIT" },
+  j_obs_merge: { id: "j_obs_merge", x: 0, y: 0, z: 200, w: 50, h: 20, zone: "junction", label: "T-JUNCTION B2 \xB7 BRIDGE ENTRY" },
+  // Exposed Fracturing / Detaching / Swinging Transfer Spine Bridge!
+  bridge_mid: { id: "bridge_mid", x: 0, y: 0, z: 300, w: 26, h: 15, zone: "connector", label: "TRANSFER BRIDGE" },
+  j_lab_split: { id: "j_lab_split", x: 0, y: 0, z: 400, w: 48, h: 18, zone: "junction", label: "T-JUNCTION C1 \xB7 LAB SPLIT" },
+  // Split Forward White/Black Biomedical & Zero-G Lab Corridors
+  lab_port_south: { id: "lab_port_south", x: -72, y: 0, z: 400, w: 24, h: 14, zone: "lab", label: "PORT BIO-LAB" },
+  lab_port_north: { id: "lab_port_north", x: -72, y: 0, z: 620, w: 24, h: 14, zone: "lab", label: "PORT LAB EXIT" },
+  lab_stbd_south: { id: "lab_stbd_south", x: 72, y: 0, z: 400, w: 24, h: 14, zone: "lab", label: "STARBOARD ZERO-G LAB" },
+  lab_stbd_north: { id: "lab_stbd_north", x: 72, y: 0, z: 620, w: 24, h: 14, zone: "lab", label: "STARBOARD LAB EXIT" },
+  j_lab_merge: { id: "j_lab_merge", x: 0, y: 0, z: 620, w: 50, h: 20, zone: "junction", label: "T-JUNCTION C2 \xB7 ESCAPE" },
+  escape_bay: { id: "escape_bay", x: 0, y: 0, z: 790, w: 66, h: 28, zone: "escape", label: "FORWARD ESCAPE LAUNCH BAY" }
+};
+var STATION_SEGMENTS = [
+  // Aft Hangar Bay -> 3-Way Split
+  { id: "seg_hangar", from: "hangar_south", to: "j_aft_split", width: 68, height: 30, zone: "hangar", airlockAt: 0.92 },
+  // Aft 3-Way Split lateral feed arms
+  { id: "seg_split_port", from: "j_aft_split", to: "cargo_south", width: 24, height: 15, zone: "industrial", airlockAt: 0.45 },
+  { id: "seg_split_stbd", from: "j_aft_split", to: "engine_south", width: 28, height: 18, zone: "engine", airlockAt: 0.45 },
+  // Port Industrial Cargo Wing (Northbound)
+  { id: "seg_cargo_1", from: "cargo_south", to: "cargo_mid", width: 24, height: 15, zone: "industrial", airlockAt: null },
+  { id: "seg_cargo_2", from: "cargo_mid", to: "cargo_north", width: 24, height: 15, zone: "industrial", airlockAt: 0.72 },
+  { id: "seg_cargo_merge", from: "cargo_north", to: "j_nexus", width: 24, height: 15, zone: "industrial", airlockAt: null },
+  // Central Spine Tunnel (Northbound)
+  { id: "seg_spine_1", from: "j_aft_split", to: "spine_mid", width: 24, height: 15, zone: "industrial", airlockAt: 0.5 },
+  { id: "seg_spine_2", from: "spine_mid", to: "j_nexus", width: 24, height: 15, zone: "industrial", airlockAt: null },
+  // Mid-Wing T-Junction Cross Passages (Cargo <-> Spine <-> Engine Bay!)
+  { id: "seg_cross_west", from: "cargo_mid", to: "spine_mid", width: 20, height: 14, zone: "industrial", airlockAt: 0.5, bidirectional: true },
+  { id: "seg_cross_east", from: "spine_mid", to: "engine_mid", width: 22, height: 16, zone: "engine", airlockAt: 0.5, bidirectional: true },
+  // Starboard Colossal Fusion Engine Bay!
+  { id: "seg_engine_1", from: "engine_south", to: "engine_mid", width: 52, height: 34, zone: "engine", airlockAt: null },
+  { id: "seg_engine_2", from: "engine_mid", to: "engine_north", width: 52, height: 34, zone: "engine", airlockAt: null },
+  { id: "seg_engine_merge", from: "engine_north", to: "j_nexus", width: 28, height: 18, zone: "engine", airlockAt: 0.45 },
+  // Central Command Nexus -> Split Panoramic Observation Galleries!
+  { id: "seg_obs_split_l", from: "j_nexus", to: "obs_port_south", width: 24, height: 15, zone: "panoramic", airlockAt: null },
+  { id: "seg_obs_split_r", from: "j_nexus", to: "obs_stbd_south", width: 24, height: 15, zone: "panoramic", airlockAt: null },
+  { id: "seg_obs_l1", from: "obs_port_south", to: "obs_port_mid", width: 26, height: 16, zone: "panoramic", windowSide: "left", airlockAt: null },
+  { id: "seg_obs_l2", from: "obs_port_mid", to: "obs_port_north", width: 26, height: 16, zone: "panoramic", windowSide: "left", airlockAt: null },
+  { id: "seg_obs_l_merge", from: "obs_port_north", to: "j_obs_merge", width: 24, height: 15, zone: "panoramic", airlockAt: 0.5 },
+  { id: "seg_obs_r1", from: "obs_stbd_south", to: "obs_stbd_mid", width: 26, height: 16, zone: "panoramic", windowSide: "right", breachable: true, airlockAt: null },
+  { id: "seg_obs_r2", from: "obs_stbd_mid", to: "obs_stbd_north", width: 26, height: 16, zone: "panoramic", windowSide: "right", airlockAt: null },
+  { id: "seg_obs_r_merge", from: "obs_stbd_north", to: "j_obs_merge", width: 24, height: 15, zone: "panoramic", airlockAt: 0.5 },
+  // Panoramic Cross-Atrium Skybridge linking Port & Starboard Observation Decks!
+  { id: "seg_obs_cross", from: "obs_port_mid", to: "obs_stbd_mid", width: 20, height: 14, zone: "panoramic", windowSide: "both", airlockAt: null, bidirectional: true },
+  // Exposed Fracturing / Detaching & Swinging Transfer Bridge!
+  { id: "seg_bridge_detach", from: "j_obs_merge", to: "bridge_mid", width: 24, height: 15, zone: "connector", dynamicRole: "detach", airlockAt: null },
+  { id: "seg_bridge_swing", from: "bridge_mid", to: "j_lab_split", width: 24, height: 15, zone: "connector", dynamicRole: "swing", airlockAt: null },
+  // Split Forward White/Black Lab Corridors!
+  { id: "seg_lab_split_l", from: "j_lab_split", to: "lab_port_south", width: 22, height: 14, zone: "lab", airlockAt: 0.55 },
+  { id: "seg_lab_split_r", from: "j_lab_split", to: "lab_stbd_south", width: 22, height: 14, zone: "lab", airlockAt: 0.55 },
+  { id: "seg_lab_l", from: "lab_port_south", to: "lab_port_north", width: 22, height: 14, zone: "lab", airlockAt: null },
+  { id: "seg_lab_r", from: "lab_stbd_south", to: "lab_stbd_north", width: 22, height: 14, zone: "lab", airlockAt: null },
+  { id: "seg_lab_merge_l", from: "lab_port_north", to: "j_lab_merge", width: 22, height: 14, zone: "lab", airlockAt: null },
+  { id: "seg_lab_merge_r", from: "lab_stbd_north", to: "j_lab_merge", width: 22, height: 14, zone: "lab", airlockAt: null },
+  // Forward Escape Launch Bay (open to plunging atmosphere/space!)
+  { id: "seg_escape", from: "j_lab_merge", to: "escape_bay", width: 62, height: 28, zone: "escape", airlockAt: 0.14 }
+];
+function buildNavigationAdjacency() {
+  const adj = {};
+  for (const id of Object.keys(STATION_NODES)) adj[id] = [];
+  for (const seg of STATION_SEGMENTS) {
+    adj[seg.from].push({ to: seg.to, seg });
+    if (seg.bidirectional) {
+      adj[seg.to].push({ to: seg.from, seg, reversed: true });
+    }
+  }
+  return adj;
+}
+var HULL_IMPACT_ZONES = [
+  { id: "port_cargo_wing", name: "Port Cargo Wing", x: -125, y: 6, z: -240 },
+  { id: "starboard_engine_bay", name: "Starboard Engine Nacelle", x: 132, y: 12, z: -260 },
+  { id: "port_observation_deck", name: "Port Observation Hull", x: -96, y: 8, z: 75 },
+  { id: "starboard_observation_deck", name: "Starboard Observation Hull", x: 96, y: 8, z: 75 },
+  { id: "forward_lab_port", name: "Forward Port Lab Ring", x: -80, y: 5, z: 510 },
+  { id: "forward_lab_stbd", name: "Forward Starboard Lab Ring", x: 80, y: 5, z: 510 },
+  { id: "aft_hangar_keel", name: "Aft Hangar Keel", x: 0, y: -18, z: -530 }
+];
+
+// Experimental/Level2Megaship/ProceduralMegashipGenerator.js
+function buildCircularAirlock({ width, height, doorCode, mats }) {
+  const g = new Group();
+  const openR = Math.min(width * 0.36, height * 0.42, 6.4);
+  const sideW = Math.max(1.8, (width - openR * 2) * 0.52);
+  const topH = Math.max(1.8, height - openR * 1.95);
+  for (const s of [-1, 1]) {
+    const wall = new Mesh(new BoxGeometry(sideW, height, 2.2), mats.darkFrame);
+    wall.position.set(s * (openR + sideW * 0.5), height * 0.5, 0);
+    g.add(wall);
+  }
+  const header = new Mesh(new BoxGeometry(width, topH, 2.2), mats.darkFrame);
+  header.position.set(0, height - topH * 0.5, 0);
+  g.add(header);
+  const outerRing = new Mesh(new TorusGeometry(openR + 0.55, 0.72, 12, 32), mats.trimMetal);
+  outerRing.position.set(0, openR + 0.25, 0);
+  g.add(outerRing);
+  const collarMesh = new Mesh(new TorusGeometry(openR + 0.08, 0.28, 10, 28), mats.accentRed);
+  collarMesh.position.set(0, openR + 0.25, 0.65);
+  g.add(collarMesh);
+  const leafTex = createAirlockDoorTexture(doorCode);
+  const leafMat = new MeshStandardMaterial({
+    map: leafTex,
+    roughness: 0.46,
+    metalness: 0.68
+  });
+  const leafW = openR * 1.08;
+  const leafH = openR * 2.04;
+  const leftLeaf = new Mesh(new BoxGeometry(leafW, leafH, 0.9), leafMat);
+  leftLeaf.position.set(-leafW * 0.5, openR + 0.25, 0);
+  const rightLeaf = new Mesh(new BoxGeometry(leafW, leafH, 0.9), leafMat);
+  rightLeaf.position.set(leafW * 0.5, openR + 0.25, 0);
+  g.add(leftLeaf, rightLeaf);
+  const statusMat = new MeshStandardMaterial({
+    color: "#ff3b30",
+    emissive: "#ff3b30",
+    emissiveIntensity: 4.5,
+    roughness: 0.2
+  });
+  for (const s of [-1, 1]) {
+    const led = new Mesh(new BoxGeometry(4.2, 0.42, 0.42), statusMat);
+    led.position.set(0, Math.min(height - 0.9, openR * 2.1 + 0.9), s * 1.18);
+    g.add(led);
+  }
+  return {
+    group: g,
+    openR,
+    leafW,
+    leftLeaf,
+    rightLeaf,
+    collarMesh,
+    statusMat,
+    openAmount: 0,
+    targetOpen: 0
+  };
+}
+function buildSectorCorridor(seg, fromNode, toNode, mats, refs) {
+  const dx = toNode.x - fromNode.x;
+  const dz = toNode.z - fromNode.z;
+  const len = Math.hypot(dx, dz);
+  const midX = (fromNode.x + toNode.x) * 0.5;
+  const midZ = (fromNode.z + toNode.z) * 0.5;
+  const yaw = Math.atan2(dx, dz);
+  const trimStart = fromNode.zone === "junction" || fromNode.zone === "nexus" ? fromNode.w * 0.45 : 0;
+  const trimEnd = toNode.zone === "junction" || toNode.zone === "nexus" ? toNode.w * 0.45 : 0;
+  const netLen = Math.max(12, len - trimStart - trimEnd);
+  const shiftAlong = (trimStart - trimEnd) * 0.5;
+  const group = new Group();
+  group.position.set(
+    midX + Math.sin(yaw) * shiftAlong,
+    0,
+    midZ + Math.cos(yaw) * shiftAlong
+  );
+  group.rotation.y = yaw;
+  const w = seg.width;
+  const h = seg.height;
+  const hw = w * 0.5;
+  const isLab = seg.zone === "lab";
+  const isEngine = seg.zone === "engine";
+  const isPanoramic = seg.zone === "panoramic";
+  const isHangar = seg.zone === "hangar";
+  const isEscape = seg.zone === "escape";
+  const floorMat = isLab ? mats.floorLab : isEngine ? mats.floorEngine : mats.floorInd;
+  const wallMat = isLab ? mats.wallLab : isEngine ? mats.wallEngine : mats.wallInd;
+  const lightMat = isLab ? mats.lightWhite : isEngine ? mats.lightCyan : mats.lightAmber;
+  const floor = new Mesh(new BoxGeometry(w + 2.4, 1.4, netLen), floorMat);
+  floor.position.set(0, -0.7, 0);
+  floor.receiveShadow = true;
+  group.add(floor);
+  for (const s of [-1, 1]) {
+    const curb = new Mesh(new BoxGeometry(1.1, 0.85, netLen), mats.darkFrame);
+    curb.position.set(s * (hw - 0.55), 0.42, 0);
+    group.add(curb);
+  }
+  const ceiling = new Mesh(new BoxGeometry(w + 2.4, 1.6, netLen), mats.darkFrame);
+  ceiling.position.set(0, h + 0.8, 0);
+  group.add(ceiling);
+  for (const s of [-1, 1]) {
+    const rail = new Mesh(new BoxGeometry(0.65, 0.28, netLen * 0.94), lightMat);
+    rail.position.set(s * (hw * 0.48), h - 0.18, 0);
+    group.add(rail);
+  }
+  if (!isLab) {
+    for (const px of [-hw * 0.25, 0, hw * 0.25]) {
+      const pipe = new Mesh(
+        new CylinderGeometry(0.36, 0.36, netLen, 8),
+        px === 0 ? mats.accentOrange : mats.trimMetal
+      );
+      pipe.rotation.x = Math.PI / 2;
+      pipe.position.set(px, h - 0.72, 0);
+      group.add(pipe);
+    }
+  }
+  for (const side of [-1, 1]) {
+    const isWindowWall = isPanoramic && (seg.windowSide === "both" || seg.windowSide === "left" && side === -1 || seg.windowSide === "right" && side === 1) || seg.zone === "connector";
+    if (isWindowWall) {
+      const sill = new Mesh(new BoxGeometry(1.3, 2.2, netLen), wallMat);
+      sill.position.set(side * (hw + 0.3), 1.1, 0);
+      group.add(sill);
+      const header = new Mesh(new BoxGeometry(1.4, 2.1, netLen), mats.darkFrame);
+      header.position.set(side * (hw + 0.3), h - 1.05, 0);
+      group.add(header);
+      const paneCount = Math.max(3, Math.round(netLen / 24));
+      const paneLen = netLen / paneCount;
+      for (let p = 0; p < paneCount; p++) {
+        const pz = -netLen * 0.5 + (p + 0.5) * paneLen;
+        const glass = new Mesh(new BoxGeometry(0.24, h - 4.2, paneLen - 1.4), mats.glass);
+        glass.position.set(side * (hw + 0.45), h * 0.5, pz);
+        group.add(glass);
+        if (seg.breachable && side === 1 && p >= 1 && p <= paneCount - 2) {
+          refs.breachableGlasses.push(glass);
+        }
+      }
+    } else {
+      const wall = new Mesh(new BoxGeometry(1.5, h, netLen), wallMat);
+      wall.position.set(side * (hw + 0.75), h * 0.5, 0);
+      wall.receiveShadow = true;
+      group.add(wall);
+      const chamfer = new Mesh(new BoxGeometry(2.6, 2.6, netLen), mats.trimMetal);
+      chamfer.rotation.z = Math.PI * 0.25;
+      chamfer.position.set(side * (hw - 0.4), h - 0.8, 0);
+      group.add(chamfer);
+    }
+  }
+  const ribCount = Math.max(2, Math.floor(netLen / 22));
+  for (let r = 0; r <= ribCount; r++) {
+    const rz = -netLen * 0.5 + r / ribCount * netLen;
+    for (const s of [-1, 1]) {
+      const col = new Mesh(new BoxGeometry(1.45, h, 1.85), mats.ribSteel);
+      col.position.set(s * (hw - 0.15), h * 0.5, rz);
+      group.add(col);
+    }
+    const beam = new Mesh(new BoxGeometry(w + 1.2, 1.5, 1.9), mats.ribSteel);
+    beam.position.set(0, h - 0.35, rz);
+    group.add(beam);
+  }
+  if (isHangar) {
+    for (const gz of [-netLen * 0.28, netLen * 0.18]) {
+      const craneBeam = new Mesh(new BoxGeometry(w - 4, 2.4, 3.2), mats.accentOrange);
+      craneBeam.position.set(0, h - 4.5, gz);
+      group.add(craneBeam);
+      const trolley = new Mesh(new BoxGeometry(6.5, 2.8, 5.2), mats.darkFrame);
+      trolley.position.set(-12, h - 6.8, gz);
+      group.add(trolley);
+    }
+    const padBorder = new Mesh(new BoxGeometry(34, 0.16, 48), mats.lightAmber);
+    padBorder.position.set(0, 0.05, -24);
+    group.add(padBorder);
+    const padInner = new Mesh(new BoxGeometry(31.5, 0.22, 45.5), mats.darkFrame);
+    padInner.position.set(0, 0.06, -24);
+    group.add(padInner);
+  }
+  if (isEngine) {
+    const coreCount = Math.max(1, Math.floor(netLen / 75));
+    for (let k = 0; k < coreCount; k++) {
+      const cz = -netLen * 0.32 + k / Math.max(1, coreCount - 1) * (netLen * 0.64);
+      const coreGroup = new Group();
+      coreGroup.position.set(0, h * 0.52, coreCount === 1 ? 0 : cz);
+      const corePillar = new Mesh(
+        new CylinderGeometry(3.8, 3.8, h * 0.85, 20),
+        mats.plasmaCore
+      );
+      corePillar.position.set(0, 3.8, 0);
+      coreGroup.add(corePillar);
+      const ringA = new Mesh(new TorusGeometry(9.2, 1.05, 12, 32), mats.trimMetal);
+      ringA.rotation.x = Math.PI * 0.5;
+      ringA.position.set(0, 5.5, 0);
+      coreGroup.add(ringA);
+      const ringB = new Mesh(new TorusGeometry(11.4, 0.85, 12, 32), mats.accentOrange);
+      ringB.rotation.x = Math.PI * 0.42;
+      ringB.position.set(0, 1.5, 0);
+      coreGroup.add(ringB);
+      const ringC = new Mesh(new TorusGeometry(7.8, 0.65, 10, 28), mats.lightCyan);
+      ringC.rotation.x = Math.PI * 0.5;
+      ringC.position.set(0, 9.5, 0);
+      coreGroup.add(ringC);
+      group.add(coreGroup);
+      refs.reactorRings.push(ringA, ringB, ringC);
+      for (const s of [-1, 1]) {
+        const catwalk = new Mesh(new BoxGeometry(5.5, 0.55, netLen * 0.86), mats.ribSteel);
+        catwalk.position.set(s * (hw - 3), 11.5, 0);
+        group.add(catwalk);
+      }
+    }
+  }
+  if (isLab) {
+    const podCount = Math.max(2, Math.floor(netLen / 34));
+    for (let k = 0; k < podCount; k++) {
+      const pz = -netLen * 0.4 + k / Math.max(1, podCount - 1) * (netLen * 0.8);
+      for (const s of [-1, 1]) {
+        const pod = new Mesh(new CylinderGeometry(1.15, 1.15, 5.8, 12), mats.glassCyan);
+        pod.position.set(s * (hw - 1.5), 3.4, pz);
+        group.add(pod);
+      }
+    }
+  }
+  if (isEscape) {
+    for (let k = -4; k <= 4; k++) {
+      const strip = new Mesh(new BoxGeometry(3.2, 0.25, 0.8), mats.lightCyan);
+      strip.position.set(k * 5.2, 0.12, netLen * 0.44);
+      group.add(strip);
+    }
+  }
+  const lightColor = isLab ? 14742783 : isEngine ? 3725567 : isPanoramic ? 16770244 : 16757611;
+  const bayLight = new PointLight(lightColor, isEngine ? 190 : isHangar ? 220 : 125, Math.max(90, len * 0.85), 1.35);
+  bayLight.position.set(0, h - 2.2, 0);
+  group.add(bayLight);
+  refs.sectorLights.push({ light: bayLight, baseIntensity: bayLight.intensity, zone: seg.zone });
+  if (seg.airlockAt !== null && seg.airlockAt !== void 0) {
+    const az = -netLen * 0.5 + seg.airlockAt * netLen;
+    const doorCode = `AIRLOCK ${String(refs.airlocks.length + 1).padStart(2, "0")}`;
+    const door = buildCircularAirlock({ width: w, height: h, doorCode, mats });
+    door.group.position.set(0, 0, az);
+    group.add(door.group);
+    const localPos = new Vector3(0, 0, az);
+    localPos.applyAxisAngle(new Vector3(0, 1, 0), yaw);
+    localPos.add(group.position);
+    refs.airlocks.push({ ...door, localPos, code: doorCode });
+  }
+  if (seg.dynamicRole === "detach") refs.detachBridge = { group, basePos: group.position.clone() };
+  if (seg.dynamicRole === "swing") refs.swingBridge = { group, basePos: group.position.clone() };
+  return group;
+}
+function buildJunctionPlaza(node, mats, refs) {
+  const g = new Group();
+  g.position.set(node.x, 0, node.z);
+  const w = node.w;
+  const h = node.h;
+  const isNexus = node.zone === "nexus";
+  const floor = new Mesh(new BoxGeometry(w, 1.4, w), isNexus ? mats.floorEngine : mats.floorInd);
+  floor.position.set(0, -0.7, 0);
+  floor.receiveShadow = true;
+  g.add(floor);
+  const roof = new Mesh(new BoxGeometry(w, 1.8, w), mats.darkFrame);
+  roof.position.set(0, h + 0.9, 0);
+  g.add(roof);
+  const corner = w * 0.44;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const col = new Mesh(new BoxGeometry(4.4, h, 4.4), mats.ribSteel);
+      col.position.set(sx * corner, h * 0.5, sz * corner);
+      g.add(col);
+      const strip = new Mesh(
+        new BoxGeometry(0.45, h * 0.72, 0.45),
+        isNexus ? mats.lightCyan : mats.lightAmber
+      );
+      strip.position.set(sx * (corner - 2.3), h * 0.5, sz * (corner - 2.3));
+      g.add(strip);
+    }
+  }
+  const signTex = createSectorSignTexture(
+    node.label.split("\xB7")[0].trim(),
+    isNexus ? "\u2190 CARGO   \u2191 OBSERVATION   \u2192 ENGINE BAY" : "MULTI-SECTOR INTERCHANGE \xB7 CAUTION",
+    isNexus ? "#38bdf8" : "#f59e0b"
+  );
+  const signMat = new MeshBasicMaterial({ map: signTex, side: DoubleSide });
+  const sign = new Mesh(new PlaneGeometry(18, 5.2), signMat);
+  sign.position.set(0, h - 4.2, 0);
+  g.add(sign);
+  if (isNexus) {
+    const holoRing = new Mesh(new TorusGeometry(11, 0.45, 10, 32), mats.lightCyan);
+    holoRing.rotation.x = Math.PI * 0.5;
+    holoRing.position.set(0, h - 5.2, 0);
+    g.add(holoRing);
+    refs.reactorRings.push(holoRing);
+  }
+  const light = new PointLight(isNexus ? 5688562 : 16758892, isNexus ? 240 : 155, 110, 1.3);
+  light.position.set(0, h - 3, 0);
+  g.add(light);
+  refs.sectorLights.push({ light, baseIntensity: light.intensity, zone: node.zone });
+  return g;
+}
+function buildCapitalStationExterior(mats) {
+  const ext = new Group();
+  ext.name = "CapitalStationExteriorHull";
+  const dorsalKeel = new Mesh(new BoxGeometry(46, 12, 760), mats.hullArmor);
+  dorsalKeel.position.set(0, 34, -220);
+  ext.add(dorsalKeel);
+  const bellyKeel = new Mesh(new BoxGeometry(58, 10, 780), mats.hullArmor);
+  bellyKeel.position.set(0, -10, -220);
+  ext.add(bellyKeel);
+  const bridgeTower = new Mesh(new BoxGeometry(36, 52, 64), mats.hullArmor);
+  bridgeTower.position.set(0, 56, -60);
+  ext.add(bridgeTower);
+  const bridgeWindows = new Mesh(new BoxGeometry(37.5, 4.5, 42), mats.lightCyan);
+  bridgeWindows.position.set(0, 72, -48);
+  ext.add(bridgeWindows);
+  for (const ax of [-14, 0, 14]) {
+    const mast = new Mesh(new CylinderGeometry(0.9, 2.2, 65, 8), mats.trimMetal);
+    mast.position.set(ax, 106, -68);
+    ext.add(mast);
+  }
+  const portHull = new Mesh(new BoxGeometry(46, 26, 420), mats.hullArmor);
+  portHull.position.set(-115, 22, -250);
+  ext.add(portHull);
+  const stbdHull = new Mesh(new BoxGeometry(72, 42, 430), mats.hullArmor);
+  stbdHull.position.set(115, 36, -250);
+  ext.add(stbdHull);
+  for (const gz of [-440, -240, -60, 75, 510]) {
+    const span = Math.abs(gz) < 10 ? 280 : gz > 300 ? 185 : 270;
+    const truss = new Mesh(new BoxGeometry(span, 9, 18), mats.ribSteel);
+    truss.position.set(0, -8, gz);
+    ext.add(truss);
+  }
+  const thrusterPositions = [
+    [-115, 14, -460, 14],
+    [115, 18, -465, 20],
+    [-22, 14, -638, 16],
+    [22, 14, -638, 16]
+  ];
+  for (const [tx, ty, tz, rad] of thrusterPositions) {
+    const nozzle = new Mesh(new CylinderGeometry(rad * 0.72, rad, 34, 18), mats.trimMetal);
+    nozzle.rotation.x = Math.PI * 0.5;
+    nozzle.position.set(tx, ty, tz);
+    ext.add(nozzle);
+    const glow = new Mesh(new CircleGeometry(rad * 0.85, 18), mats.plasmaCore);
+    glow.rotation.y = Math.PI;
+    glow.position.set(tx, ty, tz - 17.5);
+    ext.add(glow);
+  }
+  for (const s of [-1, 1]) {
+    const fin = new Mesh(new BoxGeometry(88, 2.2, 130), mats.solarPanel);
+    fin.position.set(s * 142, 14, 510);
+    ext.add(fin);
+  }
+  return ext;
+}
+function generateCollapsingMegaship() {
+  const root = new Group();
+  root.name = "CollapsingSpaceStationRoot";
+  const wallIndTex = createSciFiBulkheadSet({ style: "industrial", repeatX: 3, repeatY: 1 });
+  const wallEngineTex = createSciFiBulkheadSet({ style: "engine", baseHex: "#202733", panelHex: "#2d3848", accentHex: "#0ea5e9", repeatX: 3, repeatY: 1 });
+  const wallLabTex = createSciFiBulkheadSet({ style: "lab", baseHex: "#dde4ed", panelHex: "#f1f5f9", trimHex: "#94a3b8", repeatX: 3, repeatY: 1 });
+  const floorIndTex = createSciFiFloorSet({ style: "industrial", repeatX: 2, repeatY: 8 });
+  const floorEngTex = createSciFiFloorSet({ style: "engine", repeatX: 2, repeatY: 8 });
+  const floorLabTex = createSciFiFloorSet({ style: "lab", repeatX: 2, repeatY: 8 });
+  const mats = {
+    wallInd: new MeshStandardMaterial({ map: wallIndTex.map, bumpMap: wallIndTex.bumpMap, bumpScale: 0.35, roughness: 0.56, metalness: 0.58 }),
+    wallEngine: new MeshStandardMaterial({ map: wallEngineTex.map, bumpMap: wallEngineTex.bumpMap, bumpScale: 0.35, roughness: 0.48, metalness: 0.68 }),
+    wallLab: new MeshStandardMaterial({ map: wallLabTex.map, bumpMap: wallLabTex.bumpMap, bumpScale: 0.2, roughness: 0.34, metalness: 0.32 }),
+    floorInd: new MeshStandardMaterial({ map: floorIndTex.map, bumpMap: floorIndTex.bumpMap, bumpScale: 0.4, roughness: 0.54, metalness: 0.64 }),
+    floorEngine: new MeshStandardMaterial({ map: floorEngTex.map, bumpMap: floorEngTex.bumpMap, bumpScale: 0.4, roughness: 0.48, metalness: 0.72 }),
+    floorLab: new MeshStandardMaterial({ map: floorLabTex.map, bumpMap: floorLabTex.bumpMap, bumpScale: 0.2, roughness: 0.32, metalness: 0.38 }),
+    darkFrame: new MeshStandardMaterial({ color: "#1c222c", roughness: 0.58, metalness: 0.72 }),
+    trimMetal: new MeshStandardMaterial({ color: "#3d4756", roughness: 0.42, metalness: 0.82 }),
+    ribSteel: new MeshStandardMaterial({ color: "#2d3542", roughness: 0.52, metalness: 0.76 }),
+    hullArmor: new MeshStandardMaterial({ color: "#2c3440", roughness: 0.62, metalness: 0.65 }),
+    solarPanel: new MeshStandardMaterial({ color: "#162c4d", roughness: 0.25, metalness: 0.85, emissive: "#0c2240", emissiveIntensity: 0.4 }),
+    accentOrange: new MeshStandardMaterial({ color: "#e6781e", roughness: 0.42, metalness: 0.4 }),
+    accentRed: new MeshStandardMaterial({ color: "#c92a2a", roughness: 0.42, metalness: 0.45 }),
+    lightAmber: new MeshStandardMaterial({ color: "#ffd8a8", emissive: "#ff9b3d", emissiveIntensity: 3.4, roughness: 0.2 }),
+    lightWhite: new MeshStandardMaterial({ color: "#ffffff", emissive: "#e2f2ff", emissiveIntensity: 3.2, roughness: 0.2 }),
+    lightCyan: new MeshStandardMaterial({ color: "#a5f3fc", emissive: "#38bdf8", emissiveIntensity: 3.8, roughness: 0.2 }),
+    plasmaCore: new MeshStandardMaterial({ color: "#e0faff", emissive: "#00c8ff", emissiveIntensity: 5.5, roughness: 0.1 }),
+    glass: new MeshPhysicalMaterial({
+      color: "#b7e4ff",
+      roughness: 0.08,
+      metalness: 0.12,
+      transparent: true,
+      opacity: 0.22,
+      side: DoubleSide
+    }),
+    glassCyan: new MeshStandardMaterial({
+      color: "#38bdf8",
+      emissive: "#0ea5e9",
+      emissiveIntensity: 1.4,
+      transparent: true,
+      opacity: 0.58,
+      roughness: 0.18
+    })
+  };
+  const refs = {
+    airlocks: [],
+    breachableGlasses: [],
+    reactorRings: [],
+    sectorLights: [],
+    detachBridge: null,
+    swingBridge: null
+  };
+  for (const seg of STATION_SEGMENTS) {
+    const fromNode = STATION_NODES[seg.from];
+    const toNode = STATION_NODES[seg.to];
+    const meshGroup = buildSectorCorridor(seg, fromNode, toNode, mats, refs);
+    root.add(meshGroup);
+  }
+  for (const node of Object.values(STATION_NODES)) {
+    if (node.zone === "junction" || node.zone === "nexus") {
+      root.add(buildJunctionPlaza(node, mats, refs));
+    }
+  }
+  root.add(buildCapitalStationExterior(mats));
+  return {
+    root,
+    mats,
+    airlocks: refs.airlocks,
+    breachableGlasses: refs.breachableGlasses,
+    reactorRings: refs.reactorRings,
+    sectorLights: refs.sectorLights,
+    detachBridge: refs.detachBridge,
+    swingBridge: refs.swingBridge,
+    stats: {
+      segments: STATION_SEGMENTS.length,
+      nodes: Object.keys(STATION_NODES).length,
+      airlocks: refs.airlocks.length,
+      lengthM: 1440,
+      widthM: 290
+    }
+  };
+}
+
+// Experimental/Level2Megaship/MegashipPhysics.js
+function createMegashipPhysics() {
+  const invInertia = new Vector3(1 / 1900, 1 / 2200, 1 / 620);
+  const state = {
+    regime: "atmosphere",
+    // "atmosphere" (Real falling descent!) | "space" (Orbital drift + asteroid collisions!)
+    altitudeM: 46e3,
+    // Starts at 46 km Stratosphere dropping rapidly into dense atmosphere & clouds!
+    fallSpeedMps: 295,
+    // Real downward fall speed (m/s)
+    machNumber: 4.8,
+    airDensity: 0.015,
+    reentryHeat: 0.85,
+    // 0..1 intensity of incandescent plasma bow-shockwave
+    // True 3D rigid-body orientation & angular velocity (rad/s) in ship-local axes
+    quaternion: new Quaternion(),
+    euler: new Euler(0, 0, 0, "YXZ"),
+    angVel: new Vector3(0, 0, 0),
+    // Asymmetric damaged thruster torque (when an engine nacelle blows out!)
+    asymmetricTorque: new Vector3(0, 0, 0),
+    asymmetricTimer: 0,
+    // Optional damaged emergency RCS stabilizer (damps runaway spin so ship settles at dramatic 35°–90° tilts instead of 300 rpm)
+    rcsDamper: true,
+    // Telemetry for the user HUD so they ALWAYS know WHAT physical event caused the ship to turn!
+    lastCause: "INITIAL ORBITAL ENTRY \u2014 STRUCTURAL INTEGRITY CRITICAL",
+    lastCauseAge: 0,
+    lastTorqueMag: 0,
+    impactJolt: 0
+  };
+  const _r = new Vector3();
+  const _f = new Vector3();
+  const _tau = new Vector3();
+  const _dq = new Quaternion();
+  const _invQ = new Quaternion();
+  const _gWorld = new Vector3();
+  const _gLocal = new Vector3();
+  function applyPhysicalImpulse(localPos, localImpulse, causeLabel = "HULL IMPACT") {
+    _r.copy(localPos);
+    _f.copy(localImpulse);
+    _tau.crossVectors(_r, _f);
+    const dwx = _tau.x * invInertia.x * 18e-4;
+    const dwy = _tau.y * invInertia.y * 18e-4;
+    const dwz = _tau.z * invInertia.z * 18e-4;
+    state.angVel.x = MathUtils.clamp(state.angVel.x + dwx, -0.75, 0.75);
+    state.angVel.y = MathUtils.clamp(state.angVel.y + dwy, -0.45, 0.45);
+    state.angVel.z = MathUtils.clamp(state.angVel.z + dwz, -1.25, 1.25);
+    const rollDegPerSec = Math.round(MathUtils.radToDeg(dwz));
+    const pitchDegPerSec = Math.round(MathUtils.radToDeg(dwx));
+    state.lastTorqueMag = _tau.length();
+    state.lastCause = `${causeLabel} \u2192 TORQUE (ROLL ${rollDegPerSec >= 0 ? "+" : ""}${rollDegPerSec}\xB0/s, PITCH ${pitchDegPerSec >= 0 ? "+" : ""}${pitchDegPerSec}\xB0/s)`;
+    state.lastCauseAge = 0;
+    state.impactJolt = Math.min(1.5, state.impactJolt + 0.95);
+    return { dwx, dwy, dwz };
+  }
+  function triggerThrusterBlowout(side = 1) {
+    state.asymmetricTorque.set(-0.08, side * 0.05, -side * 0.34);
+    state.asymmetricTimer = 5.5;
+    applyPhysicalImpulse(
+      new Vector3(side * 125, 8, -320),
+      new Vector3(-side * 180, -950, 220),
+      side > 0 ? "STARBOARD ENGINE NACELLE BLOWOUT" : "PORT THRUSTER MANIFOLD EXPLOSION"
+    );
+  }
+  function resetOrbitalDrop() {
+    state.altitudeM = 58e3;
+    state.fallSpeedMps = 340;
+    state.quaternion.identity();
+    state.angVel.set(0, 0, 0);
+    state.asymmetricTimer = 0;
+    state.asymmetricTorque.set(0, 0, 0);
+    state.lastCause = "ORBITAL DROP RESET \u2014 ALTITUDE 58.0 KM (MESOSPHERE ENTRY)";
+    state.lastCauseAge = 0;
+  }
+  function setRegime(regime) {
+    state.regime = regime === "space" ? "space" : "atmosphere";
+    if (state.regime === "space") {
+      state.altitudeM = 41e4;
+      state.fallSpeedMps = 0;
+      state.reentryHeat = 0;
+      state.lastCause = "LOW EARTH ORBIT (410 KM) \u2014 ZERO-G COLLISION TORQUE PHYSICS";
+    } else {
+      if (state.altitudeM > 7e4 || state.altitudeM < 5e3) state.altitudeM = 46e3;
+      state.fallSpeedMps = 310;
+      state.lastCause = "EARTH ATMOSPHERIC RE-ENTRY \u2014 REAL FALLING & IMPACT TORQUE";
+    }
+    state.lastCauseAge = 0;
+  }
+  function update(dt, elapsed) {
+    const step = Math.min(0.05, dt);
+    state.lastCauseAge += step;
+    state.impactJolt = Math.max(0, state.impactJolt - step * 1.4);
+    if (state.regime === "atmosphere") {
+      state.airDensity = Math.exp(-Math.max(0, state.altitudeM) / 9200);
+      const dragDecel = state.airDensity * state.fallSpeedMps * state.fallSpeedMps * 11e-4;
+      state.fallSpeedMps = MathUtils.clamp(state.fallSpeedMps + (9.81 - dragDecel) * step * 6, 135, 420);
+      state.altitudeM -= state.fallSpeedMps * step * 2.4;
+      if (state.altitudeM < 1800) {
+        state.altitudeM = 58e3;
+        state.fallSpeedMps = 350;
+        state.lastCause = "NEW RE-ENTRY PHASE \u2014 ALTITUDE 58.0 KM";
+        state.lastCauseAge = 0;
+      }
+      state.machNumber = state.fallSpeedMps / 300 * (1.2 + state.altitudeM / 48e3 * 6.5);
+      const heatCurve = Math.sin(MathUtils.clamp((state.altitudeM - 6e3) / 48e3, 0, 1) * Math.PI);
+      state.reentryHeat = MathUtils.clamp(heatCurve * 1.15, 0.08, 1);
+    } else {
+      state.airDensity = 0;
+      state.machNumber = 0;
+      state.reentryHeat = 0;
+    }
+    if (state.asymmetricTimer > 0) {
+      state.asymmetricTimer -= step;
+      state.angVel.addScaledVector(state.asymmetricTorque, step);
+    }
+    const dampRate = state.rcsDamper ? state.regime === "atmosphere" ? 0.42 + state.airDensity * 0.55 : 0.28 : state.regime === "atmosphere" ? 0.08 + state.airDensity * 0.14 : 0.015;
+    state.angVel.multiplyScalar(Math.exp(-dampRate * step));
+    const omegaMag = state.angVel.length();
+    if (omegaMag > 1e-5) {
+      _dq.setFromAxisAngle(
+        new Vector3(state.angVel.x / omegaMag, state.angVel.y / omegaMag, state.angVel.z / omegaMag),
+        omegaMag * step
+      );
+      state.quaternion.multiply(_dq).normalize();
+    }
+    state.euler.setFromQuaternion(state.quaternion, "YXZ");
+    if (Math.abs(state.euler.x) > 0.66) {
+      state.euler.x = Math.sign(state.euler.x) * 0.66;
+      state.angVel.x *= -0.35;
+      state.quaternion.setFromEuler(state.euler);
+    }
+    const gMag = state.regime === "atmosphere" ? 18.5 : 0.8;
+    _gWorld.set(0, -gMag, 0);
+    _invQ.copy(state.quaternion).invert();
+    _gLocal.copy(_gWorld).applyQuaternion(_invQ);
+    const shudder = state.regime === "atmosphere" ? (2e-3 + state.reentryHeat * 4e-3) * Math.sin(elapsed * 24) : 0;
+    return {
+      regime: state.regime,
+      quaternion: state.quaternion,
+      shudder,
+      gLocal: _gLocal.clone(),
+      altitudeM: state.altitudeM,
+      fallSpeedMps: state.fallSpeedMps,
+      machNumber: state.machNumber,
+      reentryHeat: state.reentryHeat,
+      rollDeg: Math.round(MathUtils.radToDeg(state.euler.z)),
+      pitchDeg: Math.round(MathUtils.radToDeg(state.euler.x)),
+      rollRateDeg: Math.round(MathUtils.radToDeg(state.angVel.z)),
+      lastCause: state.lastCause,
+      impactJolt: state.impactJolt,
+      rcsDamper: state.rcsDamper
+    };
+  }
+  return {
+    state,
+    applyPhysicalImpulse,
+    triggerThrusterBlowout,
+    resetOrbitalDrop,
+    setRegime,
+    setRcsDamper: (on) => state.rcsDamper = Boolean(on),
+    update
+  };
+}
+
+// Experimental/Level2Megaship/AtmosphereEnvironment.js
+function createRayleighSkyDome() {
+  const geo = new SphereGeometry(4800, 40, 28);
+  const mat = new ShaderMaterial({
+    side: BackSide,
+    depthWrite: false,
+    uniforms: {
+      uZenithColor: { value: new Color("#050c20") },
+      uMidSkyColor: { value: new Color("#154b8a") },
+      uHorizonColor: { value: new Color("#9bc8eb") },
+      uGroundHaze: { value: new Color("#294a6e") },
+      uSunDir: { value: new Vector3(0.55, 0.32, -0.77).normalize() },
+      uReentryGlow: { value: 0.75 }
+    },
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uZenithColor;
+      uniform vec3 uMidSkyColor;
+      uniform vec3 uHorizonColor;
+      uniform vec3 uGroundHaze;
+      uniform vec3 uSunDir;
+      uniform float uReentryGlow;
+      varying vec3 vDir;
+
+      void main() {
+        vec3 d = normalize(vDir);
+        float h = d.y;
+
+        // Upper hemisphere Rayleigh gradient: Horizon -> Mid Sky -> Deep Space/Stratosphere Zenith
+        vec3 sky = mix(uHorizonColor, uMidSkyColor, smoothstep(0.0, 0.34, max(0.0, h)));
+        sky = mix(sky, uZenithColor, smoothstep(0.28, 0.85, max(0.0, h)));
+
+        // Lower hemisphere hazy sunlit Earth atmosphere below
+        sky = mix(sky, uGroundHaze, smoothstep(0.02, -0.45, h));
+
+        // Realistic Mie forward sun halo & blinding solar core
+        float sunAmt = max(0.0, dot(d, uSunDir));
+        sky += vec3(1.0, 0.92, 0.76) * pow(sunAmt, 14.0) * 0.42;
+        sky += vec3(1.0, 0.98, 0.92) * pow(sunAmt, 220.0) * 1.45;
+
+        // Subtle warm atmospheric scatter along the horizon during high-Mach re-entry
+        float horizonBand = exp(-abs(h + 0.08) * 6.5);
+        sky += vec3(0.95, 0.42, 0.14) * horizonBand * uReentryGlow * 0.32;
+
+        gl_FragColor = vec4(sky, 1.0);
+      }
+    `
+  });
+  return new Mesh(geo, mat);
+}
+function createStarfield() {
+  const count = 3500;
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const r = 3200 + Math.random() * 1400;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    pos[i * 3 + 1] = r * Math.cos(phi);
+    pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    const k = Math.random();
+    col[i * 3] = k < 0.2 ? 0.75 : 1;
+    col[i * 3 + 1] = k < 0.2 ? 0.88 : k < 0.45 ? 0.95 : 1;
+    col[i * 3 + 2] = k < 0.45 ? 1 : 0.84;
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new BufferAttribute(pos, 3));
+  geo.setAttribute("color", new BufferAttribute(col, 3));
+  const mat = new PointsMaterial({
+    size: 7.5,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.95,
+    depthWrite: false
+  });
+  return new Points(geo, mat);
+}
+function createAtmosphereEnvironment(scene) {
+  const root = new Group();
+  root.name = "AtmosphereAndOrbitalEnvironment";
+  scene.add(root);
+  const skyDome = createRayleighSkyDome();
+  root.add(skyDome);
+  const stars = createStarfield();
+  root.add(stars);
+  const earthTex = createEarthTexture();
+  const earthGroup = new Group();
+  const earthRadius = 1850;
+  const earthMesh = new Mesh(
+    new SphereGeometry(earthRadius, 64, 48),
+    new MeshStandardMaterial({
+      map: earthTex,
+      roughness: 0.78,
+      metalness: 0.06
+    })
+  );
+  earthGroup.add(earthMesh);
+  const haloMat = new ShaderMaterial({
+    transparent: true,
+    side: BackSide,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    uniforms: {
+      uColor: { value: new Color("#4eb2ff") }
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float rim = pow(clamp(0.72 - dot(vNormal, vViewDir), 0.0, 1.0), 3.0);
+        gl_FragColor = vec4(uColor * 1.4, rim * 0.85);
+      }
+    `
+  });
+  const haloMesh = new Mesh(new SphereGeometry(earthRadius * 1.032, 48, 36), haloMat);
+  earthGroup.add(haloMesh);
+  earthGroup.position.set(160, -2450, 90);
+  root.add(earthGroup);
+  const cloudTex = createCloudPuffTexture();
+  const cloudCount = 420;
+  const cloudPos = new Float32Array(cloudCount * 3);
+  const cloudMeta = [];
+  for (let i = 0; i < cloudCount; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 210 + Math.random() * 1450;
+    const x = Math.cos(angle) * dist;
+    const z = Math.sin(angle) * dist * 1.3;
+    const y = (Math.random() - 0.5) * 1800;
+    cloudPos[i * 3] = x;
+    cloudPos[i * 3 + 1] = y;
+    cloudPos[i * 3 + 2] = z;
+    cloudMeta.push({ x, y, z, speedMul: 0.75 + Math.random() * 0.65 });
+  }
+  const cloudGeo = new BufferGeometry();
+  cloudGeo.setAttribute("position", new BufferAttribute(cloudPos, 3));
+  const cloudMat = new PointsMaterial({
+    map: cloudTex,
+    color: "#eef6ff",
+    size: 320,
+    transparent: true,
+    opacity: 0.52,
+    depthWrite: false
+  });
+  const cloudPoints = new Points(cloudGeo, cloudMat);
+  cloudPoints.frustumCulled = false;
+  root.add(cloudPoints);
+  const wakeCount = 340;
+  const wakePos = new Float32Array(wakeCount * 3);
+  const wakeMeta = [];
+  for (let i = 0; i < wakeCount; i++) {
+    const side = i % 2 === 0 ? 1 : -1;
+    const x = side * (95 + Math.random() * 115) + (Math.random() - 0.5) * 80;
+    const z = -620 + Math.random() * 1420;
+    const y = -160 + Math.random() * 680;
+    wakePos[i * 3] = x;
+    wakePos[i * 3 + 1] = y;
+    wakePos[i * 3 + 2] = z;
+    wakeMeta.push({ x, y, z, speed: 340 + Math.random() * 280 });
+  }
+  const wakeGeo = new BufferGeometry();
+  wakeGeo.setAttribute("position", new BufferAttribute(wakePos, 3));
+  const wakeMat = new PointsMaterial({
+    map: cloudTex,
+    color: "#ff9b42",
+    size: 46,
+    transparent: true,
+    opacity: 0.55,
+    blending: AdditiveBlending,
+    depthWrite: false
+  });
+  const wakePoints = new Points(wakeGeo, wakeMat);
+  wakePoints.frustumCulled = false;
+  root.add(wakePoints);
+  const smokeCount = 220;
+  const smokePos = new Float32Array(smokeCount * 3);
+  const smokeMeta = [];
+  for (let i = 0; i < smokeCount; i++) {
+    const x = (Math.random() - 0.5) * 320;
+    const z = -580 + Math.random() * 1340;
+    const y = 30 + Math.random() * 780;
+    smokePos[i * 3] = x;
+    smokePos[i * 3 + 1] = y;
+    smokePos[i * 3 + 2] = z;
+    smokeMeta.push({ x, y, z, speed: 220 + Math.random() * 170 });
+  }
+  const smokeGeo = new BufferGeometry();
+  smokeGeo.setAttribute("position", new BufferAttribute(smokePos, 3));
+  const smokeMat = new PointsMaterial({
+    map: cloudTex,
+    color: "#333942",
+    size: 105,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false
+  });
+  const smokePoints = new Points(smokeGeo, smokeMat);
+  smokePoints.frustumCulled = false;
+  root.add(smokePoints);
+  const bowShockMat = new ShaderMaterial({
+    transparent: true,
+    side: DoubleSide,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uIntensity: { value: 0.8 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        vUv = uv;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uIntensity;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        float wave = 0.72 + 0.28 * sin(vUv.x * 26.0 - uTime * 11.0) * cos(vUv.y * 18.0 + uTime * 8.0);
+        float edge = pow(1.0 - abs(vUv.y - 0.5) * 2.0, 1.6);
+        float fresnel = pow(1.0 - abs(dot(vNormal, vView)), 1.3);
+        vec3 col = mix(vec3(1.0, 0.32, 0.06), vec3(1.0, 0.86, 0.52), edge * wave);
+        float alpha = (0.14 + fresnel * 0.36) * edge * wave * uIntensity;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `
+  });
+  const bowShock = new Mesh(
+    new SphereGeometry(1, 36, 18, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44),
+    bowShockMat
+  );
+  bowShock.scale.set(240, 110, 820);
+  bowShock.position.set(0, -18, 70);
+  root.add(bowShock);
+  const cZenithHigh = new Color("#030816");
+  const cZenithLow = new Color("#1f64b0");
+  const cMidHigh = new Color("#0c3468");
+  const cMidLow = new Color("#4e95d8");
+  const cHorizHigh = new Color("#5ca4dd");
+  const cHorizLow = new Color("#cce2f5");
+  function update(dt, elapsed, physState) {
+    const step = Math.min(0.05, dt);
+    const isSpace = physState.regime === "space";
+    earthMesh.rotation.y += step * 8e-3;
+    skyDome.visible = !isSpace;
+    cloudPoints.visible = !isSpace;
+    wakePoints.visible = !isSpace && physState.reentryHeat > 0.12;
+    smokePoints.visible = !isSpace;
+    bowShock.visible = !isSpace && physState.reentryHeat > 0.15;
+    if (isSpace) {
+      stars.visible = true;
+      stars.material.opacity = 0.96;
+      earthGroup.position.set(1650, -680, 180);
+      return;
+    }
+    const altNorm = MathUtils.clamp((physState.altitudeM - 2e3) / 56e3, 0, 1);
+    stars.visible = altNorm > 0.25;
+    stars.material.opacity = MathUtils.clamp((altNorm - 0.25) * 1.35, 0, 0.9);
+    skyDome.material.uniforms.uZenithColor.value.copy(cZenithLow).lerp(cZenithHigh, altNorm);
+    skyDome.material.uniforms.uMidSkyColor.value.copy(cMidLow).lerp(cMidHigh, altNorm);
+    skyDome.material.uniforms.uHorizonColor.value.copy(cHorizLow).lerp(cHorizHigh, altNorm);
+    skyDome.material.uniforms.uReentryGlow.value = physState.reentryHeat;
+    earthGroup.position.set(180, -2120 - altNorm * 1050, 90);
+    const cloudVisibility = MathUtils.clamp(1.25 - altNorm * 1.15, 0.16, 0.72);
+    cloudMat.opacity = cloudVisibility;
+    const fallVisualSpeed = physState.fallSpeedMps * 1.65;
+    const cArr = cloudGeo.attributes.position.array;
+    for (let i = 0; i < cloudCount; i++) {
+      const m = cloudMeta[i];
+      m.y += fallVisualSpeed * m.speedMul * step;
+      if (m.y > 900) m.y = -900;
+      cArr[i * 3 + 1] = m.y;
+    }
+    cloudGeo.attributes.position.needsUpdate = true;
+    bowShockMat.uniforms.uTime.value = elapsed;
+    bowShockMat.uniforms.uIntensity.value = physState.reentryHeat * 0.92;
+    if (wakePoints.visible) {
+      wakeMat.opacity = physState.reentryHeat * 0.65;
+      const wArr = wakeGeo.attributes.position.array;
+      for (let i = 0; i < wakeCount; i++) {
+        const m = wakeMeta[i];
+        m.y += m.speed * step;
+        if (m.y > 540) m.y = -150;
+        wArr[i * 3 + 1] = m.y;
+      }
+      wakeGeo.attributes.position.needsUpdate = true;
+    }
+    const sArr = smokeGeo.attributes.position.array;
+    for (let i = 0; i < smokeCount; i++) {
+      const m = smokeMeta[i];
+      m.y += m.speed * step;
+      if (m.y > 820) m.y = 20;
+      sArr[i * 3 + 1] = m.y;
+    }
+    smokeGeo.attributes.position.needsUpdate = true;
+  }
+  return {
+    root,
+    skyDome,
+    earthGroup,
+    update
+  };
+}
+
+// Experimental/Level2Megaship/MegashipChaosSim.js
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function() {
@@ -28885,980 +30401,25 @@ function mulberry32(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-function drawHazardStripe(ctx, x, y, w, h, stripeW = 14, colA = "#d99b1e", colB = "#181b20") {
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
-  ctx.clip();
-  ctx.fillStyle = colB;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = colA;
-  for (let i = -h; i < w + h; i += stripeW * 2) {
-    ctx.beginPath();
-    ctx.moveTo(x + i, y + h);
-    ctx.lineTo(x + i + stripeW, y + h);
-    ctx.lineTo(x + i + stripeW + h, y);
-    ctx.lineTo(x + i + h, y);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-function createSciFiBulkheadTexture({
-  baseHex = "#3a4048",
-  panelHex = "#4b535e",
-  accentHex = "#d96b1f",
-  label = "SEC 01",
-  hazard = true,
-  seed = 101
-} = {}) {
-  const W = 512;
-  const H = 512;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext("2d");
-  const bC = document.createElement("canvas");
-  bC.width = W;
-  bC.height = H;
-  const bCtx = bC.getContext("2d");
-  ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, W, H);
-  bCtx.fillStyle = "#808080";
-  bCtx.fillRect(0, 0, W, H);
-  const rng = mulberry32(seed);
-  for (let i = 0; i < 1800; i++) {
-    const x = rng() * W;
-    const y = rng() * H;
-    const w = 4 + rng() * 28;
-    ctx.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.055)";
-    ctx.fillRect(x, y, w, 1.5);
-  }
-  const plates = [
-    [16, 16, 232, 220],
-    [264, 16, 232, 220],
-    [16, 252, 150, 244],
-    [182, 252, 314, 118],
-    [182, 384, 314, 112]
-  ];
-  for (const [x, y, w, h] of plates) {
-    ctx.fillStyle = panelHex;
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = "rgba(0,0,0,0.65)";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(x, y, w, h);
-    ctx.strokeStyle = "rgba(255,255,255,0.14)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
-    bCtx.fillStyle = "#b8b8b8";
-    bCtx.fillRect(x + 4, y + 4, w - 8, h - 8);
-    bCtx.strokeStyle = "#202020";
-    bCtx.lineWidth = 5;
-    bCtx.strokeRect(x, y, w, h);
-    ctx.fillStyle = "rgba(18,22,26,0.75)";
-    for (const [bx, by] of [
-      [x + 12, y + 12],
-      [x + w - 12, y + 12],
-      [x + 12, y + h - 12],
-      [x + w - 12, y + h - 12]
-    ]) {
-      ctx.beginPath();
-      ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  ctx.fillStyle = accentHex;
-  ctx.fillRect(188, 258, 302, 16);
-  for (let vy = 290; vy < 358; vy += 10) {
-    ctx.fillStyle = "rgba(10,12,16,0.72)";
-    ctx.fillRect(200, vy, 120, 5);
-    bCtx.fillStyle = "#303030";
-    bCtx.fillRect(200, vy, 120, 5);
-  }
-  if (hazard) {
-    drawHazardStripe(ctx, 20, 464, 142, 26, 12);
-    drawHazardStripe(ctx, 186, 468, 306, 22, 14);
-  }
-  ctx.fillStyle = "rgba(236, 240, 246, 0.86)";
-  ctx.font = "800 34px system-ui, sans-serif";
-  ctx.fillText(label, 34, 72);
-  ctx.fillStyle = "rgba(220, 228, 236, 0.55)";
-  ctx.font = "700 13px monospace";
-  ctx.fillText("PRESSURE SEAL \xB7 DECK SPINE", 34, 96);
-  ctx.fillText("CAUTION: ZERO-G / DECOMPRESSION", 336, 336);
-  for (let i = 0; i < 24; i++) {
-    const gx = rng() * W;
-    const gy = rng() * H;
-    const gr = 14 + rng() * 38;
-    const g = ctx.createRadialGradient(gx, gy, 2, gx, gy, gr);
-    g.addColorStop(0, "rgba(18,16,14,0.28)");
-    g.addColorStop(1, "rgba(18,16,14,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(gx, gy, gr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const map = new CanvasTexture(c);
-  map.wrapS = map.wrapT = RepeatWrapping;
-  map.colorSpace = SRGBColorSpace;
-  const bumpMap = new CanvasTexture(bC);
-  bumpMap.wrapS = bumpMap.wrapT = RepeatWrapping;
-  return { map, bumpMap };
-}
-function createSciFiFloorGrateTexture({ style = "industrial" } = {}) {
-  const W = 512;
-  const H = 512;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext("2d");
-  const bC = document.createElement("canvas");
-  bC.width = W;
-  bC.height = H;
-  const bCtx = bC.getContext("2d");
-  const isLab = style === "lab";
-  ctx.fillStyle = isLab ? "#282e35" : "#252930";
-  ctx.fillRect(0, 0, W, H);
-  bCtx.fillStyle = "#666666";
-  bCtx.fillRect(0, 0, W, H);
-  if (isLab) {
-    for (let gx = 0; gx < 4; gx++) {
-      for (let gy = 0; gy < 4; gy++) {
-        const x = gx * 128;
-        const y = gy * 128;
-        ctx.fillStyle = "#cfd6de";
-        ctx.fillRect(x + 8, y + 8, 112, 112);
-        ctx.fillStyle = "#2b3038";
-        ctx.fillRect(x + 28, y + 28, 72, 72);
-        ctx.fillStyle = "#6c7480";
-        ctx.fillRect(x + 42, y + 42, 44, 44);
-        bCtx.fillStyle = "#b5b5b5";
-        bCtx.fillRect(x + 8, y + 8, 112, 112);
-        bCtx.fillStyle = "#404040";
-        bCtx.fillRect(x + 28, y + 28, 72, 72);
-      }
-    }
-  } else {
-    ctx.fillStyle = "#353b44";
-    ctx.fillRect(0, 0, 140, H);
-    ctx.fillRect(W - 140, 0, 140, H);
-    ctx.fillStyle = "#14171c";
-    ctx.fillRect(156, 0, 200, H);
-    ctx.fillStyle = "#48505c";
-    for (let y = 0; y < H; y += 16) {
-      ctx.fillRect(160, y, 192, 6);
-      bCtx.fillStyle = "#d0d0d0";
-      bCtx.fillRect(160, y, 192, 6);
-    }
-    for (let x = 160; x <= 352; x += 24) {
-      ctx.fillRect(x, 0, 5, H);
-      bCtx.fillStyle = "#e0e0e0";
-      bCtx.fillRect(x, 0, 5, H);
-    }
-    drawHazardStripe(ctx, 138, 0, 16, H, 16, "#d9771c", "#1a1e24");
-    drawHazardStripe(ctx, 358, 0, 16, H, 16, "#d9771c", "#1a1e24");
-    ctx.strokeStyle = "rgba(0,0,0,0.6)";
-    ctx.lineWidth = 4;
-    for (let y = 0; y < H; y += 128) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(W, y);
-      ctx.stroke();
-    }
-  }
-  const map = new CanvasTexture(c);
-  map.wrapS = map.wrapT = RepeatWrapping;
-  map.repeat.set(2, 6);
-  map.colorSpace = SRGBColorSpace;
-  const bumpMap = new CanvasTexture(bC);
-  bumpMap.wrapS = bumpMap.wrapT = RepeatWrapping;
-  bumpMap.repeat.set(2, 6);
-  return { map, bumpMap };
-}
-function createAirlockDoorTexture(doorCode = "AIRLOCK 01") {
-  const W = 512;
-  const H = 512;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#c8d0d9";
-  ctx.fillRect(0, 0, W, H);
-  const g = ctx.createRadialGradient(256, 256, 30, 256, 256, 250);
-  g.addColorStop(0, "#dde4ec");
-  g.addColorStop(0.65, "#aeb8c4");
-  g.addColorStop(1, "#6b7582");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "#363e47";
-  ctx.lineWidth = 14;
-  ctx.beginPath();
-  ctx.arc(256, 256, 226, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = "#b8362a";
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.arc(256, 256, 188, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = "#48525e";
-  ctx.beginPath();
-  ctx.arc(256, 256, 86, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#e8eef5";
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.strokeStyle = "#2b323b";
-  ctx.lineWidth = 6;
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2 + 0.3;
-    ctx.beginPath();
-    ctx.moveTo(256 + Math.cos(a) * 90, 256 + Math.sin(a) * 90);
-    ctx.lineTo(256 + Math.cos(a) * 220, 256 + Math.sin(a) * 220);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = "#161a20";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(256, 0);
-  ctx.lineTo(256, 512);
-  ctx.stroke();
-  drawHazardStripe(ctx, 180, 128, 152, 16, 10, "#e5a01d", "#1e2228");
-  ctx.fillStyle = "#1e242c";
-  ctx.font = "800 22px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(doorCode, 256, 114);
-  ctx.fillStyle = "#b8362a";
-  ctx.font = "700 14px monospace";
-  ctx.fillText("STAND CLEAR \xB7 AUTO PRESSURE SEAL", 256, 386);
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  return tex;
-}
-function createSciFiCrateTexture(accentHex = "#e0711f") {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#3c434d";
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = "#1b1f25";
-  ctx.lineWidth = 14;
-  ctx.strokeRect(7, 7, 242, 242);
-  ctx.fillStyle = accentHex;
-  ctx.fillRect(24, 24, 208, 34);
-  ctx.fillStyle = "#525b68";
-  ctx.fillRect(24, 72, 208, 120);
-  drawHazardStripe(ctx, 24, 206, 208, 22, 12);
-  ctx.fillStyle = "#f0f4f8";
-  ctx.font = "800 22px monospace";
-  ctx.fillText("CARGO \xB7 04", 36, 48);
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  return tex;
-}
-function createEarthTexture() {
-  const W = 512;
-  const H = 256;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext("2d");
-  const rng = mulberry32(4242);
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#1d5fa8");
-  g.addColorStop(0.5, "#0d3d78");
-  g.addColorStop(1, "#1a5696");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 28; i++) {
-    const x = rng() * W;
-    const y = 30 + rng() * (H - 60);
-    const rx = 24 + rng() * 64;
-    const ry = 14 + rng() * 32;
-    ctx.fillStyle = rng() > 0.45 ? "#4a6b48" : "#8c7d5e";
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, rng() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  for (let i = 0; i < 65; i++) {
-    const x = rng() * W;
-    const y = rng() * H;
-    const rx = 26 + rng() * 88;
-    const ry = 6 + rng() * 18;
-    ctx.fillStyle = `rgba(242, 248, 255, ${0.18 + rng() * 0.42})`;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, (rng() - 0.5) * 0.35, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const tex = new CanvasTexture(c);
-  tex.wrapS = RepeatWrapping;
-  tex.colorSpace = SRGBColorSpace;
-  return tex;
-}
-
-// Experimental/ProjectZeroEditor/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
-function mergeGeometries(geometries, useGroups = false) {
-  const isIndexed = geometries[0].index !== null;
-  const attributesUsed = new Set(Object.keys(geometries[0].attributes));
-  const morphAttributesUsed = new Set(Object.keys(geometries[0].morphAttributes));
-  const attributes = {};
-  const morphAttributes = {};
-  const morphTargetsRelative = geometries[0].morphTargetsRelative;
-  const mergedGeometry = new BufferGeometry();
-  mergedGeometry.morphTargetsRelative = morphTargetsRelative;
-  let offset = 0;
-  for (let i = 0; i < geometries.length; ++i) {
-    const geometry = geometries[i];
-    let attributesCount = 0;
-    let morphAttributesCount = 0;
-    if (isIndexed !== (geometry.index !== null)) {
-      console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + ". All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.");
-      return null;
-    }
-    for (const name in geometry.attributes) {
-      if (!attributesUsed.has(name)) {
-        console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + '. All geometries must have compatible attributes; make sure "' + name + '" attribute exists among all geometries, or in none of them.');
-        return null;
-      }
-      if (attributes[name] === void 0) attributes[name] = [];
-      attributes[name].push(geometry.attributes[name]);
-      attributesCount++;
-    }
-    if (attributesCount !== attributesUsed.size) {
-      console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + ". Make sure all geometries have the same number of attributes.");
-      return null;
-    }
-    if (morphTargetsRelative !== geometry.morphTargetsRelative) {
-      console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + ". .morphTargetsRelative must be consistent throughout all geometries.");
-      return null;
-    }
-    for (const name in geometry.morphAttributes) {
-      if (!morphAttributesUsed.has(name)) {
-        console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + ".  .morphAttributes must be consistent throughout all geometries.");
-        return null;
-      }
-      if (geometry.morphAttributes[name].length !== geometries[0].morphAttributes[name].length) {
-        console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + '. All geometries must have the same number of morph targets for the "' + name + '" morph attribute.');
-        return null;
-      }
-      if (morphAttributes[name] === void 0) morphAttributes[name] = [];
-      morphAttributes[name].push(geometry.morphAttributes[name]);
-      morphAttributesCount++;
-    }
-    if (morphAttributesCount !== morphAttributesUsed.size) {
-      console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + ". Make sure all geometries have the same number of morph attributes.");
-      return null;
-    }
-    if (useGroups) {
-      let count;
-      if (isIndexed) {
-        count = geometry.index.count;
-      } else if (geometry.attributes.position !== void 0) {
-        count = geometry.attributes.position.count;
-      } else {
-        console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + ". The geometry must have either an index or a position attribute");
-        return null;
-      }
-      mergedGeometry.addGroup(offset, count, i);
-      offset += count;
-    }
-  }
-  if (isIndexed) {
-    let indexOffset = 0;
-    const mergedIndex = [];
-    for (let i = 0; i < geometries.length; ++i) {
-      const index = geometries[i].index;
-      for (let j = 0; j < index.count; ++j) {
-        mergedIndex.push(index.getX(j) + indexOffset);
-      }
-      indexOffset += geometries[i].attributes.position.count;
-    }
-    mergedGeometry.setIndex(mergedIndex);
-  }
-  for (const name in attributes) {
-    const mergedAttribute = mergeAttributes(attributes[name]);
-    if (!mergedAttribute) {
-      console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed while trying to merge the " + name + " attribute.");
-      return null;
-    }
-    mergedGeometry.setAttribute(name, mergedAttribute);
-  }
-  for (const name in morphAttributes) {
-    const numMorphTargets = morphAttributes[name][0].length;
-    if (numMorphTargets === 0) continue;
-    mergedGeometry.morphAttributes = mergedGeometry.morphAttributes || {};
-    mergedGeometry.morphAttributes[name] = [];
-    for (let i = 0; i < numMorphTargets; ++i) {
-      const morphAttributesToMerge = [];
-      for (let j = 0; j < morphAttributes[name].length; ++j) {
-        morphAttributesToMerge.push(morphAttributes[name][j][i]);
-      }
-      const mergedMorphAttribute = mergeAttributes(morphAttributesToMerge);
-      if (!mergedMorphAttribute) {
-        console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed while trying to merge the " + name + " morphAttribute.");
-        return null;
-      }
-      mergedGeometry.morphAttributes[name].push(mergedMorphAttribute);
-    }
-  }
-  return mergedGeometry;
-}
-function mergeAttributes(attributes) {
-  let TypedArray;
-  let itemSize;
-  let normalized;
-  let gpuType = -1;
-  let arrayLength = 0;
-  for (let i = 0; i < attributes.length; ++i) {
-    const attribute = attributes[i];
-    if (TypedArray === void 0) TypedArray = attribute.array.constructor;
-    if (TypedArray !== attribute.array.constructor) {
-      console.error("THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.array must be of consistent array types across matching attributes.");
-      return null;
-    }
-    if (itemSize === void 0) itemSize = attribute.itemSize;
-    if (itemSize !== attribute.itemSize) {
-      console.error("THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.itemSize must be consistent across matching attributes.");
-      return null;
-    }
-    if (normalized === void 0) normalized = attribute.normalized;
-    if (normalized !== attribute.normalized) {
-      console.error("THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.normalized must be consistent across matching attributes.");
-      return null;
-    }
-    if (gpuType === -1) gpuType = attribute.gpuType;
-    if (gpuType !== attribute.gpuType) {
-      console.error("THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.gpuType must be consistent across matching attributes.");
-      return null;
-    }
-    arrayLength += attribute.count * itemSize;
-  }
-  const array = new TypedArray(arrayLength);
-  const result = new BufferAttribute(array, itemSize, normalized);
-  let offset = 0;
-  for (let i = 0; i < attributes.length; ++i) {
-    const attribute = attributes[i];
-    if (attribute.isInterleavedBufferAttribute) {
-      const tupleOffset = offset / itemSize;
-      for (let j = 0, l = attribute.count; j < l; j++) {
-        for (let c = 0; c < itemSize; c++) {
-          const value = attribute.getComponent(j, c);
-          result.setComponent(j + tupleOffset, c, value);
-        }
-      }
-    } else {
-      array.set(attribute.array, offset);
-    }
-    offset += attribute.count * itemSize;
-  }
-  if (gpuType !== void 0) {
-    result.gpuType = gpuType;
-  }
-  return result;
-}
-
-// Experimental/Level2Megaship/ProceduralMegashipGenerator.js
-var MEGASHIP_CONFIG = {
-  bayCount: 12,
-  bayLength: 48,
-  // 12 * 48 = 576m total raceable interior spine!
-  corridorWidth: 22,
-  // wide enough for chaotic multi-racer weaving + sliding cargo + camera flythrough
-  corridorHeight: 13.5,
-  hangarWidth: 42,
-  hangarHeight: 20
-};
-function normalizeGeo(raw) {
-  const g = raw.index ? raw.toNonIndexed() : raw.clone();
-  if (!g.getAttribute("normal")) g.computeVertexNormals();
-  if (!g.getAttribute("uv")) {
-    const count = g.getAttribute("position").count;
-    g.setAttribute("uv", new BufferAttribute(new Float32Array(count * 2), 2));
-  }
-  for (const attr of Object.keys(g.attributes)) {
-    if (attr !== "position" && attr !== "normal" && attr !== "uv") g.deleteAttribute(attr);
-  }
-  return g;
-}
-function safeMerge(list) {
-  const clean = list.filter(Boolean).map(normalizeGeo);
-  if (!clean.length) return new BufferGeometry();
-  const merged = mergeGeometries(clean, false);
-  for (const g of clean) g.dispose();
-  return merged;
-}
-function boxGeo(w, h, d, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-  const g = new BoxGeometry(w, h, d);
-  if (rx || ry || rz) {
-    g.applyMatrix4(new Matrix4().makeRotationFromEuler(new Euler(rx, ry, rz)));
-  }
-  if (x || y || z) g.translate(x, y, z);
-  return g;
-}
-function cylGeo(rt, rb, h, seg, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-  const g = new CylinderGeometry(rt, rb, h, seg);
-  if (rx || ry || rz) {
-    g.applyMatrix4(new Matrix4().makeRotationFromEuler(new Euler(rx, ry, rz)));
-  }
-  if (x || y || z) g.translate(x, y, z);
-  return g;
-}
-function buildAirlockDoor({ z, doorIndex, width, height, mats }) {
-  const group = new Group();
-  group.position.set(0, 0, z);
-  const frameParts = [];
-  const halfW = width * 0.5;
-  const openR = Math.min(height * 0.44, 5.6);
-  const centerY = openR + 0.55;
-  frameParts.push(boxGeo(width + 3, 2.2, 2.6, 0, height - 0.6, 0));
-  for (const s of [-1, 1]) {
-    const sideW = Math.max(2.5, halfW - openR + 1.5);
-    frameParts.push(boxGeo(sideW, height + 1, 2.6, s * (openR + sideW * 0.5), height * 0.5, 0));
-  }
-  const ringSegs = 16;
-  for (let i = 0; i < ringSegs; i++) {
-    const a = i / ringSegs * Math.PI * 2;
-    const rx = Math.cos(a) * (openR + 0.65);
-    const ry = centerY + Math.sin(a) * (openR + 0.65);
-    frameParts.push(boxGeo(1.45, 2.6, 3, rx, ry, 0, 0, 0, a));
-  }
-  const frameMesh = new Mesh(safeMerge(frameParts), mats.darkMetal);
-  frameMesh.castShadow = true;
-  frameMesh.receiveShadow = true;
-  group.add(frameMesh);
-  const collarGeo = new TorusGeometry(openR + 0.25, 0.36, 8, 24);
-  const collarMesh = new Mesh(collarGeo, mats.airlockTrim);
-  collarMesh.position.set(0, centerY, 0);
-  group.add(collarMesh);
-  const doorTex = createAirlockDoorTexture(`AIRLOCK 0${doorIndex + 1}`);
-  const doorMat = new MeshStandardMaterial({
-    map: doorTex,
-    roughness: 0.42,
-    metalness: 0.62
-  });
-  const leafW = openR + 0.8;
-  const leafH = openR * 2 + 1.2;
-  const leftLeaf = new Mesh(new BoxGeometry(leafW, leafH, 0.95), doorMat);
-  leftLeaf.position.set(-leafW * 0.5, centerY, 0);
-  const rightLeaf = new Mesh(new BoxGeometry(leafW, leafH, 0.95), doorMat);
-  rightLeaf.position.set(leafW * 0.5, centerY, 0);
-  group.add(leftLeaf, rightLeaf);
-  const statusMat = new MeshStandardMaterial({
-    color: "#ff4438",
-    emissive: new Color("#ff2e22"),
-    emissiveIntensity: 3.4,
-    roughness: 0.2
-  });
-  const ledParts = [];
-  for (const sz of [-1.55, 1.55]) {
-    ledParts.push(boxGeo(5.8, 0.42, 0.16, 0, centerY + openR + 1.15, sz));
-    for (const sx of [-1, 1]) {
-      ledParts.push(boxGeo(0.28, 3.8, 0.16, sx * (openR + 1.25), centerY, sz));
-    }
-  }
-  const ledMesh = new Mesh(safeMerge(ledParts), statusMat);
-  group.add(ledMesh);
-  return {
-    group,
-    z,
-    openR,
-    leafW,
-    leftLeaf,
-    rightLeaf,
-    collarMesh,
-    statusMat,
-    doorMat,
-    doorTex,
-    openAmount: 0,
-    // 0 = sealed shut, 1 = fully open!
-    targetOpen: 0,
-    manualLock: false
-  };
-}
-function buildMegashipBay({ bayIndex, zCenter, zone, mats }) {
-  const L = MEGASHIP_CONFIG.bayLength;
-  const isHangar = zone === "hangar" || zone === "escape";
-  const isWindow = zone === "panoramic";
-  const isLab = zone === "lab";
-  const isConnector = zone === "connector";
-  const W = isHangar ? MEGASHIP_CONFIG.hangarWidth : MEGASHIP_CONFIG.corridorWidth;
-  const H = isHangar ? MEGASHIP_CONFIG.hangarHeight : MEGASHIP_CONFIG.corridorHeight;
-  const halfW = W * 0.5;
-  const group = new Group();
-  group.position.set(0, 0, zCenter);
-  const hullDark = [];
-  const wallPrimary = [];
-  const orangeParts = [];
-  const yellowParts = [];
-  const pipeParts = [];
-  const lightWhite = [];
-  const lightAmber = [];
-  const exteriorParts = [];
-  const floorGeo = new BoxGeometry(W, 1.4, L);
-  floorGeo.translate(0, -0.7, 0);
-  const floorMesh = new Mesh(floorGeo, isLab ? mats.floorLab : mats.floorGrate);
-  floorMesh.receiveShadow = true;
-  group.add(floorMesh);
-  exteriorParts.push(boxGeo(W + 6, 3.2, L - 0.6, 0, -2.9, 0));
-  if (isHangar) {
-    const wallSlope = 0.34;
-    for (const s of [-1, 1]) {
-      wallPrimary.push(boxGeo(1.8, H * 1.12, L, s * (halfW - 1.2), H * 0.52, 0, 0, 0, s * wallSlope));
-      for (let z = -L * 0.38; z <= L * 0.38; z += 12) {
-        hullDark.push(boxGeo(1.3, H * 1.08, 1.8, s * (halfW - 2.4), H * 0.5, z, 0, 0, s * wallSlope));
-        yellowParts.push(boxGeo(0.55, 11.5, 0.55, s * (halfW - 6.2), 5.2, z, 0, 0, -s * 0.42));
-        yellowParts.push(boxGeo(3.2, 0.85, 11.5, s * (halfW - 3.6), 1, z));
-        yellowParts.push(boxGeo(2.8, 0.7, 11.5, s * (halfW - 5.2), H - 1.6, z));
-      }
-      hullDark.push(boxGeo(3.2, 0.45, L, s * (halfW - 4.2), 6.2, 0));
-    }
-    hullDark.push(boxGeo(W - 4, 1.6, L, 0, H + 0.4, 0));
-    for (let z = -L * 0.36; z <= L * 0.36; z += 12) {
-      hullDark.push(boxGeo(W - 8, 1.4, 1.5, 0, H - 1.4, z));
-      lightWhite.push(boxGeo(10, 0.32, 0.9, 0, H - 2.25, z));
-    }
-    if (bayIndex === 11) {
-      const noseGlass = new Mesh(new PlaneGeometry(W - 8, H - 4), mats.windowGlass);
-      noseGlass.position.set(0, H * 0.5, L * 0.5 - 0.5);
-      noseGlass.rotation.y = Math.PI;
-      group.add(noseGlass);
-    }
-  } else if (isWindow) {
-    const winSlope = 0.28;
-    hullDark.push(boxGeo(W + 2, 1.5, L, 0, H + 0.5, 0));
-    for (let z = -L * 0.38; z <= L * 0.38; z += 12) {
-      hullDark.push(boxGeo(W - 1, 1.1, 1.4, 0, H - 0.8, z));
-      lightWhite.push(boxGeo(8.5, 0.25, 0.7, 0, H - 1.45, z));
-    }
-    const breachableGlasses = [];
-    for (const s of [-1, 1]) {
-      wallPrimary.push(boxGeo(1.5, 2.4, L, s * (halfW - 0.5), 1.2, 0));
-      orangeParts.push(boxGeo(0.55, 0.35, L, s * (halfW - 1.25), 2.45, 0));
-      for (let z = -L * 0.5; z <= L * 0.5 + 0.1; z += 12) {
-        hullDark.push(boxGeo(1.6, H - 1.4, 1.65, s * (halfW - 1.6), H * 0.56, z, 0, 0, s * winSlope));
-      }
-      for (let wIdx = 0; wIdx < 4; wIdx++) {
-        const wz = -L * 0.5 + 6 + wIdx * 12;
-        const pane = new Mesh(new BoxGeometry(0.18, H - 3.6, 10.2), mats.windowGlass);
-        pane.position.set(s * (halfW - 1.55), H * 0.56, wz);
-        pane.rotation.z = s * winSlope;
-        group.add(pane);
-        if (bayIndex === 4 && s === 1 && (wIdx === 1 || wIdx === 2)) {
-          breachableGlasses.push(pane);
-        }
-      }
-    }
-    group.userData.breachableGlasses = breachableGlasses;
-  } else if (isLab) {
-    for (const s of [-1, 1]) {
-      wallPrimary.push(boxGeo(1.4, H - 2.4, L, s * (halfW - 0.5), H * 0.5, 0));
-      wallPrimary.push(boxGeo(2.8, 2.1, L - 1, s * (halfW - 1.9), 1.05, 0, 0, 0, -s * 0.25));
-      wallPrimary.push(boxGeo(3.2, 2.4, L, s * (halfW - 1.8), H - 1.5, 0, 0, 0, s * 0.42));
-      for (let z = -L * 0.42; z <= L * 0.42; z += 8) {
-        hullDark.push(boxGeo(1.8, H, 1.1, s * (halfW - 1.4), H * 0.5, z));
-        yellowParts.push(boxGeo(0.25, 4.5, 1.15, s * (halfW - 2.35), 4.2, z));
-      }
-    }
-    hullDark.push(boxGeo(W + 2, 1.4, L, 0, H + 0.5, 0));
-    for (let z = -L * 0.38; z <= L * 0.38; z += 8) {
-      hullDark.push(boxGeo(W - 2, 1, 1.1, 0, H - 0.6, z));
-      lightWhite.push(boxGeo(3.2, 0.22, 5.2, -4, H - 0.3, z));
-      lightWhite.push(boxGeo(3.2, 0.22, 5.2, 4, H - 0.3, z));
-    }
-  } else {
-    const accentList = isConnector ? orangeParts : orangeParts;
-    for (const s of [-1, 1]) {
-      wallPrimary.push(boxGeo(1.4, H - 2, L, s * (halfW - 0.4), H * 0.5, 0));
-      hullDark.push(boxGeo(3.6, 2.8, L, s * (halfW - 1.8), 1.4, 0, 0, 0, -s * 0.52));
-      hullDark.push(boxGeo(3.8, 3.2, L, s * (halfW - 1.9), H - 1.6, 0, 0, 0, s * 0.58));
-      pipeParts.push(cylGeo(0.55, 0.55, L, 10, s * (halfW - 2.8), 1.05, 0, Math.PI / 2, 0, 0));
-      lightAmber.push(boxGeo(0.18, 0.22, L - 2, s * (halfW - 2.4), 0.45, 0));
-      for (let z = -L * 0.42; z <= L * 0.42; z += 8) {
-        hullDark.push(boxGeo(1.8, H - 3.6, 1.4, s * (halfW - 1.6), H * 0.5, z));
-        accentList.push(boxGeo(4.8, 1.35, 1.45, s * (halfW - 3.5), H - 2.4, z, 0, 0, s * 0.56));
-        accentList.push(boxGeo(0.28, 1.8, 0.28, s * (halfW - 2.8), 4.6, z));
-      }
-    }
-    hullDark.push(boxGeo(W + 2, 1.5, L, 0, H + 0.6, 0));
-    for (const px of [-3.2, -1.4, 1.4, 3.2]) {
-      pipeParts.push(cylGeo(0.36, 0.36, L, 8, px, H - 0.7, 0, Math.PI / 2, 0, 0));
-    }
-    for (let z = -L * 0.42; z <= L * 0.42; z += 8) {
-      accentList.push(boxGeo(W - 8.5, 1.15, 1.3, 0, H - 1.45, z));
-      lightWhite.push(boxGeo(4.6, 0.26, 0.55, 0, H - 2.1, z));
-    }
-    for (const sx of [-1, 1]) {
-      hullDark.push(cylGeo(0.22, 0.22, L, 6, sx * (halfW - 4.4), 0.22, 0, Math.PI / 2, 0, 0));
-    }
-  }
-  exteriorParts.push(boxGeo(W + 7.5, 2.6, L - 0.8, 0, H + 2.4, 0));
-  for (const s of [-1, 1]) {
-    if (!isWindow) {
-      exteriorParts.push(boxGeo(2.8, H + 4, L - 0.8, s * (halfW + 2.4), H * 0.5, 0));
-    }
-    for (let z = -L * 0.35; z <= L * 0.35; z += 16) {
-      exteriorParts.push(boxGeo(3.6, H + 7.5, 2.8, s * (halfW + 3.6), H * 0.5, z));
-    }
-  }
-  const addMerged = (list, mat, cast = true) => {
-    if (!list.length) return null;
-    const m = new Mesh(safeMerge(list), mat);
-    m.castShadow = cast;
-    m.receiveShadow = true;
-    group.add(m);
-    return m;
-  };
-  addMerged(hullDark, mats.darkMetal);
-  addMerged(wallPrimary, isLab ? mats.wallLab : mats.wallIndustrial);
-  addMerged(orangeParts, mats.orangeArmor);
-  addMerged(yellowParts, mats.yellowStrut);
-  addMerged(pipeParts, mats.orangePipe);
-  addMerged(exteriorParts, mats.exteriorHull);
-  const whiteLightMesh = addMerged(lightWhite, mats.ledWhite, false);
-  const amberLightMesh = addMerged(lightAmber, mats.ledAmber, false);
-  const bayLight = new PointLight(
-    isLab ? 15398143 : isConnector ? 16757606 : 14477567,
-    isLab ? 75 : 68,
-    56,
-    1.35
-  );
-  bayLight.position.set(0, H - 3.2, 0);
-  group.add(bayLight);
-  return {
-    index: bayIndex,
-    zone,
-    zCenter,
-    width: W,
-    height: H,
-    group,
-    bayLight,
-    whiteLightMesh,
-    amberLightMesh,
-    breachableGlasses: group.userData.breachableGlasses || [],
-    // Dynamic chaos runtime offsets
-    detachOffset: new Vector3(),
-    swingAngle: 0,
-    baseLightIntensity: isLab ? 75 : 68
-  };
-}
-function generateCollapsingMegaship() {
-  const root = new Group();
-  root.name = "Level2_CollapsingSciFiMegaship";
-  const indTex = createSciFiBulkheadTexture({
-    baseHex: "#313740",
-    panelHex: "#444c57",
-    accentHex: "#dc6b1c",
-    label: "SEC 02",
-    hazard: true,
-    seed: 101
-  });
-  const labTex = createSciFiBulkheadTexture({
-    baseHex: "#c9d2dc",
-    panelHex: "#dde5ee",
-    accentHex: "#20252c",
-    label: "AUTH ONLY",
-    hazard: true,
-    seed: 202
-  });
-  const grateTex = createSciFiFloorGrateTexture({ style: "industrial" });
-  const labFloorTex = createSciFiFloorGrateTexture({ style: "lab" });
-  const mats = {
-    wallIndustrial: new MeshStandardMaterial({
-      map: indTex.map,
-      bumpMap: indTex.bumpMap,
-      bumpScale: 0.14,
-      roughness: 0.48,
-      metalness: 0.58
-    }),
-    wallLab: new MeshStandardMaterial({
-      map: labTex.map,
-      bumpMap: labTex.bumpMap,
-      bumpScale: 0.1,
-      roughness: 0.36,
-      metalness: 0.32
-    }),
-    floorGrate: new MeshStandardMaterial({
-      map: grateTex.map,
-      bumpMap: grateTex.bumpMap,
-      bumpScale: 0.18,
-      roughness: 0.42,
-      metalness: 0.68
-    }),
-    floorLab: new MeshStandardMaterial({
-      map: labFloorTex.map,
-      bumpMap: labFloorTex.bumpMap,
-      bumpScale: 0.1,
-      roughness: 0.28,
-      metalness: 0.45
-    }),
-    darkMetal: new MeshStandardMaterial({ color: "#232830", roughness: 0.46, metalness: 0.74 }),
-    exteriorHull: new MeshStandardMaterial({ color: "#2d343e", roughness: 0.62, metalness: 0.58 }),
-    orangeArmor: new MeshStandardMaterial({ color: "#d96518", roughness: 0.44, metalness: 0.42 }),
-    orangePipe: new MeshStandardMaterial({ color: "#e35b14", roughness: 0.34, metalness: 0.55 }),
-    yellowStrut: new MeshStandardMaterial({ color: "#dfa020", roughness: 0.46, metalness: 0.44 }),
-    airlockTrim: new MeshStandardMaterial({ color: "#b8362a", roughness: 0.4, metalness: 0.52 }),
-    windowGlass: new MeshPhysicalMaterial({
-      color: "#a8d4f0",
-      roughness: 0.08,
-      metalness: 0.1,
-      transmission: 0,
-      transparent: true,
-      opacity: 0.24,
-      side: DoubleSide
-    }),
-    ledWhite: new MeshStandardMaterial({
-      color: "#f4f9ff",
-      emissive: new Color("#cce8ff"),
-      emissiveIntensity: 3.2,
-      roughness: 0.2
-    }),
-    ledAmber: new MeshStandardMaterial({
-      color: "#ffcf8a",
-      emissive: new Color("#ff8c24"),
-      emissiveIntensity: 2.8,
-      roughness: 0.2
-    }),
-    engineGlow: new MeshStandardMaterial({
-      color: "#80e8ff",
-      emissive: new Color("#22c8ff"),
-      emissiveIntensity: 4.5,
-      roughness: 0.15
-    })
-  };
-  const zoneMap = [
-    "hangar",
-    // Bay 0
-    "hangar",
-    // Bay 1
-    "industrial",
-    // Bay 2
-    "industrial",
-    // Bay 3
-    "panoramic",
-    // Bay 4 (contains Space Decompression Breachable Windows!)
-    "panoramic",
-    // Bay 5
-    "connector",
-    // Bay 6 (PHYSICALLY DETACHES & RE-ATTACHES!)
-    "connector",
-    // Bay 7 (SWINGS LIKE A GIANT PENDULUM!)
-    "lab",
-    // Bay 8
-    "lab",
-    // Bay 9
-    "escape",
-    // Bay 10
-    "escape"
-    // Bay 11 (Forward Panoramic Extraction Bay)
-  ];
-  const totalLen = MEGASHIP_CONFIG.bayCount * MEGASHIP_CONFIG.bayLength;
-  const halfLen = totalLen * 0.5;
-  const bays = [];
-  for (let i = 0; i < MEGASHIP_CONFIG.bayCount; i++) {
-    const zCenter = -halfLen + (i + 0.5) * MEGASHIP_CONFIG.bayLength;
-    const bay = buildMegashipBay({
-      bayIndex: i,
-      zCenter,
-      zone: zoneMap[i],
-      mats
-    });
-    root.add(bay.group);
-    bays.push(bay);
-  }
-  const airlockSpecs = [
-    { z: -192, w: MEGASHIP_CONFIG.corridorWidth, h: MEGASHIP_CONFIG.corridorHeight },
-    { z: -96, w: MEGASHIP_CONFIG.corridorWidth, h: MEGASHIP_CONFIG.corridorHeight },
-    { z: 0, w: MEGASHIP_CONFIG.corridorWidth, h: MEGASHIP_CONFIG.corridorHeight },
-    { z: 96, w: MEGASHIP_CONFIG.corridorWidth, h: MEGASHIP_CONFIG.corridorHeight },
-    { z: 192, w: MEGASHIP_CONFIG.corridorWidth, h: MEGASHIP_CONFIG.corridorHeight }
-  ];
-  const airlocks = airlockSpecs.map((sp, idx) => {
-    const door = buildAirlockDoor({ z: sp.z, doorIndex: idx, width: sp.w, height: sp.h, mats });
-    root.add(door.group);
-    return door;
-  });
-  const engineParts = [];
-  const engineGlowParts = [];
-  for (const sx of [-18, 0, 18]) {
-    engineParts.push(cylGeo(6.8, 8.2, 26, 14, sx, 8, -halfLen - 14, Math.PI / 2, 0, 0));
-    engineGlowParts.push(cylGeo(5.8, 5.8, 2.2, 14, sx, 8, -halfLen - 26.8, Math.PI / 2, 0, 0));
-  }
-  const engMesh = new Mesh(safeMerge(engineParts), mats.darkMetal);
-  const engGlowMesh = new Mesh(safeMerge(engineGlowParts), mats.engineGlow);
-  root.add(engMesh, engGlowMesh);
-  let triangles = 0;
-  root.traverse((o) => {
-    if (o.isMesh && o.geometry) {
-      const g = o.geometry;
-      triangles += g.index ? g.index.count / 3 : (g.attributes.position?.count || 0) / 3;
-    }
-  });
-  function dispose() {
-    root.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-    });
-    Object.values(mats).forEach((m) => m.dispose());
-    indTex.map.dispose();
-    indTex.bumpMap.dispose();
-    labTex.map.dispose();
-    labTex.bumpMap.dispose();
-    grateTex.map.dispose();
-    grateTex.bumpMap.dispose();
-    labFloorTex.map.dispose();
-    labFloorTex.bumpMap.dispose();
-    airlocks.forEach((a) => {
-      a.statusMat.dispose();
-      a.doorMat.dispose();
-      a.doorTex.dispose();
-    });
-  }
-  return {
-    root,
-    bays,
-    airlocks,
-    mats,
-    totalLength: totalLen,
-    halfLen,
-    stats: {
-      lengthMeters: totalLen,
-      bayCount: bays.length,
-      airlockCount: airlocks.length,
-      triangles: Math.round(triangles)
-    },
-    dispose
-  };
-}
-
-// Experimental/Level2Megaship/MegashipChaosSim.js
-function mulberry322(seed) {
-  let a = seed >>> 0;
-  return function() {
-    a |= 0;
-    a = a + 1831565813 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-function createSoftParticleTexture(kind) {
+function createParticleTexture(kind) {
   const c = document.createElement("canvas");
   c.width = 64;
   c.height = 64;
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
   if (kind === "fire") {
-    g.addColorStop(0, "rgba(255,252,215,1)");
-    g.addColorStop(0.32, "rgba(255,138,28,0.92)");
-    g.addColorStop(0.7, "rgba(195,38,14,0.52)");
-    g.addColorStop(1, "rgba(50,18,12,0)");
+    g.addColorStop(0, "rgba(255,254,225,1)");
+    g.addColorStop(0.32, "rgba(255,148,38,0.92)");
+    g.addColorStop(0.68, "rgba(205,42,16,0.52)");
+    g.addColorStop(1, "rgba(40,14,10,0)");
   } else if (kind === "air") {
-    g.addColorStop(0, "rgba(225,244,255,0.88)");
-    g.addColorStop(0.45, "rgba(160,218,255,0.42)");
-    g.addColorStop(1, "rgba(120,190,255,0)");
+    g.addColorStop(0, "rgba(225,246,255,0.88)");
+    g.addColorStop(0.5, "rgba(150,215,255,0.4)");
+    g.addColorStop(1, "rgba(110,185,255,0)");
   } else {
-    g.addColorStop(0, "rgba(255,246,195,1)");
-    g.addColorStop(0.4, "rgba(255,175,60,0.88)");
-    g.addColorStop(1, "rgba(255,90,15,0)");
+    g.addColorStop(0, "rgba(255,248,200,1)");
+    g.addColorStop(0.4, "rgba(255,180,60,0.86)");
+    g.addColorStop(1, "rgba(255,95,20,0)");
   }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
@@ -29868,164 +30429,207 @@ function createSoftParticleTexture(kind) {
 }
 function createSciFiRacerMesh(bodyHex, glowHex, sharedMats) {
   const g = new Group();
-  const bodyMat = new MeshStandardMaterial({ color: bodyHex, roughness: 0.26, metalness: 0.68 });
+  const bodyMat = new MeshStandardMaterial({ color: bodyHex, roughness: 0.24, metalness: 0.72 });
   const glowMat = new MeshStandardMaterial({
     color: glowHex,
     emissive: new Color(glowHex),
-    emissiveIntensity: 4.2,
+    emissiveIntensity: 4.5,
     roughness: 0.15
   });
-  const hull = new Mesh(new BoxGeometry(2.15, 0.72, 4.9), bodyMat);
-  hull.position.set(0, 0.78, 0);
-  hull.castShadow = true;
+  const hull = new Mesh(new BoxGeometry(2.3, 0.75, 5.2), bodyMat);
+  hull.position.set(0, 0.8, 0);
   g.add(hull);
-  const nose = new Mesh(new BoxGeometry(1.35, 0.45, 1.8), bodyMat);
-  nose.position.set(0, 0.62, 2.8);
+  const nose = new Mesh(new BoxGeometry(1.4, 0.45, 2), bodyMat);
+  nose.position.set(0, 0.65, 3);
   g.add(nose);
   for (const s of [-1, 1]) {
-    const pod = new Mesh(new BoxGeometry(0.68, 0.62, 3.6), sharedMats.darkChassis);
-    pod.position.set(s * 1.28, 0.68, -0.35);
+    const pod = new Mesh(new BoxGeometry(0.7, 0.65, 3.8), sharedMats.darkChassis);
+    pod.position.set(s * 1.35, 0.7, -0.35);
     g.add(pod);
-    const thrust = new Mesh(new CylinderGeometry(0.28, 0.34, 0.55, 10), glowMat);
-    thrust.rotation.x = Math.PI / 2;
-    thrust.position.set(s * 0.92, 0.78, -2.55);
-    g.add(thrust);
-    const head = new Mesh(new BoxGeometry(0.45, 0.16, 0.14), sharedMats.headlight);
-    head.position.set(s * 0.65, 0.72, 3.68);
-    g.add(head);
+    const nozzle = new Mesh(new CylinderGeometry(0.3, 0.36, 0.6, 10), glowMat);
+    nozzle.rotation.x = Math.PI / 2;
+    nozzle.position.set(s * 0.96, 0.8, -2.75);
+    g.add(nozzle);
+    const headlight = new Mesh(new BoxGeometry(0.48, 0.18, 0.15), sharedMats.headlight);
+    headlight.position.set(s * 0.7, 0.75, 3.9);
+    g.add(headlight);
   }
-  const canopy = new Mesh(new BoxGeometry(1.15, 0.48, 2.1), sharedMats.canopyGlass);
-  canopy.position.set(0, 1.22, 0.15);
+  const canopy = new Mesh(new BoxGeometry(1.2, 0.5, 2.2), sharedMats.canopy);
+  canopy.position.set(0, 1.25, 0.15);
   g.add(canopy);
-  const neonStrip = new Mesh(new BoxGeometry(0.14, 0.12, 3.8), glowMat);
-  neonStrip.position.set(0, 1.18, -0.45);
-  g.add(neonStrip);
-  const hoverRing = new Mesh(new BoxGeometry(1.9, 0.08, 3.8), glowMat);
-  hoverRing.position.set(0, 0.32, 0);
-  g.add(hoverRing);
-  return { mesh: g, bodyMat, glowMat };
+  const dorsal = new Mesh(new BoxGeometry(0.16, 0.14, 4.1), glowMat);
+  dorsal.position.set(0, 1.22, -0.45);
+  g.add(dorsal);
+  return g;
 }
-function createMegashipChaosSim(megaship) {
+function createMegashipChaosSim(megaship, physics) {
   const simRoot = new Group();
-  simRoot.name = "MegashipChaosEntities";
+  simRoot.name = "StationInteriorChaosSim";
   megaship.root.add(simRoot);
-  const exteriorRoot = new Group();
-  exteriorRoot.name = "SpaceAsteroidsAndExteriorDebris";
-  const rng = mulberry322(202602);
-  const fireTex = createSoftParticleTexture("fire");
-  const airTex = createSoftParticleTexture("air");
-  const sparkTex = createSoftParticleTexture("spark");
+  const exteriorDebrisRoot = new Group();
+  exteriorDebrisRoot.name = "CollidingDebrisAndAsteroids";
+  const rng = mulberry32(202611);
+  const fireTex = createParticleTexture("fire");
+  const airTex = createParticleTexture("air");
+  const sparkTex = createParticleTexture("spark");
   const sharedMats = {
-    darkChassis: new MeshStandardMaterial({ color: "#1a1e26", roughness: 0.4, metalness: 0.8 }),
-    canopyGlass: new MeshStandardMaterial({ color: "#0b1420", roughness: 0.1, metalness: 0.9 }),
-    headlight: new MeshStandardMaterial({ color: "#ffffff", emissive: "#e0f2ff", emissiveIntensity: 4.5 }),
-    asteroidRock: new MeshStandardMaterial({ color: "#68625c", roughness: 0.92, metalness: 0.08 }),
-    debrisSteel: new MeshStandardMaterial({ color: "#404752", roughness: 0.6, metalness: 0.65 })
+    darkChassis: new MeshStandardMaterial({ color: "#191e26", roughness: 0.42, metalness: 0.82 }),
+    canopy: new MeshStandardMaterial({ color: "#0b1522", roughness: 0.1, metalness: 0.92 }),
+    headlight: new MeshStandardMaterial({ color: "#ffffff", emissive: "#e6f6ff", emissiveIntensity: 4.5 }),
+    asteroidRock: new MeshStandardMaterial({ color: "#6a635c", roughness: 0.92, metalness: 0.08 }),
+    burningHullChunk: new MeshStandardMaterial({
+      color: "#3d332e",
+      emissive: "#ff5a14",
+      emissiveIntensity: 1.8,
+      roughness: 0.65,
+      metalness: 0.55
+    })
   };
-  const crateTexA = createSciFiCrateTexture("#e0711f");
-  const crateTexB = createSciFiCrateTexture("#2294c8");
-  const crateTexC = createSciFiCrateTexture("#d4a01c");
   const crateMats = [
-    new MeshStandardMaterial({ map: crateTexA, roughness: 0.56, metalness: 0.42 }),
-    new MeshStandardMaterial({ map: crateTexB, roughness: 0.56, metalness: 0.42 }),
-    new MeshStandardMaterial({ map: crateTexC, roughness: 0.56, metalness: 0.42 })
+    new MeshStandardMaterial({ map: createSciFiCrateTexture("#e0711f"), roughness: 0.55, metalness: 0.44 }),
+    new MeshStandardMaterial({ map: createSciFiCrateTexture("#0ea5e9"), roughness: 0.55, metalness: 0.44 }),
+    new MeshStandardMaterial({ map: createSciFiCrateTexture("#eab308"), roughness: 0.55, metalness: 0.44 })
   ];
-  const cargoGeoBox = new BoxGeometry(2.4, 2.2, 3.2);
-  const cargoGeoDrum = new CylinderGeometry(0.95, 0.95, 2.3, 10);
+  const cargoGeoBox = new BoxGeometry(2.6, 2.3, 3.4);
+  const cargoGeoDrum = new CylinderGeometry(1, 1, 2.4, 10);
   const cargoItems = [];
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 68; i++) {
+    const seg = i >= 64 ? STATION_SEGMENTS.find((s) => s.id === "seg_obs_r1") : STATION_SEGMENTS[i % STATION_SEGMENTS.length];
+    const nA = STATION_NODES[seg.from];
+    const nB = STATION_NODES[seg.to];
+    const t = 0.15 + rng() * 0.7;
+    const cx = MathUtils.lerp(nA.x, nB.x, t);
+    const cz = MathUtils.lerp(nA.z, nB.z, t);
+    const dx = nB.x - nA.x;
+    const dz = nB.z - nA.z;
+    const segLen = Math.hypot(dx, dz);
+    const dirX = dx / Math.max(1, segLen);
+    const dirZ = dz / Math.max(1, segLen);
+    const rightX = dirZ;
+    const rightZ = -dirX;
+    const latOffset = (rng() - 0.5) * (seg.width * 0.58);
+    const x = cx + rightX * latOffset;
+    const z = cz + rightZ * latOffset;
+    const y = 1.4 + rng() * 3;
     const isDrum = i % 4 === 0;
     const mesh = new Mesh(isDrum ? cargoGeoDrum : cargoGeoBox, crateMats[i % crateMats.length]);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    const z = -265 + i / 36 * 530 + (rng() - 0.5) * 14;
-    const x = (rng() - 0.5) * 15;
-    const y = 1.3 + rng() * 3.5;
     mesh.position.set(x, y, z);
     simRoot.add(mesh);
     cargoItems.push({
       mesh,
-      halfR: isDrum ? 1.15 : 1.35,
-      homeZ: z,
+      seg,
+      nA,
+      nB,
+      segLen,
+      dirX,
+      dirZ,
+      rightX,
+      rightZ,
+      halfW: seg.width * 0.46,
+      maxH: seg.height - 1.5,
+      halfR: isDrum ? 1.2 : 1.45,
       x,
       y,
       z,
-      vx: (rng() - 0.5) * 2,
+      vx: 0,
       vy: 0,
-      vz: (rng() - 0.5) * 2,
+      vz: 0,
       rx: rng() * 3,
       ry: rng() * 3,
       rz: rng() * 3,
-      vrx: (rng() - 0.5) * 1.2,
-      vry: (rng() - 0.5) * 1.2,
-      vrz: (rng() - 0.5) * 1.2,
+      vrx: (rng() - 0.5) * 0.8,
+      vry: (rng() - 0.5) * 0.8,
+      vrz: (rng() - 0.5) * 0.8,
       suckedOut: false
     });
   }
-  const racerPalettes = [
-    ["#e63946", "#ff6b6b"],
+  const adj = buildNavigationAdjacency();
+  const racerColors = [
+    ["#ef4444", "#ff6b6b"],
     ["#0ea5e9", "#38bdf8"],
     ["#f59e0b", "#fcd34d"],
     ["#10b981", "#34d399"],
     ["#a855f7", "#d8b4fe"],
     ["#f8fafc", "#67e8f9"]
   ];
+  const startNodes = [
+    "hangar_south",
+    "j_aft_split",
+    "cargo_south",
+    "engine_south",
+    "spine_mid",
+    "engine_mid",
+    "j_nexus",
+    "obs_port_south",
+    "obs_stbd_south",
+    "j_obs_merge",
+    "j_lab_split",
+    "lab_stbd_south"
+  ];
   const racers = [];
-  const racerMats = [];
-  for (let i = 0; i < 6; i++) {
-    const [bodyHex, glowHex] = racerPalettes[i];
-    const built = createSciFiRacerMesh(bodyHex, glowHex, sharedMats);
-    racerMats.push(built.bodyMat, built.glowMat);
-    const startZ = -260 + i * 86;
-    const laneX = (i % 3 - 1) * 5.2;
-    built.mesh.position.set(laneX, 0.35, startZ);
-    simRoot.add(built.mesh);
+  for (let i = 0; i < 12; i++) {
+    const [bHex, gHex] = racerColors[i % racerColors.length];
+    const mesh = createSciFiRacerMesh(bHex, gHex, sharedMats);
+    simRoot.add(mesh);
+    const fromId = startNodes[i % startNodes.length];
+    const outs = adj[fromId];
+    const pick = outs[Math.floor(rng() * outs.length)];
+    const nA = STATION_NODES[fromId];
+    const nB = STATION_NODES[pick.to];
+    const startT = rng() * 0.65;
     racers.push({
-      id: `racer-${i + 1}`,
-      mesh: built.mesh,
-      x: laneX,
-      y: 0.35,
-      z: startZ,
-      vx: 0,
-      vy: 0,
-      speed: 36 + i % 3 * 6.5,
-      baseSpeed: 36 + i % 3 * 6.5,
-      targetLaneX: laneX,
-      laneChangeTimer: 1.5 + rng() * 2.5,
-      wallAngle: 0
-      // smoothly banks onto 40° or 90° corridor walls!
-    });
-  }
-  const asteroidGeo = new DodecahedronGeometry(1, 1);
-  const asteroids = [];
-  for (let i = 0; i < 18; i++) {
-    const sc = 2.4 + rng() * 6.8;
-    const mesh = new Mesh(asteroidGeo, sharedMats.asteroidRock);
-    mesh.scale.set(sc * (0.8 + rng() * 0.4), sc * (0.7 + rng() * 0.5), sc * (0.8 + rng() * 0.4));
-    exteriorRoot.add(mesh);
-    asteroids.push({
+      id: `ai-racer-${i + 1}`,
       mesh,
-      scale: sc,
-      x: (rng() - 0.5) * 320,
-      y: (rng() - 0.5) * 140,
-      z: (rng() - 0.5) * 560,
-      vx: -(24 + rng() * 38),
-      vy: (rng() - 0.5) * 12,
-      vz: -(18 + rng() * 32),
-      vrx: (rng() - 0.5) * 2.5,
-      vry: (rng() - 0.5) * 2.5,
-      isStriker: i < 3
-      // 3 dedicated striker asteroids that periodically slam right into the hull/cargo!
+      fromId,
+      toId: pick.to,
+      seg: pick.seg,
+      t: startT,
+      laneOffset: (rng() - 0.5) * 8,
+      targetLaneOffset: (rng() - 0.5) * 8,
+      speed: 44 + i % 4 * 7.5,
+      x: MathUtils.lerp(nA.x, nB.x, startT),
+      y: 0.45,
+      z: MathUtils.lerp(nA.z, nB.z, startT),
+      yaw: 0,
+      bankAngle: 0
     });
   }
-  const fireCount = 160;
+  const rockGeo = new DodecahedronGeometry(1, 1);
+  const girderGeo = new BoxGeometry(3.2, 1.4, 9.5);
+  const projectiles = [];
+  for (let i = 0; i < 28; i++) {
+    const isGirder = i % 3 === 0;
+    const sc = isGirder ? 2.2 + rng() * 2.8 : 4.5 + rng() * 9.5;
+    const mesh = new Mesh(
+      isGirder ? girderGeo : rockGeo,
+      isGirder ? sharedMats.burningHullChunk : sharedMats.asteroidRock
+    );
+    mesh.scale.set(sc, sc * (0.75 + rng() * 0.45), sc * (0.8 + rng() * 0.4));
+    exteriorDebrisRoot.add(mesh);
+    projectiles.push({
+      mesh,
+      isGirder,
+      scale: sc,
+      x: (rng() - 0.5) * 900,
+      y: (rng() - 0.5) * 500,
+      z: -700 + rng() * 1500,
+      vx: (rng() - 0.5) * 65,
+      vy: 45 + rng() * 70,
+      // in Atmosphere, loose falling debris rises relative to the heavier plunging station OR strikes it!
+      vz: (rng() - 0.5) * 55,
+      vrx: (rng() - 0.5) * 2.4,
+      vry: (rng() - 0.5) * 2.4,
+      targetingZone: null
+    });
+  }
+  const fireCount = 220;
   const firePos = new Float32Array(fireCount * 3);
-  const fireVel = Array.from({ length: fireCount }, () => ({ vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1 }));
+  const fireVel = Array.from({ length: fireCount }, () => ({ vx: 0, vy: 0, vz: 0, life: 0 }));
   const fireGeo = new BufferGeometry();
   fireGeo.setAttribute("position", new BufferAttribute(firePos, 3));
   const fireMat = new PointsMaterial({
     map: fireTex,
-    size: 13.5,
+    size: 18,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -30034,14 +30638,14 @@ function createMegashipChaosSim(megaship) {
   const firePoints = new Points(fireGeo, fireMat);
   firePoints.frustumCulled = false;
   simRoot.add(firePoints);
-  const sparkCount = 180;
+  const sparkCount = 240;
   const sparkPos = new Float32Array(sparkCount * 3);
   const sparkVel = Array.from({ length: sparkCount }, () => ({ vx: 0, vy: 0, vz: 0, life: 0 }));
   const sparkGeo = new BufferGeometry();
   sparkGeo.setAttribute("position", new BufferAttribute(sparkPos, 3));
   const sparkMat = new PointsMaterial({
     map: sparkTex,
-    size: 2.8,
+    size: 3.4,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -30050,20 +30654,21 @@ function createMegashipChaosSim(megaship) {
   const sparkPoints = new Points(sparkGeo, sparkMat);
   sparkPoints.frustumCulled = false;
   simRoot.add(sparkPoints);
-  const airCount = 140;
+  const breachPos = new Vector3(98, 7.5, 10);
+  const airCount = 160;
   const airPos = new Float32Array(airCount * 3);
   const airMeta = Array.from({ length: airCount }, (_, i) => ({
     phase: i / airCount % 1,
-    speed: 0.75 + rng() * 0.85,
-    startX: -10 + rng() * 14,
-    startY: 1.5 + rng() * 10,
-    startZ: -92 + rng() * 44
+    speed: 0.75 + rng() * 0.9,
+    startX: 74 + rng() * 14,
+    startY: 1.5 + rng() * 11,
+    startZ: -38 + rng() * 96
   }));
   const airGeo = new BufferGeometry();
   airGeo.setAttribute("position", new BufferAttribute(airPos, 3));
   const airMat = new PointsMaterial({
     map: airTex,
-    size: 7.5,
+    size: 8.5,
     transparent: true,
     opacity: 0,
     depthWrite: false
@@ -30071,193 +30676,267 @@ function createMegashipChaosSim(megaship) {
   const airPoints = new Points(airGeo, airMat);
   airPoints.frustumCulled = false;
   simRoot.add(airPoints);
-  const blastLight = new PointLight(16742946, 0, 95, 1.3);
+  const blastLight = new PointLight(16742178, 0, 180, 1.3);
   simRoot.add(blastLight);
   const state = {
-    regime: "atmosphere",
-    // "atmosphere" (Re-Entry Collapse!) | "space" (Orbital Zero-G + Decompression + Asteroids!)
-    rollMode: "auto",
-    // "0" | "40" | "90" | "auto"
-    shipRollRad: 0,
-    targetRollRad: MathUtils.degToRad(40),
     hullBreachActive: false,
-    breachPos: new Vector3(10.5, 7.2, -72),
-    // Bay 4 starboard panoramic windows!
-    detachCycle: true,
-    swingActive: true,
-    bay6DetachedFrac: 0,
-    bay7SwingAngle: 0,
-    explosionTimer: 2.8,
-    cameraShake: 0,
-    statusAlert: "ATMOSPHERIC RE-ENTRY \u2014 STRUCTURAL COLLAPSE IN PROGRESS"
+    nextCollisionTimer: 3.5,
+    // Periodic real incoming debris/asteroid strikes!
+    nextExplosionTimer: 5.5,
+    bridgeDetachFrac: 0,
+    bridgeSwingRad: 0,
+    impactCount: 0
   };
-  function getCorridorHalfWidthAt(z) {
-    return Math.abs(z) > 192 ? 17.5 : 8.6;
-  }
-  function getCorridorHeightAt(z) {
-    return Math.abs(z) > 192 ? 18.5 : 12;
-  }
-  function triggerExplosion(zPos = null, xPos = null) {
-    const z = zPos !== null ? zPos : -220 + Math.random() * 440;
-    const hw = getCorridorHalfWidthAt(z);
-    const x = xPos !== null ? xPos : (Math.random() - 0.5) * (hw * 1.3);
-    const y = 2 + Math.random() * 7.5;
+  function spawnBlastVisuals(x, y, z, power = 1) {
     blastLight.position.set(x, y, z);
-    blastLight.intensity = 220;
-    state.cameraShake = Math.max(state.cameraShake, 0.92);
-    let fSpawned = 0;
-    for (let i = 0; i < fireCount && fSpawned < 46; i++) {
-      if (fireVel[i].life > 0.1) continue;
+    blastLight.intensity = 340 * power;
+    let fCount = 0;
+    for (let i = 0; i < fireCount && fCount < 55; i++) {
+      if (fireVel[i].life > 0.08) continue;
       const a = Math.random() * Math.PI * 2;
-      const spd = 4 + Math.random() * 14;
-      firePos[i * 3] = x + (Math.random() - 0.5) * 3;
-      firePos[i * 3 + 1] = y + (Math.random() - 0.5) * 2.5;
-      firePos[i * 3 + 2] = z + (Math.random() - 0.5) * 3;
+      const spd = (5 + Math.random() * 18) * power;
+      firePos[i * 3] = x + (Math.random() - 0.5) * 4;
+      firePos[i * 3 + 1] = y + (Math.random() - 0.5) * 3;
+      firePos[i * 3 + 2] = z + (Math.random() - 0.5) * 4;
       fireVel[i] = {
         vx: Math.cos(a) * spd,
-        vy: 3 + Math.random() * 10,
+        vy: 3 + Math.random() * 14,
         vz: Math.sin(a) * spd,
-        life: 0.75 + Math.random() * 0.75,
-        maxLife: 1.5
+        life: 0.9 + Math.random() * 0.85
       };
-      fSpawned++;
+      fCount++;
     }
     fireGeo.attributes.position.needsUpdate = true;
-    fireMat.opacity = 0.95;
-    let sSpawned = 0;
-    for (let i = 0; i < sparkCount && sSpawned < 60; i++) {
+    fireMat.opacity = 0.96;
+    let sCount = 0;
+    for (let i = 0; i < sparkCount && sCount < 70; i++) {
       if (sparkVel[i].life > 0.05) continue;
       const a = Math.random() * Math.PI * 2;
-      const spd = 9 + Math.random() * 26;
+      const spd = (12 + Math.random() * 34) * power;
       sparkPos[i * 3] = x;
       sparkPos[i * 3 + 1] = y;
       sparkPos[i * 3 + 2] = z;
       sparkVel[i] = {
         vx: Math.cos(a) * spd,
-        vy: 4 + Math.random() * 16,
+        vy: 5 + Math.random() * 20,
         vz: Math.sin(a) * spd,
-        life: 0.55 + Math.random() * 0.95
+        life: 0.65 + Math.random() * 1.1
       };
-      sSpawned++;
+      sCount++;
     }
     sparkGeo.attributes.position.needsUpdate = true;
     sparkMat.opacity = 1;
     for (const c of cargoItems) {
+      if (c.suckedOut) continue;
       const d = Math.hypot(c.x - x, c.y - y, c.z - z);
-      if (d < 42 && !c.suckedOut) {
-        const push = (1 - d / 42) * 22;
+      if (d < 85) {
+        const push = (1 - d / 85) * 28 * power;
         c.vx += (c.x - x) / Math.max(1, d) * push;
-        c.vy += 6 + push * 0.55;
+        c.vy += 8 + push * 0.6;
         c.vz += (c.z - z) / Math.max(1, d) * push;
         c.vrx += (Math.random() - 0.5) * 6;
         c.vry += (Math.random() - 0.5) * 6;
       }
     }
   }
+  function launchImpactOnZone(zoneId = null) {
+    const zone = HULL_IMPACT_ZONES.find((z) => z.id === zoneId) || HULL_IMPACT_ZONES[Math.floor(Math.random() * HULL_IMPACT_ZONES.length)];
+    const p = projectiles[state.impactCount % 6];
+    const sideSign = zone.x >= 0 ? 1 : -1;
+    p.x = zone.x + sideSign * 210;
+    p.y = zone.y + (physics.state.regime === "atmosphere" ? -145 : 70);
+    p.z = zone.z + (Math.random() - 0.5) * 90;
+    const toTarget = new Vector3(zone.x - p.x, zone.y - p.y, zone.z - p.z).normalize();
+    const speed = 215;
+    p.vx = toTarget.x * speed;
+    p.vy = toTarget.y * speed;
+    p.vz = toTarget.z * speed;
+    p.targetingZone = zone;
+    p.mesh.scale.setScalar(11.5);
+    state.impactCount++;
+  }
+  function triggerWingExplosion(zoneId = null) {
+    const zone = HULL_IMPACT_ZONES.find((z) => z.id === zoneId) || HULL_IMPACT_ZONES[Math.floor(Math.random() * HULL_IMPACT_ZONES.length)];
+    spawnBlastVisuals(zone.x, zone.y + 4, zone.z, 1.35);
+    const sideSign = zone.x >= 0 ? 1 : -1;
+    const impulse = new Vector3(
+      -sideSign * 380,
+      sideSign * -1450,
+      // heavy vertical kick on Port or Starboard wing creates massive realistic 40°-90° roll torque!
+      (Math.random() - 0.5) * 400
+    );
+    physics.applyPhysicalImpulse(
+      new Vector3(zone.x, zone.y, zone.z),
+      impulse,
+      `EXPLOSION AT ${zone.name.toUpperCase()}`
+    );
+  }
   function setHullBreach(on) {
     state.hullBreachActive = Boolean(on);
-    const bay4 = megaship.bays[4];
-    if (bay4?.breachableGlasses) {
-      bay4.breachableGlasses.forEach((pane) => {
-        pane.visible = !state.hullBreachActive;
-      });
-    }
+    megaship.breachableGlasses.forEach((pane) => {
+      pane.visible = !state.hullBreachActive;
+    });
     if (state.hullBreachActive) {
-      triggerExplosion(-72, 9.5);
-      state.statusAlert = state.regime === "space" ? "\u26A0 HULL BREACH IN BAY 4 \u2014 DECOMPRESSION VACUUM SUCTION ACTIVE!" : "\u26A0 VIEWPORT SHATTERED IN BAY 4 \u2014 SUPERHEATED RE-ENTRY AIR RUSHING IN!";
+      spawnBlastVisuals(breachPos.x - 4, breachPos.y, breachPos.z, 1.15);
+      physics.applyPhysicalImpulse(
+        breachPos.clone(),
+        new Vector3(-420, -680, 0),
+        "STARBOARD PANORAMIC HULL BREACH DECOMPRESSION"
+      );
     } else {
       cargoItems.forEach((c) => {
         if (c.suckedOut) {
           c.suckedOut = false;
-          c.x = (Math.random() - 0.5) * 12;
-          c.y = 3.5;
-          c.z = c.homeZ;
+          c.x = 85 + (Math.random() - 0.5) * 10;
+          c.y = 3;
+          c.z = 10 + (Math.random() - 0.5) * 40;
           c.vx = c.vy = c.vz = 0;
         }
       });
     }
   }
-  function triggerAsteroidStrike() {
-    const a = asteroids[0];
-    a.x = 125;
-    a.y = 14;
-    a.z = -58;
-    a.vx = -62;
-    a.vy = -4;
-    a.vz = -6;
-    state.statusAlert = "\u26A0 INCOMING ORBITAL ASTEROID IMPACTING CARGO DECK!";
-  }
-  function setRegime(regime) {
-    state.regime = regime === "space" ? "space" : "atmosphere";
-    exteriorRoot.visible = state.regime === "space";
-    if (state.regime === "space") {
-      state.statusAlert = state.hullBreachActive ? "ORBITAL SPACE \u2014 HULL BREACH DECOMPRESSION & ASTEROID FIELD" : "ORBITAL SPACE \u2014 ZERO-G CARGO DRIFT & INCOMING ASTEROIDS";
-    } else {
-      state.statusAlert = "EARTH ATMOSPHERIC RE-ENTRY \u2014 SEVERE COLLAPSE, EXPLOSIONS & ROLL";
-    }
-  }
-  function setRollMode(mode) {
-    state.rollMode = String(mode);
-    if (mode === "0") state.targetRollRad = 0;
-    else if (mode === "40") state.targetRollRad = MathUtils.degToRad(40);
-    else if (mode === "90") state.targetRollRad = MathUtils.degToRad(90);
-  }
-  function update(dt, elapsed, cameraWorldPos) {
+  function update(dt, elapsed, physOut, cameraWorldPos) {
     const step = Math.min(0.05, dt);
-    state.cameraShake = Math.max(0, state.cameraShake - step * 0.85);
-    blastLight.intensity = Math.max(0, blastLight.intensity - step * 260);
-    if (state.rollMode === "auto") {
-      const cyc = elapsed * 0.085 % 4;
-      if (cyc < 1) state.targetRollRad = 0;
-      else if (cyc < 2) state.targetRollRad = MathUtils.degToRad(40);
-      else if (cyc < 3) state.targetRollRad = MathUtils.degToRad(90);
-      else state.targetRollRad = MathUtils.degToRad(-40);
+    blastLight.intensity = Math.max(0, blastLight.intensity - step * 320);
+    megaship.reactorRings.forEach((ring, idx) => {
+      ring.rotation.z += step * (idx % 2 === 0 ? 1.45 : -1.85);
+      ring.rotation.x += step * (idx % 3 === 0 ? 0.45 : -0.32);
+    });
+    megaship.sectorLights.forEach((sl, idx) => {
+      const flicker = physOut.impactJolt > 0.25 || sl.zone === "connector" ? 0.55 + 0.45 * Math.abs(Math.sin(elapsed * (16 + idx))) : 1;
+      sl.light.intensity = sl.baseIntensity * flicker;
+    });
+    if (megaship.detachBridge) {
+      const targetDetach = Math.max(0, Math.sin(elapsed * 0.35)) * (0.45 + physOut.impactJolt * 0.75);
+      state.bridgeDetachFrac += (Math.min(1, targetDetach) - state.bridgeDetachFrac) * Math.min(1, step * 2.4);
+      const bp = megaship.detachBridge.basePos;
+      megaship.detachBridge.group.position.set(
+        bp.x + state.bridgeDetachFrac * 11.5,
+        bp.y - state.bridgeDetachFrac * 3.8,
+        bp.z
+      );
+      megaship.detachBridge.group.rotation.z = state.bridgeDetachFrac * 0.22;
     }
-    state.shipRollRad += (state.targetRollRad - state.shipRollRad) * (1 - Math.exp(-step * 1.15));
-    const shudder = state.regime === "atmosphere" ? Math.sin(elapsed * 19) * 4e-3 + Math.cos(elapsed * 11) * 3e-3 : 0;
-    megaship.root.rotation.z = state.shipRollRad + shudder;
-    const bay6 = megaship.bays[6];
-    if (bay6 && state.detachCycle) {
-      const wave = Math.max(0, Math.sin(elapsed * 0.45 - 0.6));
-      const frac = Math.pow(wave, 2.2);
-      state.bay6DetachedFrac = frac;
-      bay6.group.position.set(frac * 8.5, -frac * 2.8, bay6.zCenter);
-      bay6.group.rotation.z = frac * 0.16;
-      bay6.bayLight.color.setHex(frac > 0.15 ? 16739106 : 16757606);
-      bay6.bayLight.intensity = bay6.baseLightIntensity * (frac > 0.15 ? 0.55 + 0.55 * Math.sin(elapsed * 22) : 1);
+    if (megaship.swingBridge) {
+      const swingTarget = Math.sin(elapsed * 1.1) * (0.18 + physOut.impactJolt * 0.25) - physOut.rollRateDeg * 4e-3;
+      state.bridgeSwingRad += (swingTarget - state.bridgeSwingRad) * Math.min(1, step * 3);
+      const sp = megaship.swingBridge.basePos;
+      megaship.swingBridge.group.rotation.z = state.bridgeSwingRad;
+      megaship.swingBridge.group.position.set(
+        sp.x + Math.sin(state.bridgeSwingRad) * 14,
+        sp.y - (1 - Math.cos(state.bridgeSwingRad)) * 8,
+        sp.z
+      );
     }
-    const bay7 = megaship.bays[7];
-    if (bay7 && state.swingActive) {
-      const swAmp = state.regime === "atmosphere" ? 0.34 : 0.22;
-      const ang = Math.sin(elapsed * 1.15) * swAmp;
-      state.bay7SwingAngle = ang;
-      bay7.group.rotation.z = ang;
-      bay7.group.position.set(Math.sin(elapsed * 1.15) * 3.8, -Math.abs(Math.sin(elapsed * 1.15)) * 1.4, bay7.zCenter);
-      bay7.bayLight.intensity = bay7.baseLightIntensity * (0.45 + 0.55 * Math.abs(Math.sin(elapsed * 14)));
+    state.nextCollisionTimer -= step;
+    if (state.nextCollisionTimer <= 0) {
+      launchImpactOnZone();
+      state.nextCollisionTimer = physOut.regime === "atmosphere" ? 5.2 + Math.random() * 3.5 : 4.5 + Math.random() * 3;
     }
-    state.explosionTimer -= step;
-    if (state.explosionTimer <= 0) {
-      triggerExplosion();
-      state.explosionTimer = state.regime === "atmosphere" ? 2.4 + Math.random() * 2.8 : 6.5 + Math.random() * 5;
+    state.nextExplosionTimer -= step;
+    if (state.nextExplosionTimer <= 0) {
+      if (physOut.regime === "atmosphere") {
+        triggerWingExplosion();
+      }
+      state.nextExplosionTimer = 7.5 + Math.random() * 4.5;
+    }
+    for (const p of projectiles) {
+      p.x += p.vx * step;
+      p.y += p.vy * step;
+      p.z += p.vz * step;
+      p.mesh.rotation.x += p.vrx * step;
+      p.mesh.rotation.y += p.vry * step;
+      if (p.targetingZone) {
+        const tz = p.targetingZone;
+        const dist = Math.hypot(p.x - tz.x, p.y - tz.y, p.z - tz.z);
+        if (dist < 28) {
+          spawnBlastVisuals(tz.x, tz.y + 4, tz.z, 1.5);
+          const impactImpulse = new Vector3(p.vx * 5.2, p.vy * 9.5, p.vz * 3.5);
+          const objType = physics.state.regime === "space" ? "ASTEROID STRIKE" : "FALLING DEBRIS COLLISION";
+          physics.applyPhysicalImpulse(
+            new Vector3(tz.x, tz.y, tz.z),
+            impactImpulse,
+            `${objType} ON ${tz.name.toUpperCase()}`
+          );
+          p.targetingZone = null;
+          p.x = (Math.random() - 0.5) * 900;
+          p.y = -320;
+          p.z = -500 + Math.random() * 1100;
+          p.vx = (Math.random() - 0.5) * 60;
+          p.vy = 60 + Math.random() * 80;
+          p.vz = (Math.random() - 0.5) * 50;
+          p.mesh.scale.setScalar(p.scale);
+        }
+      } else {
+        if (p.y > 460 || p.y < -480 || Math.abs(p.x) > 760 || Math.abs(p.z) > 1050) {
+          const side = Math.random() > 0.5 ? 1 : -1;
+          p.x = side * (160 + Math.random() * 440);
+          p.y = physics.state.regime === "atmosphere" ? -380 : (Math.random() - 0.5) * 320;
+          p.z = -620 + Math.random() * 1380;
+          p.vx = physics.state.regime === "space" ? -side * (30 + Math.random() * 40) : (Math.random() - 0.5) * 40;
+          p.vy = physics.state.regime === "atmosphere" ? 95 + Math.random() * 115 : (Math.random() - 0.5) * 20;
+        }
+      }
+      p.mesh.position.set(p.x, p.y, p.z);
+    }
+    const rollRad = Math.atan2(physOut.gLocal.x, Math.max(0.1, -physOut.gLocal.y));
+    for (const r of racers) {
+      const nA = STATION_NODES[r.fromId];
+      const nB = STATION_NODES[r.toId];
+      const segLen = Math.max(10, Math.hypot(nB.x - nA.x, nB.z - nA.z));
+      r.t += r.speed * step / segLen;
+      if (r.t >= 1) {
+        r.t = 0;
+        r.fromId = r.toId;
+        let outs = adj[r.fromId];
+        if (!outs || outs.length === 0) {
+          r.fromId = "hangar_south";
+          outs = adj[r.fromId];
+        }
+        const nextPick = outs[Math.floor(Math.random() * outs.length)];
+        r.toId = nextPick.to;
+        r.seg = nextPick.seg;
+        r.targetLaneOffset = (Math.random() - 0.5) * Math.min(12, r.seg.width * 0.45);
+      }
+      const curA = STATION_NODES[r.fromId];
+      const curB = STATION_NODES[r.toId];
+      const dx = curB.x - curA.x;
+      const dz = curB.z - curA.z;
+      const len = Math.max(1, Math.hypot(dx, dz));
+      const rightX = dz / len;
+      const rightZ = -dx / len;
+      r.laneOffset += (r.targetLaneOffset - r.laneOffset) * Math.min(1, step * 2.5);
+      r.x = MathUtils.lerp(curA.x, curB.x, r.t) + rightX * r.laneOffset;
+      r.z = MathUtils.lerp(curA.z, curB.z, r.t) + rightZ * r.laneOffset;
+      const tiltAbs = Math.abs(rollRad);
+      const targetY = tiltAbs > 0.7 ? 1.5 + Math.min(3.5, (tiltAbs - 0.7) * 4.2) : 0.48;
+      r.y += (targetY - r.y) * Math.min(1, step * 4);
+      const targetYaw = Math.atan2(dx, dz);
+      r.yaw = targetYaw;
+      r.bankAngle += (MathUtils.clamp(rollRad * 0.85, -1.35, 1.35) - r.bankAngle) * Math.min(1, step * 4);
+      r.mesh.position.set(r.x, r.y, r.z);
+      r.mesh.rotation.order = "YXZ";
+      r.mesh.rotation.y = r.yaw;
+      r.mesh.rotation.z = r.bankAngle;
     }
     const camLocal = cameraWorldPos.clone();
     megaship.root.worldToLocal(camLocal);
     for (const door of megaship.airlocks) {
       let triggered = false;
       for (const r of racers) {
-        if (Math.abs(r.z - door.z) < 42) {
+        if (Math.hypot(r.x - door.localPos.x, r.z - door.localPos.z) < 48) {
           triggered = true;
           break;
         }
       }
-      if (!triggered && Math.abs(camLocal.z - door.z) < 26 && Math.abs(camLocal.x) < 16) {
+      if (!triggered && Math.hypot(camLocal.x - door.localPos.x, camLocal.z - door.localPos.z) < 34) {
         triggered = true;
       }
       door.targetOpen = triggered ? 1 : 0;
       door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, step * 5.2);
-      const slideDist = door.openAmount * (door.openR + 1.4);
-      door.leftLeaf.position.x = -door.leafW * 0.5 - slideDist;
-      door.rightLeaf.position.x = door.leafW * 0.5 + slideDist;
+      const slide = door.openAmount * (door.openR + 1.4);
+      door.leftLeaf.position.x = -door.leafW * 0.5 - slide;
+      door.rightLeaf.position.x = door.leafW * 0.5 + slide;
       door.collarMesh.rotation.z = door.openAmount * Math.PI * 0.65;
       if (door.openAmount > 0.72) {
         door.statusMat.color.setHex(3462041);
@@ -30266,13 +30945,14 @@ function createMegashipChaosSim(megaship) {
         door.statusMat.color.setHex(16498468);
         door.statusMat.emissive.setHex(16096779);
       } else {
-        door.statusMat.color.setHex(16729144);
-        door.statusMat.emissive.setHex(16723490);
+        door.statusMat.color.setHex(16726832);
+        door.statusMat.emissive.setHex(16722464);
       }
     }
-    const gMag = state.regime === "atmosphere" ? 21 : 1.6;
-    const gx = Math.sin(state.shipRollRad) * gMag;
-    const gy = -Math.cos(state.shipRollRad) * gMag;
+    const gx = physOut.gLocal.x;
+    const gy = physOut.gLocal.y;
+    const gz = physOut.gLocal.z;
+    const isSpace = physOut.regime === "space";
     for (const c of cargoItems) {
       if (c.suckedOut) {
         c.x += c.vx * step;
@@ -30280,11 +30960,11 @@ function createMegashipChaosSim(megaship) {
         c.z += c.vz * step;
         c.rx += c.vrx * step;
         c.ry += c.vry * step;
-        if (c.x > 160) {
+        if (c.x > 290) {
           c.suckedOut = false;
-          c.x = -6 + (Math.random() - 0.5) * 6;
-          c.y = 3 + Math.random() * 4;
-          c.z = -110 + Math.random() * 65;
+          c.x = 84 + (Math.random() - 0.5) * 10;
+          c.y = 3.5;
+          c.z = 10 + (Math.random() - 0.5) * 55;
           c.vx = c.vy = c.vz = 0;
         }
         c.mesh.position.set(c.x, c.y, c.z);
@@ -30293,137 +30973,68 @@ function createMegashipChaosSim(megaship) {
       }
       c.vx += gx * step;
       c.vy += gy * step;
-      const inBreachOpening = state.hullBreachActive && Math.abs(c.z - state.breachPos.z) < 22 && c.y > 1.2 && c.y < 11.8;
+      c.vz += gz * step;
+      const inBreachZone = state.hullBreachActive && Math.abs(c.z - breachPos.z) < 55 && c.x > 66;
       if (state.hullBreachActive) {
-        const dx = state.breachPos.x - c.x;
-        const dy = state.breachPos.y - c.y;
-        const dz = state.breachPos.z - c.z;
+        const dx = breachPos.x - c.x;
+        const dy = breachPos.y - c.y;
+        const dz = breachPos.z - c.z;
         const dist = Math.hypot(dx, dy, dz);
-        if (dist < 78) {
-          const suction = (state.regime === "space" ? 68 : 24) * Math.pow(1 - dist / 78, 1.15);
-          c.vx += dx / Math.max(1, dist) * suction * step;
-          c.vy += dy / Math.max(1, dist) * suction * step;
-          c.vz += dz / Math.max(1, dist) * suction * step;
-          c.vrx += 2.2 * step;
-          c.vry += 2.6 * step;
-          if (state.regime === "space" && inBreachOpening && c.x > 6.8) {
+        if (dist < 95) {
+          const pull = (isSpace ? 76 : 28) * Math.pow(1 - dist / 95, 1.1);
+          c.vx += dx / Math.max(1, dist) * pull * step;
+          c.vy += dy / Math.max(1, dist) * pull * step;
+          c.vz += dz / Math.max(1, dist) * pull * step;
+          c.vrx += 2 * step;
+          c.vry += 2.2 * step;
+          if (isSpace && inBreachZone && c.x > 93) {
             c.suckedOut = true;
-            c.vx = 30 + Math.random() * 16;
-            c.vy = (Math.random() - 0.5) * 9;
-            c.vz = (Math.random() - 0.5) * 9;
+            c.vx = 36 + Math.random() * 18;
+            c.vy = (Math.random() - 0.5) * 10;
+            c.vz = (Math.random() - 0.5) * 10;
             continue;
           }
         }
       }
-      c.vx *= Math.exp(-step * (state.regime === "space" ? 0.32 : 0.9));
-      c.vy *= Math.exp(-step * (state.regime === "space" ? 0.32 : 0.5));
-      c.vz *= Math.exp(-step * (state.regime === "space" ? 0.32 : 1.1));
+      const drag = Math.exp(-step * (isSpace ? 0.25 : 0.72));
+      c.vx *= drag;
+      c.vy *= Math.exp(-step * (isSpace ? 0.25 : 0.4));
+      c.vz *= drag;
       c.x += c.vx * step;
       c.y += c.vy * step;
       c.z += c.vz * step;
       c.rx += c.vrx * step;
       c.ry += c.vry * step;
       c.rz += c.vrz * step;
-      const hw = getCorridorHalfWidthAt(c.z);
-      const ch = getCorridorHeightAt(c.z);
-      const bounce = state.regime === "space" ? 0.65 : 0.32;
+      const relX = c.x - c.nA.x;
+      const relZ = c.z - c.nA.z;
+      const along = relX * c.dirX + relZ * c.dirZ;
+      const lateral = relX * c.rightX + relZ * c.rightZ;
+      const bounce = isSpace ? 0.62 : 0.32;
       if (c.y < c.halfR) {
         c.y = c.halfR;
         c.vy = Math.abs(c.vy) * bounce;
-        c.vrx *= 0.88;
-        c.vrz *= 0.88;
-      } else if (c.y > ch - c.halfR) {
-        c.y = ch - c.halfR;
+      } else if (c.y > c.maxH) {
+        c.y = c.maxH;
         c.vy = -Math.abs(c.vy) * bounce;
       }
-      if (c.x > hw - c.halfR && !(state.regime === "space" && inBreachOpening)) {
-        c.x = hw - c.halfR;
-        c.vx = -Math.abs(c.vx) * bounce;
-        c.vrx *= 0.88;
-      } else if (c.x < -(hw - c.halfR)) {
-        c.x = -(hw - c.halfR);
-        c.vx = Math.abs(c.vx) * bounce;
-        c.vrx *= 0.88;
-      }
-      if (c.z > 274) {
-        c.z = 274;
-        c.vz = -Math.abs(c.vz) * bounce;
-      } else if (c.z < -274) {
-        c.z = -274;
-        c.vz = Math.abs(c.vz) * bounce;
+      const maxLat = c.halfW - c.halfR;
+      if (Math.abs(lateral) > maxLat && !(isSpace && inBreachZone && lateral > 0)) {
+        const clampedLat = Math.sign(lateral) * maxLat;
+        const clampedAlong = MathUtils.clamp(along, 6, c.segLen - 6);
+        c.x = c.nA.x + c.dirX * clampedAlong + c.rightX * clampedLat;
+        c.z = c.nA.z + c.dirZ * clampedAlong + c.rightZ * clampedLat;
+        c.vx *= -bounce;
+        c.vz *= -bounce;
+      } else if (along < 4 || along > c.segLen - 4) {
+        const clampedAlong = MathUtils.clamp(along, 4, c.segLen - 4);
+        c.x = c.nA.x + c.dirX * clampedAlong + c.rightX * lateral;
+        c.z = c.nA.z + c.dirZ * clampedAlong + c.rightZ * lateral;
+        c.vx *= -bounce;
+        c.vz *= -bounce;
       }
       c.mesh.position.set(c.x, c.y, c.z);
       c.mesh.rotation.set(c.rx, c.ry, c.rz);
-    }
-    for (let i = 0; i < racers.length; i++) {
-      const r = racers[i];
-      r.laneChangeTimer -= step;
-      const hw = getCorridorHalfWidthAt(r.z) - 2.2;
-      if (r.laneChangeTimer <= 0) {
-        r.laneChangeTimer = 1.4 + Math.random() * 2.2;
-        r.targetLaneX = (Math.random() - 0.5) * (hw * 1.45);
-      }
-      for (const c of cargoItems) {
-        if (c.suckedOut || c.y > 4.5) continue;
-        const dz = c.z - r.z;
-        if (dz > 2 && dz < 34 && Math.abs(c.x - r.x) < 3.6) {
-          r.targetLaneX = c.x > 0 ? Math.max(-hw, c.x - 5.2) : Math.min(hw, c.x + 5.2);
-        }
-      }
-      let deckOffsetX = 0;
-      let deckOffsetY = 0;
-      let localRoll = 0;
-      if (r.z > 0 && r.z < 48) {
-        deckOffsetX = state.bay6DetachedFrac * 8.5;
-        deckOffsetY = -state.bay6DetachedFrac * 2.8;
-        localRoll = state.bay6DetachedFrac * 0.16;
-      } else if (r.z >= 48 && r.z < 96) {
-        deckOffsetX = Math.sin(elapsed * 1.15) * 3.8;
-        deckOffsetY = -Math.abs(Math.sin(elapsed * 1.15)) * 1.4;
-        localRoll = state.bay7SwingAngle;
-      }
-      let suctionPullX = 0;
-      if (state.hullBreachActive && Math.abs(r.z - state.breachPos.z) < 28) {
-        suctionPullX = state.regime === "space" ? 8.5 : 3.5;
-      }
-      const desiredX = Math.max(-hw, Math.min(hw, r.targetLaneX)) + deckOffsetX;
-      r.vx += ((desiredX - r.x) * 4.5 + suctionPullX - r.vx * 3.2) * step;
-      r.x = Math.max(-hw - 1 + deckOffsetX, Math.min(hw + 1 + deckOffsetX, r.x + r.vx * step));
-      const wallFactor = Math.max(0, (Math.abs(state.shipRollRad) - 0.65) / 0.92);
-      const wallSign = Math.sign(state.shipRollRad) || 1;
-      const targetWallY = wallFactor > 0.05 ? 1.8 + wallFactor * 3.2 : 0.35;
-      r.y += (targetWallY + deckOffsetY - r.y) * Math.min(1, step * 5);
-      r.wallAngle += (wallFactor * wallSign * 1.25 + localRoll - r.wallAngle) * Math.min(1, step * 5);
-      r.z += r.speed * step;
-      if (r.z > 276) {
-        r.z = -276;
-        r.x = (i % 3 - 1) * 6.5;
-      }
-      r.mesh.position.set(r.x, r.y, r.z);
-      r.mesh.rotation.order = "YXZ";
-      r.mesh.rotation.y = Math.atan2(r.vx, Math.max(12, r.speed)) * 0.75;
-      r.mesh.rotation.z = r.wallAngle - r.vx * 0.025;
-    }
-    if (state.regime === "space") {
-      for (const a of asteroids) {
-        a.x += a.vx * step;
-        a.y += a.vy * step;
-        a.z += a.vz * step;
-        a.mesh.rotation.x += a.vrx * step;
-        a.mesh.rotation.y += a.vry * step;
-        if (a.isStriker && Math.abs(a.x) < 22 && Math.abs(a.y) < 16 && Math.abs(a.z) < 240) {
-          triggerExplosion(a.z, Math.sign(a.x) * 8);
-          a.x = 140 + Math.random() * 140;
-          a.y = (Math.random() - 0.5) * 40;
-          a.z = -160 + Math.random() * 320;
-        }
-        if (a.x < -260 || a.z < -380) {
-          a.x = 160 + Math.random() * 160;
-          a.y = (Math.random() - 0.5) * 110;
-          a.z = -240 + Math.random() * 520;
-        }
-        a.mesh.position.set(a.x, a.y, a.z);
-      }
     }
     if (fireMat.opacity > 0.01) {
       let alive = 0;
@@ -30442,7 +31053,7 @@ function createMegashipChaosSim(megaship) {
         }
       }
       fireGeo.attributes.position.needsUpdate = true;
-      fireMat.opacity = alive > 0 ? Math.min(0.95, alive / 28) : 0;
+      fireMat.opacity = alive > 0 ? Math.min(0.96, alive / 28) : 0;
     }
     if (sparkMat.opacity > 0.01) {
       let alive = 0;
@@ -30451,7 +31062,8 @@ function createMegashipChaosSim(megaship) {
         const sp = sparkVel[i];
         if (sp.life > 0) {
           sp.life -= step;
-          sp.vy -= (state.regime === "atmosphere" ? 18 : 2) * step;
+          sp.vx += gx * step * 0.4;
+          sp.vy += gy * step * 0.4;
           arr[i * 3] += sp.vx * step;
           arr[i * 3 + 1] += sp.vy * step;
           arr[i * 3 + 2] += sp.vz * step;
@@ -30459,179 +31071,76 @@ function createMegashipChaosSim(megaship) {
         }
       }
       sparkGeo.attributes.position.needsUpdate = true;
-      sparkMat.opacity = alive > 0 ? Math.min(1, alive / 24) : 0;
+      sparkMat.opacity = alive > 0 ? Math.min(1, alive / 26) : 0;
     }
     if (state.hullBreachActive) {
-      airMat.opacity = state.regime === "space" ? 0.72 : 0.42;
+      airMat.opacity = isSpace ? 0.78 : 0.45;
       const arr = airGeo.attributes.position.array;
       for (let i = 0; i < airCount; i++) {
         const m = airMeta[i];
         const t = (m.phase + elapsed * m.speed) % 1;
         const ease = t * t;
-        const bp = state.breachPos;
-        const px = m.startX + (bp.x + 28 - m.startX) * ease;
-        const py = m.startY + (bp.y - m.startY) * ease + Math.sin(t * 14 + i) * (1 - t) * 1.4;
-        const pz = m.startZ + (bp.z - m.startZ) * ease;
-        arr[i * 3] = px;
-        arr[i * 3 + 1] = py;
-        arr[i * 3 + 2] = pz;
+        arr[i * 3] = m.startX + (breachPos.x + 36 - m.startX) * ease;
+        arr[i * 3 + 1] = m.startY + (breachPos.y - m.startY) * ease;
+        arr[i * 3 + 2] = m.startZ + (breachPos.z - m.startZ) * ease;
       }
       airGeo.attributes.position.needsUpdate = true;
     } else {
       airMat.opacity = 0;
     }
-    return {
-      regime: state.regime,
-      rollDeg: Math.round(MathUtils.radToDeg(state.shipRollRad)),
-      cameraShake: state.cameraShake,
-      hullBreachActive: state.hullBreachActive,
-      bay6Detached: state.bay6DetachedFrac > 0.2,
-      statusAlert: state.statusAlert
-    };
-  }
-  function dispose() {
-    simRoot.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-    });
-    exteriorRoot.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-    });
-    Object.values(sharedMats).forEach((m) => m.dispose());
-    crateMats.forEach((m) => m.dispose());
-    racerMats.forEach((m) => m.dispose());
-    crateTexA.dispose();
-    crateTexB.dispose();
-    crateTexC.dispose();
-    fireTex.dispose();
-    airTex.dispose();
-    sparkTex.dispose();
-    fireMat.dispose();
-    airMat.dispose();
-    sparkMat.dispose();
   }
   return {
     simRoot,
-    exteriorRoot,
+    exteriorDebrisRoot,
     racers,
     cargoItems,
-    asteroids,
-    setRegime,
-    setRollMode,
+    projectiles,
+    launchImpactOnZone,
+    triggerWingExplosion,
     setHullBreach,
-    setDetachCycle: (on) => state.detachCycle = Boolean(on),
-    setSwingActive: (on) => state.swingActive = Boolean(on),
-    triggerExplosion,
-    triggerAsteroidStrike,
     getState: () => ({ ...state }),
-    update,
-    dispose
+    update
   };
 }
 
 // Experimental/Level2Megaship/MegashipViewerApp.js
-var CAMERA_BOOKMARKS = {
-  panoramic: { pos: [-3.5, 6.2, -104], yaw: 0.08, pitch: -0.06, label: "Panoramic Deck" },
-  industrial: { pos: [0, 5.8, -182], yaw: 0, pitch: -0.04, label: "Orange Tunnel" },
-  hangar: { pos: [-14, 12.5, -274], yaw: 0.25, pitch: -0.18, label: "Hangar Hub" },
-  airlock: { pos: [0, 5.2, -128], yaw: 0, pitch: -0.03, label: "Airlock Portal" },
-  detach: { pos: [-5.5, 7.5, -18], yaw: 0.14, pitch: -0.1, label: "Detach & Swing" },
-  lab: { pos: [0, 5.5, 108], yaw: 0, pitch: -0.04, label: "White Lab" },
-  exterior: { pos: [148, 62, -165], yaw: -0.82, pitch: -0.22, label: "Exterior Hull" }
+var SECTOR_BOOKMARKS = {
+  exterior: { pos: [340, 145, -390], yaw: 0.72, pitch: -0.24, frame: "world", label: "Exterior Fall" },
+  hangar: { pos: [-16, 14, -595], yaw: Math.PI + 0.14, pitch: -0.1, frame: "ship", label: "Hangar Bay" },
+  engine: { pos: [115, 11, -370], yaw: Math.PI, pitch: -0.02, frame: "ship", label: "Engine Core" },
+  cargo: { pos: [-115, 6.5, -380], yaw: Math.PI, pitch: -0.04, frame: "ship", label: "Cargo Wing" },
+  nexus: { pos: [0, 11, -120], yaw: Math.PI, pitch: -0.1, frame: "ship", label: "4-Way Nexus" },
+  panoramic: { pos: [82, 7.2, -35], yaw: Math.PI - 0.18, pitch: -0.05, frame: "ship", label: "Panoramic Deck" },
+  bridge: { pos: [-6, 8.2, 188], yaw: Math.PI + 0.08, pitch: -0.08, frame: "ship", label: "Detach Bridge" },
+  lab: { pos: [72, 6.2, 425], yaw: Math.PI, pitch: -0.04, frame: "ship", label: "White Lab" },
+  escape: { pos: [0, 11, 665], yaw: Math.PI, pitch: -0.08, frame: "ship", label: "Escape Launch" }
 };
-function createStarfield() {
-  const count = 2800;
-  const pos = new Float32Array(count * 3);
-  const col = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const r = 1400 + Math.random() * 1400;
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.acos(2 * Math.random() - 1);
-    pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    pos[i * 3 + 1] = r * Math.cos(phi);
-    pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-    const tint = Math.random();
-    col[i * 3] = tint < 0.2 ? 0.72 : 1;
-    col[i * 3 + 1] = tint < 0.2 ? 0.86 : tint < 0.4 ? 0.92 : 1;
-    col[i * 3 + 2] = tint < 0.4 ? 1 : 0.84;
-  }
-  const geo = new BufferGeometry();
-  geo.setAttribute("position", new BufferAttribute(pos, 3));
-  geo.setAttribute("color", new BufferAttribute(col, 3));
-  const mat = new PointsMaterial({
-    size: 5.5,
-    vertexColors: true,
-    sizeAttenuation: true,
-    transparent: true,
-    opacity: 0.95
-  });
-  return new Points(geo, mat);
-}
-function createReentryPlasmaStreaks() {
-  const group = new Group();
-  const geo = new BoxGeometry(0.65, 0.65, 36);
-  const matHot = new MeshBasicMaterial({
-    color: "#ff8528",
-    transparent: true,
-    opacity: 0.72,
-    blending: AdditiveBlending,
-    depthWrite: false
-  });
-  const matCore = new MeshBasicMaterial({
-    color: "#ffe19c",
-    transparent: true,
-    opacity: 0.85,
-    blending: AdditiveBlending,
-    depthWrite: false
-  });
-  const streaks = [];
-  for (let i = 0; i < 240; i++) {
-    const m = new Mesh(geo, i % 3 === 0 ? matCore : matHot);
-    const side = i % 2 === 0 ? 1 : -1;
-    const dist = 26 + Math.random() * 115;
-    const ang = (Math.random() - 0.5) * Math.PI * 1.1;
-    m.position.set(
-      side * (24 + Math.abs(Math.cos(ang)) * dist),
-      Math.sin(ang) * dist * 0.7,
-      (Math.random() - 0.5) * 760
-    );
-    m.scale.set(0.5 + Math.random() * 1.4, 0.5 + Math.random() * 1.4, 0.7 + Math.random() * 2.2);
-    group.add(m);
-    streaks.push({ mesh: m, speed: 240 + Math.random() * 220 });
-  }
-  return { group, streaks };
-}
-function createAtmosphereBackdrop() {
-  const geo = new SphereGeometry(2600, 32, 20);
-  const mat = new ShaderMaterial({
-    side: BackSide,
-    depthWrite: false,
-    uniforms: {
-      uTopColor: { value: new Color("#1f0c16") },
-      uMidColor: { value: new Color("#9e2b14") },
-      uBottomColor: { value: new Color("#ff8b2b") }
-    },
-    vertexShader: `
-      varying vec3 vWorldPos;
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uTopColor;
-      uniform vec3 uMidColor;
-      uniform vec3 uBottomColor;
-      varying vec3 vWorldPos;
-      void main() {
-        float h = normalize(vWorldPos).y;
-        vec3 col = mix(uMidColor, uTopColor, smoothstep(0.0, 0.65, h));
-        col = mix(col, uBottomColor, smoothstep(0.15, -0.55, h));
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `
-  });
-  return new Mesh(geo, mat);
+function createMetallicEnvTexture(renderer) {
+  const pmrem = new PMREMGenerator(renderer);
+  const envScene = new Scene();
+  envScene.background = new Color("#10223b");
+  const skyBand = new Mesh(
+    new SphereGeometry(20, 16, 12),
+    new MeshBasicMaterial({ color: "#3b82c4", side: BackSide })
+  );
+  envScene.add(skyBand);
+  const warmPanel = new Mesh(
+    new PlaneGeometry(18, 8),
+    new MeshBasicMaterial({ color: "#ffab60", side: DoubleSide })
+  );
+  warmPanel.position.set(0, -10, 0);
+  warmPanel.rotation.x = Math.PI * 0.5;
+  envScene.add(warmPanel);
+  const coolPanel = new Mesh(
+    new PlaneGeometry(16, 16),
+    new MeshBasicMaterial({ color: "#bce4ff", side: DoubleSide })
+  );
+  coolPanel.position.set(8, 10, -6);
+  coolPanel.lookAt(0, 0, 0);
+  envScene.add(coolPanel);
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  return rt.texture;
 }
 var MegashipViewerApp = class {
   constructor(canvas, hudHooks = {}) {
@@ -30643,59 +31152,36 @@ var MegashipViewerApp = class {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.24;
+    this.renderer.toneMappingExposure = 1.18;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.scene = new Scene();
-    this.scene.background = new Color("#04070e");
-    this.scene.fog = new FogExp2("#281410", 22e-4);
-    this.camera = new PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.3, 6e3);
-    this.camPos = new Vector3(-3.5, 6.2, -104);
-    this.camYaw = 0.08;
-    this.camPitch = -0.06;
-    this.flySpeed = 48;
-    this.stars = createStarfield();
-    this.scene.add(this.stars);
-    this.atmoBackdrop = createAtmosphereBackdrop();
-    this.scene.add(this.atmoBackdrop);
-    const earthTex = createEarthTexture();
-    this.earthGroup = new Group();
-    const earthMesh = new Mesh(
-      new SphereGeometry(520, 48, 36),
-      new MeshStandardMaterial({ map: earthTex, roughness: 0.72, metalness: 0.08 })
-    );
-    this.earthGroup.add(earthMesh);
-    const haloMesh = new Mesh(
-      new SphereGeometry(536, 40, 28),
-      new MeshBasicMaterial({
-        color: "#4da8ff",
-        transparent: true,
-        opacity: 0.18,
-        side: BackSide,
-        blending: AdditiveBlending
-      })
-    );
-    this.earthGroup.add(haloMesh);
-    this.earthGroup.position.set(780, -320, 120);
-    this.scene.add(this.earthGroup);
-    this.reentry = createReentryPlasmaStreaks();
-    this.scene.add(this.reentry.group);
-    this.hemiLight = new HemisphereLight("#c4dcff", "#382418", 0.75);
+    this.scene.background = new Color("#061022");
+    this.scene.fog = new FogExp2("#284666", 38e-5);
+    this.scene.environment = createMetallicEnvTexture(this.renderer);
+    this.camera = new PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.4, 9500);
+    this.camFrame = "ship";
+    this.camPos = new Vector3(82, 7.2, -35);
+    this.camYaw = Math.PI - 0.18;
+    this.camPitch = -0.05;
+    this.flySpeed = 68;
+    this.hemiLight = new HemisphereLight("#9cc9f5", "#4a3328", 0.95);
     this.scene.add(this.hemiLight);
-    this.sunLight = new DirectionalLight("#fff1d6", 2.6);
-    this.sunLight.position.set(220, 140, -180);
-    this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight = new DirectionalLight("#fff5e2", 3.1);
+    this.sunLight.position.set(550, 320, -770);
     this.scene.add(this.sunLight);
-    this.reentryFill = new DirectionalLight("#ff6e24", 2.4);
-    this.reentryFill.position.set(-180, -60, 160);
-    this.scene.add(this.reentryFill);
+    this.shockBounce = new DirectionalLight("#ff7c30", 1.85);
+    this.shockBounce.position.set(-120, -450, 120);
+    this.scene.add(this.shockBounce);
+    this.physics = createMegashipPhysics();
+    this.atmosphere = createAtmosphereEnvironment(this.scene);
     this.megaship = generateCollapsingMegaship();
     this.scene.add(this.megaship.root);
-    this.chaos = createMegashipChaosSim(this.megaship);
-    this.scene.add(this.chaos.exteriorRoot);
+    this.chaos = createMegashipChaosSim(this.megaship, this.physics);
+    this.scene.add(this.chaos.exteriorDebrisRoot);
     this.setRegime("atmosphere");
     this.jumpToBookmark("panoramic");
+    setTimeout(() => this.chaos.launchImpactOnZone("port_cargo_wing"), 1200);
     this.keys = /* @__PURE__ */ new Set();
     this.isDragging = false;
     this.lastMouse = { x: 0, y: 0 };
@@ -30705,11 +31191,11 @@ var MegashipViewerApp = class {
     this._raf = requestAnimationFrame(this._loop);
   }
   async _detectWebGPU() {
-    let badge = "WebGL2 Engine (WebGPU Ready)";
+    let badge = "WebGL2 PBR \xB7 PMREM Active";
     try {
       if (typeof navigator !== "undefined" && navigator.gpu) {
         const adapter = await navigator.gpu.requestAdapter();
-        if (adapter) badge = "WebGPU Hardware Detected \xB7 High-FPS PBR";
+        if (adapter) badge = "WebGPU Ready \xB7 PBR + PMREM";
       }
     } catch {
     }
@@ -30719,20 +31205,14 @@ var MegashipViewerApp = class {
     window.addEventListener("keydown", (e) => {
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
       this.keys.add(e.code);
-      if (e.code === "KeyR") {
-        this.camPitch = 0;
-      }
+      if (e.code === "KeyR") this.camPitch = 0;
     });
-    window.addEventListener("keyup", (e) => {
-      this.keys.delete(e.code);
-    });
+    window.addEventListener("keyup", (e) => this.keys.delete(e.code));
     this.canvas.addEventListener("mousedown", (e) => {
       this.isDragging = true;
       this.lastMouse = { x: e.clientX, y: e.clientY };
     });
-    window.addEventListener("mouseup", () => {
-      this.isDragging = false;
-    });
+    window.addEventListener("mouseup", () => this.isDragging = false);
     window.addEventListener("mousemove", (e) => {
       if (!this.isDragging) return;
       const dx = e.clientX - this.lastMouse.x;
@@ -30746,17 +31226,43 @@ var MegashipViewerApp = class {
       "wheel",
       (e) => {
         e.preventDefault();
-        this.flySpeed = Math.max(10, Math.min(190, this.flySpeed * (e.deltaY < 0 ? 1.15 : 0.87)));
+        this.flySpeed = Math.max(14, Math.min(280, this.flySpeed * (e.deltaY < 0 ? 1.15 : 0.87)));
       },
       { passive: false }
     );
   }
-  _updateUnrealCamera(dt, shake) {
-    const quat = new Quaternion().setFromEuler(new Euler(this.camPitch, this.camYaw, 0, "YXZ"));
-    const forward = new Vector3(0, 0, -1).applyQuaternion(quat);
-    const right = new Vector3(1, 0, 0).applyQuaternion(quat);
+  setCameraFrame(frame) {
+    if (frame === this.camFrame) return;
+    if (frame === "world") {
+      this.megaship.root.localToWorld(this.camPos);
+    } else {
+      this.megaship.root.worldToLocal(this.camPos);
+    }
+    this.camFrame = frame;
+  }
+  jumpToBookmark(key) {
+    const b = SECTOR_BOOKMARKS[key];
+    if (!b) return;
+    this.camFrame = b.frame;
+    this.camPos.set(b.pos[0], b.pos[1], b.pos[2]);
+    this.camYaw = b.yaw;
+    this.camPitch = b.pitch;
+  }
+  setRegime(regime) {
+    const isSpace = regime === "space";
+    this.physics.setRegime(regime);
+    this.shockBounce.intensity = isSpace ? 0.08 : 1.85;
+    this.sunLight.intensity = isSpace ? 3.4 : 3;
+    this.hemiLight.intensity = isSpace ? 0.55 : 0.98;
+    this.scene.fog.color.setHex(isSpace ? 330260 : 2772597);
+    this.scene.fog.density = isSpace ? 18e-5 : 36e-5;
+  }
+  _updateUnrealCamera(dt, impactJolt) {
+    const localQuat = new Quaternion().setFromEuler(new Euler(this.camPitch, this.camYaw, 0, "YXZ"));
+    const forward = new Vector3(0, 0, -1).applyQuaternion(localQuat);
+    const right = new Vector3(1, 0, 0).applyQuaternion(localQuat);
     const up = new Vector3(0, 1, 0);
-    const boost = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") ? 2.4 : 1;
+    const boost = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") ? 2.5 : 1;
     const move = this.flySpeed * boost * dt;
     if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) this.camPos.addScaledVector(forward, move);
     if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) this.camPos.addScaledVector(forward, -move);
@@ -30764,51 +31270,18 @@ var MegashipViewerApp = class {
     if (this.keys.has("KeyA") || this.keys.has("ArrowLeft")) this.camPos.addScaledVector(right, -move);
     if (this.keys.has("KeyE") || this.keys.has("Space")) this.camPos.addScaledVector(up, move);
     if (this.keys.has("KeyQ") || this.keys.has("ControlLeft")) this.camPos.addScaledVector(up, -move);
-    const sx = shake > 0.01 ? (Math.random() - 0.5) * shake * 0.85 : 0;
-    const sy = shake > 0.01 ? (Math.random() - 0.5) * shake * 0.85 : 0;
-    this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
-    this.camera.quaternion.copy(quat);
-  }
-  jumpToBookmark(key) {
-    const b = CAMERA_BOOKMARKS[key];
-    if (!b) return;
-    this.camPos.set(b.pos[0], b.pos[1], b.pos[2]);
-    this.camYaw = key === "exterior" ? b.yaw : Math.PI + b.yaw;
-    this.camPitch = b.pitch;
-  }
-  setRegime(regime) {
-    const isSpace = regime === "space";
-    this.chaos.setRegime(regime);
-    this.stars.visible = isSpace;
-    this.atmoBackdrop.visible = !isSpace;
-    this.reentry.group.visible = !isSpace;
-    this.reentryFill.intensity = isSpace ? 0.15 : 2.6;
-    this.sunLight.color.setHex(isSpace ? 16777215 : 16764832);
-    this.sunLight.intensity = isSpace ? 3 : 2.2;
-    this.hemiLight.color.setHex(isSpace ? 10405375 : 16757632);
-    this.hemiLight.groundColor.setHex(isSpace ? 1581616 : 5579282);
-    this.scene.fog.color.setHex(isSpace ? 330002 : 3347983);
-    this.scene.fog.density = isSpace ? 55e-5 : 21e-4;
-    if (isSpace) {
-      this.earthGroup.position.set(740, -140, 80);
+    const shake = impactJolt > 0.05 ? impactJolt * 0.75 : 0;
+    const sx = shake ? (Math.random() - 0.5) * shake : 0;
+    const sy = shake ? (Math.random() - 0.5) * shake : 0;
+    if (this.camFrame === "ship") {
+      const worldPos = this.camPos.clone().add(new Vector3(sx, sy, 0));
+      this.megaship.root.localToWorld(worldPos);
+      this.camera.position.copy(worldPos);
+      this.camera.quaternion.copy(this.megaship.root.quaternion).multiply(localQuat);
     } else {
-      this.earthGroup.position.set(620, -640, 120);
+      this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
+      this.camera.quaternion.copy(localQuat);
     }
-  }
-  setRollMode(mode) {
-    this.chaos.setRollMode(mode);
-  }
-  setHullBreach(on) {
-    this.chaos.setHullBreach(on);
-  }
-  triggerExplosion() {
-    this.chaos.triggerExplosion();
-  }
-  triggerAsteroidStrike() {
-    if (this.chaos.getState().regime !== "space") {
-      this.setRegime("space");
-    }
-    this.chaos.triggerAsteroidStrike();
   }
   _onResize = () => {
     this.camera.aspect = window.innerWidth / window.innerHeight;
@@ -30819,21 +31292,32 @@ var MegashipViewerApp = class {
     this._raf = requestAnimationFrame(this._loop);
     const dt = Math.min(0.05, this.clock.getDelta());
     this.elapsed += dt;
-    this.earthGroup.rotation.y += dt * 0.018;
-    if (this.reentry.group.visible) {
-      for (const s of this.reentry.streaks) {
-        s.mesh.position.z -= s.speed * dt;
-        if (s.mesh.position.z < -380) s.mesh.position.z = 380;
-      }
+    const physOut = this.physics.update(dt, this.elapsed);
+    this.megaship.root.quaternion.copy(physOut.quaternion);
+    if (physOut.shudder) {
+      this.megaship.root.rotateZ(physOut.shudder);
     }
-    const telemetry = this.chaos.update(dt, this.elapsed, this.camPos);
-    this._updateUnrealCamera(dt, telemetry.cameraShake);
+    this.megaship.root.updateMatrixWorld(true);
+    this.atmosphere.update(dt, this.elapsed, this.physics.state);
+    if (this.physics.state.regime === "atmosphere") {
+      this.shockBounce.intensity = 0.5 + physOut.reentryHeat * 2;
+    }
+    this._updateUnrealCamera(dt, physOut.impactJolt);
+    this.chaos.update(dt, this.elapsed, physOut, this.camera.position);
     this.renderer.render(this.scene, this.camera);
     if (this.hud.onTelemetry) {
       this.hud.onTelemetry({
-        ...telemetry,
+        altitudeKm: (physOut.altitudeM / 1e3).toFixed(1),
+        fallSpeed: Math.round(physOut.fallSpeedMps),
+        mach: physOut.machNumber.toFixed(1),
+        rollDeg: physOut.rollDeg,
+        pitchDeg: physOut.pitchDeg,
+        rollRateDeg: physOut.rollRateDeg,
+        lastCause: physOut.lastCause,
+        openAirlocks: this.megaship.airlocks.filter((a) => a.openAmount > 0.35).length,
+        totalAirlocks: this.megaship.airlocks.length,
         flySpeed: Math.round(this.flySpeed),
-        openAirlocks: this.megaship.airlocks.filter((a) => a.openAmount > 0.35).length
+        camFrame: this.camFrame
       });
     }
   };
@@ -30843,24 +31327,25 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const canvas = document.getElementById("megaship-canvas");
     if (!canvas) return;
     const elGpu = document.getElementById("gpu-badge");
-    const elAlert = document.getElementById("status-alert");
+    const elCause = document.getElementById("torque-cause");
+    const elAlt = document.getElementById("tele-alt");
+    const elFall = document.getElementById("tele-fall");
     const elRoll = document.getElementById("tele-roll");
     const elAirlocks = document.getElementById("tele-airlocks");
     const elSpeed = document.getElementById("tele-speed");
-    const elBay6 = document.getElementById("tele-bay6");
+    const btnFrame = document.getElementById("btn-frame");
     const app = new MegashipViewerApp(canvas, {
       onGpuBadge: (txt) => {
         if (elGpu) elGpu.textContent = txt;
       },
       onTelemetry: (t) => {
-        if (elAlert) elAlert.textContent = t.statusAlert;
-        if (elRoll) elRoll.textContent = `${t.rollDeg}\xB0`;
-        if (elAirlocks) elAirlocks.textContent = `${t.openAirlocks} / 5`;
+        if (elCause) elCause.textContent = t.lastCause;
+        if (elAlt) elAlt.textContent = `${t.altitudeKm} km`;
+        if (elFall) elFall.textContent = t.fallSpeed > 0 ? `-${t.fallSpeed} m/s (M${t.mach})` : "ORBITAL 0G";
+        if (elRoll) elRoll.textContent = `${t.rollDeg}\xB0 (${t.rollRateDeg >= 0 ? "+" : ""}${t.rollRateDeg}\xB0/s)`;
+        if (elAirlocks) elAirlocks.textContent = `${t.openAirlocks} / ${t.totalAirlocks}`;
         if (elSpeed) elSpeed.textContent = `${t.flySpeed} m/s`;
-        if (elBay6) {
-          elBay6.textContent = t.bay6Detached ? "DETACHED!" : "LOCKED";
-          elBay6.style.color = t.bay6Detached ? "#ff7733" : "#34d399";
-        }
+        if (btnFrame) btnFrame.textContent = t.camFrame === "ship" ? "Cam Frame: Ship Deck" : "Cam Frame: World Space";
       }
     });
     window.__megashipApp = app;
@@ -30871,13 +31356,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         app.setRegime(btn.dataset.regime);
       });
     });
-    document.querySelectorAll("[data-roll]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-roll]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        app.setRollMode(btn.dataset.roll);
-      });
-    });
     document.querySelectorAll("[data-cam]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-cam]").forEach((b) => b.classList.remove("active"));
@@ -30885,20 +31363,39 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         app.jumpToBookmark(btn.dataset.cam);
       });
     });
+    document.getElementById("btn-hit-port")?.addEventListener("click", () => {
+      app.chaos.launchImpactOnZone("port_cargo_wing");
+    });
+    document.getElementById("btn-hit-engine")?.addEventListener("click", () => {
+      app.chaos.launchImpactOnZone("starboard_engine_bay");
+    });
+    document.getElementById("btn-blow-thruster")?.addEventListener("click", () => {
+      app.physics.triggerThrusterBlowout(1);
+    });
+    document.getElementById("btn-wing-explode")?.addEventListener("click", () => {
+      app.chaos.triggerWingExplosion();
+    });
     const btnBreach = document.getElementById("btn-breach");
     let breachOn = false;
     btnBreach?.addEventListener("click", () => {
       breachOn = !breachOn;
-      app.setHullBreach(breachOn);
+      app.chaos.setHullBreach(breachOn);
       btnBreach.classList.toggle("danger-active", breachOn);
-      btnBreach.textContent = breachOn ? "Seal Bay 4 Hull Breach" : "Shatter Bay 4 Glass (Decompress!)";
+      btnBreach.textContent = breachOn ? "Seal Starboard Breach" : "Shatter Starboard Glass (Decompress)";
     });
-    document.getElementById("btn-explode")?.addEventListener("click", () => app.triggerExplosion());
-    document.getElementById("btn-asteroid")?.addEventListener("click", () => {
-      document.querySelectorAll("[data-regime]").forEach((b) => {
-        b.classList.toggle("active", b.dataset.regime === "space");
-      });
-      app.triggerAsteroidStrike();
+    document.getElementById("btn-reset-drop")?.addEventListener("click", () => {
+      app.physics.resetOrbitalDrop();
+    });
+    const btnRcs = document.getElementById("btn-rcs");
+    let rcsOn = true;
+    btnRcs?.addEventListener("click", () => {
+      rcsOn = !rcsOn;
+      app.physics.setRcsDamper(rcsOn);
+      btnRcs.classList.toggle("active", rcsOn);
+      btnRcs.textContent = rcsOn ? "RCS Damper: ON" : "RCS Damper: FREE TUMBLE";
+    });
+    btnFrame?.addEventListener("click", () => {
+      app.setCameraFrame(app.camFrame === "ship" ? "world" : "ship");
     });
   });
 }
