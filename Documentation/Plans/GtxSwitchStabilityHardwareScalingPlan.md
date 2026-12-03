@@ -2,8 +2,10 @@
 
 > **TL;DR**: The branch was hard-reset to **`82be297`** (the "6 fixes" commit) and force-pushed; the previous build is
 > archived as `7fd29f8`. Since the reset: `2bc2b73` + `1707bab` (MatCap view-key shadow / cavity fix and its CPU
-> reference, §1.2) and `5b0c491` (Phase 1.1, §4.1). Nothing has been compiled or run yet — this sandbox has no Vulkan
-> SDK, `slangc` or build toolchain. This plan covers, in order: **(0)** your verification of the
+> reference, §1.2), `5b0c491` (Phase 1.1, §4.1) and `fb8fa23` (shadow flicker fix, §5.1). `Frontier Windows Build`
+> passes on all of them; `Frontier CI` (Linux) fails at the same build step on `82be297` itself, so that failure
+> predates these changes. Nothing has been run in the engine here — this sandbox has no Vulkan SDK, `slangc` or build
+> toolchain. This plan covers, in order: **(0)** your verification of the
 > reset build, **(1)** the HighEnd ↔ Low-End GTX switch, **(2)** High-End shadow stability, **(3)** `SystemHardwareProfile`,
 > **(4)** multithreaded startup baking + persistent caches, **(5)** hardware RTX. Each phase is one commit, verified on
 > your machine before the next starts. Only one of the report's four "root causes" survives source verification on this
@@ -116,14 +118,39 @@ this base, in this order, each verified before the next:
 
 | # | Candidate | How it is checked |
 | :-: | :--- | :--- |
-| 1 | Temporal phase in the shadow sample (`FrameIdx & 15` in `ComputeDeterministicShadowXi`, `SurfelDirectLighting.slang`) — pixel-independent, so the whole shadow moves together | Read the call sites on this base; if a static light + static geometry still advances the phase, lock the sample to the light centre |
+| 1 | Temporal phase in the shadow sample (`FrameIdx & 15` in `ComputeDeterministicShadowXi`, `SurfelDirectLighting.slang`) — pixel-independent, so the whole shadow moves together | **Confirmed and fixed in `fb8fa23` (§5.1)** |
 | 2 | `EvaluateSolarShadow` out-of-cascade fallback traces a 120 m any-hit ray (`2934`, `3093`) — inside an enclosed level it can shadow the whole stage | Reproduce on a level with a sun; replace with the analytic terminator only if reproduced |
 | 3 | Temporal SVGF history on the High-End path | Inspect the reprojection / history-flip conditions on this base |
 | 4 | Strip split (`DenoiseStepParams[0] = StripY`) writing per-strip uniforms | Check for slice reuse while an earlier chunk is in flight |
 
 **Decision I need from you:** for a static scene, do you want (a) a **hard, perfectly stable** shadow edge (no dithering,
 no penumbra), or (b) a **soft penumbra from a fixed, non-animated per-pixel pattern** (still no temporal flicker, but a
-visible dither pattern up close)? Default is (a) unless you say otherwise.
+visible dither pattern up close)? Default is (a) unless you say otherwise. `fb8fa23` applies (a) to every light shadow
+ray of the interactive engines.
+
+### 5.1 Shadow flicker fix (done — `fb8fa23`)
+
+**Cause.** `82be297` removed the per-pixel dither by making the noise functions constant
+(`SurfelSampleBlueNoise2D` → `SurfelSampleR2(ordinal, (0.5, 0.5))`, `EvaluateInterleavedGradientNoise01` → `0.5`), but
+left the per-frame phase that selects the light sample. With a constant seed that phase is the same for every pixel, so
+the shadow ray of a whole light jumped to a new point on the light every frame and the entire shadow moved with it.
+
+| Path | What advanced per frame | Fix |
+| :--- | :--- | :--- |
+| Surfel GI (low-end) | `ComputeDeterministicShadowXi`: `(FrameIdx & 15) * 5 + RayOrdinal` for the sun and the four local lights | Sun ray along the sun; local rays to the light centre (`SampleSurfelLuminaireShadowRay(..., LockCenter = true)`) |
+| High-End / OpenPBR | `EvaluateExactEmissiveVisibility`: `frac(0.5 + TempSeq * R2)` | One ray to the light centre for `EngineMode <= 3` |
+| High-End / OpenPBR | `EvaluateAreaQuadLightSplit`: tap rotation `frac(0.5 + TempSeq * 0.618)` | One ray to the quad centre for `EngineMode <= 3` |
+
+The path tracers (`EngineMode` 4 / 5) keep the jitter because they average it over samples, and
+`SurfelRadiosityIntegrate` keeps its per-surfel sample. `SourceRadius` is unchanged, so the Surfel GI penumbra width
+estimate still drives the SVGF blur.
+
+**Size of the motion** (one occluder 0.5 m below a light 2.5 m above the floor, 16-frame cycle): IES spot 1.45 m,
+1.55 m quad 8.39 m on the low-end path and 4.75 m on the High-End path; centre-locked 0 m.
+
+**Not changed, same leftover phase:** the High-End sun penumbra (`PixelR2` in `EvaluateSolarShadow`, per-pixel and
+animated — noise in the edge, not whole-shadow motion), the Surfel GI Hi-Z GTAO slice offset and the Surfel GI specular
+contact crevice ray. Say if you want those locked as well.
 
 ---
 
