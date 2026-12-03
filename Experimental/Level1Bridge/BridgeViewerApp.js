@@ -367,28 +367,34 @@ export function bootBridgeViewer() {
     const halfMain = (bridge?.params.mainSpan || 448) / 2;
     const topY = bridge?.getDeckY(0, "top") || 58;
     const botY = bridge?.getDeckY(0, "bottom") || 49;
-    const towerH = bridge?.params.towerHeight || 172;
+    const towerH = bridge?.params.towerHeight || 174;
     const startZ = -halfMain - 75;
-    const firstRamp = bridge?.deckRamps?.[1] || bridge?.deckRamps?.[0];
-    const rampZ = firstRamp ? (firstRamp.zEntryStart + firstRamp.zSlopeEnd) * 0.5 : -140;
-    const rampY = firstRamp ? firstRamp.getY(rampZ) : topY - 4;
+    const centerRamp = bridge?.deckRamps?.find((r) => r.kind === "center");
+    const cZ = centerRamp ? centerRamp.zEntryStart - 16 : -170;
+    const cY = bridge?.getDeckY(cZ, "top") || topY;
+    const sideRamp = bridge?.deckRamps?.find((r) => r.kind === "side" && r.sideSign === 1);
+    const sZ = sideRamp ? (sideRamp.zEntryStart + sideRamp.zSlopeEnd) * 0.5 : -330;
+    const sY = sideRamp ? sideRamp.getY(sZ) : topY - 4;
     return {
       hero: { pos: [265, 132, 330], target: [0, 68, 0] },
       topDeck: {
-        pos: [6.8, (bridge?.getDeckY(startZ, "top") || 54) + 2.7, startZ],
+        pos: [8.0, (bridge?.getDeckY(startZ, "top") || 54) + 2.7, startZ],
         target: [6.0, topY + 3.0, halfMain * 0.45],
       },
       bottomDeck: {
-        pos: [6.8, (bridge?.getDeckY(startZ, "bottom") || 45) + 2.6, startZ],
+        pos: [8.0, (bridge?.getDeckY(startZ, "bottom") || 45) + 2.6, startZ],
         target: [6.0, botY + 2.8, halfMain * 0.45],
       },
-      ramp: {
-        pos: [(bridge?.params.deckWidth || 34) * 0.5 + 34, rampY + 14, rampZ - 54],
-        target: [(bridge?.params.deckWidth || 34) * 0.5 + 3, rampY + 2, rampZ + 12],
+      centerSplit: {
+        pos: [0.5, cY + 13.5, cZ - 32],
+        target: [0, cY - 2.5, cZ + 52],
       },
-      truss: { pos: [42, topY - 19, halfMain * 0.35], target: [0, topY - 5, -halfMain * 0.15] },
+      ramp: {
+        pos: [(bridge?.params.deckWidth || 38) * 0.5 + 34, sY + 14, sZ - 54],
+        target: [(bridge?.params.deckWidth || 38) * 0.5 + 3, sY + 2, sZ + 12],
+      },
+      truss: { pos: [44, topY - 19, halfMain * 0.35], target: [0, topY - 5, -halfMain * 0.15] },
       saddle: { pos: [44, towerH + 10, -halfMain + 38], target: [16, towerH - 22, 20] },
-      caisson: { pos: [66, 13, halfMain + 52], target: [0, 74, halfMain] },
     };
   }
 
@@ -438,10 +444,10 @@ export function bootBridgeViewer() {
     if (el) {
       el.innerHTML = `
         <span><b>${s.decks === 2 ? "Double Deck" : "Single Deck"}</b> (${s.decks * 6} Lanes)</span>
-        <span><b>${s.rampCount || 0}</b> Transfer Ramps</span>
-        <span><b>${traffic?.vehicles.length || 0}</b> Live Vehicles</span>
-        <span><b>${construction?.zones.length || 0}</b> Roadwork Zones</span>
-        <span><b>${(s.triangles / 1000).toFixed(1)}k</b> Bridge Tris</span>
+        <span><b>${s.centerRampCount || 0}</b> Center + <b>${s.sideRampCount || 0}</b> Side Ramps</span>
+        <span><b>${s.crossoverCount || 0}</b> Split Crossovers</span>
+        <span><b>${traffic?.vehicles.length || 0}</b> Vehicles</span>
+        <span><b>${construction?.zones.length || 0}</b> Roadwork</span>
       `;
     }
   }
@@ -458,6 +464,8 @@ export function bootBridgeViewer() {
 
     const botCam = document.querySelector('[data-cam="bottomDeck"]');
     if (botCam) botCam.disabled = !params.doubleDeck;
+    const centerCam = document.querySelector('[data-cam="centerSplit"]');
+    if (centerCam) centerCam.disabled = !params.doubleDeck;
     const rampCam = document.querySelector('[data-cam="ramp"]');
     if (rampCam) rampCam.disabled = !params.doubleDeck;
 
@@ -617,8 +625,8 @@ export function bootBridgeViewer() {
         const speedEl = document.getElementById("drive-speed");
         if (speedEl) {
           const deckLbl = pl.activeRamp
-            ? (pl.activeRamp.toDeck === "top" ? "▲ CLIMBING TO TOP DECK" : "▼ DESCENDING TO BOTTOM DECK")
-            : (pl.deck === "bottom" ? "BOTTOM DECK" : "TOP DECK");
+            ? (pl.activeRamp.toDeck === "top" ? "▲ CLIMBING TO TOP DECK" : "▼ UNDERGROUND TO BOTTOM DECK")
+            : `${pl.deck === "bottom" ? "BOTTOM DECK" : "TOP DECK"}${pl.oncoming ? " · ONCOMING!" : ""}`;
           speedEl.textContent = `${Math.round(pl.speed * 3.6)} km/h · ${deckLbl}`;
         }
 
@@ -628,12 +636,17 @@ export function bootBridgeViewer() {
             rampPrompt.style.display = "inline-flex";
             rampPrompt.textContent =
               pl.activeRamp.toDeck === "top"
-                ? "▲ ON TRANSFER RAMP → UPPER DECK"
-                : "▼ ON TRANSFER RAMP → LOWER DECK";
+                ? `▲ ${pl.activeRamp.kind === "center" ? "CENTER" : "SIDE"} RAMP → UPPER DECK`
+                : `▼ ${pl.activeRamp.kind === "center" ? "CENTER" : "SIDE"} RAMP → LOWER DECK`;
+          } else if (pl.inCrossover) {
+            rampPrompt.style.display = "inline-flex";
+            rampPrompt.textContent = "⇄ SPLIT MEDIAN OPEN — Cross into Oncoming Lane!";
           } else if (pl.nearbyRamp) {
             rampPrompt.style.display = "inline-flex";
-            const dest = pl.nearbyRamp.ramp.toDeck === "top" ? "UPPER DECK ▲" : "LOWER DECK ▼";
-            rampPrompt.textContent = `← RAMP IN ${pl.nearbyRamp.dist}m · Steer Left [A] for ${dest}`;
+            const nr = pl.nearbyRamp.ramp;
+            const dest = nr.toDeck === "top" ? "UPPER ▲" : "LOWER ▼";
+            const where = nr.kind === "center" ? "INNER LANE (Center Slot)" : "OUTER EDGE (Side Ramp)";
+            rampPrompt.textContent = `RAMP IN ${pl.nearbyRamp.dist}m · ${where} → ${dest}`;
           } else {
             rampPrompt.style.display = "none";
           }

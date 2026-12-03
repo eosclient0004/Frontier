@@ -293,6 +293,8 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
     throttleInput: 0,
     activeRamp: null,
     nearbyRamp: null,
+    inCrossover: false,
+    oncoming: false,
     mesh: playerMesh,
   };
 
@@ -301,24 +303,31 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
     player.deck = deck;
     player.activeRamp = null;
     const maxMainX = bridge.params.deckWidth * 0.5 - 1.95;
-    if (player.x > maxMainX) player.x = bridge.getLaneX(1, bridge.params.lanesPerDirection - 1);
+    if (Math.abs(player.x) > maxMainX) {
+      player.x = bridge.getLaneX(player.x >= 0 ? 1 : -1, bridge.params.lanesPerDirection - 1);
+    }
   }
 
   function update(dt) {
     const limitZ = bridge.totalHalfLen - 8;
     const halfW = bridge.params.deckWidth * 0.5;
     const ramps = bridge.deckRamps || [];
+    const medianOpens = bridge.medianOpenZones || [];
+    const slot = bridge.centerSlot || { innerEdge: 1.3, outerEdge: 6.4 };
 
-    // 1. Update Autonomous Traffic Vehicles (car-following + roadwork merging + natural ramp transfers!)
+    // 1. Update Autonomous Traffic Vehicles (car-following + roadwork + boolean slot avoidance + natural center/side ramp transfers!)
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
       let desiredLane = v.baseLane;
       let speedCap = v.targetSpeed;
 
-      // Occasional outer-lane northbound cars organically take Inter-Deck Transfer Ramps!
-      if (!v.activeRamp && v.sideSign === 1 && v.baseLane === bridge.params.lanesPerDirection - 1 && (i % 3 === 0)) {
+      // Occasional northbound (+Z) cars take matching Center Underground Ramps OR Outer Side Ramps organically!
+      if (!v.activeRamp && v.dir === 1) {
         for (const r of ramps) {
-          if (r.fromDeck === v.deck && v.z >= r.zEntryStart - 2 && v.z <= r.zSlopeStart - 2) {
+          if (r.sideSign !== v.sideSign || r.fromDeck !== v.deck) continue;
+          const wantsCenter = r.kind === "center" && v.baseLane === 0 && i % 2 === 0;
+          const wantsSide = r.kind === "side" && v.baseLane === bridge.params.lanesPerDirection - 1 && i % 3 === 0;
+          if ((wantsCenter || wantsSide) && v.z >= r.zEntryStart - 2 && v.z <= r.zSlopeStart - 2) {
             v.activeRamp = r;
             break;
           }
@@ -327,11 +336,12 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
 
       if (v.activeRamp) {
         const r = v.activeRamp;
-        const targetX = v.z < r.zSlopeEnd ? r.centerX : bridge.getLaneX(1, v.baseLane);
+        const exitLane = r.kind === "center" ? 0 : v.baseLane;
+        const targetX = v.z < r.zSlopeEnd ? r.centerX : bridge.getLaneX(v.sideSign, exitLane);
         const dx = targetX - v.x;
         const latSpeed = Math.max(-5.5, Math.min(5.5, dx * 2.8));
         v.x += latSpeed * dt;
-        const rampSpeed = Math.min(v.targetSpeed, 23);
+        const rampSpeed = Math.min(v.targetSpeed, 24);
         v.speed += (rampSpeed - v.speed) * Math.min(1, dt * 4);
         v.z += v.speed * dt;
 
@@ -350,10 +360,24 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         continue;
       }
 
+      // Inner-lane Top-Deck vehicles that are NOT taking a center ramp smoothly merge to lane 1 around open boolean ramp wells!
+      if (v.deck === "top" && v.baseLane === 0) {
+        for (const r of ramps) {
+          if (r.kind !== "center" || r.sideSign !== v.sideSign) continue;
+          const ahead = (r.zEntryStart - v.z) * v.dir;
+          const behind = (v.z - r.zExitEnd) * v.dir;
+          const insideZ = v.z >= r.zEntryStart - 60 && v.z <= r.zExitEnd + 60;
+          if (insideZ || (ahead < 65 && behind < 25)) {
+            desiredLane = 1;
+            break;
+          }
+        }
+      }
+
       // Check upcoming construction zones in this vehicle's lane
       for (const zone of constructionZones) {
         if (zone.deck !== v.deck || zone.sideSign !== v.sideSign) continue;
-        if (zone.laneIdx !== v.baseLane) continue;
+        if (zone.laneIdx !== desiredLane) continue;
         const distToUpstream = (zone.zUpstream - v.z) * v.dir;
         const distPastEnd = (v.z - zone.zWorkEnd) * v.dir;
         if (distToUpstream < 95 && distPastEnd < 18) {
@@ -406,7 +430,7 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
       v.mesh.rotation.x = -Math.atan(slope) * v.dir;
     }
 
-    // 2. Update Player GT Racer (with REAL Physical Inter-Deck Transfer Ramp Driving!)
+    // 2. Update Player GT Racer (Full Support: Split Median Crossover into Oncoming Lane + Center Underground Ramps + Side Ramps!)
     if (player.active) {
       playerMesh.visible = true;
       const accel = player.throttleInput > 0 ? 22 : player.throttleInput < 0 ? 34 : 5;
@@ -422,83 +446,103 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
       if (player.z > limitZ - 12) {
         player.z = -limitZ + 20;
         player.activeRamp = null;
-        player.x = Math.min(player.x, halfW - 2.0);
+        player.x = Math.max(-(halfW - 2.0), Math.min(halfW - 2.0, player.x));
       }
 
-      // Detect open ramp portal mouth OR active ramp body
-      let minX = 1.65;
-      let maxX = halfW - 1.95;
+      const curSide = player.x >= 0 ? 1 : -1;
+      player.sideSign = curSide;
+      player.oncoming = player.x < -0.5;
+      player.inCrossover = medianOpens.some((m) => player.z >= m.zStart - 1 && player.z <= m.zEnd + 1);
 
-      // Check if approaching a ramp entry portal on our current deck
-      let openEntryRamp = null;
+      // Determine legal lateral [minX, maxX] bounds (respecting median barrier unless in Split Crossover Gap!)
+      let minX = player.inCrossover ? -(halfW - 1.95) : (curSide === 1 ? 1.55 : -(halfW - 1.95));
+      let maxX = player.inCrossover ? (halfW - 1.95) : (curSide === 1 ? (halfW - 1.95) : -1.55);
+
+      // Check if entering ANY ramp (Center Boolean Underground Slot OR Outer Side Cantilevered Ramp!)
+      let openSideEntry = null;
       if (!player.activeRamp) {
         for (const r of ramps) {
-          if (r.fromDeck === player.deck && player.z >= r.zEntryStart - 2 && player.z <= r.zSlopeStart + 2) {
-            openEntryRamp = r;
-            break;
+          if (r.fromDeck !== player.deck) continue;
+          if (r.kind === "center") {
+            if (player.z >= r.zEntryStart && player.z <= r.zSlopeStart + 4 && player.x >= r.minX - 0.5 && player.x <= r.maxX + 0.5) {
+              player.activeRamp = r;
+              break;
+            }
+          } else if (r.kind === "side" && r.sideSign === curSide) {
+            if (player.z >= r.zEntryStart - 2 && player.z <= r.zSlopeStart + 2) {
+              openSideEntry = r;
+              if (r.sideSign === 1) maxX = Math.max(maxX, r.maxX);
+              else minX = Math.min(minX, r.minX);
+              if (Math.abs(player.x) > halfW + 0.65 && player.z >= r.zSlopeStart - 1.5) {
+                player.activeRamp = r;
+              }
+              break;
+            }
           }
         }
       }
 
-      if (openEntryRamp) {
-        // Open the outer highway portal so player can steer smoothly onto the cantilevered ramp!
-        maxX = openEntryRamp.outerX;
-        if (player.x > halfW + 0.65 && player.z >= openEntryRamp.zSlopeStart - 1.5) {
-          player.activeRamp = openEntryRamp;
+      // On Top Deck, if passing an open boolean center well whose direction is BOTTOM->TOP (opposite), guide car cleanly around the parapet curb!
+      if (!player.activeRamp && player.deck === "top") {
+        for (const r of ramps) {
+          if (r.kind !== "center" || r.fromDeck === "top" || r.sideSign !== curSide) continue;
+          if (player.z >= r.zEntryStart + 3 && player.z <= r.zExitEnd - 4) {
+            if (r.sideSign === 1) minX = Math.max(minX, slot.outerEdge + 1.1);
+            else maxX = Math.min(maxX, -(slot.outerEdge + 1.1));
+          }
         }
       }
 
-      // If currently driving ON an inter-deck transfer ramp:
       let py = bridge.getDeckY(player.z, player.deck);
       let pSlope = bridge.getDeckSlope(player.z);
 
       if (player.activeRamp) {
         const r = player.activeRamp;
         if (player.z < r.zSlopeEnd) {
-          // On the inclined cantilevered steel ramp body — guardrails keep car safely on ramp!
-          minX = r.innerX;
-          maxX = r.outerX;
+          minX = r.minX;
+          maxX = r.maxX;
           py = r.getY(player.z);
           pSlope = r.getSlope(player.z);
         } else if (player.z <= r.zExitEnd + 2) {
-          // Inside the exit merge portal onto the destination deck!
           player.deck = r.toDeck;
-          minX = 1.65;
-          maxX = r.outerX;
+          if (r.kind === "side") {
+            if (r.sideSign === 1) { minX = 1.55; maxX = r.maxX; }
+            else { minX = r.minX; maxX = -1.55; }
+            if (player.z > r.zExitEnd - 8 && Math.abs(player.x) > halfW - 1.95 && player.steerInput === 0) {
+              const targetMerge = r.sideSign * (halfW - 2.4);
+              player.x += (targetMerge - player.x) * Math.min(1, dt * 6);
+            }
+          } else {
+            minX = r.sideSign === 1 ? 1.55 : -(halfW - 1.95);
+            maxX = r.sideSign === 1 ? (halfW - 1.95) : -1.55;
+          }
           py = bridge.getDeckY(player.z, player.deck);
           pSlope = bridge.getDeckSlope(player.z);
-          // Smooth merge guide back toward outer lane if player is still far out near the end of the exit mouth
-          if (player.z > r.zExitEnd - 8 && player.x > halfW - 1.95 && player.steerInput === 0) {
-            player.x += (halfW - 2.4 - player.x) * Math.min(1, dt * 6);
-          }
         } else {
-          // Completed transfer onto destination deck!
           player.deck = r.toDeck;
           player.activeRamp = null;
-          player.x = Math.min(player.x, halfW - 2.0);
+          player.x = Math.max(-(halfW - 2.0), Math.min(halfW - 2.0, player.x));
           py = bridge.getDeckY(player.z, player.deck);
           pSlope = bridge.getDeckSlope(player.z);
         }
       }
 
-      // Apply responsive steering within active road/ramp bounds
-      const targetVx = -player.steerInput * 13.8;
+      const targetVx = -player.steerInput * 14.2;
       player.vx += (targetVx - player.vx) * Math.min(1, dt * 11);
       player.x = Math.max(minX, Math.min(maxX, player.x + player.vx * dt));
       if (player.x <= minX + 0.02 || player.x >= maxX - 0.02) player.vx *= 0.25;
 
-      // Re-sample Y if still in openEntryRamp throat past halfW
-      if (!player.activeRamp && openEntryRamp && player.x > halfW + 0.2) {
-        py = openEntryRamp.getY(player.z);
-        pSlope = openEntryRamp.getSlope(player.z);
+      if (!player.activeRamp && openSideEntry && Math.abs(player.x) > halfW + 0.2) {
+        py = openSideEntry.getY(player.z);
+        pSlope = openSideEntry.getSlope(player.z);
       }
 
-      // Find nearest upcoming ramp on current deck for HUD indicator
+      // Find nearest upcoming ramp (Center OR Side) on current deck & side for HUD cue!
       player.nearbyRamp = null;
       if (!player.activeRamp) {
         let bestDist = 175;
         for (const r of ramps) {
-          if (r.fromDeck !== player.deck) continue;
+          if (r.fromDeck !== player.deck || r.sideSign !== curSide) continue;
           const d = r.zEntryStart - player.z;
           if (d > -14 && d < bestDist) {
             bestDist = d;
@@ -517,6 +561,7 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
     } else {
       playerMesh.visible = false;
       player.nearbyRamp = null;
+      player.inCrossover = false;
     }
   }
 

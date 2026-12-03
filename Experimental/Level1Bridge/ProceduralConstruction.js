@@ -225,12 +225,19 @@ export function generateConstructionZones(bridge, { count = 4, seed = 2026 } = {
     );
     if (overlaps) continue;
 
-    // Never block an inter-deck transfer ramp's entry or exit portal in the outer northbound lane!
-    if (sideSign === 1 && laneIdx === p.lanesPerDirection - 1 && bridge.deckRamps?.length) {
+    // Never block an inter-deck transfer ramp (center boolean slot OR outer side ramp) on either side!
+    if (bridge.deckRamps?.length) {
       const blocksRamp = bridge.deckRamps.some((r) => {
-        const nearEntry = r.fromDeck === deck && Math.abs(zCenter - r.zEntryStart) < 58;
-        const nearExit = r.toDeck === deck && Math.abs(zCenter - r.zExitEnd) < 58;
-        return nearEntry || nearExit;
+        if (r.sideSign !== sideSign) return false;
+        if (r.kind === "center" && laneIdx === 0) {
+          return zCenter > r.zEntryStart - 45 && zCenter < r.zExitEnd + 45;
+        }
+        if (r.kind === "side" && laneIdx === p.lanesPerDirection - 1) {
+          const nearEntry = r.fromDeck === deck && Math.abs(zCenter - r.zEntryStart) < 58;
+          const nearExit = r.toDeck === deck && Math.abs(zCenter - r.zExitEnd) < 58;
+          return nearEntry || nearExit;
+        }
+        return false;
       });
       if (blocksRamp) continue;
     }
