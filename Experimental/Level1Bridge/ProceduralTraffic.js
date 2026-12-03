@@ -280,6 +280,11 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
       windSlipVx: 0,
       bodyRoll: 0,
       windPhase: rng() * Math.PI * 2,
+      falling: false,
+      fallY: 0,
+      fallVy: 0,
+      fallPitch: 0,
+      fallRoll: 0,
       ...aero,
     });
   }
@@ -302,6 +307,9 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
     vx: 0,
     windDriftVx: 0,
     bodyRoll: 0,
+    falling: false,
+    fallVy: 0,
+    fallTimer: 0,
     speed: 38,
     minSpeed: 10,
     maxSpeed: 68,
@@ -324,7 +332,7 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
     }
   }
 
-  function update(dt, windSway = null, roadBlockers = []) {
+  function update(dt, windSway = null, roadBlockers = [], failureSystem = null) {
     const limitZ = bridge.totalHalfLen - 8;
     const halfW = bridge.params.deckWidth * 0.5;
     const ramps = bridge.deckRamps || [];
@@ -351,9 +359,30 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
       return { x: localX, y: localY, z, sway: null };
     }
 
-    // 1. Update Autonomous Traffic Vehicles (car-following + roadwork + boolean slot avoidance + natural ramps + REAL WIND SWAY PHYSICS!)
+    // 1. Update Autonomous Traffic Vehicles (car-following + roadwork + boolean slot avoidance + natural ramps + REAL WIND SWAY + FAILURE PHYSICS!)
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
+
+      // Handle airborne cars plunging off a Split Bridge chasm into the ocean/seabed below!
+      if (v.falling) {
+        v.fallVy -= 22.0 * dt;
+        v.fallY += v.fallVy * dt;
+        v.z += v.dir * v.speed * 0.72 * dt;
+        v.x += v.windSlipVx * dt;
+        v.fallPitch += 1.8 * dt;
+        v.fallRoll += (i % 2 === 0 ? 1.4 : -1.4) * dt;
+        v.mesh.position.set(v.x, v.fallY, v.z);
+        v.mesh.rotation.set(v.fallPitch, v.dir > 0 ? 0 : Math.PI, v.fallRoll);
+        if (v.fallY < -14) {
+          v.falling = false;
+          v.z = v.dir > 0 ? -limitZ + 12 : limitZ - 12;
+          v.x = bridge.getLaneX(v.sideSign, v.baseLane);
+          v.windSlipVx = 0;
+          v.speed = v.targetSpeed * 0.8;
+        }
+        continue;
+      }
+
       let desiredLane = v.baseLane;
       let speedCap = v.targetSpeed;
 
@@ -530,14 +559,52 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         v.windSlipVx = 0;
       }
 
-      const y = bridge.getDeckY(v.z, v.deck);
-      const slope = bridge.getDeckSlope(v.z);
-      placeOnSwayingDeck(v.mesh, v.x, y, v.z, v.dir, v.yaw, slope, v.bodyRoll);
+      const failInfo = failureSystem ? failureSystem.sampleRoadAt(v.z, v.x, v.deck) : null;
+      if (failInfo?.inGap) {
+        v.falling = true;
+        v.fallY = v.mesh.position.y;
+        v.fallVy = -2.5;
+        v.fallPitch = 0.25 * v.dir;
+        v.fallRoll = v.bodyRoll;
+        continue;
+      }
+
+      // Gravity slide along steeply tilted cable-snapped deck!
+      if (failInfo && Math.abs(failInfo.roll) > 0.08) {
+        v.windSlipVx += -9.81 * Math.sin(failInfo.roll) * 0.85 * dt;
+      }
+
+      const y = failInfo ? failInfo.y : bridge.getDeckY(v.z, v.deck);
+      const slope = failInfo ? failInfo.pitchSlope : bridge.getDeckSlope(v.z);
+      const extraRoll = failInfo ? failInfo.roll : 0;
+      placeOnSwayingDeck(v.mesh, v.x, y, v.z, v.dir, v.yaw, slope, v.bodyRoll + extraRoll);
     }
 
-    // 2. Update Player GT Racer (Full Support: Split Median Crossover into Oncoming Lane + Center Underground Ramps + Side Ramps!)
+    // 2. Update Player GT Racer (Full Support: Split Median Crossover + Center/Side Ramps + Bridge Failure Plunge!)
     if (player.active) {
       playerMesh.visible = true;
+      if (player.falling) {
+        player.fallTimer += dt;
+        player.fallVy -= 21.0 * dt;
+        player.y += player.fallVy * dt;
+        player.z += player.speed * 0.82 * dt;
+        player.worldPos.set(player.x, player.y, player.z);
+        playerMesh.position.set(player.x, player.y, player.z);
+        playerMesh.rotation.x += 0.9 * dt;
+        playerMesh.rotation.z += 0.65 * dt;
+        if (player.fallTimer > 2.3 || player.y < -12) {
+          player.falling = false;
+          player.fallTimer = 0;
+          player.z = -limitZ + 32;
+          player.x = bridge.getLaneX(1, 1);
+          player.y = bridge.getDeckY(player.z, player.deck);
+          player.speed = 36;
+          player.vx = 0;
+          player.windDriftVx = 0;
+        }
+        return;
+      }
+
       const accel = player.throttleInput > 0 ? 22 : player.throttleInput < 0 ? 34 : 5;
       const desiredSpeed =
         player.throttleInput > 0
@@ -690,12 +757,28 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         }
       }
 
+      const pFail = !player.activeRamp && failureSystem ? failureSystem.sampleRoadAt(player.z, player.x, player.deck) : null;
+      if (pFail?.inGap) {
+        player.falling = true;
+        player.fallVy = 2.0; // slight ramp jump kick off the split bridge lip!
+        player.fallTimer = 0;
+        return;
+      }
+      if (pFail) {
+        py = pFail.y;
+        pSlope = pFail.pitchSlope;
+        if (Math.abs(pFail.roll) > 0.08) {
+          player.windDriftVx += -9.81 * Math.sin(pFail.roll) * 0.72 * dt;
+        }
+      }
+
       player.y = py;
       player.bodyRoll += (playerTargetBodyRoll - player.bodyRoll) * Math.min(1, dt * 9);
       const steerYaw = Math.atan2(combinedVx, Math.max(12, player.speed)) * 0.85;
-      const placed = placeOnSwayingDeck(playerMesh, player.x, py, player.z, 1, steerYaw, pSlope, player.bodyRoll);
+      const failRoll = pFail ? pFail.roll : 0;
+      const placed = placeOnSwayingDeck(playerMesh, player.x, py, player.z, 1, steerYaw, pSlope, player.bodyRoll + failRoll);
       player.worldPos.set(placed.x, placed.y, placed.z);
-      player.worldRoll = placed.sway ? placed.sway.roll : 0;
+      player.worldRoll = (placed.sway ? placed.sway.roll : 0) + failRoll;
     } else {
       playerMesh.visible = false;
       player.nearbyRamp = null;

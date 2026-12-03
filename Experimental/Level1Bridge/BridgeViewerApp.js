@@ -10,6 +10,7 @@ import { createBridgeWindSway, WIND_PRESETS } from "./BridgeWindSway.js";
 import { createProceduralDrySeabed } from "./ProceduralDrySeabed.js";
 import { createProceduralCargoShips } from "./ProceduralCargoShips.js";
 import { createProceduralWeatherFX, WEATHER_FX_PRESETS } from "./ProceduralWeatherFX.js";
+import { createBridgeFailureSystem } from "./BridgeFailureSystem.js";
 
 /*==========================================================================================================================================
   LEVEL 1 — PROCEDURAL DOUBLE-DECK SUSPENSION BRIDGE + 3D GERSTNER OCEAN + VOLUMETRIC CLOUDS + TRAFFIC + ROADWORK
@@ -244,7 +245,21 @@ export function bootBridgeViewer() {
   const weatherFX = createProceduralWeatherFX();
   scene.add(weatherFX.root);
 
+  const failureSystem = createBridgeFailureSystem();
+  scene.add(failureSystem.root);
+
   const windSway = createBridgeWindSway();
+
+  // Connect Cargo Ship Smash -> Optional Automatic Cable Snap or Bridge Split Failure!
+  let pendingShipFailureTimer = -1;
+  let pendingShipFailureSpec = null;
+  cargoShips.setOnSmashImpact(({ z, sideSign }) => {
+    if (failureSystem.getShipTriggersFailure() && failureSystem.getState().mode === "intact") {
+      // Trigger realistic progressive cable snap (70%) or full bridge split (30%) 1.0s after ship & containers slam the deck!
+      pendingShipFailureTimer = 1.0;
+      pendingShipFailureSpec = { z, sideSign };
+    }
+  });
 
   // Simulation & World State
   const params = { ...DEFAULT_BRIDGE_PARAMS };
@@ -501,6 +516,7 @@ export function bootBridgeViewer() {
     );
     ocean.setSurgeLevel(simSettings.surgeLevel);
     cargoShips.setBridge(bridge);
+    failureSystem.setBridge(bridge);
     const endDeckY = bridge.getDeckY(halfLen, "top");
     const northCliff = createCoastalHeadland(halfLen + 115, 1, halfLen, endDeckY, bridge.effectiveTrussD);
     const southCliff = createCoastalHeadland(-(halfLen + 115), -1, halfLen, endDeckY, bridge.effectiveTrussD);
@@ -708,6 +724,41 @@ export function bootBridgeViewer() {
     });
     document.getElementById("btn-clear-ship")?.addEventListener("click", () => {
       cargoShips.clearWreck();
+      pendingShipFailureTimer = -1;
+    });
+    document.getElementById("btn-snap-cables")?.addEventListener("click", () => {
+      const res = failureSystem.triggerCableSnap();
+      if (res && !simSettings.driveMode) {
+        flyTarget = {
+          pos: new THREE.Vector3(res.side * 96, 108, res.z + 115),
+          target: new THREE.Vector3(0, 56, res.z),
+        };
+      }
+    });
+    document.getElementById("btn-split-bridge")?.addEventListener("click", () => {
+      const res = failureSystem.triggerBridgeSplit();
+      if (res && !simSettings.driveMode) {
+        flyTarget = {
+          pos: new THREE.Vector3(165, 118, res.z + 135),
+          target: new THREE.Vector3(0, 40, res.z),
+        };
+      }
+    });
+    document.getElementById("btn-repair-bridge")?.addEventListener("click", () => {
+      failureSystem.repairBridge();
+      pendingShipFailureTimer = -1;
+    });
+    document.getElementById("btn-auto-fail")?.addEventListener("click", (e) => {
+      const next = !failureSystem.getState().autoRandomFail;
+      failureSystem.setAutoRandomFail(next);
+      e.currentTarget.textContent = next ? "Auto Random Fail: ON" : "Auto Random Fail: OFF";
+      e.currentTarget.classList.toggle("active", next);
+    });
+    document.getElementById("btn-ship-causes-fail")?.addEventListener("click", (e) => {
+      const next = !failureSystem.getShipTriggersFailure();
+      failureSystem.setShipTriggersFailure(next);
+      e.currentTarget.textContent = next ? "Ship Causes Snap: ON" : "Ship Causes Snap: OFF";
+      e.currentTarget.classList.toggle("active", next);
     });
     document.querySelectorAll("[data-ocean]").forEach((btn) => {
       btn.addEventListener("click", () => applyOceanPreset(btn.dataset.ocean, { syncWind: true }));
@@ -833,14 +884,27 @@ export function bootBridgeViewer() {
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
 
-    // Aeroelastic wind sway + volumetric clouds + wave-riding Cargo Ships + Rain/Snow/Bridge Mist!
+    // Aeroelastic wind sway + Bridge Failure Modes + volumetric clouds + wave-riding Cargo Ships + Rain/Snow/Mist!
     windSway.update(dt);
     const windState = windSway.getState();
+
+    // Delayed chain-reaction failure when a Cargo Ship smashes & dumps containers onto the deck!
+    if (pendingShipFailureTimer > 0) {
+      pendingShipFailureTimer -= dt;
+      if (pendingShipFailureTimer <= 0 && pendingShipFailureSpec) {
+        const { z, sideSign } = pendingShipFailureSpec;
+        pendingShipFailureSpec = null;
+        if (Math.random() < 0.68) failureSystem.triggerCableSnap({ z, side: sideSign });
+        else failureSystem.triggerBridgeSplit({ z });
+      }
+    }
+
+    const failRes = failureSystem.update(dt, elapsed, windState.intensity);
     const flash = clouds.update(dt, camera.position);
     let shipRes = { cameraShake: 0, impactAlert: null };
     if (simSettings.worldMode === "ocean") {
       ocean.update(dt, elapsed, flash);
-      shipRes = cargoShips.update(dt, elapsed, ocean, windSway);
+      shipRes = cargoShips.update(dt, elapsed, ocean, windSway, failureSystem);
     } else {
       drySeabed.update(dt, elapsed, windState.intensity);
     }
@@ -863,8 +927,10 @@ export function bootBridgeViewer() {
 
     const windHud = document.getElementById("wind-telemetry");
     if (windHud) {
-      if (shipRes.impactAlert?.type === "wedged") {
-        windHud.innerHTML = `<span style="color:#fda4af;font-weight:700;">⚠ SHIP IMPACT @ ${shipRes.impactAlert.z}m · CONTAINERS BLOCKING TOP DECK!</span>`;
+      if (failRes.mode !== "intact" && failRes.statusText) {
+        windHud.innerHTML = `<span style="color:#fda4af;font-weight:700;">⚠ ${failRes.statusText}</span>`;
+      } else if (shipRes.impactAlert?.type === "wedged") {
+        windHud.innerHTML = `<span style="color:#fda4af;font-weight:700;">⚠ SHIP IMPACT @ ${shipRes.impactAlert.z}m · CARGO SPILLED ON TOP DECK!</span>`;
       } else if (shipRes.impactAlert?.type === "incoming") {
         windHud.innerHTML = `<span style="color:#fcd34d;font-weight:700;">⚠ ROGUE CARGO SHIP INCOMING (${Math.max(0, shipRes.impactAlert.distM)}m)</span>`;
       } else {
@@ -888,7 +954,7 @@ export function bootBridgeViewer() {
         traffic.player.throttleInput = up + down;
       }
       const blockers = simSettings.worldMode === "ocean" ? cargoShips.getActiveRoadBlockers() : [];
-      traffic.update(dt, windSway, blockers);
+      traffic.update(dt, windSway, blockers, failureSystem);
 
       // Dynamic Chase Camera when Drive & Weave Mode is active (follows exact Swaying Deck & Ramp elevation!)
       if (simSettings.driveMode && bridge) {
@@ -965,8 +1031,9 @@ export function bootBridgeViewer() {
       controls.update();
     }
 
-    if (shipRes.cameraShake > 0.01) {
-      const sh = shipRes.cameraShake * 1.85;
+    const totalShake = Math.max(shipRes.cameraShake || 0, failRes.cameraShake || 0);
+    if (totalShake > 0.01) {
+      const sh = totalShake * 1.95;
       camera.position.x += (Math.random() - 0.5) * sh;
       camera.position.y += (Math.random() - 0.5) * sh;
     }
