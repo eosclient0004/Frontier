@@ -8480,6 +8480,22 @@ bool VulkanWorldRenderSequence::ExecuteWorldRenderDispatch(
     if (LastRenderedUsedSurfelGi)
     {
         FlushAllAsyncDispatches();
+        // Low-VRAM adapters: free Surfel GI's viewport images (G-buffer, SVGF history, Hi-Z pyramid, display)
+        // before the next engine allocates its own full-resolution targets. Without this the two sets coexist
+        // and a 4 GB adapter can run out of DEVICE_LOCAL memory on the switch.
+        if (LowVramBudgetAdapter && BoundDevice != nullptr && SurfelGiPass &&
+            Config.Engine != WorldRenderEngine::SurfelGi)
+        {
+            const DeviceLocalBudgetReading BeforeRelease = BoundDevice->QueryDeviceLocalBudget();
+            SurfelGiPass->ReleaseTransientViewportTargets();
+            const DeviceLocalBudgetReading AfterRelease = BoundDevice->QueryDeviceLocalBudget();
+            std::fprintf(stderr,
+                "[VulkanWorldRenderSequence] Surfel GI viewport targets released on engine switch: device-local %.1f -> %.1f MiB (budget %.1f MiB)\n",
+                static_cast<double>(BeforeRelease.UsageBytes) / 1048576.0,
+                static_cast<double>(AfterRelease.UsageBytes) / 1048576.0,
+                static_cast<double>(AfterRelease.BudgetBytes) / 1048576.0);
+            PendingSwitchVramLog = true;
+        }
         LastRenderedUsedSurfelGi = false;
     }
     if (LegacyFlatSceneNeedsSync)
@@ -10432,6 +10448,16 @@ bool VulkanWorldRenderSequence::ExecuteWorldRenderDispatch(
     LastRenderedUsedSurfelGi    = false;
     HasValidRadiometricPickGBuf = true;
     LastDispatchMilliseconds    = TotalDispatchMs;
+    if (PendingSwitchVramLog && BoundDevice != nullptr)
+    {
+        PendingSwitchVramLog = false;
+        const DeviceLocalBudgetReading Reading = BoundDevice->QueryDeviceLocalBudget();
+        std::fprintf(stderr,
+            "[VulkanWorldRenderSequence] First dispatch after engine switch (%ux%u): device-local %.1f MiB (budget %.1f MiB)\n",
+            WidthPx, HeightPx,
+            static_cast<double>(Reading.UsageBytes) / 1048576.0,
+            static_cast<double>(Reading.BudgetBytes) / 1048576.0);
+    }
     return true;
 }
 
@@ -10584,7 +10610,19 @@ bool VulkanWorldRenderSequence::ExecuteSurfelGiDispatch(
     if (LowVramBudgetAdapter && !LastRenderedUsedSurfelGi && AccumulationHdrBuffer.ByteCapacity > 65536ull)
     {
         FlushAllAsyncDispatches();
+        const bool LogVram = (BoundDevice != nullptr);
+        const DeviceLocalBudgetReading BeforeRelease =
+            LogVram ? BoundDevice->QueryDeviceLocalBudget() : DeviceLocalBudgetReading {};
         ReleaseScreenIntermediateBuffers();
+        if (LogVram)
+        {
+            const DeviceLocalBudgetReading AfterRelease = BoundDevice->QueryDeviceLocalBudget();
+            std::fprintf(stderr,
+                "[VulkanWorldRenderSequence] High-End intermediates released on Surfel GI entry: device-local %.1f -> %.1f MiB (budget %.1f MiB)\n",
+                static_cast<double>(BeforeRelease.UsageBytes) / 1048576.0,
+                static_cast<double>(AfterRelease.UsageBytes) / 1048576.0,
+                static_cast<double>(AfterRelease.BudgetBytes) / 1048576.0);
+        }
     }
 
     // 1. Keep CWBVH8 TLAS/BLAS + Phase 7A Cluster Instance Pools live on rigid-body transforms (zero-stall deferred GPU copies!)

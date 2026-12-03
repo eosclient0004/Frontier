@@ -735,6 +735,32 @@ uint32_t VulkanInterchange::SelectMemoryTypeIndex(
     return UINT32_MAX;
 }
 
+DeviceLocalBudgetReading VulkanInterchange::QueryDeviceLocalBudget() const noexcept
+{
+    DeviceLocalBudgetReading Reading {};
+    if (PhysicalAdapter == VK_NULL_HANDLE || vkGetPhysicalDeviceMemoryProperties2 == nullptr)
+    {
+        return Reading;
+    }
+
+    VkPhysicalDeviceMemoryBudgetPropertiesEXT BudgetProps {};
+    BudgetProps.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT;
+    VkPhysicalDeviceMemoryProperties2 MemProps2 {};
+    MemProps2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2;
+    MemProps2.pNext = &BudgetProps;
+    vkGetPhysicalDeviceMemoryProperties2(PhysicalAdapter, &MemProps2);
+
+    for (uint32_t HeapIdx = 0u; HeapIdx < MemProps2.memoryProperties.memoryHeapCount; ++HeapIdx)
+    {
+        if ((MemProps2.memoryProperties.memoryHeaps[HeapIdx].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) != 0u)
+        {
+            Reading.BudgetBytes += static_cast<uint64_t>(BudgetProps.heapBudget[HeapIdx]);
+            Reading.UsageBytes  += static_cast<uint64_t>(BudgetProps.heapUsage[HeapIdx]);
+        }
+    }
+    return Reading;
+}
+
 uint64_t VulkanInterchange::QueryBufferDeviceAddress(VkBuffer BufferHandle) const noexcept
 {
     if (LogicalDevice == VK_NULL_HANDLE || BufferHandle == VK_NULL_HANDLE)

@@ -64,6 +64,12 @@ struct PooledMemoryPool
     uint64_t                    TotalAllocatedBytes = 0ull; // [B] - Combined bytes across slabs
 };
 
+struct DeviceLocalBudgetReading
+{
+    uint64_t BudgetBytes = 0ull; // [B] - Driver-reported DEVICE_LOCAL heap budget (0 when VK_EXT_memory_budget is absent)
+    uint64_t UsageBytes  = 0ull; // [B] - Driver-reported DEVICE_LOCAL heap usage
+};
+
 class VulkanInterchange
 {
 public:
@@ -94,6 +100,7 @@ public:
     [[nodiscard]] std::string_view QueryAdapterName() const noexcept     { return AdapterName; }
     [[nodiscard]] bool             QueryHardwareAccelerated() const noexcept { return HardwareAccelerated; }
     [[nodiscard]] uint64_t         QueryDeviceLocalVramBytes() const noexcept { return DeviceLocalVramBytes; }
+    [[nodiscard]] DeviceLocalBudgetReading QueryDeviceLocalBudget() const noexcept;
     [[nodiscard]] bool             QueryHardwareRayQuerySupported() const noexcept { return HardwareRayQuerySupported; }
     [[nodiscard]] bool             QueryUsesKhrDynamicRendering() const noexcept { return DynamicRenderingEnabled; }
     [[nodiscard]] bool             QueryUsesKhrSynchronization2() const noexcept { return Synchronization2Enabled; }

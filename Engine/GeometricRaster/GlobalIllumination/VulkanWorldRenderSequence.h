@@ -662,6 +662,7 @@ private:
     bool                                    HasValidRadiometricPickGBuf  = false;
     bool                                    LegacyFlatSceneNeedsSync     = false;
     bool                                    LowVramBudgetAdapter         = true;
+    bool                                    PendingSwitchVramLog         = false;
     std::thread                             BackgroundIsaPrewarmThread   {};
     std::atomic<bool>                       BackgroundIsaCancelRequested { false };
     std::atomic<bool>                       BackgroundIsaReady           { false };
