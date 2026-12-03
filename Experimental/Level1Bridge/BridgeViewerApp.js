@@ -8,6 +8,8 @@ import { createProceduralOcean, OCEAN_PRESETS } from "./ProceduralOcean.js";
 import { createProceduralClouds, CLOUD_PRESETS } from "./ProceduralClouds.js";
 import { createBridgeWindSway, WIND_PRESETS } from "./BridgeWindSway.js";
 import { createProceduralDrySeabed } from "./ProceduralDrySeabed.js";
+import { createProceduralCargoShips } from "./ProceduralCargoShips.js";
+import { createProceduralWeatherFX, WEATHER_FX_PRESETS } from "./ProceduralWeatherFX.js";
 
 /*==========================================================================================================================================
   LEVEL 1 — PROCEDURAL DOUBLE-DECK SUSPENSION BRIDGE + 3D GERSTNER OCEAN + VOLUMETRIC CLOUDS + TRAFFIC + ROADWORK
@@ -236,6 +238,12 @@ export function bootBridgeViewer() {
   const clouds = createProceduralClouds();
   scene.add(clouds.group);
 
+  const cargoShips = createProceduralCargoShips({ halfMain: 224, deckWidth: 38 });
+  scene.add(cargoShips.root);
+
+  const weatherFX = createProceduralWeatherFX();
+  scene.add(weatherFX.root);
+
   const windSway = createBridgeWindSway();
 
   // Simulation & World State
@@ -254,6 +262,8 @@ export function bootBridgeViewer() {
     cloudCoverage: CLOUD_PRESETS.cumulus.coverage,
     windPreset: "breeze",
     windIntensity: WIND_PRESETS.breeze.intensity,
+    weatherFxPreset: "clear",
+    mistLevel: WEATHER_FX_PRESETS.clear.mist,
   };
 
   let activeEnv = "golden";
@@ -276,11 +286,35 @@ export function bootBridgeViewer() {
     updateHudBadges();
   }
 
+  function applyWeatherFxPreset(presetKey) {
+    simSettings.weatherFxPreset = presetKey;
+    const wp = WEATHER_FX_PRESETS[presetKey] || WEATHER_FX_PRESETS.clear;
+    simSettings.mistLevel = wp.mist;
+    weatherFX.setPreset(presetKey);
+    const sl = document.getElementById("param-mist");
+    const val = document.getElementById("param-mist-val");
+    if (sl) sl.value = String(wp.mist);
+    if (val) val.textContent = `${Math.round(wp.mist * 100)}%`;
+    // Automatically pair heavy blizzard / storm downpour with matching clouds & strong wind sway!
+    if (presetKey === "blizzard") {
+      applyCloudPreset("tempest");
+      applyWindPreset("gale");
+    } else if (presetKey === "storm") {
+      applyCloudPreset("overcast");
+      applyWindPreset("gale");
+    } else if (presetKey === "snow") {
+      applyCloudPreset("overcast");
+    }
+    updateHudBadges();
+  }
+
   function applyWorldMode(mode) {
     simSettings.worldMode = mode === "dry" ? "dry" : "ocean";
     const isDry = simSettings.worldMode === "dry";
     ocean.group.visible = !isDry;
+    cargoShips.root.visible = !isDry;
     drySeabed.group.visible = isDry;
+    if (isDry) cargoShips.clearWreck();
     const surgeWrap = document.getElementById("surge-field");
     if (surgeWrap) surgeWrap.style.opacity = isDry ? "0.42" : "1";
     updateHudBadges();
@@ -363,18 +397,22 @@ export function bootBridgeViewer() {
         applyOceanPreset("violent", { syncWind: false });
         applyCloudPreset("overcast");
         applyWindPreset("gale");
+        applyWeatherFxPreset("storm");
       } else if (envKey === "midday") {
         applyOceanPreset("calm", { syncWind: false });
         applyCloudPreset("clear");
         applyWindPreset("calm");
+        applyWeatherFxPreset("clear");
       } else if (envKey === "golden") {
         applyOceanPreset("choppy", { syncWind: false });
         applyCloudPreset("cumulus");
         applyWindPreset("breeze");
+        applyWeatherFxPreset("clear");
       } else if (envKey === "twilight") {
         applyOceanPreset("choppy", { syncWind: false });
         applyCloudPreset("cumulus");
         applyWindPreset("breeze");
+        applyWeatherFxPreset("rain");
       }
     }
 
@@ -462,6 +500,7 @@ export function bootBridgeViewer() {
       bridge.params.deckWidth
     );
     ocean.setSurgeLevel(simSettings.surgeLevel);
+    cargoShips.setBridge(bridge);
     const endDeckY = bridge.getDeckY(halfLen, "top");
     const northCliff = createCoastalHeadland(halfLen + 115, 1, halfLen, endDeckY, bridge.effectiveTrussD);
     const southCliff = createCoastalHeadland(-(halfLen + 115), -1, halfLen, endDeckY, bridge.effectiveTrussD);
@@ -580,6 +619,7 @@ export function bootBridgeViewer() {
     document.querySelectorAll("[data-cloud]").forEach((b) => b.classList.toggle("active", b.dataset.cloud === simSettings.cloudPreset));
     document.querySelectorAll("[data-wind]").forEach((b) => b.classList.toggle("active", b.dataset.wind === simSettings.windPreset));
     document.querySelectorAll("[data-world]").forEach((b) => b.classList.toggle("active", b.dataset.world === simSettings.worldMode));
+    document.querySelectorAll("[data-wx]").forEach((b) => b.classList.toggle("active", b.dataset.wx === simSettings.weatherFxPreset));
     const wlBtn = document.querySelector('[data-cam="waterline"]');
     if (wlBtn) wlBtn.textContent = simSettings.worldMode === "dry" ? "Dry Seabed Bones" : "Under-Deck Waves";
 
@@ -635,6 +675,39 @@ export function bootBridgeViewer() {
       ocean.setSurgeLevel(v);
       const out = document.getElementById("param-surge-val");
       if (out) out.textContent = v >= 0.85 ? `${Math.round(v * 100)}% (Under-Deck!)` : `${Math.round(v * 100)}%`;
+    });
+    document.querySelectorAll("[data-wx]").forEach((btn) => {
+      btn.addEventListener("click", () => applyWeatherFxPreset(btn.dataset.wx));
+    });
+    document.getElementById("param-mist")?.addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      simSettings.mistLevel = v;
+      weatherFX.setMistLevel(v);
+      const out = document.getElementById("param-mist-val");
+      if (out) out.textContent = `${Math.round(v * 100)}%`;
+    });
+    document.getElementById("btn-ship-smash")?.addEventListener("click", () => {
+      if (simSettings.worldMode !== "ocean") applyWorldMode("ocean");
+      // Raise surge high enough for the ship's superstructure & containers to slam straight into the deck!
+      if (simSettings.surgeLevel < 0.78) {
+        simSettings.surgeLevel = 0.88;
+        ocean.setSurgeLevel(0.88);
+        const sl = document.getElementById("param-surge");
+        const val = document.getElementById("param-surge-val");
+        if (sl) sl.value = "0.88";
+        if (val) val.textContent = "88% (Under-Deck!)";
+      }
+      const res = cargoShips.triggerShipSmash();
+      // Gently frame the incoming rogue ship if not currently driving
+      if (res && !simSettings.driveMode) {
+        flyTarget = {
+          pos: new THREE.Vector3(res.approachSide * 135, 92, res.targetZ + 118),
+          target: new THREE.Vector3(res.approachSide * 25, 52, res.targetZ),
+        };
+      }
+    });
+    document.getElementById("btn-clear-ship")?.addEventListener("click", () => {
+      cargoShips.clearWreck();
     });
     document.querySelectorAll("[data-ocean]").forEach((btn) => {
       btn.addEventListener("click", () => applyOceanPreset(btn.dataset.ocean, { syncWind: true }));
@@ -760,21 +833,43 @@ export function bootBridgeViewer() {
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
 
-    // Aeroelastic wind sway engine + volumetric sky clouds + rising Gerstner waves OR dry seabed dust!
+    // Aeroelastic wind sway + volumetric clouds + wave-riding Cargo Ships + Rain/Snow/Bridge Mist!
     windSway.update(dt);
     const windState = windSway.getState();
     const flash = clouds.update(dt, camera.position);
+    let shipRes = { cameraShake: 0, impactAlert: null };
     if (simSettings.worldMode === "ocean") {
       ocean.update(dt, elapsed, flash);
+      shipRes = cargoShips.update(dt, elapsed, ocean, windSway);
     } else {
       drySeabed.update(dt, elapsed, windState.intensity);
     }
+
     const envCfg = ENV_PRESETS[activeEnv] || ENV_PRESETS.golden;
+    const wxOut = weatherFX.update(
+      dt,
+      elapsed,
+      camera.position,
+      bridge,
+      windState.intensity,
+      envCfg.fogColor,
+      envCfg.fogDensity
+    );
+    scene.fog.density = wxOut.effectiveFogDensity;
+    scene.fog.color.copy(wxOut.effectiveFogColor);
+    ocean.uniforms.uFogDensity.value = wxOut.effectiveFogDensity;
+    ocean.uniforms.uFogColor.value.copy(wxOut.effectiveFogColor);
     sunLight.intensity = envCfg.sunIntensity + flash * 2.2;
 
     const windHud = document.getElementById("wind-telemetry");
     if (windHud) {
-      windHud.innerHTML = `Wind <b>${windState.windKmh} km/h</b> · Sway <b>${windState.midSpanLatM >= 0 ? "+" : ""}${windState.midSpanLatM}m</b> · Bank <b>${windState.midSpanRollDeg >= 0 ? "+" : ""}${windState.midSpanRollDeg}°</b>`;
+      if (shipRes.impactAlert?.type === "wedged") {
+        windHud.innerHTML = `<span style="color:#fda4af;font-weight:700;">⚠ SHIP IMPACT @ ${shipRes.impactAlert.z}m · CONTAINERS BLOCKING TOP DECK!</span>`;
+      } else if (shipRes.impactAlert?.type === "incoming") {
+        windHud.innerHTML = `<span style="color:#fcd34d;font-weight:700;">⚠ ROGUE CARGO SHIP INCOMING (${Math.max(0, shipRes.impactAlert.distM)}m)</span>`;
+      } else {
+        windHud.innerHTML = `Wind <b>${windState.windKmh} km/h</b> · Sway <b>${windState.midSpanLatM >= 0 ? "+" : ""}${windState.midSpanLatM}m</b> · Bank <b>${windState.midSpanRollDeg >= 0 ? "+" : ""}${windState.midSpanRollDeg}°</b>`;
+      }
     }
 
     if (bridge?.mats?.beaconRed) {
@@ -792,7 +887,8 @@ export function bootBridgeViewer() {
         traffic.player.steerInput = left + right;
         traffic.player.throttleInput = up + down;
       }
-      traffic.update(dt, windSway);
+      const blockers = simSettings.worldMode === "ocean" ? cargoShips.getActiveRoadBlockers() : [];
+      traffic.update(dt, windSway, blockers);
 
       // Dynamic Chase Camera when Drive & Weave Mode is active (follows exact Swaying Deck & Ramp elevation!)
       if (simSettings.driveMode && bridge) {
@@ -867,6 +963,12 @@ export function bootBridgeViewer() {
         }
       }
       controls.update();
+    }
+
+    if (shipRes.cameraShake > 0.01) {
+      const sh = shipRes.cameraShake * 1.85;
+      camera.position.x += (Math.random() - 0.5) * sh;
+      camera.position.y += (Math.random() - 0.5) * sh;
     }
 
     renderer.render(scene, camera);

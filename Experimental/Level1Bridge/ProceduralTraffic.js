@@ -324,7 +324,7 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
     }
   }
 
-  function update(dt, windSway = null) {
+  function update(dt, windSway = null, roadBlockers = []) {
     const limitZ = bridge.totalHalfLen - 8;
     const halfW = bridge.params.deckWidth * 0.5;
     const ramps = bridge.deckRamps || [];
@@ -421,6 +421,33 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         }
       }
 
+      // Check spilled Cargo Ship shipping containers blocking Top Deck lanes!
+      let blockedAhead = false;
+      for (let bIdx = 0; bIdx < roadBlockers.length; bIdx++) {
+        const blk = roadBlockers[bIdx];
+        if (blk.deck !== v.deck) continue;
+        const distAhead = (blk.z - v.z) * v.dir;
+        if (distAhead > -6 && distAhead < 85) {
+          const laneX = bridge.getLaneX(v.sideSign, desiredLane);
+          if (laneX >= blk.minX - 1.3 && laneX <= blk.maxX + 1.3) {
+            // Try switching to an unblocked adjacent lane first
+            const altLane = desiredLane === 0 ? 2 : 0;
+            const altX = bridge.getLaneX(v.sideSign, altLane);
+            const altClear = !roadBlockers.some(
+              (o) => o.deck === v.deck && Math.abs(o.z - blk.z) < 28 && altX >= o.minX - 1.2 && altX <= o.maxX + 1.2
+            );
+            if (altClear) {
+              desiredLane = altLane;
+              speedCap = Math.min(speedCap, 14);
+            } else if (distAhead < 48) {
+              // Roadway genuinely jammed by crashed containers — slam on brakes & queue!
+              blockedAhead = true;
+              speedCap = distAhead < 14 ? 0.0 : Math.min(speedCap, (distAhead - 10) * 0.45);
+            }
+          }
+        }
+      }
+
       // Car-following headway check
       const targetX = bridge.getLaneX(v.sideSign, desiredLane);
       for (let j = 0; j < vehicles.length; j++) {
@@ -462,9 +489,9 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         }
       }
 
-      const accel = speedCap < v.speed ? 14 : 6.5;
+      const accel = speedCap < v.speed ? 16 : 6.5;
       v.speed += Math.sign(speedCap - v.speed) * Math.min(Math.abs(speedCap - v.speed), accel * dt);
-      v.speed = Math.max(3, v.speed);
+      v.speed = Math.max(blockedAhead ? 0 : 3, v.speed);
 
       // Integrate lateral wind slip + human driver counter-steer correction back to desired lane!
       v.windSlipVx += windPushAccel * dt;
@@ -628,6 +655,20 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
       if (player.x <= minX + 0.02 || player.x >= maxX - 0.02) {
         player.vx *= 0.25;
         player.windDriftVx *= 0.2;
+      }
+
+      // Physical collision deflection if Player GT Racer clips a spilled 40ft cargo container on Top Deck!
+      if (!player.activeRamp && player.deck === "top" && roadBlockers.length) {
+        for (let bIdx = 0; bIdx < roadBlockers.length; bIdx++) {
+          const blk = roadBlockers[bIdx];
+          if (player.z >= blk.zStart - 2.4 && player.z <= blk.zEnd + 2.4 && player.x >= blk.minX - 1.0 && player.x <= blk.maxX + 1.0) {
+            // Deflect sideways & scrub speed cleanly like grazing a steel container!
+            const pushSign = player.x >= blk.x ? 1 : -1;
+            player.x = pushSign > 0 ? blk.maxX + 1.15 : blk.minX - 1.15;
+            player.vx = pushSign * 6.5;
+            player.speed = Math.max(player.minSpeed, player.speed * 0.55);
+          }
+        }
       }
 
       if (!player.activeRamp && openSideEntry && Math.abs(player.x) > halfW + 0.2) {

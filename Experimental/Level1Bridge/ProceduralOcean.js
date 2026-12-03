@@ -513,6 +513,41 @@ export function createProceduralOcean({ towerHalfSpan = 224, shoreHalfLen = 544 
     sprayTex.dispose();
   }
 
+  // Exact CPU mirror of the 8-wave Gerstner shader so Cargo Ships & floating debris pitch/roll/heave on the real 3D waves!
+  const CPU_WAVES = [
+    [0.92, 0.38, 0.27, 165.0, 0.95],
+    [0.55, 0.84, 0.22, 102.0, 1.05],
+    [0.98, -0.22, 0.19, 70.0, 1.12],
+    [-0.32, 0.94, 0.16, 48.0, 1.18],
+    [0.78, -0.62, 0.14, 31.0, 1.25],
+    [0.26, 0.96, 0.11, 19.0, 1.35],
+    [-0.74, -0.67, 0.09, 13.5, 1.48],
+    [0.64, 0.76, 0.08, 9.2, 1.62],
+  ].map(([dx, dz, steep, wl, tMul]) => {
+    const l = Math.hypot(dx, dz);
+    const k = (Math.PI * 2) / wl;
+    const c = Math.sqrt(9.81 / k);
+    return { dx: dx / l, dz: dz / l, steep, k, c, tMul };
+  });
+
+  function sampleWaveHeight(x, z) {
+    const dist = Math.hypot(x, z);
+    const horizonAtten = 1 - Math.max(0, Math.min(1, (dist - 1350) / (2900 - 1350)));
+    const inten = Math.max(0, Math.min(1, uniforms.uIntensity.value));
+    const amp = (0.08 + (1.32 - 0.08) * Math.pow(inten, 1.2)) * horizonAtten;
+    const t = uniforms.uTime.value * uniforms.uWindSpeed.value;
+
+    let y = uniforms.uWaterLevel.value;
+    for (let i = 0; i < CPU_WAVES.length; i++) {
+      const w = CPU_WAVES[i];
+      const steepness = w.steep * amp;
+      const a = steepness / w.k;
+      const f = w.k * (w.dx * x + w.dz * z - w.c * (t * w.tMul));
+      y += a * Math.sin(f);
+    }
+    return y;
+  }
+
   return {
     group,
     uniforms,
@@ -521,6 +556,7 @@ export function createProceduralOcean({ towerHalfSpan = 224, shoreHalfLen = 544 
     setSurgeLevel,
     setBridgeBounds,
     syncEnvironment,
+    sampleWaveHeight,
     update,
     dispose,
   };

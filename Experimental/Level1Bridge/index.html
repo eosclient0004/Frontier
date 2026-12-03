@@ -138,6 +138,7 @@
 
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .btn-row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
   .ctrl-btn {
     height: 29px; border-radius: 8px; border: 1px solid var(--border);
     background: rgba(255, 255, 255, 0.06); color: var(--text);
@@ -149,6 +150,9 @@
   .ctrl-btn.ocean-active.active { background: rgba(56, 189, 248, 0.24); border-color: rgba(56, 189, 248, 0.65); color: #7dd3fc; }
   .ctrl-btn.dry-active.active { background: rgba(217, 169, 108, 0.28); border-color: rgba(217, 169, 108, 0.72); color: #fde68a; }
   .ctrl-btn.wind-active.active { background: rgba(52, 211, 153, 0.22); border-color: rgba(52, 211, 153, 0.62); color: #6ee7b7; }
+  .ctrl-btn.danger { background: rgba(244, 63, 94, 0.22); border-color: rgba(244, 63, 94, 0.55); color: #fda4af; }
+  .ctrl-btn.danger:hover { background: rgba(244, 63, 94, 0.36); color: #fff; }
+  .ctrl-btn.wx-active.active { background: rgba(147, 197, 253, 0.24); border-color: rgba(147, 197, 253, 0.65); color: #dbeafe; }
   .ctrl-btn.full { grid-column: 1 / -1; }
 
   .field { display: flex; flex-direction: column; gap: 3px; }
@@ -213,6 +217,25 @@
     <div class="field" id="surge-field">
       <div class="field-row"><span>Water Level / Surge</span><b id="param-surge-val">88% (Under-Deck!)</b></div>
       <input type="range" id="param-surge" min="0" max="1" step="0.02" value="0.88" />
+    </div>
+
+    <div class="section-label">Cargo Ship Hazard (Wave-Riding)</div>
+    <div class="btn-row">
+      <button type="button" class="ctrl-btn danger" id="btn-ship-smash">Smash Cargo Ship!</button>
+      <button type="button" class="ctrl-btn" id="btn-clear-ship">Clear Wreck</button>
+    </div>
+
+    <div class="section-label">Weather FX: Rain, Snow &amp; Bridge Mist</div>
+    <div class="btn-row-5">
+      <button type="button" class="ctrl-btn sm wx-active active" data-wx="clear">Clear</button>
+      <button type="button" class="ctrl-btn sm wx-active" data-wx="rain">Rain</button>
+      <button type="button" class="ctrl-btn sm wx-active" data-wx="storm">Storm</button>
+      <button type="button" class="ctrl-btn sm wx-active" data-wx="snow">Snow</button>
+      <button type="button" class="ctrl-btn sm wx-active" data-wx="blizzard">Blizz</button>
+    </div>
+    <div class="field">
+      <div class="field-row"><span>Bridge Foggy Mist</span><b id="param-mist-val">6%</b></div>
+      <input type="range" id="param-mist" min="0" max="1" step="0.02" value="0.06" />
     </div>
 
     <div class="section-label">Wind Bridge Sway (Aeroelastic)</div>
