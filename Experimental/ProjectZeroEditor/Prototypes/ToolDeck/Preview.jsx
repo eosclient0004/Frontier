@@ -19,7 +19,6 @@ import { Inspector } from "./Inspector.jsx";
 import { ToolOptions } from "./ToolOptions.jsx";
 import {
   createHeadlessParticleController,
-  ParticleWorkspaceHeader,
   ParticleViewportPlaceholder,
 } from "./ParticleWorkspaceBridge.jsx";
 import "./TyrePlugin.js";
@@ -322,45 +321,32 @@ function Preview()
         )}
         <section className="pv-dock pv-centre">
           <div className="pv-tab">{IsParticles ? "Particles" : "Viewport"}</div>
-          {IsParticles ? (
-            <ParticleWorkspaceHeader
-              controller={ParticleControllerRef.current}
-              snapshot={ParticleSnapshot}
-              viewMode={ParticleViewMode}
-              onViewMode={AssignParticleViewMode}
-              timelineOpen={TimelineOpen}
-              onToggleTimeline={() => AssignTimelineOpen((Open) => !Open)}
-            />
-          ) : (
-            <>
-              <header className="pv-scene">
-                <button type="button" className={"pv-level" + (Switching ? " open" : "")} aria-haspopup="listbox" aria-expanded={Switching} onClick={() => AssignSwitching(!Switching)} title="Switch level">
-                  <span className="pv-scene-symbol"><Box size={16} strokeWidth={1.6} /></span>
-                  <span className="pv-level-text"><strong>{Level.Name}</strong><small>{Summary(Level)}</small></span>
-                  <ChevronDown size={13} className="pv-dim" />
-                </button>
-                {Switching && <LevelSwitcher Current={LevelKey} Choose={AssignLevelKey} Close={() => AssignSwitching(false)} />}
-                <div className="pv-modes">
-                  <button type="button" className="on"><Pencil size={12} />Edit</button>
-                  <button type="button"><FlaskConical size={12} />Sim</button>
-                  <button type="button" className="pv-play"><Play size={12} />Play</button>
-                </div>
-              </header>
-              <div className="pv-construct">
-                <button type="button" className="pv-construct-button"><span className="pv-blob" />Construct<small>Ctrl+A</small></button>
-                <button type="button" className="pv-square" aria-label="Fit"><LayoutGrid size={13} /></button>
-                <button type="button" className="pv-perspective"><Cue size={12} />Perspective<ChevronDown size={13} /></button>
-                <span className="pv-spacer" />
-                <button type="button" className="pv-round" aria-label="Split"><Columns2 size={13} /></button>
-                <button type="button" className="pv-round" aria-label="Statistics"><ChartColumn size={13} /></button>
-                <button type="button" className="pv-round" aria-label="Layout"><PanelsLeftRight size={13} /></button>
-              </div>
-              <div className={"pv-heading" + (Piece ? "" : " empty")}>
-                <small>{Piece ? Piece.Category.toUpperCase() : "NOTHING SELECTED"}</small>
-                <strong>{Piece ? Piece.Name : Level.Name}</strong>
-              </div>
-            </>
-          )}
+          <header className="pv-scene">
+            <button type="button" className={"pv-level" + (Switching ? " open" : "")} aria-haspopup="listbox" aria-expanded={Switching} onClick={() => AssignSwitching(!Switching)} title="Switch level">
+              <span className="pv-scene-symbol"><Box size={16} strokeWidth={1.6} /></span>
+              <span className="pv-level-text"><strong>{Level.Name}</strong><small>{Summary(Level)}</small></span>
+              <ChevronDown size={13} className="pv-dim" />
+            </button>
+            {Switching && <LevelSwitcher Current={LevelKey} Choose={AssignLevelKey} Close={() => AssignSwitching(false)} />}
+            <div className="pv-modes">
+              <button type="button" className="on"><Pencil size={12} />Edit</button>
+              <button type="button"><FlaskConical size={12} />Sim</button>
+              <button type="button" className="pv-play" onClick={() => IsParticles && ParticleControllerRef.current?.app.togglePlay()}><Play size={12} />Play</button>
+            </div>
+          </header>
+          <div className="pv-construct">
+            <button type="button" className="pv-construct-button"><span className="pv-blob" />Construct<small>Ctrl+A</small></button>
+            <button type="button" className="pv-square" aria-label="Fit"><LayoutGrid size={13} /></button>
+            <button type="button" className="pv-perspective"><Cue size={12} />Perspective<ChevronDown size={13} /></button>
+            <span className="pv-spacer" />
+            <button type="button" className="pv-round" aria-label="Split"><Columns2 size={13} /></button>
+            <button type="button" className="pv-round" aria-label="Statistics"><ChartColumn size={13} /></button>
+            <button type="button" className="pv-round" aria-label="Layout" onClick={() => IsParticles && AssignTimelineOpen((Open) => !Open)} title={IsParticles ? "Toggle Timeline" : "Layout"}><PanelsLeftRight size={13} /></button>
+          </div>
+          <div className={"pv-heading" + ((IsParticles ? ParticleSnapshot?.node : Piece) ? "" : " empty")}>
+            <small>{IsParticles ? (ParticleSnapshot?.node?.Kind || "PARTICLES").toUpperCase() : (Piece ? Piece.Category.toUpperCase() : "NOTHING SELECTED")}</small>
+            <strong>{IsParticles ? (ParticleSnapshot?.node?.Name || ParticleSnapshot?.scene?.Name || "Particle Studio") : (Piece ? Piece.Name : Level.Name)}</strong>
+          </div>
           <ToolDeck ref={Deck} Report={Report} />
           {IsParticles ? (
             <>
