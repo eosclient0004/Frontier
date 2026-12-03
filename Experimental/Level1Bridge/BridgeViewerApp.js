@@ -6,6 +6,8 @@ import { generateConstructionZones } from "./ProceduralConstruction.js";
 import { createTrafficSimulation } from "./ProceduralTraffic.js";
 import { createProceduralOcean, OCEAN_PRESETS } from "./ProceduralOcean.js";
 import { createProceduralClouds, CLOUD_PRESETS } from "./ProceduralClouds.js";
+import { createBridgeWindSway, WIND_PRESETS } from "./BridgeWindSway.js";
+import { createProceduralDrySeabed } from "./ProceduralDrySeabed.js";
 
 /*==========================================================================================================================================
   LEVEL 1 — PROCEDURAL DOUBLE-DECK SUSPENSION BRIDGE + 3D GERSTNER OCEAN + VOLUMETRIC CLOUDS + TRAFFIC + ROADWORK
@@ -224,12 +226,17 @@ export function bootBridgeViewer() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   let envRT = null;
 
-  // 3D Gerstner Wave Ocean + Volumetric Sky Cloud Dome & 3D Low-Altitude Tower Clouds!
+  // 3D Gerstner Wave Ocean + Dry Seabed Skeleton Canyon + Volumetric Sky Clouds + Aeroelastic Wind Sway Engine!
   const ocean = createProceduralOcean({ towerHalfSpan: 224, shoreHalfLen: 544 });
   scene.add(ocean.group);
 
+  const drySeabed = createProceduralDrySeabed({ halfMain: 224 });
+  scene.add(drySeabed.group);
+
   const clouds = createProceduralClouds();
   scene.add(clouds.group);
+
+  const windSway = createBridgeWindSway();
 
   // Simulation & World State
   const params = { ...DEFAULT_BRIDGE_PARAMS };
@@ -239,10 +246,14 @@ export function bootBridgeViewer() {
     constructionSeed: 2026,
     activeDeck: "top",
     driveMode: false,
+    worldMode: "ocean", // "ocean" (Rising Under-Deck Surge Waves) | "dry" (Dry Seabed w/ Giant Skeletons & Bones)
+    surgeLevel: 0.88,   // 0..1 rising water level up to very bottom of lower bridge deck (never passes it!)
     oceanPreset: "choppy",
     oceanIntensity: OCEAN_PRESETS.choppy.intensity,
     cloudPreset: "cumulus",
     cloudCoverage: CLOUD_PRESETS.cumulus.coverage,
+    windPreset: "breeze",
+    windIntensity: WIND_PRESETS.breeze.intensity,
   };
 
   let activeEnv = "golden";
@@ -253,7 +264,29 @@ export function bootBridgeViewer() {
   let flyTarget = null;
   const keys = new Set();
 
-  function applyOceanPreset(presetKey) {
+  function applyWindPreset(presetKey) {
+    simSettings.windPreset = presetKey;
+    const wp = WIND_PRESETS[presetKey] || WIND_PRESETS.breeze;
+    simSettings.windIntensity = wp.intensity;
+    windSway.setPreset(presetKey);
+    const sl = document.getElementById("param-wind");
+    const val = document.getElementById("param-wind-val");
+    if (sl) sl.value = String(wp.intensity);
+    if (val) val.textContent = `${wp.speedKmh} km/h`;
+    updateHudBadges();
+  }
+
+  function applyWorldMode(mode) {
+    simSettings.worldMode = mode === "dry" ? "dry" : "ocean";
+    const isDry = simSettings.worldMode === "dry";
+    ocean.group.visible = !isDry;
+    drySeabed.group.visible = isDry;
+    const surgeWrap = document.getElementById("surge-field");
+    if (surgeWrap) surgeWrap.style.opacity = isDry ? "0.42" : "1";
+    updateHudBadges();
+  }
+
+  function applyOceanPreset(presetKey, { syncWind = true } = {}) {
     simSettings.oceanPreset = presetKey;
     const op = OCEAN_PRESETS[presetKey] || OCEAN_PRESETS.choppy;
     simSettings.oceanIntensity = op.intensity;
@@ -262,6 +295,11 @@ export function bootBridgeViewer() {
     const val = document.getElementById("param-waves-val");
     if (sl) sl.value = String(op.intensity);
     if (val) val.textContent = `${Math.round(op.intensity * 100)}%`;
+    // Automatically couple bridge wind sway to weather / sea state!
+    if (syncWind) {
+      const windMap = { calm: "calm", choppy: "breeze", violent: "gale", hurricane: "hurricane" };
+      applyWindPreset(windMap[presetKey] || "breeze");
+    }
     updateHudBadges();
   }
 
@@ -322,17 +360,21 @@ export function bootBridgeViewer() {
 
     if (autoAtmosphere) {
       if (envKey === "storm") {
-        applyOceanPreset("violent");
+        applyOceanPreset("violent", { syncWind: false });
         applyCloudPreset("overcast");
+        applyWindPreset("gale");
       } else if (envKey === "midday") {
-        applyOceanPreset("calm");
+        applyOceanPreset("calm", { syncWind: false });
         applyCloudPreset("clear");
+        applyWindPreset("calm");
       } else if (envKey === "golden") {
-        applyOceanPreset("choppy");
+        applyOceanPreset("choppy", { syncWind: false });
         applyCloudPreset("cumulus");
+        applyWindPreset("breeze");
       } else if (envKey === "twilight") {
-        applyOceanPreset("choppy");
+        applyOceanPreset("choppy", { syncWind: false });
         applyCloudPreset("cumulus");
+        applyWindPreset("breeze");
       }
     }
 
@@ -373,6 +415,7 @@ export function bootBridgeViewer() {
       count: simSettings.constructionCount,
       seed: simSettings.constructionSeed,
     });
+    construction.attachWindSway(windSway);
     scene.add(construction.root);
 
     traffic = createTrafficSimulation(bridge, construction.zones, {
@@ -399,10 +442,26 @@ export function bootBridgeViewer() {
     headlands = [];
 
     bridge = generateSuspensionBridge(params);
+    bridge.attachWindSway(windSway);
     scene.add(bridge.root);
 
     const halfLen = bridge.totalLength / 2;
-    ocean.setBridgeBounds(bridge.params.mainSpan / 2, halfLen);
+    const halfMain = bridge.params.mainSpan / 2;
+    windSway.setBridgeBounds({
+      halfMain,
+      suspHalfLen: bridge.suspHalfLen,
+      totalHalfLen: halfLen,
+      deckClearance: bridge.params.deckClearance,
+      deckCamber: bridge.params.deckCamber,
+    });
+    ocean.setBridgeBounds(
+      halfMain,
+      halfLen,
+      bridge.deckUndersideTowerY,
+      bridge.deckUndersideMidY,
+      bridge.params.deckWidth
+    );
+    ocean.setSurgeLevel(simSettings.surgeLevel);
     const endDeckY = bridge.getDeckY(halfLen, "top");
     const northCliff = createCoastalHeadland(halfLen + 115, 1, halfLen, endDeckY, bridge.effectiveTrussD);
     const southCliff = createCoastalHeadland(-(halfLen + 115), -1, halfLen, endDeckY, bridge.effectiveTrussD);
@@ -452,7 +511,10 @@ export function bootBridgeViewer() {
         target: [(bridge?.params.deckWidth || 38) * 0.5 + 3, sY + 2, sZ + 12],
       },
       truss: { pos: [44, topY - 19, halfMain * 0.35], target: [0, topY - 5, -halfMain * 0.15] },
-      waterline: { pos: [88, 16, halfMain + 72], target: [0, 26, halfMain - 18] },
+      waterline:
+        simSettings.worldMode === "dry"
+          ? { pos: [115, 22, 42], target: [32, 4, -22] }
+          : { pos: [92, Math.max(24, (bridge?.deckUndersideTowerY || 42) - 4), halfMain * 0.38], target: [0, (bridge?.deckUndersideMidY || 48) - 5, -18] },
       saddle: { pos: [44, towerH + 10, -halfMain + 38], target: [16, towerH - 22, 20] },
     };
   }
@@ -516,6 +578,10 @@ export function bootBridgeViewer() {
     document.querySelectorAll("[data-paint]").forEach((b) => b.classList.toggle("active", b.dataset.paint === params.paintColor));
     document.querySelectorAll("[data-ocean]").forEach((b) => b.classList.toggle("active", b.dataset.ocean === simSettings.oceanPreset));
     document.querySelectorAll("[data-cloud]").forEach((b) => b.classList.toggle("active", b.dataset.cloud === simSettings.cloudPreset));
+    document.querySelectorAll("[data-wind]").forEach((b) => b.classList.toggle("active", b.dataset.wind === simSettings.windPreset));
+    document.querySelectorAll("[data-world]").forEach((b) => b.classList.toggle("active", b.dataset.world === simSettings.worldMode));
+    const wlBtn = document.querySelector('[data-cam="waterline"]');
+    if (wlBtn) wlBtn.textContent = simSettings.worldMode === "dry" ? "Dry Seabed Bones" : "Under-Deck Waves";
 
     const ddBtn = document.getElementById("btn-double-deck");
     if (ddBtn) {
@@ -548,8 +614,30 @@ export function bootBridgeViewer() {
     document.querySelectorAll("[data-env]").forEach((btn) => {
       btn.addEventListener("click", () => applyEnvironment(btn.dataset.env, { autoAtmosphere: true }));
     });
+    document.querySelectorAll("[data-world]").forEach((btn) => {
+      btn.addEventListener("click", () => applyWorldMode(btn.dataset.world));
+    });
+    document.querySelectorAll("[data-wind]").forEach((btn) => {
+      btn.addEventListener("click", () => applyWindPreset(btn.dataset.wind));
+    });
+    document.getElementById("param-wind")?.addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      simSettings.windPreset = "custom";
+      simSettings.windIntensity = v;
+      windSway.setIntensity(v);
+      const out = document.getElementById("param-wind-val");
+      if (out) out.textContent = `${Math.round(10 + v * 158)} km/h`;
+      updateHudBadges();
+    });
+    document.getElementById("param-surge")?.addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      simSettings.surgeLevel = v;
+      ocean.setSurgeLevel(v);
+      const out = document.getElementById("param-surge-val");
+      if (out) out.textContent = v >= 0.85 ? `${Math.round(v * 100)}% (Under-Deck!)` : `${Math.round(v * 100)}%`;
+    });
     document.querySelectorAll("[data-ocean]").forEach((btn) => {
-      btn.addEventListener("click", () => applyOceanPreset(btn.dataset.ocean));
+      btn.addEventListener("click", () => applyOceanPreset(btn.dataset.ocean, { syncWind: true }));
     });
     document.querySelectorAll("[data-cloud]").forEach((btn) => {
       btn.addEventListener("click", () => applyCloudPreset(btn.dataset.cloud));
@@ -672,11 +760,22 @@ export function bootBridgeViewer() {
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
 
-    // Volumetric sky clouds + internal storm sheet-lightning + 3D Gerstner ocean waves & pier spray!
+    // Aeroelastic wind sway engine + volumetric sky clouds + rising Gerstner waves OR dry seabed dust!
+    windSway.update(dt);
+    const windState = windSway.getState();
     const flash = clouds.update(dt, camera.position);
-    ocean.update(dt, elapsed, flash);
+    if (simSettings.worldMode === "ocean") {
+      ocean.update(dt, elapsed, flash);
+    } else {
+      drySeabed.update(dt, elapsed, windState.intensity);
+    }
     const envCfg = ENV_PRESETS[activeEnv] || ENV_PRESETS.golden;
     sunLight.intensity = envCfg.sunIntensity + flash * 2.2;
+
+    const windHud = document.getElementById("wind-telemetry");
+    if (windHud) {
+      windHud.innerHTML = `Wind <b>${windState.windKmh} km/h</b> · Sway <b>${windState.midSpanLatM >= 0 ? "+" : ""}${windState.midSpanLatM}m</b> · Bank <b>${windState.midSpanRollDeg >= 0 ? "+" : ""}${windState.midSpanRollDeg}°</b>`;
+    }
 
     if (bridge?.mats?.beaconRed) {
       bridge.mats.beaconRed.emissiveIntensity = 2.4 + 2.8 * (0.5 + 0.5 * Math.sin(elapsed * 2.8));
@@ -693,14 +792,15 @@ export function bootBridgeViewer() {
         traffic.player.steerInput = left + right;
         traffic.player.throttleInput = up + down;
       }
-      traffic.update(dt);
+      traffic.update(dt, windSway);
 
-      // Dynamic Chase Camera when Drive & Weave Mode is active (follows exact Ramp elevation too!)
+      // Dynamic Chase Camera when Drive & Weave Mode is active (follows exact Swaying Deck & Ramp elevation!)
       if (simSettings.driveMode && bridge) {
         const pl = traffic.player;
-        const py = Number.isFinite(pl.y) ? pl.y : bridge.getDeckY(pl.z, pl.deck);
-        chaseTargetPos.set(pl.x - pl.vx * 0.08, py + 3.35, pl.z - 10.2);
-        chaseLookAt.set(pl.x, py + 1.55, pl.z + 24);
+        const wp = pl.worldPos;
+        const lookSway = windSway.transformPoint(pl.x, (Number.isFinite(pl.y) ? pl.y : bridge.getDeckY(pl.z, pl.deck)) + 1.55, pl.z + 24);
+        chaseTargetPos.set(wp.x - pl.vx * 0.08, wp.y + 3.45, wp.z - 10.4);
+        chaseLookAt.set(lookSway.x, lookSway.y, lookSway.z);
         const lerp = 1 - Math.exp(-dt * 9.5);
         camera.position.lerp(chaseTargetPos, lerp);
         camera.lookAt(chaseLookAt);

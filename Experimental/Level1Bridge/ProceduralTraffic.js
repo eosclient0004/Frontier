@@ -255,6 +255,14 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
     mesh.position.set(x, bridge.getDeckY(z, deck), z);
     root.add(mesh);
 
+    const aeroByType = {
+      bus: { windSail: 1.58, grip: 1.75, bodyRollGain: 0.048, recoverRate: 1.65 },
+      truck: { windSail: 1.42, grip: 1.95, bodyRollGain: 0.042, recoverRate: 1.85 },
+      suv: { windSail: 0.96, grip: 2.45, bodyRollGain: 0.032, recoverRate: 2.55 },
+      sedan: { windSail: 0.68, grip: 3.0, bodyRollGain: 0.022, recoverRate: 3.2 },
+    };
+    const aero = aeroByType[type] || aeroByType.sedan;
+
     vehicles.push({
       mesh,
       type,
@@ -269,6 +277,10 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
       speed: baseSpeed,
       targetSpeed: baseSpeed,
       yaw: 0,
+      windSlipVx: 0,
+      bodyRoll: 0,
+      windPhase: rng() * Math.PI * 2,
+      ...aero,
     });
   }
 
@@ -285,7 +297,11 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
     x: bridge.getLaneX(1, 1),
     z: -bridge.totalHalfLen + 70,
     y: bridge.getDeckY(-bridge.totalHalfLen + 70, "top"),
+    worldPos: new THREE.Vector3(bridge.getLaneX(1, 1), bridge.getDeckY(-bridge.totalHalfLen + 70, "top"), -bridge.totalHalfLen + 70),
+    worldRoll: 0,
     vx: 0,
+    windDriftVx: 0,
+    bodyRoll: 0,
     speed: 38,
     minSpeed: 10,
     maxSpeed: 68,
@@ -308,14 +324,34 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
     }
   }
 
-  function update(dt) {
+  function update(dt, windSway = null) {
     const limitZ = bridge.totalHalfLen - 8;
     const halfW = bridge.params.deckWidth * 0.5;
     const ramps = bridge.deckRamps || [];
     const medianOpens = bridge.medianOpenZones || [];
     const slot = bridge.centerSlot || { innerEdge: 1.3, outerEdge: 6.4 };
 
-    // 1. Update Autonomous Traffic Vehicles (car-following + roadwork + boolean slot avoidance + natural center/side ramp transfers!)
+    // Helper: apply exact bridge wind-sway transform + realistic tilt to any vehicle mesh
+    function placeOnSwayingDeck(mesh, localX, localY, z, forwardSign, localYaw, localSlope, bodyRoll) {
+      if (windSway) {
+        const res = windSway.transformPoint(localX, localY, z);
+        const sw = res.sway;
+        mesh.position.set(res.x, res.y, res.z);
+        mesh.rotation.order = "YXZ";
+        mesh.rotation.y = (forwardSign > 0 ? 0 : Math.PI) + localYaw + Math.atan(sw.dDxDz) * forwardSign;
+        mesh.rotation.x = -Math.atan(localSlope + sw.dDyDz) * forwardSign;
+        mesh.rotation.z = (sw.roll + bodyRoll) * forwardSign;
+        return res;
+      }
+      mesh.position.set(localX, localY, z);
+      mesh.rotation.order = "YXZ";
+      mesh.rotation.y = (forwardSign > 0 ? 0 : Math.PI) + localYaw;
+      mesh.rotation.x = -Math.atan(localSlope) * forwardSign;
+      mesh.rotation.z = bodyRoll * forwardSign;
+      return { x: localX, y: localY, z, sway: null };
+    }
+
+    // 1. Update Autonomous Traffic Vehicles (car-following + roadwork + boolean slot avoidance + natural ramps + REAL WIND SWAY PHYSICS!)
     for (let i = 0; i < vehicles.length; i++) {
       const v = vehicles[i];
       let desiredLane = v.baseLane;
@@ -348,10 +384,7 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         const y = r.getY(v.z);
         const slope = r.getSlope(v.z);
         const yaw = Math.atan2(latSpeed, Math.max(8, v.speed));
-        v.mesh.position.set(v.x, y, v.z);
-        v.mesh.rotation.order = "YXZ";
-        v.mesh.rotation.y = yaw;
-        v.mesh.rotation.x = -Math.atan(slope);
+        placeOnSwayingDeck(v.mesh, v.x, y, v.z, 1, yaw, slope, -latSpeed * 0.01);
 
         if (v.z >= r.zExitEnd) {
           v.deck = r.toDeck;
@@ -403,31 +436,76 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         }
       }
 
+      // ── Realistic Aeroelastic Wind & Deck-Bank Lateral Vehicle Physics ──
+      let windPushAccel = 0;
+      let targetBodyRoll = 0;
+      if (windSway) {
+        const sw = windSway.sampleAt(v.z);
+        // Bottom deck is partially sheltered from direct crosswind by the steel trusses,
+        // while still feeling 100% of the banking deck gravity slope & lateral pendulum inertia!
+        const shelter = v.deck === "bottom" ? 0.45 : 1.0;
+        const gravSlopeAccel = -9.81 * Math.sin(sw.roll);
+        const inertAccel = -sw.latAccel * 0.95;
+        const gustJitter = 1.0 + 0.28 * Math.sin(v.z * 0.045 + v.windPhase);
+        const aeroCrossAccel = sw.windCrossAccel * shelter * v.windSail * gustJitter;
+
+        const netLatForce = gravSlopeAccel + inertAccel + aeroCrossAccel;
+        // Tires hold steady below static friction threshold; stronger gusts & deck tilts cause real lateral drift!
+        const excess = Math.max(0, Math.abs(netLatForce) - v.grip * 0.36);
+        windPushAccel = Math.sign(netLatForce) * excess * 0.92;
+        // Suspension spring body roll leans visibly under crosswind + deck roll
+        targetBodyRoll = THREE.MathUtils.clamp(-netLatForce * v.bodyRollGain, -0.22, 0.22);
+
+        // Drivers cautiously ease off throttle slightly during severe hurricane gusts
+        if (sw.intensity > 0.65) {
+          speedCap *= 1.0 - (sw.intensity - 0.65) * 0.48;
+        }
+      }
+
       const accel = speedCap < v.speed ? 14 : 6.5;
       v.speed += Math.sign(speedCap - v.speed) * Math.min(Math.abs(speedCap - v.speed), accel * dt);
       v.speed = Math.max(3, v.speed);
 
+      // Integrate lateral wind slip + human driver counter-steer correction back to desired lane!
+      v.windSlipVx += windPushAccel * dt;
+      v.windSlipVx *= Math.exp(-v.recoverRate * dt);
+      v.windSlipVx = THREE.MathUtils.clamp(v.windSlipVx, -5.8, 5.8);
+
       const dx = targetX - v.x;
-      const latSpeed = Math.max(-5.2, Math.min(5.2, dx * 2.6));
-      v.x += latSpeed * dt;
-      const targetYaw = Math.atan2(latSpeed, Math.max(8, v.speed)) * (v.dir > 0 ? 1 : -1);
+      const steerCorr = THREE.MathUtils.clamp(dx * (v.recoverRate * 0.85), -4.6, 4.6);
+      const totalLatVx = steerCorr + v.windSlipVx;
+      v.x += totalLatVx * dt;
+
+      // Keep vehicles physically inside their carriageway median & outer steel guardrails
+      const carMinX = v.sideSign === 1 ? 1.55 : -(halfW - 1.75);
+      const carMaxX = v.sideSign === 1 ? (halfW - 1.75) : -1.55;
+      if (v.x < carMinX) {
+        v.x = carMinX;
+        v.windSlipVx = Math.max(0, v.windSlipVx * -0.25);
+      } else if (v.x > carMaxX) {
+        v.x = carMaxX;
+        v.windSlipVx = Math.min(0, v.windSlipVx * -0.25);
+      }
+
+      // Smooth spring body roll + slight slip-angle fishtail yaw when drifting in heavy crosswind
+      v.bodyRoll += (targetBodyRoll - v.bodyRoll) * Math.min(1, dt * 7.5);
+      const targetYaw = Math.atan2(totalLatVx * 1.15, Math.max(8, v.speed)) * (v.dir > 0 ? 1 : -1);
       v.yaw += (targetYaw - v.yaw) * Math.min(1, dt * 8);
 
       v.z += v.dir * v.speed * dt;
       if (v.z > limitZ) {
         v.z = -limitZ;
         v.x = bridge.getLaneX(v.sideSign, v.baseLane);
+        v.windSlipVx = 0;
       } else if (v.z < -limitZ) {
         v.z = limitZ;
         v.x = bridge.getLaneX(v.sideSign, v.baseLane);
+        v.windSlipVx = 0;
       }
 
       const y = bridge.getDeckY(v.z, v.deck);
       const slope = bridge.getDeckSlope(v.z);
-      v.mesh.position.set(v.x, y, v.z);
-      v.mesh.rotation.order = "YXZ";
-      v.mesh.rotation.y = (v.dir > 0 ? 0 : Math.PI) + v.yaw;
-      v.mesh.rotation.x = -Math.atan(slope) * v.dir;
+      placeOnSwayingDeck(v.mesh, v.x, y, v.z, v.dir, v.yaw, slope, v.bodyRoll);
     }
 
     // 2. Update Player GT Racer (Full Support: Split Median Crossover into Oncoming Lane + Center Underground Ramps + Side Ramps!)
@@ -527,10 +605,30 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
         }
       }
 
+      // Player GT Racer feels genuine deck-bank gravity, bridge lateral inertia, and crosswind pull!
+      let playerWindAccel = 0;
+      let playerTargetBodyRoll = -player.vx * 0.012;
+      if (windSway) {
+        const sw = windSway.sampleAt(player.z);
+        const shelter = player.deck === "bottom" ? 0.45 : 1.0;
+        const netLat = -9.81 * Math.sin(sw.roll) - sw.latAccel * 0.85 + sw.windCrossAccel * shelter * 0.62;
+        const excess = Math.max(0, Math.abs(netLat) - 1.15);
+        playerWindAccel = Math.sign(netLat) * excess * 0.85;
+        playerTargetBodyRoll += THREE.MathUtils.clamp(-netLat * 0.016, -0.11, 0.11);
+      }
+
+      player.windDriftVx += playerWindAccel * dt;
+      player.windDriftVx *= Math.exp(-3.4 * dt);
+      player.windDriftVx = THREE.MathUtils.clamp(player.windDriftVx, -6.5, 6.5);
+
       const targetVx = -player.steerInput * 14.2;
       player.vx += (targetVx - player.vx) * Math.min(1, dt * 11);
-      player.x = Math.max(minX, Math.min(maxX, player.x + player.vx * dt));
-      if (player.x <= minX + 0.02 || player.x >= maxX - 0.02) player.vx *= 0.25;
+      const combinedVx = player.vx + player.windDriftVx;
+      player.x = Math.max(minX, Math.min(maxX, player.x + combinedVx * dt));
+      if (player.x <= minX + 0.02 || player.x >= maxX - 0.02) {
+        player.vx *= 0.25;
+        player.windDriftVx *= 0.2;
+      }
 
       if (!player.activeRamp && openSideEntry && Math.abs(player.x) > halfW + 0.2) {
         py = openSideEntry.getY(player.z);
@@ -552,12 +650,11 @@ export function createTrafficSimulation(bridge, constructionZones = [], { vehicl
       }
 
       player.y = py;
-      const steerYaw = Math.atan2(player.vx, Math.max(12, player.speed)) * 0.85;
-      playerMesh.position.set(player.x, py, player.z);
-      playerMesh.rotation.order = "YXZ";
-      playerMesh.rotation.y = steerYaw;
-      playerMesh.rotation.x = -Math.atan(pSlope);
-      playerMesh.rotation.z = -player.vx * 0.012;
+      player.bodyRoll += (playerTargetBodyRoll - player.bodyRoll) * Math.min(1, dt * 9);
+      const steerYaw = Math.atan2(combinedVx, Math.max(12, player.speed)) * 0.85;
+      const placed = placeOnSwayingDeck(playerMesh, player.x, py, player.z, 1, steerYaw, pSlope, player.bodyRoll);
+      player.worldPos.set(placed.x, placed.y, placed.z);
+      player.worldRoll = placed.sway ? placed.sway.roll : 0;
     } else {
       playerMesh.visible = false;
       player.nearbyRamp = null;

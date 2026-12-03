@@ -365,5 +365,10 @@ export function generateConstructionZones(bridge, { count = 4, seed = 2026 } = {
     Object.values(mats).forEach((m) => m.dispose());
   }
 
-  return { root, zones, update, dispose };
+  function attachWindSway(windSway) {
+    if (!windSway) return;
+    Object.values(mats).forEach((m) => windSway.attachToMaterial(m));
+  }
+
+  return { root, zones, update, attachWindSway, dispose };
 }

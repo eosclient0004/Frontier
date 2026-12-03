@@ -46,11 +46,17 @@ const OCEAN_VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uIntensity;
   uniform float uWindSpeed;
+  uniform float uWaterLevel;
+  uniform float uDeckUndersideTower;
+  uniform float uDeckUndersideMid;
+  uniform float uShoreHalfLen;
+  uniform float uDeckHalfWidth;
 
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying float vCrest;
   varying float vWaveHeight;
+  varying float vUnderDeckKiss;
 
   // Compute one Gerstner wave contribution (displacement + tangent + binormal)
   vec3 gerstnerWave(vec4 wave, vec2 xz, float time, float ampScale, inout vec3 tangent, inout vec3 binormal) {
@@ -91,8 +97,8 @@ const OCEAN_VERTEX_SHADER = /* glsl */ `
     float dist = length(xz);
     float horizonAtten = 1.0 - smoothstep(1350.0, 2900.0, dist);
 
-    // Smooth non-linear violence curve: 0.1 -> gentle 0.35m ripples, 0.85 -> towering 6-8m storm swells, 1.0 -> 10m rogue waves
-    float amp = mix(0.055, 1.05, pow(clamp(uIntensity, 0.0, 1.0), 1.35)) * horizonAtten;
+    // Richer, taller wave envelope: gentle 0.5m swells -> towering 9-13m storm surge swells!
+    float amp = mix(0.08, 1.32, pow(clamp(uIntensity, 0.0, 1.0), 1.2)) * horizonAtten;
     float t = uTime * uWindSpeed;
 
     vec3 tangent = vec3(1.0, 0.0, 0.0);
@@ -100,16 +106,39 @@ const OCEAN_VERTEX_SHADER = /* glsl */ `
     vec3 disp = vec3(0.0);
 
     // 8 Multi-directional Gerstner swells (primary ocean trains + crossing wind chop)
-    disp += gerstnerWave(vec4( 0.92,  0.38, 0.24, 155.0), xz, t * 0.95, amp, tangent, binormal);
-    disp += gerstnerWave(vec4( 0.55,  0.84, 0.20,  98.0), xz, t * 1.05, amp, tangent, binormal);
-    disp += gerstnerWave(vec4( 0.98, -0.22, 0.18,  68.0), xz, t * 1.12, amp, tangent, binormal);
-    disp += gerstnerWave(vec4(-0.32,  0.94, 0.15,  46.0), xz, t * 1.18, amp, tangent, binormal);
+    disp += gerstnerWave(vec4( 0.92,  0.38, 0.27, 165.0), xz, t * 0.95, amp, tangent, binormal);
+    disp += gerstnerWave(vec4( 0.55,  0.84, 0.22, 102.0), xz, t * 1.05, amp, tangent, binormal);
+    disp += gerstnerWave(vec4( 0.98, -0.22, 0.19,  70.0), xz, t * 1.12, amp, tangent, binormal);
+    disp += gerstnerWave(vec4(-0.32,  0.94, 0.16,  48.0), xz, t * 1.18, amp, tangent, binormal);
     disp += gerstnerWave(vec4( 0.78, -0.62, 0.14,  31.0), xz, t * 1.25, amp, tangent, binormal);
     disp += gerstnerWave(vec4( 0.26,  0.96, 0.11,  19.0), xz, t * 1.35, amp, tangent, binormal);
     disp += gerstnerWave(vec4(-0.74, -0.67, 0.09,  13.5), xz, t * 1.48, amp, tangent, binormal);
     disp += gerstnerWave(vec4( 0.64,  0.76, 0.08,   9.2), xz, t * 1.62, amp, tangent, binormal);
 
-    vec3 displacedWorld = worldRaw.xyz + disp;
+    vec3 displacedWorld = vec3(worldRaw.x + disp.x, uWaterLevel + disp.y, worldRaw.z + disp.z);
+
+    // ── Under-Deck Surge Ceiling Safety Clamp ──
+    // Lets rising storm swells surge right up to kiss the very underside of the lower bridge deck truss,
+    // while strictly clamping crests beneath the bottom steelwork so waves NEVER clip through the road!
+    float bridgeMaskX = 1.0 - smoothstep(uDeckHalfWidth + 6.0, uDeckHalfWidth + 38.0, abs(displacedWorld.x));
+    float bridgeMaskZ = 1.0 - smoothstep(uShoreHalfLen - 18.0, uShoreHalfLen + 25.0, abs(displacedWorld.z));
+    float bridgeMask = bridgeMaskX * bridgeMaskZ;
+
+    float zu = min(1.0, abs(displacedWorld.z) / max(1.0, uShoreHalfLen));
+    float localDeckUnderside = mix(uDeckUndersideMid, uDeckUndersideTower, min(1.0, zu * zu * 1.45));
+    float maxAllowedY = localDeckUnderside - 0.85;
+
+    // Smoothly cap waves underneath the bridge deck footprint while tracking how close crests surge!
+    float over = displacedWorld.y - maxAllowedY;
+    float excess = max(0.0, over + 0.55) / 2.4;
+    float softCappedY = maxAllowedY - 0.55 + 0.55 * (excess / (1.0 + excess));
+    if (over > -0.55 && bridgeMask > 0.001) {
+      displacedWorld.y = mix(displacedWorld.y, min(maxAllowedY, softCappedY), bridgeMask);
+    }
+
+    // Track under-deck kissing intensity for churning white impact foam beneath the girders!
+    vUnderDeckKiss = smoothstep(localDeckUnderside - 5.2, localDeckUnderside - 0.9, displacedWorld.y) * bridgeMask;
+
     vec3 n = normalize(cross(binormal, tangent));
 
     vWorldPos = displacedWorld;
@@ -118,7 +147,7 @@ const OCEAN_VERTEX_SHADER = /* glsl */ `
 
     // Crest folding metric: high elevation + pinched steepness produces crisp breaking whitecaps
     float steepSlope = 1.0 - clamp(n.y, 0.0, 1.0);
-    vCrest = clamp((disp.y * 0.22 + steepSlope * 1.95) * (0.25 + uIntensity * 1.15), 0.0, 1.4);
+    vCrest = clamp((disp.y * 0.20 + steepSlope * 1.95) * (0.28 + uIntensity * 1.15), 0.0, 1.5);
 
     gl_Position = projectionMatrix * viewMatrix * vec4(displacedWorld, 1.0);
   }
@@ -145,6 +174,7 @@ const OCEAN_FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vNormal;
   varying float vCrest;
   varying float vWaveHeight;
+  varying float vUnderDeckKiss;
 
   // Fast procedural value noise & FBM for micro-ripples & aerated lacy ocean foam
   float hash21(vec2 p) {
@@ -252,7 +282,10 @@ const OCEAN_FRAGMENT_SHADER = /* glsl */ `
     float shoreSurf = smoothstep(uShoreHalfLen - 165.0, uShoreHalfLen - 115.0, abs(vWorldPos.z));
     float shoreFoam = shoreSurf * smoothstep(0.32, 0.72, foamNoise + 0.2 * sin(abs(vWorldPos.z) * 0.3 - uTime * 2.2)) * (0.3 + uIntensity * 0.55);
 
-    float totalFoam = clamp(whitecaps + windStreaks + pierFoam + shoreFoam, 0.0, 0.96);
+    // 4. Churning white surge impact foam where towering swells lick the very bottom of the bridge deck girders!
+    float underDeckFoam = vUnderDeckKiss * smoothstep(0.18, 0.72, lacyNoise + 0.35) * 0.92;
+
+    float totalFoam = clamp(whitecaps + windStreaks + pierFoam + shoreFoam + underDeckFoam, 0.0, 0.96);
     vec3 litFoam = uFoamTint * (0.52 + 0.55 * max(dot(N, L), 0.15) * uSunColor + vec3(0.25 * uLightningFlash));
     color = mix(color, litFoam, totalFoam);
 
@@ -305,6 +338,10 @@ export function createProceduralOcean({ towerHalfSpan = 224, shoreHalfLen = 544 
     uTime: { value: 0 },
     uIntensity: { value: OCEAN_PRESETS.choppy.intensity },
     uWindSpeed: { value: OCEAN_PRESETS.choppy.windSpeed },
+    uWaterLevel: { value: 33.5 },
+    uDeckUndersideTower: { value: 42.0 },
+    uDeckUndersideMid: { value: 48.2 },
+    uDeckHalfWidth: { value: 22.0 },
     uSunDir: { value: new THREE.Vector3(0.5, 0.3, 0.8).normalize() },
     uSunColor: { value: new THREE.Color(0xffd2a1) },
     uSkyTopColor: { value: new THREE.Color(0x3a6fa8) },
@@ -368,10 +405,23 @@ export function createProceduralOcean({ towerHalfSpan = 224, shoreHalfLen = 544 
   const target = {
     intensity: OCEAN_PRESETS.choppy.intensity,
     windSpeed: OCEAN_PRESETS.choppy.windSpeed,
+    surgeNorm: 0.88, // Default elevated storm surge: waves reach dramatically right up under the bottom deck!
     deepColor: new THREE.Color(OCEAN_PRESETS.choppy.deepColor),
     shallowColor: new THREE.Color(OCEAN_PRESETS.choppy.shallowColor),
     foamTint: new THREE.Color(OCEAN_PRESETS.choppy.foamTint),
   };
+
+  function getTargetWaterLevel() {
+    // At surgeNorm = 0.0 -> normal sea level (y = 0m)
+    // At surgeNorm = 1.0 -> extreme rising surge right beneath the bottom deck trusses (y = deckUndersideTower - 5.2m)
+    // so roaring Gerstner wave crests surge right up to kiss the very underside of the bottom deck without passing it!
+    const maxBaseLevel = Math.max(8, uniforms.uDeckUndersideTower.value - 5.0);
+    return maxBaseLevel * target.surgeNorm;
+  }
+
+  function setSurgeLevel(norm01) {
+    target.surgeNorm = Math.max(0, Math.min(1, Number(norm01)));
+  }
 
   function setPreset(key) {
     const p = OCEAN_PRESETS[key] || OCEAN_PRESETS.choppy;
@@ -391,9 +441,12 @@ export function createProceduralOcean({ towerHalfSpan = 224, shoreHalfLen = 544 
     target.shallowColor.set("#0e4d64").lerp(new THREE.Color("#123238"), v);
   }
 
-  function setBridgeBounds(halfMain, totalHalfLen) {
+  function setBridgeBounds(halfMain, totalHalfLen, deckUndersideTower = 42.0, deckUndersideMid = 48.2, deckWidth = 38) {
     uniforms.uTowerHalfSpan.value = halfMain;
     uniforms.uShoreHalfLen.value = totalHalfLen;
+    uniforms.uDeckUndersideTower.value = deckUndersideTower;
+    uniforms.uDeckUndersideMid.value = deckUndersideMid;
+    uniforms.uDeckHalfWidth.value = deckWidth * 0.5 + 3.0;
   }
 
   function syncEnvironment({ sunDir, sunColor, skyTop, skyHorizon, fogColor, fogDensity }) {
@@ -409,31 +462,44 @@ export function createProceduralOcean({ towerHalfSpan = 224, shoreHalfLen = 544 
     const k = 1 - Math.exp(-dt * 2.4);
     uniforms.uIntensity.value += (target.intensity - uniforms.uIntensity.value) * k;
     uniforms.uWindSpeed.value += (target.windSpeed - uniforms.uWindSpeed.value) * k;
+    uniforms.uWaterLevel.value += (getTargetWaterLevel() - uniforms.uWaterLevel.value) * (1 - Math.exp(-dt * 1.8));
     uniforms.uDeepColor.value.lerp(target.deepColor, k);
     uniforms.uShallowColor.value.lerp(target.shallowColor, k);
     uniforms.uFoamTint.value.lerp(target.foamTint, k);
     uniforms.uLightningFlash.value = lightningFlash;
     uniforms.uTime.value += dt;
 
-    // Update 3D crashing sea-spray plumes around both concrete bridge piers!
+    // Update 3D crashing sea-spray plumes around both concrete bridge piers & under-deck surge trusses!
     const violence = uniforms.uIntensity.value;
-    const sprayVis = Math.max(0, (violence - 0.28) / 0.72);
-    sprayMat.opacity = sprayVis * 0.52;
-    sprayMat.size = 9 + sprayVis * 14;
+    const baseY = uniforms.uWaterLevel.value;
+    const maxSprayY = uniforms.uDeckUndersideTower.value - 0.6;
+    const sprayVis = Math.max(0, (violence - 0.16) / 0.84);
+    sprayMat.opacity = sprayVis * 0.58;
+    sprayMat.size = 10 + sprayVis * 15;
 
     if (sprayVis > 0.01) {
       const halfSpan = uniforms.uTowerHalfSpan.value;
       const arr = sprayGeo.attributes.position.array;
       for (let i = 0; i < sprayCount; i++) {
         const m = sprayMeta[i];
-        const age = (m.phase + elapsed * m.speed * (0.8 + violence * 0.9)) % 1.0;
-        const arc = Math.sin(age * Math.PI); // launches up from waterline & falls back!
-        const driftX = Math.cos(m.angle) * m.radX + age * (8 + violence * 14);
-        const driftZ = m.pierSign * halfSpan + Math.sin(m.angle) * m.radZ + age * (3 + violence * 6);
-        const py = -0.5 + arc * m.rise * (0.4 + violence * 1.15);
-        arr[i * 3] = driftX;
-        arr[i * 3 + 1] = py;
-        arr[i * 3 + 2] = driftZ;
+        const age = (m.phase + elapsed * m.speed * (0.85 + violence * 0.95)) % 1.0;
+        const arc = Math.sin(age * Math.PI); // launches up from rising waterline & falls back!
+        // Last 30% of plumes burst dynamically beneath the main-span girders when water level is high!
+        if (i >= sprayCount * 0.7 && target.surgeNorm > 0.45) {
+          const zSpan = (((i * 37) % 100) / 100 - 0.5) * halfSpan * 1.85;
+          const xSpan = (i % 2 === 0 ? -1 : 1) * (12 + (i % 9) * 1.5) + age * (10 + violence * 16);
+          const py = Math.min(maxSprayY + 2.5, baseY + arc * (4.0 + violence * 8.5));
+          arr[i * 3] = xSpan;
+          arr[i * 3 + 1] = py;
+          arr[i * 3 + 2] = zSpan;
+        } else {
+          const driftX = Math.cos(m.angle) * m.radX + age * (8 + violence * 16);
+          const driftZ = m.pierSign * halfSpan + Math.sin(m.angle) * m.radZ + age * (3 + violence * 6);
+          const py = Math.min(maxSprayY + 4.0, baseY - 0.5 + arc * m.rise * (0.45 + violence * 1.15));
+          arr[i * 3] = driftX;
+          arr[i * 3 + 1] = py;
+          arr[i * 3 + 2] = driftZ;
+        }
       }
       sprayGeo.attributes.position.needsUpdate = true;
     }
@@ -452,6 +518,7 @@ export function createProceduralOcean({ towerHalfSpan = 224, shoreHalfLen = 544 
     uniforms,
     setPreset,
     setIntensity,
+    setSurgeLevel,
     setBridgeBounds,
     syncEnvironment,
     update,

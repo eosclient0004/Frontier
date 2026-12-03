@@ -1234,10 +1234,22 @@ export function generateSuspensionBridge(userParams = {}) {
     root.add(rampRoot);
   }
 
+  // Fixed-structure material clones (share identical textures, zero extra VRAM) so towers, caissons,
+  // anchorages, and concrete approach piers stay rigidly grounded while the entire suspended span sways in the wind!
+  const fixedMats = {
+    ...mats,
+    steel: mats.steel.clone(),
+    concrete: mats.concrete.clone(),
+    tideConcrete: mats.tideConcrete.clone(),
+    darkSteel: mats.darkSteel.clone(),
+    fenderDark: mats.fenderDark.clone(),
+    beaconRed: mats.beaconRed, // shared blinking aviation beacon on tower tops
+  };
+
   // ── 2. Two Monumental Art-Deco Towers ──
   const towers = [
-    buildSuspensionTower(-halfMain, p, effectiveTrussD, mats),
-    buildSuspensionTower(halfMain, p, effectiveTrussD, mats),
+    buildSuspensionTower(-halfMain, p, effectiveTrussD, fixedMats),
+    buildSuspensionTower(halfMain, p, effectiveTrussD, fixedMats),
   ];
   towers.forEach((t) => root.add(t.group));
 
@@ -1314,14 +1326,14 @@ export function generateSuspensionBridge(userParams = {}) {
 
   // ── 5. Shoreline Concrete Anchorages & Approach Viaduct Piers ──
   const anchorages = [
-    buildAnchorage(-suspHalfLen, -1, getDeckY(-suspHalfLen), effectiveTrussD, p, mats),
-    buildAnchorage(suspHalfLen, 1, getDeckY(suspHalfLen), effectiveTrussD, p, mats),
+    buildAnchorage(-suspHalfLen, -1, getDeckY(-suspHalfLen), effectiveTrussD, p, fixedMats),
+    buildAnchorage(suspHalfLen, 1, getDeckY(suspHalfLen), effectiveTrussD, p, fixedMats),
   ];
   anchorages.forEach((a) => root.add(a));
 
   const viaducts = [
-    buildApproachPiers(-suspHalfLen, -totalHalfLen, getDeckY, effectiveTrussD, p, mats),
-    buildApproachPiers(suspHalfLen, totalHalfLen, getDeckY, effectiveTrussD, p, mats),
+    buildApproachPiers(-suspHalfLen, -totalHalfLen, getDeckY, effectiveTrussD, p, fixedMats),
+    buildApproachPiers(suspHalfLen, totalHalfLen, getDeckY, effectiveTrussD, p, fixedMats),
   ];
   viaducts.forEach((v) => root.add(v));
 
@@ -1391,7 +1403,25 @@ export function generateSuspensionBridge(userParams = {}) {
       if (m.bumpMap) m.bumpMap.dispose();
       m.dispose();
     });
+    [fixedMats.steel, fixedMats.concrete, fixedMats.tideConcrete, fixedMats.darkSteel, fixedMats.fenderDark].forEach(
+      (m) => m.dispose()
+    );
   }
+
+  function attachWindSway(windSway) {
+    if (!windSway) return;
+    Object.values(mats).forEach((m) => windSway.attachToMaterial(m));
+    // Also attach to any gantry sign canvas materials created inside the gantries group
+    gantries.traverse((obj) => {
+      if (obj.isMesh && obj.material && obj.material !== mats.galvanized) {
+        windSway.attachToMaterial(obj.material);
+      }
+    });
+  }
+
+  // Exact underside clearance of the lowest steel stiffening truss (at towers & at midspan)
+  const deckUndersideTowerY = getDeckY(halfMain, "top") - effectiveTrussD - 0.35;
+  const deckUndersideMidY = getDeckY(0, "top") - effectiveTrussD - 0.35;
 
   return {
     root,
@@ -1413,6 +1443,10 @@ export function generateSuspensionBridge(userParams = {}) {
     getDeckSlope,
     getMainCableY,
     getLaneX: (sideSign, laneIdx) => getLaneCenterX(p.deckWidth, p.lanesPerDirection, sideSign, laneIdx),
+    attachWindSway,
+    suspHalfLen,
+    deckUndersideTowerY,
+    deckUndersideMidY,
     totalLength: totalHalfLen * 2,
     totalHalfLen,
     stats: {

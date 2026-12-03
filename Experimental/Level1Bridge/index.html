@@ -43,6 +43,12 @@
   }
   .title-pill strong { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
   .title-pill span { font-size: 11px; color: var(--muted); }
+  .wind-chip {
+    padding: 2px 9px; border-radius: 999px;
+    background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.36);
+    color: #a7f3d0; font-size: 10.8px; font-variant-numeric: tabular-nums;
+  }
+  .wind-chip b { color: #ecfdf5; font-weight: 600; }
 
   .pill-bar {
     display: inline-flex; align-items: center; gap: 3px;
@@ -141,6 +147,8 @@
   .ctrl-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
   .ctrl-btn.active { background: rgba(245, 158, 11, 0.24); border-color: rgba(245, 158, 11, 0.65); color: #fcd34d; }
   .ctrl-btn.ocean-active.active { background: rgba(56, 189, 248, 0.24); border-color: rgba(56, 189, 248, 0.65); color: #7dd3fc; }
+  .ctrl-btn.dry-active.active { background: rgba(217, 169, 108, 0.28); border-color: rgba(217, 169, 108, 0.72); color: #fde68a; }
+  .ctrl-btn.wind-active.active { background: rgba(52, 211, 153, 0.22); border-color: rgba(52, 211, 153, 0.62); color: #6ee7b7; }
   .ctrl-btn.full { grid-column: 1 / -1; }
 
   .field { display: flex; flex-direction: column; gap: 3px; }
@@ -166,7 +174,7 @@
   <div class="title-pill">
     <i class="dot"></i>
     <strong>Level 1 · Procedural Suspension Bridge</strong>
-    <span>Top/Bottom Decks · Traffic · Random Roadwork</span>
+    <span class="wind-chip" id="wind-telemetry">Wind <b>58 km/h</b> · Sway <b>+0.0m</b> · Bank <b>0.0°</b></span>
   </div>
 
   <div class="pill-bar">
@@ -197,6 +205,28 @@
     <button type="button" id="btn-toggle-panel">Toggle</button>
   </div>
   <div class="param-body">
+    <div class="section-label">Basin Terrain &amp; Water Surge</div>
+    <div class="btn-row">
+      <button type="button" class="ctrl-btn ocean-active active" data-world="ocean">Ocean Surge</button>
+      <button type="button" class="ctrl-btn dry-active" data-world="dry">Dry Seabed (Bones)</button>
+    </div>
+    <div class="field" id="surge-field">
+      <div class="field-row"><span>Water Level / Surge</span><b id="param-surge-val">88% (Under-Deck!)</b></div>
+      <input type="range" id="param-surge" min="0" max="1" step="0.02" value="0.88" />
+    </div>
+
+    <div class="section-label">Wind Bridge Sway (Aeroelastic)</div>
+    <div class="btn-row-4">
+      <button type="button" class="ctrl-btn sm wind-active" data-wind="calm">Calm</button>
+      <button type="button" class="ctrl-btn sm wind-active active" data-wind="breeze">Breeze</button>
+      <button type="button" class="ctrl-btn sm wind-active" data-wind="gale">Gale</button>
+      <button type="button" class="ctrl-btn sm wind-active" data-wind="hurricane">Hurricane</button>
+    </div>
+    <div class="field">
+      <div class="field-row"><span>Wind Force &amp; Sway</span><b id="param-wind-val">58 km/h</b></div>
+      <input type="range" id="param-wind" min="0" max="1" step="0.02" value="0.42" />
+    </div>
+
     <div class="section-label">Ocean Waves &amp; Sky Clouds</div>
     <div class="btn-row-4">
       <button type="button" class="ctrl-btn sm ocean-active" data-ocean="calm">Calm</button>
@@ -266,7 +296,7 @@
   <div class="stats-bar" id="bridge-stats">Generating double-deck bridge &amp; traffic...</div>
   <div class="pill-bar" aria-label="Camera Presets">
     <button type="button" class="pill-btn active" data-cam="hero">Hero Aerial</button>
-    <button type="button" class="pill-btn" data-cam="waterline">Waterline Waves</button>
+    <button type="button" class="pill-btn" data-cam="waterline">Under-Deck Waves</button>
     <button type="button" class="pill-btn" data-cam="centerSplit">Center Split Ramp</button>
     <button type="button" class="pill-btn" data-cam="ramp">Side Ramp</button>
     <button type="button" class="pill-btn" data-cam="topDeck">Top Deck</button>
