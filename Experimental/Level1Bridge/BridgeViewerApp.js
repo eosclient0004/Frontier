@@ -4,10 +4,12 @@ import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { Water } from "three/examples/jsm/objects/Water.js";
 import { createWaterNormalTexture } from "./ProceduralTextures.js";
 import { generateSuspensionBridge, DEFAULT_BRIDGE_PARAMS } from "./ProceduralBridgeGenerator.js";
+import { generateConstructionZones } from "./ProceduralConstruction.js";
+import { createTrafficSimulation } from "./ProceduralTraffic.js";
 
 /*==========================================================================================================================================
-  LEVEL 1 — PROCEDURAL SUSPENSION BRIDGE REALISM SHOWCASE
-  Physical Sky + PMREM IBL · Animated Reflective Ocean Strait · Stratified Coastal Cliffs · Multi-Environment Lighting · Camera Flight
+  LEVEL 1 — PROCEDURAL DOUBLE-DECK SUSPENSION BRIDGE + TRAFFIC + RANDOM ROADWORK
+  Physical Sky + PMREM IBL · Reflective Ocean Strait · Toggleable Top/Bottom Deck · Multi-Lane Traffic AI · Random Construction Zones · Drive & Weave
 ==========================================================================================================================================*/
 
 const ENV_PRESETS = {
@@ -29,6 +31,7 @@ const ENV_PRESETS = {
     waterColor: 0x0b2a3b,
     exposure: 0.96,
     lampGlow: 2.2,
+    tunnelGlow: 3.0,
   },
   midday: {
     label: "Midday Clear",
@@ -48,6 +51,7 @@ const ENV_PRESETS = {
     waterColor: 0x0a3850,
     exposure: 1.0,
     lampGlow: 0.25,
+    tunnelGlow: 2.4,
   },
   storm: {
     label: "Pacific Fog & Storm",
@@ -67,6 +71,7 @@ const ENV_PRESETS = {
     waterColor: 0x16262f,
     exposure: 0.88,
     lampGlow: 2.8,
+    tunnelGlow: 3.6,
   },
   twilight: {
     label: "Twilight Dusk",
@@ -86,18 +91,11 @@ const ENV_PRESETS = {
     waterColor: 0x061522,
     exposure: 0.85,
     lampGlow: 5.5,
+    tunnelGlow: 4.8,
   },
 };
 
-const PAINT_FINISHES = [
-  { id: "orange", label: "International Orange", color: "#b83c24" },
-  { id: "slate", label: "Pacific Steel Slate", color: "#4e5b68" },
-  { id: "silver", label: "Suspension Silver", color: "#aeb6be" },
-  { id: "oxide", label: "Weathered Oxide", color: "#7a4432" },
-];
-
-// ── Procedurally Sculpted Coastal Headlands Framing Both Approaches ──
-function createCoastalHeadland(zCenter, zSign, bridgeHalfLen, deckY) {
+function createCoastalHeadland(zCenter, zSign, bridgeHalfLen, deckY, effectiveTrussD) {
   const segX = 56;
   const segZ = 40;
   const width = 950;
@@ -118,12 +116,10 @@ function createCoastalHeadland(zCenter, zSign, bridgeHalfLen, deckY) {
     const lz = pos.getZ(i);
     const worldZ = zCenter + lz;
 
-    // Distance inland past the anchorage shoreline
-    const inland = (worldZ * zSign) - (bridgeHalfLen - 160);
+    const inland = worldZ * zSign - (bridgeHalfLen - 160);
     const shoreMask = Math.max(0, Math.min(1, inland / 150));
     const smoothShore = shoreMask * shoreMask * (3 - 2 * shoreMask);
 
-    // Multi-frequency stratified headland topography
     const ridge =
       Math.sin(lx * 0.009 + zSign * 1.1) * 34 +
       Math.cos(lz * 0.013 - lx * 0.005) * 26 +
@@ -132,23 +128,20 @@ function createCoastalHeadland(zCenter, zSign, bridgeHalfLen, deckY) {
 
     let h = -18 + smoothShore * (78 + ridge + Math.min(95, Math.abs(lx) * 0.22));
 
-    // Carve a clean graded highway roadbed corridor right along |x| < 28 so the bridge approach connects seamlessly!
+    // Carve clean roadbed corridor below bottom deck so neither deck intersects terrain!
     const roadDist = Math.abs(lx);
-    if (roadDist < 54 && inland > -20) {
-      const roadBlend = Math.max(0, Math.min(1, (roadDist - 22) / 32));
+    if (roadDist < 56 && inland > -24) {
+      const roadBlend = Math.max(0, Math.min(1, (roadDist - 24) / 32));
       const smoothRoad = roadBlend * roadBlend * (3 - 2 * roadBlend);
-      const targetRoadY = deckY - 8.0;
+      const targetRoadY = deckY - effectiveTrussD - 2.4;
       h = targetRoadY * (1 - smoothRoad) + h * smoothRoad;
     }
 
     pos.setY(i, h);
 
-    // Procedural elevation + stratification coloring
-    if (h < 5) {
-      tmp.copy(cShore);
-    } else if (h < 34) {
-      tmp.copy(cRock).lerp(cCliff, Math.abs(Math.sin(h * 0.24)));
-    } else {
+    if (h < 5) tmp.copy(cShore);
+    else if (h < 34) tmp.copy(cRock).lerp(cCliff, Math.abs(Math.sin(h * 0.24)));
+    else {
       const grassMix = Math.max(0, Math.min(1, (h - 30) / 38));
       tmp.copy(cCliff).lerp(cGrass, grassMix * 0.82);
     }
@@ -160,11 +153,7 @@ function createCoastalHeadland(zCenter, zSign, bridgeHalfLen, deckY) {
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
 
-  const mat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.94,
-    metalness: 0.02,
-  });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.02 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(0, 0, zCenter);
   mesh.receiveShadow = true;
@@ -185,14 +174,14 @@ export function bootBridgeViewer() {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xb99d84, 0.00042);
 
-  const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.8, 6500);
+  const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.6, 6500);
   camera.position.set(275, 132, 345);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI * 0.495;
-  controls.minDistance = 8;
+  controls.minDistance = 6;
   controls.maxDistance = 1600;
   controls.target.set(0, 68, 0);
 
@@ -212,6 +201,10 @@ export function bootBridgeViewer() {
 
   const hemiLight = new THREE.HemisphereLight(0x9ec5e8, 0x2b3640, 0.9);
   scene.add(hemiLight);
+
+  // Local warm point light that rides cleanly inside the Bottom Deck when viewing/driving underneath!
+  const deckAccentLight = new THREE.PointLight(0xffd699, 0, 75, 1.5);
+  scene.add(deckAccentLight);
 
   // Physical Sky + PMREM Environment Reflections
   const sky = new Sky();
@@ -237,14 +230,23 @@ export function bootBridgeViewer() {
   water.position.y = 0;
   scene.add(water);
 
-  // Bridge & Headlands State
+  // Simulation & World State
   const params = { ...DEFAULT_BRIDGE_PARAMS };
+  const simSettings = {
+    trafficCount: 72,
+    constructionCount: 4,
+    constructionSeed: 2026,
+    activeDeck: "top",
+    driveMode: false,
+  };
+
   let activeEnv = "golden";
   let bridge = null;
+  let construction = null;
+  let traffic = null;
   let headlands = [];
-
-  // Smooth Camera Flight Target
   let flyTarget = null;
+  const keys = new Set();
 
   function applyEnvironment(envKey) {
     activeEnv = envKey;
@@ -277,11 +279,9 @@ export function bootBridgeViewer() {
     water.material.uniforms["sunColor"].value.setHex(cfg.sunColor);
     water.material.uniforms["waterColor"].value.setHex(cfg.waterColor);
 
-    if (bridge?.mats?.lampGlow) {
-      bridge.mats.lampGlow.emissiveIntensity = cfg.lampGlow;
-    }
+    if (bridge?.mats?.lampGlow) bridge.mats.lampGlow.emissiveIntensity = cfg.lampGlow;
+    if (bridge?.mats?.tunnelLight) bridge.mats.tunnelLight.emissiveIntensity = cfg.tunnelGlow;
 
-    // Regenerate live Sky IBL for physically accurate painted steel & cable reflections
     if (envRT) envRT.dispose();
     const skyScene = new THREE.Scene();
     const skyClone = new Sky();
@@ -301,6 +301,34 @@ export function bootBridgeViewer() {
     updateHudBadges();
   }
 
+  function rebuildDynamicTrafficAndRoadwork() {
+    if (!bridge) return;
+    if (construction) {
+      scene.remove(construction.root);
+      construction.dispose();
+    }
+    if (traffic) {
+      scene.remove(traffic.root);
+      traffic.dispose();
+    }
+
+    construction = generateConstructionZones(bridge, {
+      count: simSettings.constructionCount,
+      seed: simSettings.constructionSeed,
+    });
+    scene.add(construction.root);
+
+    traffic = createTrafficSimulation(bridge, construction.zones, {
+      vehicleCount: simSettings.trafficCount,
+      seed: simSettings.constructionSeed + 77,
+    });
+    traffic.player.active = simSettings.driveMode;
+    traffic.setPlayerDeck(simSettings.activeDeck);
+    scene.add(traffic.root);
+
+    updateStatsHud();
+  }
+
   function rebuildBridge() {
     if (bridge) {
       scene.remove(bridge.root);
@@ -316,59 +344,97 @@ export function bootBridgeViewer() {
     bridge = generateSuspensionBridge(params);
     scene.add(bridge.root);
 
-    // Sculpt North & South Coastal Headlands anchored seamlessly to the bridge approaches
     const halfLen = bridge.totalLength / 2;
-    const endDeckY = bridge.getDeckY(halfLen);
-    const northCliff = createCoastalHeadland(halfLen + 115, 1, halfLen, endDeckY);
-    const southCliff = createCoastalHeadland(-(halfLen + 115), -1, halfLen, endDeckY);
+    const endDeckY = bridge.getDeckY(halfLen, "top");
+    const northCliff = createCoastalHeadland(halfLen + 115, 1, halfLen, endDeckY, bridge.effectiveTrussD);
+    const southCliff = createCoastalHeadland(-(halfLen + 115), -1, halfLen, endDeckY, bridge.effectiveTrussD);
     headlands = [northCliff, southCliff];
     headlands.forEach((h) => scene.add(h));
 
-    if (bridge.mats.lampGlow) {
-      bridge.mats.lampGlow.emissiveIntensity = ENV_PRESETS[activeEnv].lampGlow;
+    if (!params.doubleDeck && simSettings.activeDeck === "bottom") {
+      simSettings.activeDeck = "top";
     }
 
-    updateStatsHud();
+    const cfg = ENV_PRESETS[activeEnv];
+    if (bridge.mats.lampGlow) bridge.mats.lampGlow.emissiveIntensity = cfg.lampGlow;
+    if (bridge.mats.tunnelLight) bridge.mats.tunnelLight.emissiveIntensity = cfg.tunnelGlow;
+
+    rebuildDynamicTrafficAndRoadwork();
+    updateHudBadges();
   }
 
   function getCameraPresets() {
     const halfMain = (bridge?.params.mainSpan || 448) / 2;
-    const deckY = bridge?.getDeckY(0) || 54;
-    const towerH = bridge?.params.towerHeight || 168;
+    const topY = bridge?.getDeckY(0, "top") || 58;
+    const botY = bridge?.getDeckY(0, "bottom") || 49;
+    const towerH = bridge?.params.towerHeight || 172;
+    const startZ = -halfMain - 75;
     return {
-      hero: { pos: [265, 128, 330], target: [0, 68, 0] },
-      driver: { pos: [6.8, (bridge?.getDeckY(-halfMain - 75) || 50) + 2.4, -halfMain - 75], target: [4.2, deckY + 3.5, halfMain * 0.45] },
-      truss: { pos: [38, deckY - 17, halfMain * 0.35], target: [0, deckY - 4, -halfMain * 0.15] },
+      hero: { pos: [265, 132, 330], target: [0, 68, 0] },
+      topDeck: {
+        pos: [6.8, (bridge?.getDeckY(startZ, "top") || 54) + 2.7, startZ],
+        target: [6.0, topY + 3.0, halfMain * 0.45],
+      },
+      bottomDeck: {
+        pos: [6.8, (bridge?.getDeckY(startZ, "bottom") || 45) + 2.6, startZ],
+        target: [6.0, botY + 2.8, halfMain * 0.45],
+      },
+      truss: { pos: [42, topY - 19, halfMain * 0.35], target: [0, topY - 5, -halfMain * 0.15] },
       saddle: { pos: [44, towerH + 10, -halfMain + 38], target: [16, towerH - 22, 20] },
       caisson: { pos: [66, 13, halfMain + 52], target: [0, 74, halfMain] },
-      profile: { pos: [520, 96, 0], target: [0, 66, 0] },
     };
+  }
+
+  function setDriveMode(on) {
+    simSettings.driveMode = on;
+    if (traffic) {
+      traffic.player.active = on;
+      if (on) {
+        traffic.setPlayerDeck(simSettings.activeDeck);
+        flyTarget = null;
+      }
+    }
+    controls.enabled = !on;
+    document.getElementById("drive-banner")?.classList.toggle("visible", on);
+    updateHudBadges();
+  }
+
+  function switchActiveDeck(targetDeck) {
+    if (!params.doubleDeck) targetDeck = "top";
+    simSettings.activeDeck = targetDeck;
+    if (traffic) traffic.setPlayerDeck(targetDeck);
+    if (!simSettings.driveMode) {
+      flyTo(targetDeck === "bottom" ? "bottomDeck" : "topDeck");
+    }
+    updateHudBadges();
   }
 
   function flyTo(presetKey) {
+    if (presetKey === "bottomDeck" && !params.doubleDeck) presetKey = "topDeck";
+    if (simSettings.driveMode) setDriveMode(false);
     const p = getCameraPresets()[presetKey];
     if (!p) return;
+    if (presetKey === "topDeck") simSettings.activeDeck = "top";
+    if (presetKey === "bottomDeck") simSettings.activeDeck = "bottom";
     flyTarget = {
       pos: new THREE.Vector3(...p.pos),
       target: new THREE.Vector3(...p.target),
-      alpha: 0,
     };
     document.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("active", b.dataset.cam === presetKey));
+    updateHudBadges();
   }
 
-  // ── HUD Wiring ──
   function updateStatsHud() {
     const s = bridge?.stats;
     if (!s) return;
     const el = document.getElementById("bridge-stats");
     if (el) {
       el.innerHTML = `
-        <span><b>${s.totalLengthMeters}m</b> Total Length</span>
-        <span><b>${s.mainSpanMeters}m</b> Main Span</span>
-        <span><b>${s.towerHeightMeters}m</b> Towers</span>
-        <span><b>${s.bayCount}</b> Modular Bays</span>
-        <span><b>${s.suspenderCount}</b> Suspender Ropes</span>
-        <span><b>${(s.triangles / 1000).toFixed(1)}k</b> Procedural Tris</span>
+        <span><b>${s.decks === 2 ? "Double Deck" : "Single Deck"}</b> (${s.decks * 6} Lanes)</span>
+        <span><b>${s.totalLengthMeters}m</b> Span</span>
+        <span><b>${traffic?.vehicles.length || 0}</b> Live Vehicles</span>
+        <span><b>${construction?.zones.length || 0}</b> Roadwork Zones</span>
+        <span><b>${(s.triangles / 1000).toFixed(1)}k</b> Bridge Tris</span>
       `;
     }
   }
@@ -376,18 +442,37 @@ export function bootBridgeViewer() {
   function updateHudBadges() {
     document.querySelectorAll("[data-env]").forEach((b) => b.classList.toggle("active", b.dataset.env === activeEnv));
     document.querySelectorAll("[data-paint]").forEach((b) => b.classList.toggle("active", b.dataset.paint === params.paintColor));
+
+    const ddBtn = document.getElementById("btn-double-deck");
+    if (ddBtn) {
+      ddBtn.textContent = params.doubleDeck ? "Double Deck: ON" : "Double Deck: OFF";
+      ddBtn.classList.toggle("active", params.doubleDeck);
+    }
+
+    const botCam = document.querySelector('[data-cam="bottomDeck"]');
+    if (botCam) botCam.disabled = !params.doubleDeck;
+
+    const deckSwitchBtn = document.getElementById("btn-switch-deck");
+    if (deckSwitchBtn) {
+      deckSwitchBtn.disabled = !params.doubleDeck;
+      deckSwitchBtn.textContent = simSettings.activeDeck === "top" ? "Deck: TOP (Switch ↓)" : "Deck: BOTTOM (Switch ↑)";
+      deckSwitchBtn.classList.toggle("active", simSettings.activeDeck === "bottom");
+    }
+
+    const driveBtn = document.getElementById("btn-drive-mode");
+    if (driveBtn) {
+      driveBtn.textContent = simSettings.driveMode ? "Exit Drive Mode" : "Drive & Weave";
+      driveBtn.classList.toggle("active", simSettings.driveMode);
+    }
   }
 
   function wireControls() {
-    // Environment buttons
     document.querySelectorAll("[data-env]").forEach((btn) => {
       btn.addEventListener("click", () => applyEnvironment(btn.dataset.env));
     });
-    // Camera presets
     document.querySelectorAll("[data-cam]").forEach((btn) => {
       btn.addEventListener("click", () => flyTo(btn.dataset.cam));
     });
-    // Paint finish swatches
     document.querySelectorAll("[data-paint]").forEach((btn) => {
       btn.addEventListener("click", () => {
         params.paintColor = btn.dataset.paint;
@@ -396,8 +481,25 @@ export function bootBridgeViewer() {
       });
     });
 
-    // Parametric engineering sliders
-    const bindSlider = (id, key, fmt) => {
+    document.getElementById("btn-double-deck")?.addEventListener("click", () => {
+      params.doubleDeck = !params.doubleDeck;
+      rebuildBridge();
+    });
+
+    document.getElementById("btn-switch-deck")?.addEventListener("click", () => {
+      switchActiveDeck(simSettings.activeDeck === "top" ? "bottom" : "top");
+    });
+
+    document.getElementById("btn-drive-mode")?.addEventListener("click", () => {
+      setDriveMode(!simSettings.driveMode);
+    });
+
+    document.getElementById("btn-randomize-roadwork")?.addEventListener("click", () => {
+      simSettings.constructionSeed = Math.floor(Math.random() * 999999);
+      rebuildDynamicTrafficAndRoadwork();
+    });
+
+    const bindBridgeSlider = (id, key, fmt) => {
       const inp = document.getElementById(id);
       const out = document.getElementById(id + "-val");
       if (!inp) return;
@@ -407,25 +509,45 @@ export function bootBridgeViewer() {
       });
       inp.addEventListener("change", () => rebuildBridge());
     };
+    bindBridgeSlider("param-span", "mainSpan", (v) => `${v}m`);
+    bindBridgeSlider("param-tower", "towerHeight", (v) => `${v}m`);
+    bindBridgeSlider("param-width", "deckWidth", (v) => `${v}m`);
+    bindBridgeSlider("param-weather", "weathering", (v) => `${Math.round(v * 100)}%`);
 
-    bindSlider("param-span", "mainSpan", (v) => `${v}m`);
-    bindSlider("param-tower", "towerHeight", (v) => `${v}m`);
-    bindSlider("param-width", "deckWidth", (v) => `${v}m`);
-    bindSlider("param-truss", "trussDepth", (v) => `${v.toFixed(1)}m`);
-    bindSlider("param-weather", "weathering", (v) => `${Math.round(v * 100)}%`);
+    const bindSimSlider = (id, key, fmt) => {
+      const inp = document.getElementById(id);
+      const out = document.getElementById(id + "-val");
+      if (!inp) return;
+      inp.addEventListener("input", () => {
+        simSettings[key] = Number(inp.value);
+        if (out) out.textContent = fmt(simSettings[key]);
+      });
+      inp.addEventListener("change", () => rebuildDynamicTrafficAndRoadwork());
+    };
+    bindSimSlider("param-traffic", "trafficCount", (v) => `${v} cars`);
+    bindSimSlider("param-roadwork", "constructionCount", (v) => `${v} zones`);
 
     document.getElementById("btn-toggle-panel")?.addEventListener("click", () => {
-      const panel = document.getElementById("param-panel");
-      panel?.classList.toggle("collapsed");
+      document.getElementById("param-panel")?.classList.toggle("collapsed");
     });
+
+    // Keyboard Controls for Drive & Weave Mode (WASD / Arrows + Q to switch Top/Bottom Deck!)
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      keys.add(k);
+      if (k === "q" && params.doubleDeck) {
+        switchActiveDeck(simSettings.activeDeck === "top" ? "bottom" : "top");
+      } else if (k === "f") {
+        setDriveMode(!simSettings.driveMode);
+      }
+    });
+    window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   }
 
-  // Stop camera flight if user drags manually
   controls.addEventListener("start", () => {
     flyTarget = null;
   });
 
-  // Resize handler
   window.addEventListener("resize", () => {
     const w = container.clientWidth;
     const h = container.clientHeight;
@@ -434,37 +556,83 @@ export function bootBridgeViewer() {
     renderer.setSize(w, h);
   });
 
-  // Init
+  // Boot
   rebuildBridge();
   applyEnvironment("golden");
   wireControls();
 
-  // Render Loop (ocean waves + pulsing aviation tower beacons + smooth camera flight)
   const clock = new THREE.Clock();
+  const chaseTargetPos = new THREE.Vector3();
+  const chaseLookAt = new THREE.Vector3();
+
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
 
-    // Ocean wave motion
     water.material.uniforms["time"].value += dt * 0.42;
 
-    // Subtle aviation obstruction beacon pulse at tower crowns
     if (bridge?.mats?.beaconRed) {
       bridge.mats.beaconRed.emissiveIntensity = 2.4 + 2.8 * (0.5 + 0.5 * Math.sin(elapsed * 2.8));
     }
 
-    // Smooth camera preset flight
-    if (flyTarget) {
-      const lerp = 1 - Math.exp(-dt * 4.5);
-      camera.position.lerp(flyTarget.pos, lerp);
-      controls.target.lerp(flyTarget.target, lerp);
-      if (camera.position.distanceTo(flyTarget.pos) < 0.5 && controls.target.distanceTo(flyTarget.target) < 0.5) {
-        flyTarget = null;
+    if (construction) construction.update(elapsed);
+
+    if (traffic) {
+      if (simSettings.driveMode) {
+        const left = keys.has("a") || keys.has("arrowleft") ? -1 : 0;
+        const right = keys.has("d") || keys.has("arrowright") ? 1 : 0;
+        const up = keys.has("w") || keys.has("arrowup") ? 1 : 0;
+        const down = keys.has("s") || keys.has("arrowdown") ? -1 : 0;
+        traffic.player.steerInput = left + right;
+        traffic.player.throttleInput = up + down;
+      }
+      traffic.update(dt);
+
+      // Dynamic Chase Camera when Drive & Weave Mode is active!
+      if (simSettings.driveMode && bridge) {
+        const pl = traffic.player;
+        const py = bridge.getDeckY(pl.z, pl.deck);
+        chaseTargetPos.set(pl.x - pl.vx * 0.08, py + 3.35, pl.z - 10.2);
+        chaseLookAt.set(pl.x, py + 1.55, pl.z + 24);
+        const lerp = 1 - Math.exp(-dt * 9.5);
+        camera.position.lerp(chaseTargetPos, lerp);
+        camera.lookAt(chaseLookAt);
+
+        // Speedometer & deck indicator readout
+        const speedEl = document.getElementById("drive-speed");
+        if (speedEl) {
+          speedEl.textContent = `${Math.round(pl.speed * 3.6)} km/h · ${pl.deck === "bottom" ? "BOTTOM DECK" : "TOP DECK"}`;
+        }
       }
     }
 
-    controls.update();
+    // Warm interior lighting assist whenever camera is inside the Bottom Deck tunnel
+    if (bridge && params.doubleDeck) {
+      const topYAtCam = bridge.getDeckY(camera.position.z, "top");
+      const botYAtCam = bridge.getDeckY(camera.position.z, "bottom");
+      const inLowerTunnel =
+        Math.abs(camera.position.x) < params.deckWidth * 0.65 &&
+        camera.position.y < topYAtCam - 1.2 &&
+        camera.position.y > botYAtCam - 2.0;
+      deckAccentLight.intensity = inLowerTunnel ? 42 : 0;
+      deckAccentLight.position.set(camera.position.x, botYAtCam + 5.6, camera.position.z + 10);
+    } else {
+      deckAccentLight.intensity = 0;
+    }
+
+    if (!simSettings.driveMode) {
+      if (flyTarget) {
+        const lerp = 1 - Math.exp(-dt * 4.5);
+        camera.position.lerp(flyTarget.pos, lerp);
+        controls.target.lerp(flyTarget.target, lerp);
+        if (camera.position.distanceTo(flyTarget.pos) < 0.5 && controls.target.distanceTo(flyTarget.target) < 0.5) {
+          flyTarget = null;
+        }
+      }
+      controls.update();
+    }
+
     renderer.render(scene, camera);
   }
   animate();
