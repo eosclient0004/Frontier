@@ -1,0 +1,1933 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Frontier — Texture Studio UI Redesign (Channels · Layers · Categories)</title>
+<style>
+  /*========================================================================================================================================
+    FRONTIER TEXTURE STUDIO — REDESIGNED INFORMATION ARCHITECTURE (Standalone Interactive HTML Prototype)
+    Calm Project-Zero / Alloy dark chrome · 5 Physical Channel Groups (22 PBR channels) · Unified Layer+Mask Stack · 3-Tab Inspector
+  ========================================================================================================================================*/
+  :root {
+    --bg-root: #09090b;
+    --bg-panel: #101114;
+    --bg-elev: #16171c;
+    --bg-card: #191b21;
+    --bg-card-hover: #1f222a;
+    --bg-input: #0e0f13;
+    --border-soft: rgba(255, 255, 255, 0.075);
+    --border-med: rgba(255, 255, 255, 0.13);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --text-primary: #f2f3f6;
+    --text-secondary: #a4a9b5;
+    --text-muted: #6c717d;
+    --accent-blue: #3b82f6;
+    --accent-amber: #f5a524;
+    --accent-green: #34c759;
+    --accent-purple: #a78bfa;
+    --accent-coral: #fb7185;
+    --accent-cyan: #38bdf8;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+    --font-ui: "DM Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-root); color: var(--text-primary);
+    font: 400 12.5px/1.4 var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  /* ── Main App Shell ── */
+  .shell {
+    display: flex; flex-direction: column;
+    width: 100%; height: 100%; overflow: hidden;
+  }
+
+  /* ── Top Header (46px, ultra-clean single row) ── */
+  .topbar {
+    height: 46px; flex: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 14px;
+    background: #0d0e11;
+    border-bottom: 1px solid var(--border-soft);
+    z-index: 20;
+  }
+  .topbar-left, .topbar-centre, .topbar-right {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-weight: 600; font-size: 13px; letter-spacing: -0.01em;
+    color: var(--text-primary); white-space: nowrap;
+  }
+  .brand-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent-blue);
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.7);
+  }
+  .brand-tag {
+    font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em;
+    color: var(--text-muted); text-transform: uppercase;
+    padding: 2px 7px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border-soft); background: var(--bg-elev);
+  }
+
+  .seg-strip {
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 3px; border-radius: var(--radius-pill);
+    background: var(--bg-elev); border: 1px solid var(--border-soft);
+  }
+  .seg-btn {
+    height: 26px; padding: 0 12px; border: 0; border-radius: var(--radius-pill);
+    background: transparent; color: var(--text-secondary);
+    font-size: 11.5px; font-weight: 500; transition: all 0.14s;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--text-primary); }
+  .seg-btn.active {
+    background: #f0f1f4; color: #101114; font-weight: 600;
+  }
+
+  .doc-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 30px; padding: 0 12px; border-radius: var(--radius-pill);
+    background: var(--bg-elev); border: 1px solid var(--border-soft);
+    font-size: 12px; color: var(--text-primary);
+  }
+  .doc-pill .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent-amber);
+    box-shadow: 0 0 8px rgba(245, 165, 36, 0.8);
+  }
+  .doc-pill small { color: var(--text-muted); font-size: 10.5px; }
+
+  .pill-btn {
+    height: 28px; padding: 0 11px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border-soft); background: var(--bg-elev);
+    color: var(--text-secondary); font-size: 11.5px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.14s; white-space: nowrap;
+  }
+  .pill-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); border-color: var(--border-med); }
+  .pill-btn.active {
+    background: rgba(59, 130, 246, 0.16); border-color: rgba(59, 130, 246, 0.5); color: #93c5fd;
+  }
+  .pill-btn.primary {
+    background: #f0f1f4; border-color: #f0f1f4; color: #101114; font-weight: 600;
+  }
+  .pill-btn.primary:hover { background: #ffffff; }
+
+  /* ── 3-Column Studio Body ── */
+  .body {
+    flex: 1; min-height: 0;
+    display: flex; gap: 2px; background: #050507;
+  }
+
+  .dock {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--bg-panel); position: relative;
+  }
+  .dock-left { width: 304px; flex: none; }
+  .dock-centre { flex: 1; min-width: 340px; background: #0a0b0e; }
+  .dock-right { width: 356px; flex: none; }
+
+  /* ── Dock Header / Mode Switcher ── */
+  .dock-head {
+    flex: none; padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .dock-title-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .dock-title {
+    font-size: 14px; font-weight: 600; letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .count-chip {
+    font-size: 10px; font-weight: 600; padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.06); color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dock-tabs {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px;
+    padding: 3px; border-radius: 10px;
+    background: var(--bg-input); border: 1px solid var(--border-soft);
+  }
+  .dock-tab {
+    height: 27px; border: 0; border-radius: 7px;
+    background: transparent; color: var(--text-secondary);
+    font-size: 11.5px; font-weight: 500;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: all 0.14s;
+  }
+  .dock-tab:hover { color: var(--text-primary); }
+  .dock-tab.active {
+    background: var(--bg-card-hover); color: var(--text-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .dock-tab .mini-badge {
+    font-size: 9.5px; padding: 0 5px; border-radius: 99px;
+    background: rgba(59, 130, 246, 0.22); color: #93c5fd;
+  }
+
+  .dock-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px 18px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .dock-scroll::-webkit-scrollbar { width: 6px; }
+  .dock-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.11); border-radius: 99px; }
+
+  /* ── Active Layer Mix Strip (pinned cleanly above layer list) ── */
+  .mix-strip {
+    flex: none; padding: 9px 12px;
+    background: #13151a; border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .mix-select {
+    height: 28px; padding: 0 8px; border-radius: 8px;
+    background: var(--bg-input); border: 1px solid var(--border-soft);
+    color: var(--text-primary); font-size: 11.5px; outline: none;
+    flex: 1; min-width: 0;
+  }
+  .mix-opacity {
+    display: flex; align-items: center; gap: 6px; width: 128px; flex: none;
+  }
+  .mix-opacity input[type="range"] { width: 76px; accent-color: var(--accent-blue); }
+  .mix-opacity span {
+    font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary);
+    width: 34px; text-align: right;
+  }
+
+  /* ── Layer Stack Cards ── */
+  .layer-row {
+    position: relative;
+    display: flex; align-items: stretch; gap: 9px;
+    padding: 8px 9px 8px 11px;
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    transition: background 0.13s, border-color 0.13s;
+    cursor: pointer;
+  }
+  .layer-row:hover { background: var(--bg-card-hover); border-color: var(--border-med); }
+  .layer-row.selected {
+    background: #1d212b; border-color: rgba(59, 130, 246, 0.55);
+  }
+  .layer-row.hidden-layer { opacity: 0.45; }
+  .layer-accent {
+    position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
+    border-radius: 0 3px 3px 0;
+  }
+
+  .layer-thumbs {
+    display: flex; align-items: center; gap: 4px; flex: none;
+  }
+  .layer-thumb {
+    width: 38px; height: 38px; border-radius: 9px; flex: none;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    position: relative; overflow: hidden;
+    display: grid; place-items: center;
+  }
+  .layer-thumb.active-target {
+    outline: 2px solid var(--accent-blue); outline-offset: 1px;
+  }
+  .mask-thumb {
+    width: 24px; height: 38px; border-radius: 7px; flex: none;
+    border: 1px dashed rgba(255, 255, 255, 0.22);
+    background: #0b0c0f; position: relative; overflow: hidden;
+    display: grid; place-items: center; font-size: 9px; color: var(--text-muted);
+    transition: border-color 0.14s, transform 0.12s;
+  }
+  .mask-thumb.has-mask {
+    border-style: solid; border-color: rgba(255, 255, 255, 0.25);
+    background: radial-gradient(circle at 35% 35%, #f5f5f5 0%, #777 52%, #111 100%);
+  }
+  .mask-thumb.active-target {
+    outline: 2px solid var(--accent-amber); outline-offset: 1px;
+  }
+  .mask-thumb:hover { border-color: var(--accent-amber); }
+
+  .layer-meta {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;
+  }
+  .layer-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .layer-name {
+    font-size: 12.2px; font-weight: 500; color: var(--text-primary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .layer-kind-pill {
+    font-size: 8.8px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 1px 6px; border-radius: 99px; flex: none;
+    background: rgba(255, 255, 255, 0.06); color: var(--text-secondary);
+  }
+  .layer-sub {
+    font-size: 10px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .layer-ch-chips {
+    display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px;
+  }
+  .ch-tag {
+    font-family: var(--font-mono); font-size: 8.8px; font-weight: 600;
+    padding: 1px 5px; border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06); color: #b7bdc9;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .ch-tag.emissive { background: rgba(245, 165, 36, 0.16); color: #fcd34d; border-color: rgba(245, 165, 36, 0.35); }
+  .ch-tag.optical { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.3); }
+  .ch-tag.coat { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.3); }
+
+  .layer-actions {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    gap: 2px; flex: none;
+  }
+  .icon-tiny {
+    width: 22px; height: 22px; border-radius: 6px; border: 0;
+    background: transparent; color: var(--text-muted);
+    display: grid; place-items: center; font-size: 11px;
+    transition: background 0.12s, color 0.12s;
+  }
+  .icon-tiny:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); }
+  .icon-tiny.on { color: var(--accent-green); }
+
+  /* Layer Footer Command Bar */
+  .dock-foot {
+    flex: none; padding: 8px 12px;
+    border-top: 1px solid var(--border-soft);
+    background: #121318;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+
+  /* ── Channel Architecture View (5 Physical Groups instead of 22-row wall) ── */
+  .preset-strip {
+    display: flex; flex-wrap: wrap; gap: 5px;
+  }
+  .preset-chip {
+    font-size: 10.5px; padding: 4px 9px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border-soft); background: var(--bg-card);
+    color: var(--text-secondary); transition: all 0.13s;
+  }
+  .preset-chip:hover { color: var(--text-primary); border-color: var(--border-med); }
+  .preset-chip.active {
+    background: rgba(59, 130, 246, 0.18); border-color: rgba(59, 130, 246, 0.55); color: #93c5fd;
+  }
+
+  .ch-group-card {
+    border-radius: var(--radius-md);
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    overflow: hidden;
+  }
+  .ch-group-head {
+    width: 100%; border: 0; background: transparent;
+    padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    text-align: left;
+  }
+  .ch-group-head:hover { background: rgba(255, 255, 255, 0.025); }
+  .ch-group-title {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600;
+  }
+  .ch-group-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .ch-group-body {
+    padding: 2px 8px 8px; display: flex; flex-direction: column; gap: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.045);
+  }
+  .ch-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 5px 7px; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.02);
+    transition: background 0.12s;
+  }
+  .ch-item:hover { background: rgba(255, 255, 255, 0.055); }
+  .ch-item.soloed { background: rgba(59, 130, 246, 0.16); outline: 1px solid rgba(59, 130, 246, 0.45); }
+  .ch-item-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .ch-item-info strong { font-size: 11.5px; font-weight: 500; }
+  .ch-item-info small { font-size: 9.8px; color: var(--text-muted); }
+  .ch-contrib {
+    display: flex; gap: 2px; align-items: center;
+  }
+  .ch-contrib i {
+    width: 5px; height: 12px; border-radius: 2px; opacity: 0.85;
+  }
+
+  /* Toggle Switch */
+  .switch {
+    width: 30px; height: 17px; border-radius: 99px; border: 0; padding: 2px;
+    background: #2b2e38; position: relative; flex: none; transition: background 0.15s;
+  }
+  .switch::after {
+    content: ""; position: absolute; left: 2px; top: 2px;
+    width: 13px; height: 13px; border-radius: 50%; background: #d4d8e2;
+    transition: transform 0.15s;
+  }
+  .switch.on { background: var(--accent-blue); }
+  .switch.on::after { transform: translateX(13px); background: #fff; }
+
+  /* ── Centre Stage ── */
+  .stage-wrap {
+    flex: 1; min-height: 0; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse 65% 55% at 50% 44%, #151821 0%, #0a0b0f 72%);
+  }
+  .stage-grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(circle at 50% 48%, #000 32%, transparent 82%);
+  }
+  canvas#preview-canvas {
+    position: relative; z-index: 2;
+    width: 340px; height: 340px; max-width: 72%; max-height: 72%;
+    border-radius: 24px;
+  }
+  .stage-top-bar {
+    position: absolute; top: 12px; left: 14px; right: 14px; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+  }
+  .stage-top-bar > * { pointer-events: auto; }
+  .solo-banner {
+    padding: 5px 11px; border-radius: var(--radius-pill);
+    background: rgba(16, 17, 22, 0.86); border: 1px solid var(--border-med);
+    font-size: 11px; color: var(--text-secondary);
+    display: inline-flex; align-items: center; gap: 7px; backdrop-filter: blur(10px);
+  }
+  .solo-banner b { color: var(--text-primary); }
+
+  .stage-bottom-bar {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 5;
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 8px; border-radius: var(--radius-pill);
+    background: rgba(16, 17, 22, 0.9); border: 1px solid var(--border-med);
+    backdrop-filter: blur(12px); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  /* ── Collapsible Library Drawer (Clean 2-Tier Taxonomy) ── */
+  .library-drawer {
+    flex: none; height: 224px;
+    background: #101116; border-top: 1px solid var(--border-med);
+    display: flex; flex-direction: column;
+    transition: height 0.18s ease;
+  }
+  .library-drawer.collapsed { height: 34px; }
+  .library-head {
+    height: 34px; flex: none; padding: 0 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid var(--border-soft);
+    background: #13151b;
+  }
+  .library-body {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 14px; gap: 9px;
+    overflow: hidden;
+  }
+  .library-drawer.collapsed .library-body { display: none; }
+  .cat-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .cat-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .search-input {
+    height: 26px; width: 190px; padding: 0 10px; border-radius: var(--radius-pill);
+    background: var(--bg-input); border: 1px solid var(--border-soft);
+    color: var(--text-primary); font-size: 11px; outline: none;
+  }
+  .search-input:focus { border-color: rgba(59, 130, 246, 0.6); }
+
+  .asset-grid {
+    flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden;
+    display: flex; gap: 10px; padding-bottom: 4px;
+  }
+  .asset-card {
+    width: 152px; flex: none; border-radius: var(--radius-md);
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    padding: 8px; display: flex; flex-direction: column; gap: 7px;
+    cursor: pointer; transition: all 0.14s; text-align: left;
+  }
+  .asset-card:hover { background: var(--bg-card-hover); border-color: var(--border-med); transform: translateY(-1px); }
+  .asset-card.active { border-color: var(--accent-blue); background: #1a2130; }
+  .asset-swatch {
+    height: 66px; border-radius: 9px; position: relative; overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .asset-swatch .vfx-badge {
+    position: absolute; top: 5px; right: 5px;
+    font-size: 8.5px; font-weight: 700; letter-spacing: 0.05em;
+    padding: 2px 5px; border-radius: 5px;
+    background: rgba(9, 9, 11, 0.78); color: #fcd34d;
+    border: 1px solid rgba(245, 165, 36, 0.45);
+  }
+  .asset-card strong { font-size: 11.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .asset-card small { font-size: 9.8px; color: var(--text-muted); }
+
+  /* ── Right Inspector Cards & Controls ── */
+  .insp-context-banner {
+    padding: 10px 12px; border-radius: var(--radius-md);
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .insp-context-banner strong { font-size: 13px; font-weight: 600; display: block; }
+  .insp-context-banner small { font-size: 10.5px; color: var(--text-muted); }
+
+  .card {
+    border-radius: var(--radius-md);
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+    padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .card-eyebrow {
+    font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-muted);
+  }
+  .card-title { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11.2px; color: var(--text-secondary);
+  }
+  .field-val {
+    font-family: var(--font-mono); font-size: 10.8px; color: var(--text-primary);
+    background: var(--bg-input); padding: 2px 7px; border-radius: 6px;
+    border: 1px solid var(--border-soft);
+  }
+  .slider-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .slider-row input[type="range"] {
+    flex: 1; accent-color: var(--accent-blue); height: 4px;
+  }
+  .color-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .color-row input[type="color"] {
+    width: 32px; height: 26px; border: 1px solid var(--border-med);
+    border-radius: 7px; background: transparent; padding: 0; cursor: pointer;
+  }
+  .color-hex {
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary);
+    background: var(--bg-input); padding: 4px 8px; border-radius: 7px;
+    border: 1px solid var(--border-soft);
+  }
+
+  .source-pills {
+    display: flex; flex-wrap: wrap; gap: 4px;
+  }
+  .source-pill {
+    font-size: 10.5px; padding: 4px 9px; border-radius: 8px;
+    border: 1px solid var(--border-soft); background: var(--bg-input);
+    color: var(--text-secondary);
+  }
+  .source-pill.active {
+    background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.55); color: #fff;
+  }
+
+  /* Add-Layer / Add-Channel Popovers */
+  .popover-wrap { position: relative; }
+  .popover {
+    position: absolute; bottom: calc(100% + 6px); left: 0;
+    width: 264px; padding: 8px; border-radius: 13px;
+    background: #14161c; border: 1px solid var(--border-med);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65); z-index: 40;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .popover.down { bottom: auto; top: calc(100% + 6px); right: 0; left: auto; }
+  .pop-group-label {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text-muted); padding: 4px 7px 2px;
+  }
+  .pop-item {
+    width: 100%; border: 0; background: transparent; color: var(--text-primary);
+    padding: 6px 8px; border-radius: 8px; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11.5px;
+  }
+  .pop-item:hover { background: rgba(255, 255, 255, 0.07); }
+  .pop-item small { color: var(--text-muted); font-size: 10px; }
+
+  /* Blending Matrix Row */
+  .blend-row {
+    display: grid; grid-template-columns: 78px 1fr 78px; align-items: center; gap: 7px;
+    padding: 6px 8px; border-radius: 8px; background: var(--bg-input);
+    border: 1px solid var(--border-soft);
+  }
+  .blend-row select {
+    height: 24px; padding: 0 5px; border-radius: 6px; font-size: 10.5px;
+    background: var(--bg-card); border: 1px solid var(--border-soft);
+  }
+
+  /* Architecture Comparison Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(5, 6, 9, 0.72); backdrop-filter: blur(8px);
+    z-index: 80; display: grid; place-items: center; padding: 20px;
+  }
+  .modal-card {
+    width: min(760px, 100%); max-height: 84vh; overflow-y: auto;
+    border-radius: 18px; background: #13151b; border: 1px solid var(--border-med);
+    padding: 20px 22px; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.7);
+  }
+  .modal-card h2 { margin: 0 0 6px; font-size: 17px; }
+  .modal-card p { margin: 0 0 14px; color: var(--text-secondary); font-size: 12.5px; }
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .diff-box {
+    border-radius: 12px; padding: 12px 14px; background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+  }
+  .diff-box h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .diff-box.old h4 { color: var(--accent-coral); }
+  .diff-box.new h4 { color: var(--accent-green); }
+  .diff-box ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; color: var(--text-secondary); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="shell" id="app"></div>
+
+<script>
+/*==========================================================================================================================================
+  INTERACTIVE REDESIGNED TEXTURE STUDIO — DATA & LIVE PROTOTYPE
+  Preserves 100% of TextureStudioRemastered capabilities (22 PBR channels, Dynamic VFX Lava/Derez/Shield, Layers, Masks, Generators,
+  Patterns, Stamps, Baking) with a radically calmer, progressive-disclosure menu & category architecture.
+==========================================================================================================================================*/
+
+const CHANNEL_GROUPS = [
+  {
+    id: "core",
+    label: "Core Surface",
+    color: "#e5e7eb",
+    desc: "Essential PBR albedo, gloss & conductor response",
+    channels: [
+      { key: "albedo", label: "Albedo", short: "COL", type: "color", default: "#2b2726", sub: "Base diffuse reflectance" },
+      { key: "roughness", label: "Roughness", short: "RGH", type: "scalar", min: 0.02, max: 1, step: 0.01, default: 0.68, sub: "Microsurface scatter" },
+      { key: "metalness", label: "Metalness", short: "MTL", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.08, sub: "Dielectric to conductor" },
+      { key: "opacity", label: "Opacity", short: "OPA", type: "scalar", min: 0, max: 1, step: 0.01, default: 1.0, sub: "Alpha cutout / dissolve" },
+    ],
+  },
+  {
+    id: "geometry",
+    label: "Micro-Geometry",
+    color: "#94a3b8",
+    desc: "Relief displacement, normal detail & cavity occlusion",
+    channels: [
+      { key: "height", label: "Height / Relief", short: "HGT", type: "scalar", min: -1, max: 1, step: 0.02, default: 0.42, sub: "Parallax & bump depth" },
+      { key: "normal", label: "Normal Strength", short: "NRM", type: "scalar", min: 0, max: 2, step: 0.05, default: 1.05, sub: "Tangent normal scale" },
+      { key: "ao", label: "Ambient Occlusion", short: "AO", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.85, sub: "Crevice shadowing" },
+    ],
+  },
+  {
+    id: "emission",
+    label: "Emission & VFX",
+    color: "#f5a524",
+    desc: "Self-illumination, molten blackbody & energy glow",
+    tagClass: "emissive",
+    channels: [
+      { key: "emissive", label: "Emissive Colour", short: "EMI", type: "color", default: "#ff5a14", sub: "Radiant hue" },
+      { key: "emissiveIntensity", label: "Glow Power", short: "GLW", type: "scalar", min: 0, max: 4, step: 0.05, default: 2.35, sub: "HDR bloom multiplier" },
+    ],
+  },
+  {
+    id: "coat",
+    label: "Coat & Sheen",
+    color: "#a78bfa",
+    desc: "Automotive clearcoat lacquer & fabric microfiber sheen",
+    tagClass: "coat",
+    channels: [
+      { key: "clearcoat", label: "Clearcoat", short: "COT", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.0, sub: "Secondary lacquer layer" },
+      { key: "coatRoughness", label: "Coat Roughness", short: "CRG", type: "scalar", min: 0.01, max: 1, step: 0.01, default: 0.08, sub: "Clearcoat sharpness" },
+      { key: "sheen", label: "Sheen", short: "SHN", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.0, sub: "Velvet grazing rim" },
+      { key: "sheenRoughness", label: "Sheen Roughness", short: "SRG", type: "scalar", min: 0.01, max: 1, step: 0.01, default: 0.45, sub: "Fabric softness" },
+      { key: "sheenColor", label: "Sheen Tint", short: "SCL", type: "color", default: "#ffffff", sub: "Grazing tint" },
+    ],
+  },
+  {
+    id: "optical",
+    label: "Optical & Advanced",
+    color: "#38bdf8",
+    desc: "Specular F0, brushed anisotropy, thin-film & transmission",
+    tagClass: "optical",
+    channels: [
+      { key: "specular", label: "Specular F0", short: "SPC", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.9, sub: "Dielectric reflectance" },
+      { key: "specularColor", label: "Specular Tint", short: "SPT", type: "color", default: "#ffffff", sub: "F0 tint" },
+      { key: "anisotropy", label: "Anisotropy", short: "ANI", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.0, sub: "Directional brushed grain" },
+      { key: "iridescence", label: "Iridescence", short: "IRD", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.0, sub: "Thin-film interference" },
+      { key: "iridescenceThickness", label: "Film Thickness", short: "IFL", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.45, sub: "Spectrum shift" },
+      { key: "transmission", label: "Transmission", short: "TRN", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.0, sub: "Refractive glass/liquid" },
+      { key: "thickness", label: "Subsurface Depth", short: "SSS", type: "scalar", min: 0, max: 1, step: 0.01, default: 0.0, sub: "Volume scatter depth" },
+      { key: "attenuationColor", label: "Subsurface Tint", short: "SSC", type: "color", default: "#ffaa66", sub: "Absorption tint" },
+    ],
+  },
+];
+
+const CHANNEL_MAP = {};
+for (const g of CHANNEL_GROUPS) {
+  for (const ch of g.channels) CHANNEL_MAP[ch.key] = { ...ch, groupId: g.id, groupColor: g.color, tagClass: g.tagClass || "" };
+}
+
+const CHANNEL_PRESETS = [
+  { id: "core", label: "Core PBR (4)", keys: ["albedo", "roughness", "metalness", "height"] },
+  { id: "vfx", label: "VFX Glow (7)", keys: ["albedo", "roughness", "height", "normal", "ao", "emissive", "emissiveIntensity"] },
+  { id: "car", label: "Car Paint (7)", keys: ["albedo", "roughness", "metalness", "clearcoat", "coatRoughness", "specular", "anisotropy"] },
+  { id: "glass", label: "Glass & Optical (8)", keys: ["albedo", "roughness", "opacity", "transmission", "thickness", "attenuationColor", "iridescence", "specular"] },
+  { id: "all", label: "All 22", keys: Object.keys(CHANNEL_MAP) },
+];
+
+const LIBRARY_MATERIALS = [
+  {
+    id: "molten-magma-crust",
+    name: "Molten Magma Crust",
+    superCat: "Dynamic VFX",
+    sub: "Lava · Pahoehoe Basalt",
+    vfx: "LAVA",
+    swatch: "radial-gradient(circle at 35% 35%, #ffe699 0%, #ff5a14 32%, #4a140c 62%, #181415 100%)",
+    presetChannels: ["albedo", "roughness", "height", "normal", "ao", "emissive", "emissiveIntensity"],
+    layers: [
+      {
+        id: "l-magma-vfx", name: "Molten Magma Veins", kind: "Dynamic VFX", accent: "#f5a524",
+        visible: true, blend: "Add", opacity: 100, source: "Procedural Field",
+        channels: ["emissive", "emissiveIntensity", "height"],
+        values: { emissive: "#ff5a14", emissiveIntensity: 2.6, height: -0.35 },
+        channelBlends: { emissive: "Add", emissiveIntensity: "Add", height: "Normal" },
+        channelOpacities: { emissive: 100, emissiveIntensity: 100, height: 85 },
+        vfxParams: { flowSpeed: 0.65, crackWidth: 0.34, heatPulse: 0.72, crustScale: 3.2 },
+        mask: { enabled: true, source: "Cavity / AO", invert: false, balance: 0.58, contrast: 0.74, feather: 0.12 },
+      },
+      {
+        id: "l-ash-dust", name: "Volcanic Ash & Scorch", kind: "Procedural", accent: "#a78bfa",
+        visible: true, blend: "Normal", opacity: 64, source: "Procedural Field",
+        channels: ["albedo", "roughness", "ao"],
+        values: { albedo: "#464140", roughness: 0.92, ao: 0.62 },
+        channelBlends: { albedo: "Normal", roughness: "Inherit", ao: "Multiply" },
+        channelOpacities: { albedo: 70, roughness: 100, ao: 80 },
+        mask: { enabled: true, source: "Edge Wear", invert: false, balance: 0.44, contrast: 0.62, feather: 0.25 },
+      },
+      {
+        id: "l-basalt-base", name: "Pahoehoe Basalt Crust", kind: "Base Strata", accent: "#94a3b8",
+        visible: true, blend: "Normal", opacity: 100, source: "Constant",
+        channels: ["albedo", "roughness", "metalness", "height", "normal"],
+        values: { albedo: "#1e1c1e", roughness: 0.78, metalness: 0.06, height: 0.55, normal: 1.2 },
+        channelBlends: { albedo: "Normal", roughness: "Normal", metalness: "Normal", height: "Normal", normal: "Normal" },
+        channelOpacities: { albedo: 100, roughness: 100, metalness: 100, height: 100, normal: 100 },
+        mask: { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+      },
+    ],
+  },
+  {
+    id: "derez-lattice-dissolve",
+    name: "Derez Lattice Dissolve",
+    superCat: "Dynamic VFX",
+    sub: "Derez · Vehicle HMI",
+    vfx: "DEREZ",
+    swatch: "linear-gradient(135deg, #0c1220 0%, #172554 45%, #38bdf8 72%, #e0f2fe 100%)",
+    presetChannels: ["albedo", "roughness", "metalness", "opacity", "emissive", "emissiveIntensity", "iridescence"],
+    layers: [
+      {
+        id: "l-derez-scan", name: "Derez Lattice Wave", kind: "Dynamic VFX", accent: "#38bdf8",
+        visible: true, blend: "Screen", opacity: 100, source: "Procedural Field",
+        channels: ["opacity", "emissive", "emissiveIntensity"],
+        values: { opacity: 0.76, emissive: "#38bdf8", emissiveIntensity: 3.1 },
+        channelBlends: { opacity: "Multiply", emissive: "Add", emissiveIntensity: "Add" },
+        channelOpacities: { opacity: 100, emissive: 100, emissiveIntensity: 100 },
+        vfxParams: { flowSpeed: 0.85, crackWidth: 0.52, heatPulse: 0.64, crustScale: 6.0 },
+        mask: { enabled: true, source: "Pattern", invert: false, balance: 0.52, contrast: 0.88, feather: 0.06 },
+      },
+      {
+        id: "l-derez-irid", name: "Thin-Film Edge Rim", kind: "Coat", accent: "#a78bfa",
+        visible: true, blend: "Normal", opacity: 80, source: "Gradient",
+        channels: ["iridescence", "roughness"],
+        values: { iridescence: 0.82, roughness: 0.16 },
+        channelBlends: { iridescence: "Normal", roughness: "Inherit" },
+        channelOpacities: { iridescence: 100, roughness: 80 },
+        mask: { enabled: true, source: "Curvature", invert: false, balance: 0.6, contrast: 0.7, feather: 0.2 },
+      },
+      {
+        id: "l-derez-shell", name: "Obsidian Alloy Shell", kind: "Base Strata", accent: "#94a3b8",
+        visible: true, blend: "Normal", opacity: 100, source: "Constant",
+        channels: ["albedo", "roughness", "metalness"],
+        values: { albedo: "#141824", roughness: 0.24, metalness: 0.88 },
+        channelBlends: { albedo: "Normal", roughness: "Normal", metalness: "Normal" },
+        channelOpacities: { albedo: 100, roughness: 100, metalness: 100 },
+        mask: { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+      },
+    ],
+  },
+  {
+    id: "energy-shield-hex",
+    name: "Energy Shield Hex",
+    superCat: "Dynamic VFX",
+    sub: "Hex Barrier · Animated",
+    vfx: "SHIELD",
+    swatch: "radial-gradient(circle at 40% 35%, #a5f3fc 0%, #3b82f6 42%, #1e1b4b 85%)",
+    presetChannels: ["albedo", "opacity", "emissive", "emissiveIntensity", "iridescence", "transmission"],
+    layers: [
+      {
+        id: "l-hex-grid", name: "Hex Barrier Ripple", kind: "Dynamic VFX", accent: "#38bdf8",
+        visible: true, blend: "Add", opacity: 100, source: "Pattern",
+        channels: ["emissive", "emissiveIntensity", "opacity"],
+        values: { emissive: "#60a5fa", emissiveIntensity: 2.4, opacity: 0.62 },
+        channelBlends: { emissive: "Add", emissiveIntensity: "Add", opacity: "Normal" },
+        channelOpacities: { emissive: 100, emissiveIntensity: 100, opacity: 100 },
+        vfxParams: { flowSpeed: 0.55, crackWidth: 0.24, heatPulse: 0.85, crustScale: 7.5 },
+        mask: { enabled: true, source: "Pattern", invert: false, balance: 0.5, contrast: 0.8, feather: 0.08 },
+      },
+      {
+        id: "l-shield-glass", name: "Refractive Field Base", kind: "Base Strata", accent: "#94a3b8",
+        visible: true, blend: "Normal", opacity: 100, source: "Constant",
+        channels: ["albedo", "transmission", "iridescence"],
+        values: { albedo: "#1e3a8a", transmission: 0.85, iridescence: 0.65 },
+        channelBlends: { albedo: "Normal", transmission: "Normal", iridescence: "Normal" },
+        channelOpacities: { albedo: 100, transmission: 100, iridescence: 100 },
+        mask: { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+      },
+    ],
+  },
+  {
+    id: "obsidian-clearcoat",
+    name: "Liquid Obsidian Coat",
+    superCat: "Paints & Coatings",
+    sub: "Automotive Clearcoat",
+    vfx: "COAT",
+    swatch: "radial-gradient(circle at 32% 28%, #ffffff 0%, #64748b 18%, #11131a 56%, #050507 100%)",
+    presetChannels: ["albedo", "roughness", "metalness", "clearcoat", "coatRoughness", "specular"],
+    layers: [
+      {
+        id: "l-clearcoat", name: "Deep Gloss Clearcoat", kind: "Coat", accent: "#a78bfa",
+        visible: true, blend: "Normal", opacity: 100, source: "Constant",
+        channels: ["clearcoat", "coatRoughness", "specular"],
+        values: { clearcoat: 0.96, coatRoughness: 0.04, specular: 1.0 },
+        channelBlends: { clearcoat: "Normal", coatRoughness: "Normal", specular: "Normal" },
+        channelOpacities: { clearcoat: 100, coatRoughness: 100, specular: 100 },
+        mask: { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+      },
+      {
+        id: "l-flake-base", name: "Metallic Obsidian Base", kind: "Base Strata", accent: "#94a3b8",
+        visible: true, blend: "Normal", opacity: 100, source: "Procedural Field",
+        channels: ["albedo", "roughness", "metalness"],
+        values: { albedo: "#181d29", roughness: 0.26, metalness: 0.72 },
+        channelBlends: { albedo: "Normal", roughness: "Normal", metalness: "Normal" },
+        channelOpacities: { albedo: 100, roughness: 100, metalness: 100 },
+        mask: { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+      },
+    ],
+  },
+  {
+    id: "brushed-titanium",
+    name: "Brushed Titanium",
+    superCat: "Metals & Technical",
+    sub: "Anisotropic Alloy",
+    swatch: "linear-gradient(125deg, #cbd5e1 0%, #64748b 38%, #e2e8f0 55%, #334155 100%)",
+    presetChannels: ["albedo", "roughness", "metalness", "anisotropy", "height", "normal"],
+    layers: [
+      {
+        id: "l-ti-wear", name: "Machined Edge Scratches", kind: "Paint", accent: "#34c759",
+        visible: true, blend: "Overlay", opacity: 55, source: "Procedural Field",
+        channels: ["roughness", "height", "normal"],
+        values: { roughness: 0.18, height: -0.15, normal: 0.7 },
+        channelBlends: { roughness: "Normal", height: "Add", normal: "Inherit" },
+        channelOpacities: { roughness: 80, height: 65, normal: 65 },
+        mask: { enabled: true, source: "Edge Wear", invert: false, balance: 0.45, contrast: 0.7, feather: 0.15 },
+      },
+      {
+        id: "l-ti-base", name: "Anisotropic Titanium", kind: "Base Strata", accent: "#94a3b8",
+        visible: true, blend: "Normal", opacity: 100, source: "Constant",
+        channels: ["albedo", "roughness", "metalness", "anisotropy"],
+        values: { albedo: "#aeb6c2", roughness: 0.31, metalness: 0.96, anisotropy: 0.78 },
+        channelBlends: { albedo: "Normal", roughness: "Normal", metalness: "Normal", anisotropy: "Normal" },
+        channelOpacities: { albedo: 100, roughness: 100, metalness: 100, anisotropy: 100 },
+        mask: { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+      },
+    ],
+  },
+  {
+    id: "wet-asphalt-puddles",
+    name: "Wet Asphalt & Puddles",
+    superCat: "Stone & Nature",
+    sub: "Rain Ripples · Road",
+    vfx: "RAIN",
+    swatch: "radial-gradient(circle at 60% 45%, #475569 0%, #1e293b 40%, #17171a 100%)",
+    presetChannels: ["albedo", "roughness", "height", "normal", "clearcoat", "ao"],
+    layers: [
+      {
+        id: "l-puddles", name: "Rain Puddle Film", kind: "Dynamic VFX", accent: "#38bdf8",
+        visible: true, blend: "Normal", opacity: 90, source: "Procedural Field",
+        channels: ["roughness", "clearcoat", "height"],
+        values: { roughness: 0.06, clearcoat: 0.88, height: 0.1 },
+        channelBlends: { roughness: "Normal", clearcoat: "Normal", height: "Normal" },
+        channelOpacities: { roughness: 100, clearcoat: 95, height: 60 },
+        vfxParams: { flowSpeed: 0.48, crackWidth: 0.42, heatPulse: 0.5, crustScale: 4.5 },
+        mask: { enabled: true, source: "Height / Slope", invert: true, balance: 0.48, contrast: 0.82, feather: 0.15 },
+      },
+      {
+        id: "l-asphalt-base", name: "Aggregate Tarmac", kind: "Base Strata", accent: "#94a3b8",
+        visible: true, blend: "Normal", opacity: 100, source: "Procedural Field",
+        channels: ["albedo", "roughness", "height", "normal", "ao"],
+        values: { albedo: "#27292e", roughness: 0.84, height: 0.35, normal: 1.1, ao: 0.78 },
+        channelBlends: { albedo: "Normal", roughness: "Normal", height: "Normal", normal: "Normal", ao: "Normal" },
+        channelOpacities: { albedo: 100, roughness: 100, height: 100, normal: 100, ao: 100 },
+        mask: { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+      },
+    ],
+  },
+  {
+    id: "velvet-kente-weave",
+    name: "Velvet Heritage Weave",
+    superCat: "Fabrics & Leather",
+    sub: "Sheen Microfiber + Pattern",
+    swatch: "repeating-linear-gradient(45deg, #7c2d12 0 10px, #d97706 10px 18px, #1c1917 18px 26px)",
+    presetChannels: ["albedo", "roughness", "height", "sheen", "sheenRoughness", "sheenColor"],
+    layers: [
+      {
+        id: "l-weave-pat", name: "Geometric Gold Thread", kind: "Pattern", accent: "#f5a524",
+        visible: true, blend: "Normal", opacity: 92, source: "Pattern",
+        channels: ["albedo", "height", "sheen"],
+        values: { albedo: "#e2a73b", height: 0.32, sheen: 0.78 },
+        channelBlends: { albedo: "Normal", height: "Add", sheen: "Normal" },
+        channelOpacities: { albedo: 100, height: 90, sheen: 100 },
+        mask: { enabled: true, source: "Pattern", invert: false, balance: 0.5, contrast: 0.85, feather: 0.05 },
+      },
+      {
+        id: "l-velvet-base", name: "Deep Crimson Velour", kind: "Base Strata", accent: "#94a3b8",
+        visible: true, blend: "Normal", opacity: 100, source: "Constant",
+        channels: ["albedo", "roughness", "sheen", "sheenRoughness", "sheenColor"],
+        values: { albedo: "#5b1d1c", roughness: 0.82, sheen: 0.86, sheenRoughness: 0.38, sheenColor: "#ffb8a0" },
+        channelBlends: { albedo: "Normal", roughness: "Normal", sheen: "Normal", sheenRoughness: "Normal", sheenColor: "Normal" },
+        channelOpacities: { albedo: 100, roughness: 100, sheen: 100, sheenRoughness: 100, sheenColor: 100 },
+        mask: { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+      },
+    ],
+  },
+  {
+    id: "rain-smoked-glass",
+    name: "Rain-Streaked Glass",
+    superCat: "Glass & Optical",
+    sub: "Transmission + Iridescence",
+    vfx: "GLASS",
+    swatch: "linear-gradient(155deg, rgba(148,163,184,0.85), rgba(30,41,59,0.95) 55%, rgba(56,189,248,0.65))",
+    presetChannels: ["albedo", "roughness", "opacity", "transmission", "thickness", "iridescence"],
+    layers: [
+      {
+        id: "l-glass-drops", name: "Sliding Rain Streaks", kind: "Dynamic VFX", accent: "#38bdf8",
+        visible: true, blend: "Normal", opacity: 88, source: "Procedural Field",
+        channels: ["roughness", "transmission"],
+        values: { roughness: 0.03, transmission: 0.96 },
+        channelBlends: { roughness: "Normal", transmission: "Normal" },
+        channelOpacities: { roughness: 100, transmission: 100 },
+        vfxParams: { flowSpeed: 0.7, crackWidth: 0.28, heatPulse: 0.3, crustScale: 5.2 },
+        mask: { enabled: true, source: "Noise / Grunge", invert: false, balance: 0.42, contrast: 0.8, feather: 0.1 },
+      },
+      {
+        id: "l-glass-body", name: "Smoked Architectural Glass", kind: "Base Strata", accent: "#94a3b8",
+        visible: true, blend: "Normal", opacity: 100, source: "Constant",
+        channels: ["albedo", "roughness", "transmission", "thickness", "iridescence"],
+        values: { albedo: "#475569", roughness: 0.14, transmission: 0.82, thickness: 0.38, iridescence: 0.32 },
+        channelBlends: { albedo: "Normal", roughness: "Normal", transmission: "Normal", thickness: "Normal", iridescence: "Normal" },
+        channelOpacities: { albedo: 100, roughness: 100, transmission: 100, thickness: 100, iridescence: 100 },
+        mask: { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+      },
+    ],
+  },
+];
+
+const SUPER_CATEGORIES = ["All", "Dynamic VFX", "Metals & Technical", "Paints & Coatings", "Stone & Nature", "Fabrics & Leather", "Glass & Optical"];
+const WORKSPACES = [
+  { id: "material", label: "Material" },
+  { id: "paint", label: "Paint" },
+  { id: "pattern", label: "Pattern" },
+  { id: "stamp", label: "Stamp" },
+  { id: "bake", label: "Bake" },
+];
+const BLEND_MODES = ["Inherit", "Normal", "Multiply", "Screen", "Add", "Overlay"];
+const SOURCE_MODES = ["Constant", "Procedural Field", "Gradient", "Pattern", "Image"];
+const MASK_SOURCES = ["None", "Paint", "Edge Wear", "Cavity / AO", "Curvature", "Height / Slope", "Noise / Grunge", "Pattern"];
+
+const state = {
+  workspace: "material",
+  leftTab: "layers",         // "layers" | "channels"
+  inspectorTab: "properties",// "properties" | "blending" | "mask"
+  editTarget: "layer",       // "layer" | "mask"
+  activeMaterialId: "molten-magma-crust",
+  layers: structuredClone(LIBRARY_MATERIALS[0].layers),
+  enabledDocChannels: new Set(LIBRARY_MATERIALS[0].presetChannels),
+  selectedLayerId: LIBRARY_MATERIALS[0].layers[0].id,
+  collapsedGroups: new Set(["coat", "optical"]),
+  soloChannel: "lit",        // "lit" | "mask" | channel key
+  previewShape: "Sphere",
+  animPlaying: true,
+  animTime: 0,
+  libraryOpen: true,
+  libraryTab: "Materials",
+  libraryCategory: "All",
+  libraryQuery: "",
+  addLayerMenuOpen: false,
+  addChannelMenuOpen: false,
+  showDiffModal: false,
+};
+
+function currentMaterial() {
+  return LIBRARY_MATERIALS.find((m) => m.id === state.activeMaterialId) || LIBRARY_MATERIALS[0];
+}
+function selectedLayer() {
+  return state.layers.find((l) => l.id === state.selectedLayerId) || state.layers[0];
+}
+
+function loadMaterial(matId) {
+  const mat = LIBRARY_MATERIALS.find((m) => m.id === matId);
+  if (!mat) return;
+  state.activeMaterialId = mat.id;
+  state.layers = structuredClone(mat.layers);
+  state.enabledDocChannels = new Set(mat.presetChannels);
+  state.selectedLayerId = state.layers[0]?.id || null;
+  state.editTarget = "layer";
+  state.soloChannel = "lit";
+  // Auto-expand only groups that actually have active channels!
+  state.collapsedGroups = new Set();
+  for (const g of CHANNEL_GROUPS) {
+    const activeInGroup = g.channels.some((ch) => state.enabledDocChannels.has(ch.key));
+    if (!activeInGroup) state.collapsedGroups.add(g.id);
+  }
+  render();
+}
+
+function addNewLayer(kind) {
+  const templates = {
+    strata: { name: "Detail Strata", kind: "Surface Strata", accent: "#94a3b8", channels: ["albedo", "roughness", "height"], values: { albedo: "#5c6270", roughness: 0.45, height: 0.2 }, source: "Procedural Field" },
+    coat: { name: "Clearcoat Lacquer", kind: "Coat", accent: "#a78bfa", channels: ["clearcoat", "coatRoughness"], values: { clearcoat: 0.85, coatRoughness: 0.08 }, source: "Constant" },
+    paint: { name: "3D Paint Layer", kind: "Paint", accent: "#34c759", channels: ["albedo", "roughness", "height"], values: { albedo: "#d99b43", roughness: 0.35, height: 0.15 }, source: "Constant" },
+    wear: { name: "Edge Wear & Dirt", kind: "Procedural", accent: "#fb7185", channels: ["albedo", "roughness", "ao"], values: { albedo: "#73685c", roughness: 0.88, ao: 0.55 }, source: "Procedural Field", mask: { enabled: true, source: "Edge Wear", invert: false, balance: 0.48, contrast: 0.72, feather: 0.14 } },
+    pattern: { name: "Pattern / Stamp", kind: "Pattern", accent: "#38bdf8", channels: ["albedo", "height"], values: { albedo: "#f0f1f4", height: 0.28 }, source: "Pattern", mask: { enabled: true, source: "Pattern", invert: false, balance: 0.5, contrast: 0.8, feather: 0.06 } },
+    vfx: { name: "Dynamic Energy Pulse", kind: "Dynamic VFX", accent: "#f5a524", channels: ["emissive", "emissiveIntensity"], values: { emissive: "#ff6b2b", emissiveIntensity: 2.2 }, source: "Procedural Field", vfxParams: { flowSpeed: 0.7, crackWidth: 0.38, heatPulse: 0.75, crustScale: 4.0 }, mask: { enabled: true, source: "Cavity / AO", invert: false, balance: 0.52, contrast: 0.76, feather: 0.1 } },
+  };
+  const tpl = templates[kind] || templates.strata;
+  const id = "layer-" + Math.random().toString(36).slice(2, 7);
+  const newLayer = {
+    id,
+    name: tpl.name,
+    kind: tpl.kind,
+    accent: tpl.accent,
+    visible: true,
+    blend: kind === "vfx" ? "Add" : "Normal",
+    opacity: 100,
+    source: tpl.source,
+    channels: [...tpl.channels],
+    values: { ...tpl.values },
+    channelBlends: Object.fromEntries(tpl.channels.map((k) => [k, "Inherit"])),
+    channelOpacities: Object.fromEntries(tpl.channels.map((k) => [k, 100])),
+    vfxParams: tpl.vfxParams ? { ...tpl.vfxParams } : undefined,
+    mask: tpl.mask ? { ...tpl.mask } : { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 },
+  };
+  for (const ch of newLayer.channels) state.enabledDocChannels.add(ch);
+  state.layers.unshift(newLayer);
+  state.selectedLayerId = id;
+  state.addLayerMenuOpen = false;
+  state.inspectorTab = "properties";
+  render();
+}
+
+function addChannelToSelectedLayer(key) {
+  const layer = selectedLayer();
+  if (!layer || !CHANNEL_MAP[key]) return;
+  if (!layer.channels.includes(key)) {
+    layer.channels.push(key);
+    layer.values[key] = CHANNEL_MAP[key].default;
+    layer.channelBlends[key] = "Inherit";
+    layer.channelOpacities[key] = 100;
+  }
+  state.enabledDocChannels.add(key);
+  state.addChannelMenuOpen = false;
+  render();
+}
+
+function removeChannelFromSelectedLayer(key) {
+  const layer = selectedLayer();
+  if (!layer || layer.channels.length <= 1) return;
+  layer.channels = layer.channels.filter((k) => k !== key);
+  render();
+}
+
+function moveLayer(id, delta) {
+  const idx = state.layers.findIndex((l) => l.id === id);
+  const target = idx + delta;
+  if (idx < 0 || target < 0 || target >= state.layers.length) return;
+  const [item] = state.layers.splice(idx, 1);
+  state.layers.splice(target, 0, item);
+  render();
+}
+
+function deleteSelectedLayer() {
+  if (state.layers.length <= 1) return;
+  const idx = state.layers.findIndex((l) => l.id === state.selectedLayerId);
+  if (idx < 0) return;
+  state.layers.splice(idx, 1);
+  state.selectedLayerId = state.layers[Math.min(idx, state.layers.length - 1)].id;
+  render();
+}
+
+// ── Live Animated Material Preview Canvas (responds to Layers, Channels, Solo Channel, Dynamic VFX Sliders & Mask) ──
+function hexToRgb(hex) {
+  const h = String(hex || "#808080").replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16) || 0x808080;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function drawPreviewFrame(canvas, t) {
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Aggregate visible layer parameters
+  const visible = [...state.layers].reverse().filter((l) => l.visible);
+  let baseRgb = [38, 40, 46];
+  let rough = 0.55;
+  let metal = 0.1;
+  let emissiveRgb = [255, 95, 22];
+  let glow = 0;
+  let clearcoat = 0;
+  let irid = 0;
+  let trans = 0;
+  let vfx = null;
+
+  for (const l of visible) {
+    const wgt = (l.opacity ?? 100) / 100;
+    if (l.channels.includes("albedo") && l.values.albedo) {
+      const c = hexToRgb(l.values.albedo);
+      baseRgb = baseRgb.map((v, i) => v * (1 - wgt) + c[i] * wgt);
+    }
+    if (l.channels.includes("roughness") && l.values.roughness !== undefined) rough = rough * (1 - wgt) + l.values.roughness * wgt;
+    if (l.channels.includes("metalness") && l.values.metalness !== undefined) metal = metal * (1 - wgt) + l.values.metalness * wgt;
+    if (l.channels.includes("emissive") && l.values.emissive) emissiveRgb = hexToRgb(l.values.emissive);
+    if (l.channels.includes("emissiveIntensity") && l.values.emissiveIntensity !== undefined) glow = Math.max(glow, l.values.emissiveIntensity * wgt);
+    if (l.channels.includes("clearcoat") && l.values.clearcoat !== undefined) clearcoat = Math.max(clearcoat, l.values.clearcoat * wgt);
+    if (l.channels.includes("iridescence") && l.values.iridescence !== undefined) irid = Math.max(irid, l.values.iridescence * wgt);
+    if (l.channels.includes("transmission") && l.values.transmission !== undefined) trans = Math.max(trans, l.values.transmission * wgt);
+    if (l.vfxParams) vfx = { ...l.vfxParams, kind: state.activeMaterialId, opacity: wgt, mask: l.mask };
+  }
+
+  const cx = w * 0.5, cy = h * 0.5, rad = w * 0.41;
+
+  // Clip shape (Sphere / Cube / Shaderball)
+  ctx.save();
+  ctx.beginPath();
+  if (state.previewShape === "Cube") {
+    const s = rad * 1.56, r = 24;
+    const x0 = cx - s / 2, y0 = cy - s / 2;
+    ctx.roundRect(x0, y0, s, s, r);
+  } else {
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+  }
+  ctx.clip();
+
+  // Channel solo rendering
+  const solo = state.soloChannel;
+  if (solo === "roughness" || solo === "metalness" || solo === "height" || solo === "ao" || solo === "opacity") {
+    const v = solo === "roughness" ? rough : solo === "metalness" ? metal : solo === "ao" ? 0.78 : solo === "opacity" ? 0.85 : 0.52;
+    const g = Math.round(Math.max(0, Math.min(1, v)) * 255);
+    ctx.fillStyle = `rgb(${g},${g},${g})`;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 18; i++) {
+      const a = i * 1.7 + t * 0.25;
+      ctx.fillStyle = `rgba(${solo === "height" ? "255,255,255" : "0,0,0"},0.08)`;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * rad * 0.45, cy + Math.sin(a * 1.3) * rad * 0.45, 22 + (i % 5) * 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (solo === "normal") {
+    const ng = ctx.createRadialGradient(cx - rad * 0.25, cy - rad * 0.25, rad * 0.05, cx, cy, rad);
+    ng.addColorStop(0, "#b8a8ff");
+    ng.addColorStop(0.55, "#8080ff");
+    ng.addColorStop(1, "#4868d8");
+    ctx.fillStyle = ng;
+    ctx.fillRect(0, 0, w, h);
+  } else if (solo === "mask") {
+    const sel = selectedLayer();
+    const inv = sel?.mask?.invert;
+    ctx.fillStyle = inv ? "#e5e7eb" : "#111216";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = inv ? "#111216" : "#f5f5f5";
+    const bal = sel?.mask?.balance ?? 0.5;
+    for (let i = 0; i < 24; i++) {
+      const ang = i * 0.92;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(ang) * rad * 0.55 * (0.3 + (i % 4) * 0.22), cy + Math.sin(ang * 1.4) * rad * 0.52, (12 + (i % 5) * 9) * (0.5 + bal), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (solo === "emissive" || solo === "emissiveIntensity") {
+    ctx.fillStyle = "#060608";
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    // Full lit PBR sphere shading
+    const [r, g, b] = baseRgb.map(Math.round);
+    const baseGrad = ctx.createRadialGradient(cx - rad * 0.34, cy - rad * 0.34, rad * 0.08, cx, cy, rad * 1.08);
+    const hiBoost = Math.round((1 - rough) * 65 + metal * 45);
+    baseGrad.addColorStop(0, `rgb(${Math.min(255, r + hiBoost + 24)},${Math.min(255, g + hiBoost + 24)},${Math.min(255, b + hiBoost + 28)})`);
+    baseGrad.addColorStop(0.55, `rgb(${r},${g},${b})`);
+    baseGrad.addColorStop(1, `rgb(${Math.max(4, r - 38)},${Math.max(4, g - 38)},${Math.max(6, b - 34)})`);
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Animated Dynamic VFX overlay (Lava veins / Derez scan lattice / Hex shield / Rain)
+  if (vfx && (solo === "lit" || solo === "emissive" || solo === "emissiveIntensity")) {
+    const speed = vfx.flowSpeed ?? 0.65;
+    const scale = vfx.crustScale ?? 3.5;
+    const width = vfx.crackWidth ?? 0.35;
+    const pulse = 0.72 + 0.28 * Math.sin(t * (1.8 + speed * 2.2)) * (vfx.heatPulse ?? 0.7);
+    const [er, eg, eb] = emissiveRgb;
+
+    if (vfx.kind === "derez-lattice-dissolve") {
+      // Animated diagonal derez lattice + glowing scanline frontier
+      const scanY = cy - rad + ((t * (45 + speed * 85)) % (rad * 2.4)) - rad * 0.2;
+      ctx.strokeStyle = `rgba(${er},${eg},${eb},${Math.min(1, 0.28 + glow * 0.16)})`;
+      ctx.lineWidth = 1.2 + width * 2;
+      const step = Math.max(14, Math.round(48 - scale * 3.5));
+      for (let x = cx - rad; x <= cx + rad; x += step) {
+        for (let y = cy - rad; y <= cy + rad; y += step) {
+          const dist = Math.abs(y - scanY);
+          if (dist < 62) {
+            const a = (1 - dist / 62) * pulse;
+            ctx.fillStyle = `rgba(${er},${eg},${eb},${a * 0.45})`;
+            ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+            ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
+          }
+        }
+      }
+      const beam = ctx.createLinearGradient(0, scanY - 22, 0, scanY + 22);
+      beam.addColorStop(0, "transparent");
+      beam.addColorStop(0.5, `rgba(${er},${eg},${eb},${Math.min(1, 0.65 * pulse)})`);
+      beam.addColorStop(1, "transparent");
+      ctx.fillStyle = beam;
+      ctx.fillRect(0, scanY - 22, w, 44);
+    } else if (vfx.kind === "energy-shield-hex") {
+      // Animated hex lattice ripple
+      const hexR = Math.max(12, 34 - scale * 2.2);
+      ctx.strokeStyle = `rgba(${er},${eg},${eb},${Math.min(0.95, 0.35 + glow * 0.18) * pulse})`;
+      ctx.lineWidth = 1.1 + width * 2.2;
+      for (let row = -6; row <= 6; row++) {
+        for (let col = -6; col <= 6; col++) {
+          const hx = cx + col * hexR * 1.55;
+          const hy = cy + row * hexR * 1.75 + (col % 2 ? hexR * 0.88 : 0);
+          const d = Math.hypot(hx - cx, hy - cy);
+          const wave = 0.4 + 0.6 * Math.sin(d * 0.055 - t * (2 + speed * 3));
+          ctx.globalAlpha = Math.max(0.1, wave * vfx.opacity);
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = (k * Math.PI) / 3;
+            const px = hx + Math.cos(a) * hexR * 0.84;
+            const py = hy + Math.sin(a) * hexR * 0.84;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      // Molten Magma Crust glowing flowing cracks
+      ctx.lineCap = "round";
+      const lines = Math.round(7 + scale * 1.6);
+      for (let i = 0; i < lines; i++) {
+        const phase = i * 1.17 + t * speed * 0.55;
+        ctx.beginPath();
+        for (let s = 0; s <= 12; s++) {
+          const u = s / 12;
+          const px = cx - rad + u * rad * 2;
+          const py = cy + Math.sin(u * (3.2 + scale * 0.4) + phase) * rad * 0.42 + (i - lines / 2) * (rad * 0.19);
+          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = `rgba(${er},${eg},${eb},${Math.min(1, 0.24 * glow * pulse)})`;
+        ctx.lineWidth = 8 + width * 16;
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255,232,165,${Math.min(1, 0.36 * glow * pulse)})`;
+        ctx.lineWidth = 1.6 + width * 4.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Iridescence & Clearcoat specular sheen in Lit mode
+  if (solo === "lit") {
+    if (irid > 0.04) {
+      const ig = ctx.createLinearGradient(cx - rad, cy - rad, cx + rad, cy + rad);
+      ig.addColorStop(0, `rgba(56,189,248,${irid * 0.28})`);
+      ig.addColorStop(0.5, `rgba(167,139,250,${irid * 0.25})`);
+      ig.addColorStop(1, `rgba(251,113,133,${irid * 0.24})`);
+      ctx.fillStyle = ig;
+      ctx.fillRect(0, 0, w, h);
+    }
+    const specAlpha = Math.min(0.95, (1 - rough) * 0.65 + clearcoat * 0.55 + trans * 0.35);
+    const specRad = rad * (0.22 + rough * 0.46);
+    const sg = ctx.createRadialGradient(cx - rad * 0.35, cy - rad * 0.36, 2, cx - rad * 0.35, cy - rad * 0.36, specRad);
+    sg.addColorStop(0, `rgba(255,255,255,${specAlpha})`);
+    sg.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle rim light
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+// ── Render UI ──
+function render() {
+  const root = document.getElementById("app");
+  const mat = currentMaterial();
+  const sel = selectedLayer();
+  const activeChannelCount = state.enabledDocChannels.size;
+
+  const filteredAssets = LIBRARY_MATERIALS.filter((m) => {
+    if (state.libraryCategory !== "All" && m.superCat !== state.libraryCategory) return false;
+    if (state.libraryQuery.trim()) {
+      const q = state.libraryQuery.toLowerCase();
+      return (m.name + " " + m.sub + " " + m.superCat).toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  // Left Dock Content
+  const leftBodyHtml = state.leftTab === "layers"
+    ? `
+      <div class="mix-strip" title="Selected layer compositing">
+        <select class="mix-select" id="layer-blend-select">
+          ${BLEND_MODES.map((m) => `<option value="${m}" ${sel.blend === m ? "selected" : ""}>${m}</option>`).join("")}
+        </select>
+        <div class="mix-opacity">
+          <input type="range" min="0" max="100" value="${sel.opacity}" id="layer-opacity-range" />
+          <span>${sel.opacity}%</span>
+        </div>
+      </div>
+      <div class="dock-scroll">
+        ${state.layers.map((layer, idx) => {
+          const isSel = layer.id === sel.id;
+          const layerThumbBg = layer.values.emissive
+            ? `radial-gradient(circle at 35% 35%, ${layer.values.emissive}, #14151a 82%)`
+            : layer.values.albedo
+              ? `radial-gradient(circle at 35% 35%, ${layer.values.albedo}, #0c0d10 92%)`
+              : `linear-gradient(135deg, ${layer.accent}55, #14151a)`;
+          return `
+            <div class="layer-row ${isSel ? "selected" : ""} ${layer.visible ? "" : "hidden-layer"}" data-select-layer="${layer.id}">
+              <span class="layer-accent" style="background:${layer.accent}"></span>
+              <div class="layer-thumbs">
+                <div class="layer-thumb ${isSel && state.editTarget === "layer" ? "active-target" : ""}" style="background:${layerThumbBg}" data-pick-target="layer" data-layer-id="${layer.id}" title="Edit layer properties"></div>
+                <div class="mask-thumb ${layer.mask?.enabled ? "has-mask" : ""} ${isSel && state.editTarget === "mask" ? "active-target" : ""}" data-pick-target="mask" data-layer-id="${layer.id}" title="${layer.mask?.enabled ? "Edit mask (" + layer.mask.source + ")" : "Add / edit mask"}">${layer.mask?.enabled ? "" : "+M"}</div>
+              </div>
+              <div class="layer-meta">
+                <div class="layer-top">
+                  <span class="layer-name">${layer.name}</span>
+                  <span class="layer-kind-pill">${layer.kind}</span>
+                </div>
+                <div class="layer-sub">
+                  <span>${layer.blend} · ${layer.opacity}%</span>
+                  ${layer.mask?.enabled ? `<span style="color:#f5a524">Mask: ${layer.mask.source}</span>` : ""}
+                </div>
+                <div class="layer-ch-chips">
+                  ${layer.channels.map((k) => {
+                    const ch = CHANNEL_MAP[k];
+                    return ch ? `<span class="ch-tag ${ch.tagClass}">${ch.short}</span>` : "";
+                  }).join("")}
+                </div>
+              </div>
+              <div class="layer-actions">
+                <button type="button" class="icon-tiny ${layer.visible ? "on" : ""}" data-toggle-vis="${layer.id}" title="${layer.visible ? "Hide layer" : "Show layer"}">${layer.visible ? "●" : "○"}</button>
+                <button type="button" class="icon-tiny" data-move-up="${layer.id}" ${idx === 0 ? "disabled" : ""} title="Move up">↑</button>
+                <button type="button" class="icon-tiny" data-move-down="${layer.id}" ${idx === state.layers.length - 1 ? "disabled" : ""} title="Move down">↓</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <div class="dock-foot">
+        <div class="popover-wrap">
+          <button type="button" class="pill-btn primary" id="btn-add-layer">+ Add Layer</button>
+          ${state.addLayerMenuOpen ? `
+            <div class="popover">
+              <div class="pop-group-label">Surface &amp; Coating</div>
+              <button type="button" class="pop-item" data-new-layer="strata"><span>Surface Strata</span><small>COL · RGH · HGT</small></button>
+              <button type="button" class="pop-item" data-new-layer="coat"><span>Clearcoat Lacquer</span><small>COT · CRG</small></button>
+              <div class="pop-group-label">Painting &amp; Masks</div>
+              <button type="button" class="pop-item" data-new-layer="paint"><span>3D Paint Layer</span><small>Brush &amp; Decal</small></button>
+              <button type="button" class="pop-item" data-new-layer="wear"><span>Procedural Wear / Dirt</span><small>Auto Edge Mask</small></button>
+              <button type="button" class="pop-item" data-new-layer="pattern"><span>Pattern / Stamp Layer</span><small>Tileable Mask</small></button>
+              <div class="pop-group-label">Dynamic Material</div>
+              <button type="button" class="pop-item" data-new-layer="vfx"><span>Dynamic VFX Pulse</span><small>EMI · GLW · Anim</small></button>
+            </div>
+          ` : ""}
+        </div>
+        <button type="button" class="pill-btn" id="btn-delete-layer" ${state.layers.length <= 1 ? "disabled" : ""}>Delete</button>
+      </div>
+    `
+    : `
+      <div class="dock-scroll">
+        <div class="card" style="padding:10px;">
+          <div class="card-head">
+            <span class="card-eyebrow">Quick Channel Sets</span>
+            <span class="count-chip">${activeChannelCount} / 22 active</span>
+          </div>
+          <div class="preset-strip">
+            ${CHANNEL_PRESETS.map((p) => `<button type="button" class="preset-chip" data-ch-preset="${p.id}">${p.label}</button>`).join("")}
+          </div>
+        </div>
+        ${CHANNEL_GROUPS.map((g) => {
+          const activeInGroup = g.channels.filter((ch) => state.enabledDocChannels.has(ch.key)).length;
+          const isCollapsed = state.collapsedGroups.has(g.id);
+          return `
+            <div class="ch-group-card">
+              <button type="button" class="ch-group-head" data-toggle-group="${g.id}">
+                <span class="ch-group-title">
+                  <span class="ch-group-dot" style="background:${g.color}"></span>
+                  <span>${g.label}</span>
+                  <span class="count-chip">${activeInGroup}/${g.channels.length}</span>
+                </span>
+                <span style="color:var(--text-muted);font-size:11px;">${isCollapsed ? "▸" : "▾"}</span>
+              </button>
+              ${!isCollapsed ? `
+                <div class="ch-group-body">
+                  ${g.channels.map((ch) => {
+                    const enabled = state.enabledDocChannels.has(ch.key);
+                    const soloed = state.soloChannel === ch.key;
+                    const contributors = state.layers.filter((l) => l.visible && l.channels.includes(ch.key));
+                    return `
+                      <div class="ch-item ${soloed ? "soloed" : ""}">
+                        <div class="ch-item-info" data-solo-ch="${ch.key}" style="cursor:pointer" title="Click to solo ${ch.label} in viewport">
+                          <strong>${ch.label}</strong>
+                          <small>${ch.sub}</small>
+                        </div>
+                        <div class="ch-contrib" title="${contributors.length} visible layer(s) write to ${ch.label}">
+                          ${contributors.map((l) => `<i style="background:${l.accent}"></i>`).join("")}
+                        </div>
+                        <button type="button" class="switch ${enabled ? "on" : ""}" data-toggle-doc-ch="${ch.key}" aria-label="Toggle ${ch.label}"></button>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <div class="dock-foot">
+        <span style="font-size:10.5px;color:var(--text-muted)">Click any channel row to solo in viewport</span>
+        ${state.soloChannel !== "lit" ? `<button type="button" class="pill-btn active" id="btn-reset-solo">Back to Lit</button>` : ""}
+      </div>
+    `;
+
+  // Right Inspector Content (Strictly scoped to Selected Layer / Mask across 3 clean tabs)
+  const unusedChannelsByGroup = CHANNEL_GROUPS.map((g) => ({
+    ...g,
+    available: g.channels.filter((ch) => !sel.channels.includes(ch.key)),
+  })).filter((g) => g.available.length > 0);
+
+  let inspectorBodyHtml = "";
+  if (state.inspectorTab === "properties") {
+    inspectorBodyHtml = `
+      ${sel.vfxParams ? `
+        <div class="card" style="border-color:rgba(245,165,36,0.32);background:linear-gradient(180deg, rgba(245,165,36,0.06), var(--bg-card) 58%);">
+          <div class="card-head">
+            <div>
+              <div class="card-eyebrow" style="color:#fcd34d">Dynamic Material Engine</div>
+              <div class="card-title">Animated VFX Controls</div>
+            </div>
+            <button type="button" class="pill-btn ${state.animPlaying ? "active" : ""}" id="btn-vfx-play">${state.animPlaying ? "Pause" : "Play"}</button>
+          </div>
+          ${[
+            ["flowSpeed", "Flow / Scan Speed", 0, 2, 0.05, "x"],
+            ["crackWidth", "Crack / Frontier Width", 0.05, 1, 0.02, ""],
+            ["heatPulse", "Pulse Intensity", 0, 1, 0.02, ""],
+            ["crustScale", "Pattern Scale", 1, 10, 0.1, "x"],
+          ].map(([k, lbl, min, max, step, unit]) => `
+            <div class="field">
+              <div class="field-head"><span>${lbl}</span><span class="field-val">${Number(sel.vfxParams[k]).toFixed(2)}${unit}</span></div>
+              <div class="slider-row"><input type="range" min="${min}" max="${max}" step="${step}" value="${sel.vfxParams[k]}" data-vfx-param="${k}" /></div>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-eyebrow">Input Source</div>
+            <div class="card-title">Layer Feed</div>
+          </div>
+          <span class="count-chip">${sel.source}</span>
+        </div>
+        <div class="source-pills">
+          ${SOURCE_MODES.map((m) => `<button type="button" class="source-pill ${sel.source === m ? "active" : ""}" data-set-source="${m}">${m}</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-eyebrow">Active Channels Only (${sel.channels.length} of 22)</div>
+            <div class="card-title">Surface Parameters</div>
+          </div>
+          <div class="popover-wrap">
+            <button type="button" class="pill-btn" id="btn-add-ch">+ Channel</button>
+            ${state.addChannelMenuOpen ? `
+              <div class="popover down" style="max-height:310px;overflow-y:auto;">
+                ${unusedChannelsByGroup.length ? unusedChannelsByGroup.map((g) => `
+                  <div class="pop-group-label" style="color:${g.color}">${g.label}</div>
+                  ${g.available.map((ch) => `
+                    <button type="button" class="pop-item" data-add-ch="${ch.key}">
+                      <span>${ch.label}</span><small>${ch.short}</small>
+                    </button>
+                  `).join("")}
+                `).join("") : `<div style="padding:8px;color:var(--text-muted);font-size:11px;">All 22 channels already on this layer.</div>`}
+              </div>
+            ` : ""}
+          </div>
+        </div>
+
+        ${sel.channels.map((key) => {
+          const ch = CHANNEL_MAP[key];
+          if (!ch) return "";
+          const val = sel.values[key] ?? ch.default;
+          if (ch.type === "color") {
+            return `
+              <div class="field">
+                <div class="field-head">
+                  <span>${ch.label} <small style="color:var(--text-muted)">(${ch.short})</small></span>
+                  ${sel.channels.length > 1 ? `<button type="button" class="icon-tiny" data-rm-ch="${key}" title="Remove channel from layer">×</button>` : ""}
+                </div>
+                <div class="color-row">
+                  <input type="color" value="${val}" data-ch-val="${key}" />
+                  <span class="color-hex">${String(val).toUpperCase()}</span>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="field">
+              <div class="field-head">
+                <span>${ch.label} <small style="color:var(--text-muted)">(${ch.short})</small></span>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <span class="field-val">${Number(val).toFixed(2)}</span>
+                  ${sel.channels.length > 1 ? `<button type="button" class="icon-tiny" data-rm-ch="${key}" title="Remove channel from layer">×</button>` : ""}
+                </div>
+              </div>
+              <div class="slider-row">
+                <input type="range" min="${ch.min}" max="${ch.max}" step="${ch.step}" value="${val}" data-ch-val="${key}" />
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  } else if (state.inspectorTab === "blending") {
+    inspectorBodyHtml = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-eyebrow">Per-Channel Compositing</div>
+            <div class="card-title">Channel Routing Matrix</div>
+          </div>
+          <span class="count-chip">${sel.channels.length} routed</span>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.45;">
+          Override blend mode and contribution per channel without cluttering the main Properties tab.
+        </div>
+        ${sel.channels.map((key) => {
+          const ch = CHANNEL_MAP[key];
+          if (!ch) return "";
+          const b = sel.channelBlends?.[key] || "Inherit";
+          const o = sel.channelOpacities?.[key] ?? 100;
+          return `
+            <div class="blend-row">
+              <strong style="font-size:11px;">${ch.label}</strong>
+              <select data-ch-blend="${key}">
+                ${BLEND_MODES.map((m) => `<option value="${m}" ${b === m ? "selected" : ""}>${m}</option>`).join("")}
+              </select>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="range" min="0" max="100" value="${o}" style="width:46px;accent-color:var(--accent-blue)" data-ch-op="${key}" />
+                <span style="font-family:var(--font-mono);font-size:9.8px;color:var(--text-secondary)">${o}%</span>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  } else {
+    const mask = sel.mask || { enabled: false, source: "None", invert: false, balance: 0.5, contrast: 0.5, feather: 0.1 };
+    inspectorBodyHtml = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-eyebrow">Layer Mask Studio</div>
+            <div class="card-title">${mask.enabled ? mask.source + " Mask" : "No Mask Active"}</div>
+          </div>
+          <button type="button" class="switch ${mask.enabled ? "on" : ""}" id="btn-toggle-mask"></button>
+        </div>
+        <div class="source-pills">
+          ${MASK_SOURCES.map((src) => `<button type="button" class="source-pill ${mask.source === src ? "active" : ""}" data-mask-src="${src}">${src}</button>`).join("")}
+        </div>
+        ${mask.enabled ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border-radius:8px;background:var(--bg-input);">
+            <span style="font-size:11.5px;">Invert Mask</span>
+            <button type="button" class="switch ${mask.invert ? "on" : ""}" id="btn-invert-mask"></button>
+          </div>
+          ${[
+            ["balance", "Balance / Threshold", 0, 1, 0.01],
+            ["contrast", "Contrast", 0, 1, 0.01],
+            ["feather", "Edge Feather", 0, 0.5, 0.01],
+          ].map(([k, lbl, min, max, step]) => `
+            <div class="field">
+              <div class="field-head"><span>${lbl}</span><span class="field-val">${Number(mask[k]).toFixed(2)}</span></div>
+              <div class="slider-row"><input type="range" min="${min}" max="${max}" step="${step}" value="${mask[k]}" data-mask-param="${k}" /></div>
+            </div>
+          `).join("")}
+          <button type="button" class="pill-btn ${state.soloChannel === "mask" ? "active" : ""}" id="btn-solo-mask">
+            ${state.soloChannel === "mask" ? "Showing Mask Solo (Click for Lit)" : "Preview Mask in Viewport"}
+          </button>
+        ` : `<div style="font-size:11px;color:var(--text-muted);">Choose a procedural mask generator (Edge Wear, Cavity, Curvature, Pattern) or Paint Mask above.</div>`}
+      </div>
+    `;
+  }
+
+  root.innerHTML = `
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand"><i class="brand-dot"></i>Frontier <span class="brand-tag">Texture Studio · Redesign</span></span>
+        <nav class="seg-strip" aria-label="Workspaces">
+          ${WORKSPACES.map((w) => `<button type="button" class="seg-btn ${state.workspace === w.id ? "active" : ""}" data-ws="${w.id}">${w.label}</button>`).join("")}
+        </nav>
+      </div>
+
+      <div class="topbar-centre">
+        <div class="doc-pill">
+          <span class="live-dot"></span>
+          <strong>${mat.name}</strong>
+          <small>${mat.superCat} · ${state.layers.length} layers · ${activeChannelCount} ch</small>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="pill-btn ${state.libraryOpen ? "active" : ""}" id="btn-toggle-lib">Library</button>
+        <button type="button" class="pill-btn" id="btn-diff-modal">Why This Layout?</button>
+      </div>
+    </header>
+
+    <div class="body">
+      <!-- LEFT DOCK: Unified Layers + 5-Group Channels Architecture -->
+      <aside class="dock dock-left">
+        <div class="dock-head">
+          <div class="dock-title-row">
+            <span class="dock-title">${state.leftTab === "layers" ? "Layer Stack" : "PBR Channels"} <span class="count-chip">${state.leftTab === "layers" ? state.layers.length : activeChannelCount + "/22"}</span></span>
+            <span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">${state.workspace}</span>
+          </div>
+          <div class="dock-tabs">
+            <button type="button" class="dock-tab ${state.leftTab === "layers" ? "active" : ""}" data-left-tab="layers">Layers <span class="mini-badge">${state.layers.length}</span></button>
+            <button type="button" class="dock-tab ${state.leftTab === "channels" ? "active" : ""}" data-left-tab="channels">Channels <span class="mini-badge">${activeChannelCount}</span></button>
+          </div>
+        </div>
+        ${leftBodyHtml}
+      </aside>
+
+      <!-- CENTRE STAGE: Calm Preview + Collapsible 2-Tier Library -->
+      <main class="dock dock-centre">
+        <div class="stage-wrap">
+          <div class="stage-grid"></div>
+          <div class="stage-top-bar">
+            <div class="solo-banner">
+              <span>View:</span>
+              <b>${state.soloChannel === "lit" ? "Lit PBR" : state.soloChannel === "mask" ? "Active Layer Mask" : (CHANNEL_MAP[state.soloChannel]?.label || state.soloChannel)}</b>
+              ${state.soloChannel !== "lit" ? `<button type="button" class="icon-tiny" id="btn-stage-lit" title="Back to Lit">×</button>` : ""}
+            </div>
+            <div class="seg-strip">
+              ${["lit", "albedo", "roughness", "normal", "emissive", "mask"].map((v) => `
+                <button type="button" class="seg-btn ${state.soloChannel === v ? "active" : ""}" data-stage-view="${v}" style="height:23px;padding:0 9px;font-size:10.5px;">
+                  ${v === "lit" ? "Lit" : v === "mask" ? "Mask" : (CHANNEL_MAP[v]?.short || v)}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <canvas id="preview-canvas" width="420" height="420"></canvas>
+
+          <div class="stage-bottom-bar">
+            <div class="seg-strip" style="background:transparent;border:0;padding:0;">
+              ${["Sphere", "Cube"].map((s) => `<button type="button" class="seg-btn ${state.previewShape === s ? "active" : ""}" data-shape="${s}" style="height:24px;padding:0 10px;">${s}</button>`).join("")}
+            </div>
+            <span style="width:1px;height:16px;background:var(--border-med)"></span>
+            <button type="button" class="pill-btn ${state.animPlaying ? "active" : ""}" id="btn-stage-play" style="height:24px;border:0;">${state.animPlaying ? "⏸ Dynamic VFX" : "▶ Dynamic VFX"}</button>
+          </div>
+        </div>
+
+        <section class="library-drawer ${state.libraryOpen ? "" : "collapsed"}">
+          <div class="library-head">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <strong style="font-size:11.5px;">Library</strong>
+              <div class="seg-strip" style="padding:2px;">
+                ${["Materials", "Patterns", "Stamps", "Meshes"].map((t) => `<button type="button" class="seg-btn ${state.libraryTab === t ? "active" : ""}" data-lib-tab="${t}" style="height:21px;padding:0 9px;font-size:10.5px;">${t}</button>`).join("")}
+              </div>
+            </div>
+            <button type="button" class="pill-btn" id="btn-collapse-lib" style="height:22px;font-size:10.5px;">${state.libraryOpen ? "▾ Hide" : "▴ Show Library"}</button>
+          </div>
+          <div class="library-body">
+            <div class="cat-bar">
+              <div class="cat-chips">
+                ${SUPER_CATEGORIES.map((c) => `<button type="button" class="preset-chip ${state.libraryCategory === c ? "active" : ""}" data-lib-cat="${c}">${c}</button>`).join("")}
+              </div>
+              <input type="text" class="search-input" id="lib-search" placeholder="Search materials, lava, derez..." value="${state.libraryQuery}" />
+            </div>
+            <div class="asset-grid">
+              ${filteredAssets.map((a) => `
+                <button type="button" class="asset-card ${a.id === state.activeMaterialId ? "active" : ""}" data-load-mat="${a.id}">
+                  <div class="asset-swatch" style="background:${a.swatch}">
+                    ${a.vfx ? `<span class="vfx-badge">${a.vfx}</span>` : ""}
+                  </div>
+                  <strong>${a.name}</strong>
+                  <small>${a.sub}</small>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT DOCK: Context-Scoped 3-Tab Inspector (Properties | Blending | Mask) -->
+      <aside class="dock dock-right">
+        <div class="dock-head">
+          <div class="insp-context-banner" style="padding:8px 10px;">
+            <div>
+              <strong>${sel.name}</strong>
+              <small>${sel.kind} · Editing ${state.editTarget === "mask" ? "Mask" : "Layer Properties"}</small>
+            </div>
+            <span class="count-chip" style="border:1px solid ${sel.accent}55;color:${sel.accent}">${sel.channels.length} ch</span>
+          </div>
+          <div class="dock-tabs">
+            <button type="button" class="dock-tab ${state.inspectorTab === "properties" ? "active" : ""}" data-insp-tab="properties">Properties</button>
+            <button type="button" class="dock-tab ${state.inspectorTab === "blending" ? "active" : ""}" data-insp-tab="blending">Blending</button>
+            <button type="button" class="dock-tab ${state.inspectorTab === "mask" ? "active" : ""}" data-insp-tab="mask">Mask ${sel.mask?.enabled ? `<span class="mini-badge">ON</span>` : ""}</button>
+          </div>
+        </div>
+        <div class="dock-scroll">
+          ${inspectorBodyHtml}
+        </div>
+      </aside>
+    </div>
+
+    ${state.showDiffModal ? `
+      <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+            <h2>Menu, Channel &amp; Layer Redesign Summary</h2>
+            <button type="button" class="pill-btn" id="btn-close-modal">Close</button>
+          </div>
+          <p>How this layout eliminates the clutter from TextureStudioRemastered while keeping 100% of its 22-channel PBR &amp; Dynamic VFX capabilities:</p>
+          <div class="diff-grid">
+            <div class="diff-box old">
+              <h4>Old TextureStudio UI (Cluttered)</h4>
+              <ul>
+                <li><b>22 flat PBR channels</b> dumped in one long scrollable wall of checkboxes, sliders, and blend dropdowns.</li>
+                <li><b>Split-brain Layers</b>: hidden inside a right-inspector sub-tab in Material mode, separate left dock in Paint mode, third layout in Pattern/Stamp.</li>
+                <li><b>Overloaded Inspector</b>: Source, Channels, Per-Channel Blending, Mask, and Dynamic VFX all stacked vertically.</li>
+                <li><b>13 fragmented material categories</b> competing inside the bottom Asset Browser.</li>
+              </ul>
+            </div>
+            <div class="diff-box new">
+              <h4>Redesigned Architecture (Clean)</h4>
+              <ul>
+                <li><b>5 Physical Channel Groups</b> (Core Surface, Micro-Geometry, Emission &amp; VFX, Coat &amp; Sheen, Optical) + 1-click Channel Presets &amp; viewport Solo.</li>
+                <li><b>Unified Left Dock [Layers | Channels]</b> consistent across Material, Paint, Pattern &amp; Stamp — compact per-layer channel tags + clickable Mask badge right beside each layer thumbnail.</li>
+                <li><b>Focused 3-Tab Inspector [Properties | Blending | Mask]</b> showing <i>only</i> channels active on the selected layer + a grouped <code>+ Channel</code> picker on demand.</li>
+                <li><b>6 Super-Categories</b> (Dynamic VFX, Metals, Paints, Stone &amp; Nature, Fabrics, Glass) in a collapsible 2-tier Library.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    ` : ""}
+  `;
+
+  bindEvents();
+  drawPreviewFrame(document.getElementById("preview-canvas"), state.animTime);
+}
+
+function bindEvents() {
+  document.querySelectorAll("[data-ws]").forEach((el) => el.addEventListener("click", () => { state.workspace = el.dataset.ws; render(); }));
+  document.querySelectorAll("[data-left-tab]").forEach((el) => el.addEventListener("click", () => { state.leftTab = el.dataset.leftTab; render(); }));
+  document.querySelectorAll("[data-insp-tab]").forEach((el) => el.addEventListener("click", () => {
+    state.inspectorTab = el.dataset.inspTab;
+    state.editTarget = state.inspectorTab === "mask" ? "mask" : "layer";
+    render();
+  }));
+  document.querySelectorAll("[data-select-layer]").forEach((el) => el.addEventListener("click", (e) => {
+    if (e.target.closest("button") || e.target.closest("[data-pick-target]")) return;
+    state.selectedLayerId = el.dataset.selectLayer;
+    render();
+  }));
+  document.querySelectorAll("[data-pick-target]").forEach((el) => el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    state.selectedLayerId = el.dataset.layerId;
+    state.editTarget = el.dataset.pickTarget;
+    state.inspectorTab = el.dataset.pickTarget === "mask" ? "mask" : "properties";
+    render();
+  }));
+  document.querySelectorAll("[data-toggle-vis]").forEach((el) => el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const l = state.layers.find((x) => x.id === el.dataset.toggleVis);
+    if (l) { l.visible = !l.visible; render(); }
+  }));
+  document.querySelectorAll("[data-move-up]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); moveLayer(el.dataset.moveUp, -1); }));
+  document.querySelectorAll("[data-move-down]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); moveLayer(el.dataset.moveDown, 1); }));
+
+  const blendSel = document.getElementById("layer-blend-select");
+  if (blendSel) blendSel.addEventListener("change", () => { selectedLayer().blend = blendSel.value; render(); });
+  const opRange = document.getElementById("layer-opacity-range");
+  if (opRange) opRange.addEventListener("input", () => { selectedLayer().opacity = Number(opRange.value); render(); });
+
+  const btnAddLayer = document.getElementById("btn-add-layer");
+  if (btnAddLayer) btnAddLayer.addEventListener("click", () => { state.addLayerMenuOpen = !state.addLayerMenuOpen; render(); });
+  document.querySelectorAll("[data-new-layer]").forEach((el) => el.addEventListener("click", () => addNewLayer(el.dataset.newLayer)));
+  const btnDelLayer = document.getElementById("btn-delete-layer");
+  if (btnDelLayer) btnDelLayer.addEventListener("click", deleteSelectedLayer);
+
+  document.querySelectorAll("[data-toggle-group]").forEach((el) => el.addEventListener("click", () => {
+    const g = el.dataset.toggleGroup;
+    if (state.collapsedGroups.has(g)) state.collapsedGroups.delete(g); else state.collapsedGroups.add(g);
+    render();
+  }));
+  document.querySelectorAll("[data-toggle-doc-ch]").forEach((el) => el.addEventListener("click", () => {
+    const k = el.dataset.toggleDocCh;
+    if (state.enabledDocChannels.has(k)) state.enabledDocChannels.delete(k); else state.enabledDocChannels.add(k);
+    render();
+  }));
+  document.querySelectorAll("[data-solo-ch]").forEach((el) => el.addEventListener("click", () => {
+    const k = el.dataset.soloCh;
+    state.soloChannel = state.soloChannel === k ? "lit" : k;
+    render();
+  }));
+  document.querySelectorAll("[data-ch-preset]").forEach((el) => el.addEventListener("click", () => {
+    const p = CHANNEL_PRESETS.find((x) => x.id === el.dataset.chPreset);
+    if (p) {
+      state.enabledDocChannels = new Set(p.keys);
+      state.collapsedGroups = new Set();
+      for (const g of CHANNEL_GROUPS) {
+        if (!g.channels.some((ch) => state.enabledDocChannels.has(ch.key))) state.collapsedGroups.add(g.id);
+      }
+      render();
+    }
+  }));
+  const btnResetSolo = document.getElementById("btn-reset-solo");
+  if (btnResetSolo) btnResetSolo.addEventListener("click", () => { state.soloChannel = "lit"; render(); });
+  const btnStageLit = document.getElementById("btn-stage-lit");
+  if (btnStageLit) btnStageLit.addEventListener("click", () => { state.soloChannel = "lit"; render(); });
+
+  document.querySelectorAll("[data-stage-view]").forEach((el) => el.addEventListener("click", () => { state.soloChannel = el.dataset.stageView; render(); }));
+  document.querySelectorAll("[data-shape]").forEach((el) => el.addEventListener("click", () => { state.previewShape = el.dataset.shape; render(); }));
+
+  const togglePlay = () => { state.animPlaying = !state.animPlaying; render(); };
+  document.getElementById("btn-stage-play")?.addEventListener("click", togglePlay);
+  document.getElementById("btn-vfx-play")?.addEventListener("click", togglePlay);
+
+  document.getElementById("btn-toggle-lib")?.addEventListener("click", () => { state.libraryOpen = !state.libraryOpen; render(); });
+  document.getElementById("btn-collapse-lib")?.addEventListener("click", () => { state.libraryOpen = !state.libraryOpen; render(); });
+  document.querySelectorAll("[data-lib-tab]").forEach((el) => el.addEventListener("click", () => { state.libraryTab = el.dataset.libTab; render(); }));
+  document.querySelectorAll("[data-lib-cat]").forEach((el) => el.addEventListener("click", () => { state.libraryCategory = el.dataset.libCat; render(); }));
+  document.querySelectorAll("[data-load-mat]").forEach((el) => el.addEventListener("click", () => loadMaterial(el.dataset.loadMat)));
+  const libSearch = document.getElementById("lib-search");
+  if (libSearch) libSearch.addEventListener("input", () => {
+    const pos = libSearch.selectionStart;
+    state.libraryQuery = libSearch.value;
+    render();
+    const again = document.getElementById("lib-search");
+    if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+  });
+
+  // Inspector controls
+  document.querySelectorAll("[data-set-source]").forEach((el) => el.addEventListener("click", () => { selectedLayer().source = el.dataset.setSource; render(); }));
+  document.getElementById("btn-add-ch")?.addEventListener("click", () => { state.addChannelMenuOpen = !state.addChannelMenuOpen; render(); });
+  document.querySelectorAll("[data-add-ch]").forEach((el) => el.addEventListener("click", () => addChannelToSelectedLayer(el.dataset.addCh)));
+  document.querySelectorAll("[data-rm-ch]").forEach((el) => el.addEventListener("click", () => removeChannelFromSelectedLayer(el.dataset.rmCh)));
+  document.querySelectorAll("[data-ch-val]").forEach((el) => el.addEventListener("input", () => {
+    const key = el.dataset.chVal;
+    const ch = CHANNEL_MAP[key];
+    selectedLayer().values[key] = ch.type === "color" ? el.value : Number(el.value);
+    const valSpan = el.closest(".field")?.querySelector(".field-val, .color-hex");
+    if (valSpan) valSpan.textContent = ch.type === "color" ? el.value.toUpperCase() : Number(el.value).toFixed(2);
+    drawPreviewFrame(document.getElementById("preview-canvas"), state.animTime);
+  }));
+  document.querySelectorAll("[data-vfx-param]").forEach((el) => el.addEventListener("input", () => {
+    const k = el.dataset.vfxParam;
+    selectedLayer().vfxParams[k] = Number(el.value);
+    const valSpan = el.closest(".field")?.querySelector(".field-val");
+    if (valSpan) valSpan.textContent = Number(el.value).toFixed(2) + (k === "flowSpeed" || k === "crustScale" ? "x" : "");
+    drawPreviewFrame(document.getElementById("preview-canvas"), state.animTime);
+  }));
+
+  document.querySelectorAll("[data-ch-blend]").forEach((el) => el.addEventListener("change", () => {
+    selectedLayer().channelBlends[el.dataset.chBlend] = el.value;
+  }));
+  document.querySelectorAll("[data-ch-op]").forEach((el) => el.addEventListener("input", () => {
+    const k = el.dataset.chOp;
+    selectedLayer().channelOpacities[k] = Number(el.value);
+    const s = el.nextElementSibling;
+    if (s) s.textContent = el.value + "%";
+  }));
+
+  document.getElementById("btn-toggle-mask")?.addEventListener("click", () => {
+    const m = selectedLayer().mask;
+    m.enabled = !m.enabled;
+    if (m.enabled && m.source === "None") m.source = "Edge Wear";
+    render();
+  });
+  document.querySelectorAll("[data-mask-src]").forEach((el) => el.addEventListener("click", () => {
+    const m = selectedLayer().mask;
+    m.source = el.dataset.maskSrc;
+    m.enabled = m.source !== "None";
+    render();
+  }));
+  document.getElementById("btn-invert-mask")?.addEventListener("click", () => { selectedLayer().mask.invert = !selectedLayer().mask.invert; render(); });
+  document.querySelectorAll("[data-mask-param]").forEach((el) => el.addEventListener("input", () => {
+    const k = el.dataset.maskParam;
+    selectedLayer().mask[k] = Number(el.value);
+    const valSpan = el.closest(".field")?.querySelector(".field-val");
+    if (valSpan) valSpan.textContent = Number(el.value).toFixed(2);
+    drawPreviewFrame(document.getElementById("preview-canvas"), state.animTime);
+  }));
+  document.getElementById("btn-solo-mask")?.addEventListener("click", () => {
+    state.soloChannel = state.soloChannel === "mask" ? "lit" : "mask";
+    render();
+  });
+
+  document.getElementById("btn-diff-modal")?.addEventListener("click", () => { state.showDiffModal = true; render(); });
+  document.getElementById("btn-close-modal")?.addEventListener("click", () => { state.showDiffModal = false; render(); });
+  document.getElementById("modal-backdrop")?.addEventListener("click", (e) => {
+    if (e.target.id === "modal-backdrop") { state.showDiffModal = false; render(); }
+  });
+}
+
+// Animation loop for live Dynamic VFX preview
+let lastRaf = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  const dt = lastRaf ? Math.min(0.05, (ts - lastRaf) / 1000) : 1 / 60;
+  lastRaf = ts;
+  if (state.animPlaying) {
+    state.animTime += dt;
+    drawPreviewFrame(document.getElementById("preview-canvas"), state.animTime);
+  }
+}
+
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
