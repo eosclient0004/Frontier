@@ -10,6 +10,18 @@
 
 import { allocateNodeId } from './ForceGeneratorCatalog.js';
 import { ParticleTemplateDocuments, ParticleTemplateLibraryHash } from './ParticleTemplateLibrary.js';
+import { OriginalRecipes, OriginalRecipeById } from './OriginalRecipeLibrary.js';
+import { OriginalParticleSequence } from './OriginalParticleSequence.js';
+
+// Separate source-accurate recipe registry. Never route these through the legacy
+// ParticleTemplates / WebGL2 ParticleSimulation until each source backend is ported.
+export { OriginalRecipes, OriginalRecipeById };
+export function createOriginalEmitter(recipeId, systemNumber = 0)
+{
+    const recipe = OriginalRecipeById[recipeId];
+    if (!recipe) throw new RangeError(`Unknown original Particle Studio recipe: ${recipeId}`);
+    return new OriginalParticleSequence(recipe.Parameters.capacity, recipe.Parameters.rate, systemNumber);
+}
 import { readTracks } from './KeyTracks.js';
 import { readParticleStack, evaluateParticleStack, applyParticleEvaluation, convertParticleSystemToStack, instantiateParticleStack } from './LayerStack.js';
 import { ObjectNames, ObjectLabels, ObjectSampleModes, BuiltInObjectNames, ResolveObjectMesh } from './ObjectMeshCatalog.js';
