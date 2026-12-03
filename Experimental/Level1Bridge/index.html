@@ -131,13 +131,16 @@
   .section-label:first-child { border-top: 0; padding-top: 0; }
 
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .ctrl-btn {
     height: 29px; border-radius: 8px; border: 1px solid var(--border);
     background: rgba(255, 255, 255, 0.06); color: var(--text);
     font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.13s;
   }
+  .ctrl-btn.sm { height: 25px; font-size: 10px; padding: 0 4px; }
   .ctrl-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
   .ctrl-btn.active { background: rgba(245, 158, 11, 0.24); border-color: rgba(245, 158, 11, 0.65); color: #fcd34d; }
+  .ctrl-btn.ocean-active.active { background: rgba(56, 189, 248, 0.24); border-color: rgba(56, 189, 248, 0.65); color: #7dd3fc; }
   .ctrl-btn.full { grid-column: 1 / -1; }
 
   .field { display: flex; flex-direction: column; gap: 3px; }
@@ -194,6 +197,28 @@
     <button type="button" id="btn-toggle-panel">Toggle</button>
   </div>
   <div class="param-body">
+    <div class="section-label">Ocean Waves &amp; Sky Clouds</div>
+    <div class="btn-row-4">
+      <button type="button" class="ctrl-btn sm ocean-active" data-ocean="calm">Calm</button>
+      <button type="button" class="ctrl-btn sm ocean-active active" data-ocean="choppy">Choppy</button>
+      <button type="button" class="ctrl-btn sm ocean-active" data-ocean="violent">Violent</button>
+      <button type="button" class="ctrl-btn sm ocean-active" data-ocean="hurricane">Storm</button>
+    </div>
+    <div class="field">
+      <div class="field-row"><span>Wave Violence &amp; Swell</span><b id="param-waves-val">42%</b></div>
+      <input type="range" id="param-waves" min="0" max="1" step="0.02" value="0.42" />
+    </div>
+    <div class="btn-row-4">
+      <button type="button" class="ctrl-btn sm" data-cloud="clear">Cirrus</button>
+      <button type="button" class="ctrl-btn sm active" data-cloud="cumulus">Cumulus</button>
+      <button type="button" class="ctrl-btn sm" data-cloud="overcast">Overcast</button>
+      <button type="button" class="ctrl-btn sm" data-cloud="tempest">Tempest</button>
+    </div>
+    <div class="field">
+      <div class="field-row"><span>Volumetric Clouds</span><b id="param-clouds-val">50%</b></div>
+      <input type="range" id="param-clouds" min="0" max="1" step="0.02" value="0.50" />
+    </div>
+
     <div class="section-label">Deck Design &amp; Traffic</div>
     <div class="btn-row">
       <button type="button" class="ctrl-btn active" id="btn-double-deck">Double Deck: ON</button>
@@ -241,12 +266,12 @@
   <div class="stats-bar" id="bridge-stats">Generating double-deck bridge &amp; traffic...</div>
   <div class="pill-bar" aria-label="Camera Presets">
     <button type="button" class="pill-btn active" data-cam="hero">Hero Aerial</button>
+    <button type="button" class="pill-btn" data-cam="waterline">Waterline Waves</button>
     <button type="button" class="pill-btn" data-cam="centerSplit">Center Split Ramp</button>
     <button type="button" class="pill-btn" data-cam="ramp">Side Ramp</button>
     <button type="button" class="pill-btn" data-cam="topDeck">Top Deck</button>
     <button type="button" class="pill-btn" data-cam="bottomDeck">Bottom Deck</button>
     <button type="button" class="pill-btn" data-cam="truss">Truss</button>
-    <button type="button" class="pill-btn" data-cam="saddle">Tower Saddle</button>
   </div>
 </footer>
 

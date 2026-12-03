@@ -1,15 +1,14 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
-import { Water } from "three/examples/jsm/objects/Water.js";
-import { createWaterNormalTexture } from "./ProceduralTextures.js";
 import { generateSuspensionBridge, DEFAULT_BRIDGE_PARAMS } from "./ProceduralBridgeGenerator.js";
 import { generateConstructionZones } from "./ProceduralConstruction.js";
 import { createTrafficSimulation } from "./ProceduralTraffic.js";
+import { createProceduralOcean, OCEAN_PRESETS } from "./ProceduralOcean.js";
+import { createProceduralClouds, CLOUD_PRESETS } from "./ProceduralClouds.js";
 
 /*==========================================================================================================================================
-  LEVEL 1 — PROCEDURAL DOUBLE-DECK SUSPENSION BRIDGE + TRAFFIC + RANDOM ROADWORK
-  Physical Sky + PMREM IBL · Reflective Ocean Strait · Toggleable Top/Bottom Deck · Multi-Lane Traffic AI · Random Construction Zones · Drive & Weave
+  LEVEL 1 — PROCEDURAL DOUBLE-DECK SUSPENSION BRIDGE + 3D GERSTNER OCEAN + VOLUMETRIC CLOUDS + TRAFFIC + ROADWORK
 ==========================================================================================================================================*/
 
 const ENV_PRESETS = {
@@ -26,9 +25,12 @@ const ENV_PRESETS = {
     hemiSky: 0x9ec5e8,
     hemiGround: 0x2b3640,
     hemiIntensity: 0.9,
+    skyTop: 0x2d5e94,
+    skyHorizon: 0xd3a782,
+    cloudLit: 0xffe4c4,
+    cloudShadow: 0x4b5368,
     fogColor: 0xb99d84,
-    fogDensity: 0.00042,
-    waterColor: 0x0b2a3b,
+    fogDensity: 0.00036,
     exposure: 0.96,
     lampGlow: 2.2,
     tunnelGlow: 3.0,
@@ -46,50 +48,59 @@ const ENV_PRESETS = {
     hemiSky: 0xc2dff8,
     hemiGround: 0x3b4852,
     hemiIntensity: 1.1,
+    skyTop: 0x2c6eb8,
+    skyHorizon: 0xbad6ee,
+    cloudLit: 0xffffff,
+    cloudShadow: 0x677c96,
     fogColor: 0xbfd4e6,
-    fogDensity: 0.00024,
-    waterColor: 0x0a3850,
+    fogDensity: 0.00022,
     exposure: 1.0,
     lampGlow: 0.25,
     tunnelGlow: 2.4,
   },
   storm: {
-    label: "Pacific Fog & Storm",
+    label: "Pacific Storm",
     elevation: 18,
     azimuth: 165,
     turbidity: 14.0,
     rayleigh: 0.9,
     mieCoefficient: 0.025,
     mieDirectionalG: 0.65,
-    sunColor: 0xc5d2de,
+    sunColor: 0xb8c8d8,
     sunIntensity: 1.45,
-    hemiSky: 0x8a9aa8,
-    hemiGround: 0x273038,
-    hemiIntensity: 1.15,
-    fogColor: 0x7e8d99,
-    fogDensity: 0.00105,
-    waterColor: 0x16262f,
+    hemiSky: 0x7b8d9e,
+    hemiGround: 0x1f2830,
+    hemiIntensity: 1.05,
+    skyTop: 0x253240,
+    skyHorizon: 0x6f7f8c,
+    cloudLit: 0x9aa8b6,
+    cloudShadow: 0x232b34,
+    fogColor: 0x6f7e8a,
+    fogDensity: 0.00078,
     exposure: 0.88,
-    lampGlow: 2.8,
-    tunnelGlow: 3.6,
+    lampGlow: 3.2,
+    tunnelGlow: 3.8,
   },
   twilight: {
     label: "Twilight Dusk",
-    elevation: 1.2,
+    elevation: 1.4,
     azimuth: 118,
     turbidity: 9.0,
     rayleigh: 3.4,
     mieCoefficient: 0.012,
     mieDirectionalG: 0.9,
     sunColor: 0xff8c52,
-    sunIntensity: 1.45,
+    sunIntensity: 1.5,
     hemiSky: 0x3b537a,
     hemiGround: 0x131924,
     hemiIntensity: 0.68,
+    skyTop: 0x13203b,
+    skyHorizon: 0x73454a,
+    cloudLit: 0xff9b71,
+    cloudShadow: 0x222638,
     fogColor: 0x2c374b,
-    fogDensity: 0.00062,
-    waterColor: 0x061522,
-    exposure: 0.85,
+    fogDensity: 0.00055,
+    exposure: 0.88,
     lampGlow: 5.5,
     tunnelGlow: 4.8,
   },
@@ -213,22 +224,12 @@ export function bootBridgeViewer() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   let envRT = null;
 
-  // Animated Reflective Ocean Strait
-  const waterNormals = createWaterNormalTexture(512);
-  const waterGeo = new THREE.PlaneGeometry(6000, 6000);
-  const water = new Water(waterGeo, {
-    textureWidth: 512,
-    textureHeight: 512,
-    waterNormals,
-    sunDirection: new THREE.Vector3(),
-    sunColor: 0xffd2a1,
-    waterColor: 0x0b2a3b,
-    distortionScale: 3.4,
-    fog: true,
-  });
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = 0;
-  scene.add(water);
+  // 3D Gerstner Wave Ocean + Volumetric Sky Cloud Dome & 3D Low-Altitude Tower Clouds!
+  const ocean = createProceduralOcean({ towerHalfSpan: 224, shoreHalfLen: 544 });
+  scene.add(ocean.group);
+
+  const clouds = createProceduralClouds();
+  scene.add(clouds.group);
 
   // Simulation & World State
   const params = { ...DEFAULT_BRIDGE_PARAMS };
@@ -238,6 +239,10 @@ export function bootBridgeViewer() {
     constructionSeed: 2026,
     activeDeck: "top",
     driveMode: false,
+    oceanPreset: "choppy",
+    oceanIntensity: OCEAN_PRESETS.choppy.intensity,
+    cloudPreset: "cumulus",
+    cloudCoverage: CLOUD_PRESETS.cumulus.coverage,
   };
 
   let activeEnv = "golden";
@@ -248,7 +253,31 @@ export function bootBridgeViewer() {
   let flyTarget = null;
   const keys = new Set();
 
-  function applyEnvironment(envKey) {
+  function applyOceanPreset(presetKey) {
+    simSettings.oceanPreset = presetKey;
+    const op = OCEAN_PRESETS[presetKey] || OCEAN_PRESETS.choppy;
+    simSettings.oceanIntensity = op.intensity;
+    ocean.setPreset(presetKey);
+    const sl = document.getElementById("param-waves");
+    const val = document.getElementById("param-waves-val");
+    if (sl) sl.value = String(op.intensity);
+    if (val) val.textContent = `${Math.round(op.intensity * 100)}%`;
+    updateHudBadges();
+  }
+
+  function applyCloudPreset(presetKey) {
+    simSettings.cloudPreset = presetKey;
+    const cp = CLOUD_PRESETS[presetKey] || CLOUD_PRESETS.cumulus;
+    simSettings.cloudCoverage = cp.coverage;
+    clouds.setPreset(presetKey);
+    const sl = document.getElementById("param-clouds");
+    const val = document.getElementById("param-clouds-val");
+    if (sl) sl.value = String(cp.coverage);
+    if (val) val.textContent = `${Math.round(cp.coverage * 100)}%`;
+    updateHudBadges();
+  }
+
+  function applyEnvironment(envKey, { autoAtmosphere = false } = {}) {
     activeEnv = envKey;
     const cfg = ENV_PRESETS[envKey] || ENV_PRESETS.golden;
 
@@ -275,9 +304,37 @@ export function bootBridgeViewer() {
     scene.fog.density = cfg.fogDensity;
     renderer.toneMappingExposure = cfg.exposure;
 
-    water.material.uniforms["sunDirection"].value.copy(sunDir).normalize();
-    water.material.uniforms["sunColor"].value.setHex(cfg.sunColor);
-    water.material.uniforms["waterColor"].value.setHex(cfg.waterColor);
+    ocean.syncEnvironment({
+      sunDir,
+      sunColor: cfg.sunColor,
+      skyTop: cfg.skyTop,
+      skyHorizon: cfg.skyHorizon,
+      fogColor: cfg.fogColor,
+      fogDensity: cfg.fogDensity,
+    });
+    clouds.syncEnvironment({
+      sunDir,
+      sunColor: cfg.sunColor,
+      cloudLit: cfg.cloudLit,
+      cloudShadow: cfg.cloudShadow,
+      fogColor: cfg.fogColor,
+    });
+
+    if (autoAtmosphere) {
+      if (envKey === "storm") {
+        applyOceanPreset("violent");
+        applyCloudPreset("overcast");
+      } else if (envKey === "midday") {
+        applyOceanPreset("calm");
+        applyCloudPreset("clear");
+      } else if (envKey === "golden") {
+        applyOceanPreset("choppy");
+        applyCloudPreset("cumulus");
+      } else if (envKey === "twilight") {
+        applyOceanPreset("choppy");
+        applyCloudPreset("cumulus");
+      }
+    }
 
     if (bridge?.mats?.lampGlow) bridge.mats.lampGlow.emissiveIntensity = cfg.lampGlow;
     if (bridge?.mats?.tunnelLight) bridge.mats.tunnelLight.emissiveIntensity = cfg.tunnelGlow;
@@ -345,6 +402,7 @@ export function bootBridgeViewer() {
     scene.add(bridge.root);
 
     const halfLen = bridge.totalLength / 2;
+    ocean.setBridgeBounds(bridge.params.mainSpan / 2, halfLen);
     const endDeckY = bridge.getDeckY(halfLen, "top");
     const northCliff = createCoastalHeadland(halfLen + 115, 1, halfLen, endDeckY, bridge.effectiveTrussD);
     const southCliff = createCoastalHeadland(-(halfLen + 115), -1, halfLen, endDeckY, bridge.effectiveTrussD);
@@ -394,6 +452,7 @@ export function bootBridgeViewer() {
         target: [(bridge?.params.deckWidth || 38) * 0.5 + 3, sY + 2, sZ + 12],
       },
       truss: { pos: [44, topY - 19, halfMain * 0.35], target: [0, topY - 5, -halfMain * 0.15] },
+      waterline: { pos: [88, 16, halfMain + 72], target: [0, 26, halfMain - 18] },
       saddle: { pos: [44, towerH + 10, -halfMain + 38], target: [16, towerH - 22, 20] },
     };
   }
@@ -455,6 +514,8 @@ export function bootBridgeViewer() {
   function updateHudBadges() {
     document.querySelectorAll("[data-env]").forEach((b) => b.classList.toggle("active", b.dataset.env === activeEnv));
     document.querySelectorAll("[data-paint]").forEach((b) => b.classList.toggle("active", b.dataset.paint === params.paintColor));
+    document.querySelectorAll("[data-ocean]").forEach((b) => b.classList.toggle("active", b.dataset.ocean === simSettings.oceanPreset));
+    document.querySelectorAll("[data-cloud]").forEach((b) => b.classList.toggle("active", b.dataset.cloud === simSettings.cloudPreset));
 
     const ddBtn = document.getElementById("btn-double-deck");
     if (ddBtn) {
@@ -485,7 +546,31 @@ export function bootBridgeViewer() {
 
   function wireControls() {
     document.querySelectorAll("[data-env]").forEach((btn) => {
-      btn.addEventListener("click", () => applyEnvironment(btn.dataset.env));
+      btn.addEventListener("click", () => applyEnvironment(btn.dataset.env, { autoAtmosphere: true }));
+    });
+    document.querySelectorAll("[data-ocean]").forEach((btn) => {
+      btn.addEventListener("click", () => applyOceanPreset(btn.dataset.ocean));
+    });
+    document.querySelectorAll("[data-cloud]").forEach((btn) => {
+      btn.addEventListener("click", () => applyCloudPreset(btn.dataset.cloud));
+    });
+    document.getElementById("param-waves")?.addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      simSettings.oceanPreset = "custom";
+      simSettings.oceanIntensity = v;
+      ocean.setIntensity(v);
+      const out = document.getElementById("param-waves-val");
+      if (out) out.textContent = `${Math.round(v * 100)}%`;
+      updateHudBadges();
+    });
+    document.getElementById("param-clouds")?.addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      simSettings.cloudPreset = "custom";
+      simSettings.cloudCoverage = v;
+      clouds.setCoverage(v);
+      const out = document.getElementById("param-clouds-val");
+      if (out) out.textContent = `${Math.round(v * 100)}%`;
+      updateHudBadges();
     });
     document.querySelectorAll("[data-cam]").forEach((btn) => {
       btn.addEventListener("click", () => flyTo(btn.dataset.cam));
@@ -587,7 +672,11 @@ export function bootBridgeViewer() {
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
 
-    water.material.uniforms["time"].value += dt * 0.42;
+    // Volumetric sky clouds + internal storm sheet-lightning + 3D Gerstner ocean waves & pier spray!
+    const flash = clouds.update(dt, camera.position);
+    ocean.update(dt, elapsed, flash);
+    const envCfg = ENV_PRESETS[activeEnv] || ENV_PRESETS.golden;
+    sunLight.intensity = envCfg.sunIntensity + flash * 2.2;
 
     if (bridge?.mats?.beaconRed) {
       bridge.mats.beaconRed.emissiveIntensity = 2.4 + 2.8 * (0.5 + 0.5 * Math.sin(elapsed * 2.8));
