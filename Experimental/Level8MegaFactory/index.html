@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Frontier Level 8 — The Automated Mega-Factory (Robotic Assembly Gauntlet)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #05070a;
+        color: #eceff4;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        user-select: none;
+      }
+      #factory-canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        cursor: grab;
+      }
+      #factory-canvas:active {
+        cursor: grabbing;
+      }
+
+      .hud-top {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        pointer-events: none;
+        z-index: 20;
+      }
+      .title-card {
+        background: rgba(10, 13, 18, 0.88);
+        border: 1px solid rgba(235, 168, 36, 0.45);
+        border-left: 4px solid #eba824;
+        backdrop-filter: blur(10px);
+        padding: 9px 14px;
+        border-radius: 5px;
+        pointer-events: auto;
+        max-width: 580px;
+      }
+      .title-card h1 {
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #f8fafc;
+      }
+      .title-sub {
+        margin-top: 3px;
+        font-size: 10.5px;
+        font-family: "JetBrains Mono", monospace;
+        color: #fbbf24;
+        font-weight: 600;
+      }
+
+      .telemetry-strip {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: rgba(10, 13, 18, 0.88);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        backdrop-filter: blur(10px);
+        padding: 8px 14px;
+        border-radius: 5px;
+        pointer-events: auto;
+      }
+      .tele-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .tele-label {
+        font-size: 9px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #94a3b8;
+      }
+      .tele-val {
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 700;
+        font-size: 11.5px;
+        color: #fbbf24;
+      }
+      #gpu-badge {
+        background: rgba(235, 168, 36, 0.14);
+        border: 1px solid rgba(235, 168, 36, 0.42);
+        color: #fbbf24;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .hud-panel {
+        position: fixed;
+        top: 82px;
+        right: 12px;
+        width: 280px;
+        background: rgba(10, 13, 18, 0.9);
+        border: 1px solid rgba(235, 168, 36, 0.28);
+        backdrop-filter: blur(12px);
+        border-radius: 7px;
+        padding: 11px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        z-index: 20;
+      }
+      .sec-label {
+        font-size: 9.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #94a3b8;
+        margin-bottom: 5px;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      button {
+        background: rgba(26, 32, 42, 0.88);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        color: #e2e8f0;
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 7px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      button:hover {
+        background: rgba(45, 55, 72, 0.95);
+        border-color: #eba824;
+        color: #ffffff;
+      }
+      button.active {
+        background: rgba(235, 168, 36, 0.24);
+        border-color: #eba824;
+        color: #fde68a;
+        box-shadow: 0 0 10px rgba(235, 168, 36, 0.24);
+      }
+      button.danger {
+        background: rgba(185, 28, 28, 0.28);
+        border-color: rgba(248, 113, 113, 0.45);
+        color: #fecaca;
+      }
+      button.danger:hover {
+        background: rgba(220, 38, 38, 0.56);
+        border-color: #ef4444;
+        color: #ffffff;
+      }
+
+      .hud-bottom {
+        position: fixed;
+        bottom: 12px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 10px;
+        pointer-events: none;
+        z-index: 20;
+      }
+      .cam-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        background: rgba(10, 13, 18, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        backdrop-filter: blur(10px);
+        padding: 7px 9px;
+        border-radius: 7px;
+        pointer-events: auto;
+      }
+      .cam-bar button {
+        padding: 6px 9px;
+      }
+      .controls-hint {
+        background: rgba(10, 13, 18, 0.88);
+        border: 1px solid rgba(235, 168, 36, 0.35);
+        backdrop-filter: blur(10px);
+        padding: 7px 11px;
+        border-radius: 7px;
+        font-size: 10.5px;
+        color: #cbd5e1;
+        line-height: 1.45;
+        pointer-events: auto;
+      }
+      .controls-hint kbd {
+        background: #1e293b;
+        border: 1px solid #475569;
+        border-radius: 3px;
+        padding: 1px 4px;
+        font-size: 10px;
+        color: #fbbf24;
+        font-family: monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="factory-canvas"></canvas>
+
+    <!-- TOP STATUS & TELEMETRY -->
+    <div class="hud-top">
+      <div class="title-card">
+        <h1>Level 8 — The Automated Mega-Factory (Robotic Assembly Gauntlet)</h1>
+        <div id="factory-alert" class="title-sub">AUTOMATED GIGAFACTORY ONLINE — 10 RACERS AT 140+ MPH</div>
+      </div>
+
+      <div class="telemetry-strip">
+        <div class="tele-item">
+          <span class="tele-label">Center Belt</span>
+          <span id="tele-belt" class="tele-val">FORWARD (+122 MPH)</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">Gantry Rail Overtakes</span>
+          <span id="tele-rail" class="tele-val">0 ON RAILS</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">Accidents</span>
+          <span id="tele-accidents" class="tele-val">0</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">AI Racers</span>
+          <span class="tele-val">10 ACTIVE</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">Fly Speed</span>
+          <span id="tele-speed" class="tele-val">52 m/s</span>
+        </div>
+        <div id="gpu-badge">Detecting GPU...</div>
+      </div>
+    </div>
+
+    <!-- RIGHT MECHANIC & INDUSTRIAL ACCIDENT TRIGGERS -->
+    <div class="hud-panel">
+      <div>
+        <div class="sec-label">Reshuffle Mechanic</div>
+        <div class="stack">
+          <button id="btn-split" class="active">Trigger Conveyor Split (Reverse Center Belt!)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Industrial Accidents &amp; Hazards</div>
+        <div class="stack">
+          <button id="btn-drop" class="danger">T9 Heavy Crane Clamp Failure (Drop 20T Pod)</button>
+          <button id="btn-press" class="danger">Hydraulic Stamping Press Blowout + Steam</button>
+          <button id="btn-spill" class="danger">Molten Steel Crucible Spill onto Belt</button>
+          <button id="btn-robots" class="danger">Runaway 30-ft Welding Robots Arc Overload</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM MACHINERY & TRACK BOOKMARKS + UNREAL FREE-FLY LEGEND -->
+    <div class="hud-bottom">
+      <div class="cam-bar">
+        <button data-cam="conveyor" class="active">Conveyor Split</button>
+        <button data-cam="t9crane">T9 Heavy Crane</button>
+        <button data-cam="robots">Welding Robots</button>
+        <button data-cam="hoist">Triple-Pod Hoist</button>
+        <button data-cam="press">Stamping Press</button>
+        <button data-cam="forge">Molten Forge</button>
+        <button data-cam="gantry">Gantry Rail View</button>
+        <button data-cam="wide">Wide Gigafactory</button>
+      </div>
+
+      <div class="controls-hint">
+        <strong>Unreal Free-Fly:</strong>
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move · <kbd>E</kbd>/<kbd>Q</kbd> Up/Down ·
+        <kbd>Shift</kbd> Boost · <strong>Drag</strong> Look · <strong>Scroll</strong> Speed
+      </div>
+    </div>
+
+    <script type="module" src="./FactoryBundle.js"></script>
+  </body>
+</html>
