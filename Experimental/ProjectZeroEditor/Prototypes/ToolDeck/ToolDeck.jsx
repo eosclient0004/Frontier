@@ -317,6 +317,7 @@ export const ToolDeck = forwardRef(function ToolDeck({ Report = null }, Outside)
   {
     AssignOpen(null);
     AssignHint(null);
+    Keep("Current", Key);
     AssignCurrent(Key);
     const Next = Workspaces.find((Each) => Each.Key === Key);
     Report?.({ Topic: "Workspace", Workspace: Key, Debug: Next ? DebugOf(Next) : null, Active: Next ? ActiveOf(Next) : null });

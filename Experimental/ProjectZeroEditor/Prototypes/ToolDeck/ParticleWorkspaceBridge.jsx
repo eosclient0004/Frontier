@@ -24,6 +24,7 @@ import "./ParticleWorkspaceHeader.css";
 export function createHeadlessParticleController(onSnapshot)
 {
   let ui = null;
+  let mounted = false;
   let rafId = 0;
   let lastTs = 0;
 
@@ -32,8 +33,11 @@ export function createHeadlessParticleController(onSnapshot)
     onMetrics: (metrics) => ui && ui.updateMetrics(metrics),
     onStateChange: (snapshot) =>
     {
-      if (ui) ui.renderAll(snapshot);
-      if (onSnapshot) onSnapshot(snapshot);
+      if (ui)
+      {
+        try { ui.renderAll(snapshot); } catch (err) { console.error("[ParticleWorkspace renderAll]", err); }
+      }
+      if (mounted && onSnapshot) onSnapshot(snapshot);
     },
     onError: (err) => console.warn("[ParticleWorkspace UI]", err),
   });
@@ -171,8 +175,9 @@ export function createHeadlessParticleController(onSnapshot)
       statusText: sink(),
     };
     ui = mountStudioUI({ app, refs });
+    mounted = true;
     app.particles.update(app.scene, 0);
-    ui.renderAll(app.snapshot());
+    try { ui.renderAll(app.snapshot()); } catch (err) { console.error("[ParticleWorkspace initial render]", err); }
     if (onSnapshot) onSnapshot(app.snapshot());
 
     // Lightweight UI clock loop so Play / Pause / Scrub / Loop animate the embedded Timeline playhead smoothly
@@ -228,6 +233,7 @@ export function createHeadlessParticleController(onSnapshot)
 
     return () =>
     {
+      mounted = false;
       cancelAnimationFrame(rafId);
       ui = null;
     };

@@ -323,30 +323,14 @@ function Preview()
         <section className="pv-dock pv-centre">
           <div className="pv-tab">{IsParticles ? "Particles" : "Viewport"}</div>
           {IsParticles ? (
-            <>
-              <ParticleWorkspaceHeader
-                controller={ParticleControllerRef.current}
-                snapshot={ParticleSnapshot}
-                viewMode={ParticleViewMode}
-                onViewMode={AssignParticleViewMode}
-                timelineOpen={TimelineOpen}
-                onToggleTimeline={() => AssignTimelineOpen((Open) => !Open)}
-              />
-              <ToolDeck ref={Deck} Report={Report} />
-              <ParticleViewportPlaceholder
-                snapshot={ParticleSnapshot}
-                viewMode={ParticleViewMode}
-                echo={Echo && Echo.Workspace === Workspace.Key ? Echo : null}
-                debug={Debug}
-                onContextMenu={(Event) => { Event.preventDefault(); OpenPanel({ X: Event.clientX, Y: Event.clientY }); }}
-              />
-              {TimelineOpen && (
-                <section className="pw-timeline-wrap pz-particle-embed" style={{ height: TimelineHeight }} aria-label="Particle Timeline">
-                  <div className="pw-divider-h" onPointerDown={(E) => DragDock("timeline", E)} title="Resize Timeline" />
-                  <div className="timeline-dock" ref={ParticleTimelineRef} />
-                </section>
-              )}
-            </>
+            <ParticleWorkspaceHeader
+              controller={ParticleControllerRef.current}
+              snapshot={ParticleSnapshot}
+              viewMode={ParticleViewMode}
+              onViewMode={AssignParticleViewMode}
+              timelineOpen={TimelineOpen}
+              onToggleTimeline={() => AssignTimelineOpen((Open) => !Open)}
+            />
           ) : (
             <>
               <header className="pv-scene">
@@ -375,9 +359,27 @@ function Preview()
                 <small>{Piece ? Piece.Category.toUpperCase() : "NOTHING SELECTED"}</small>
                 <strong>{Piece ? Piece.Name : Level.Name}</strong>
               </div>
-              <ToolDeck ref={Deck} Report={Report} />
-              <Viewport Echo={Echo && Echo.Workspace === Workspace.Key ? Echo : null} Workspace={Workspace} Debug={Debug} Piece={Piece} Picked={Selected && !Selected.Folder ? { ...Selected, Name: NameOf(Selected) } : null} Open={OpenPanel} />
             </>
+          )}
+          <ToolDeck ref={Deck} Report={Report} />
+          {IsParticles ? (
+            <>
+              <ParticleViewportPlaceholder
+                snapshot={ParticleSnapshot}
+                viewMode={ParticleViewMode}
+                echo={Echo && Echo.Workspace === Workspace.Key ? Echo : null}
+                debug={Debug}
+                onContextMenu={(Event) => { Event.preventDefault(); OpenPanel({ X: Event.clientX, Y: Event.clientY }); }}
+              />
+              {TimelineOpen && (
+                <section className="pw-timeline-wrap pz-particle-embed" style={{ height: TimelineHeight }} aria-label="Particle Timeline">
+                  <div className="pw-divider-h" onPointerDown={(E) => DragDock("timeline", E)} title="Resize Timeline" />
+                  <div className="timeline-dock" ref={ParticleTimelineRef} />
+                </section>
+              )}
+            </>
+          ) : (
+            <Viewport Echo={Echo && Echo.Workspace === Workspace.Key ? Echo : null} Workspace={Workspace} Debug={Debug} Piece={Piece} Picked={Selected && !Selected.Folder ? { ...Selected, Name: NameOf(Selected) } : null} Open={OpenPanel} />
           )}
         </section>
         {Docked && (

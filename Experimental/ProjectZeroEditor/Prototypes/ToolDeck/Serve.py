@@ -18,6 +18,11 @@ class ToolDeckHandler(http.server.SimpleHTTPRequestHandler):
             self.path = "/ToolDeck.html"
         return super().do_GET()
 
+    def do_HEAD(self):
+        if self.path in ("/", "", "/index.html"):
+            self.path = "/ToolDeck.html"
+        return super().do_HEAD()
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
