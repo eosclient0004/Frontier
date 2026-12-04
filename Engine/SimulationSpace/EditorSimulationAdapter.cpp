@@ -239,18 +239,25 @@ bool EditorSimulationAdapter::SynchronizeToolbarControls(
                 (void)EnsureVulkanAttached(worldSession);
             }
 #endif
-            if (toolbarState.BoundWorldScene != nullptr && !WorldExchange_.QueryActive())
+        }
+
+        // Keep retrying a failed physics startup while the toolbar remains active; do not require another
+        // Edit -> Play/Simulate transition before the viewport can recover.
+        if (toolbarState.BoundWorldScene != nullptr && !WorldExchange_.QueryActive())
+        {
+            WorldPhysicsExchangeConfiguration ExchangeCfg {};
+            ExchangeCfg.FixedStepHz            = 120.0f;
+            ExchangeCfg.SpawnDedicatedOsThread = true;
+            ExchangeCfg.PacedToWallClock       = true;
+            ExchangeCfg.EnableVisualFemTyres   = true;
+            ExchangeCfg.RepositoryRootPath     = toolbarState.RepositoryRootPath;
+            const bool Started = WorldExchange_.StartSession(
+                *toolbarState.BoundWorldScene,
+                toolbarState.BoundOutliner,
+                ExchangeCfg);
+            if (Started && toolbarState.Paused)
             {
-                WorldPhysicsExchangeConfiguration ExchangeCfg {};
-                ExchangeCfg.FixedStepHz            = 120.0f;
-                ExchangeCfg.SpawnDedicatedOsThread = true;
-                ExchangeCfg.PacedToWallClock       = true;
-                ExchangeCfg.EnableVisualFemTyres   = true;
-                ExchangeCfg.RepositoryRootPath     = toolbarState.RepositoryRootPath;
-                (void)WorldExchange_.StartSession(
-                    *toolbarState.BoundWorldScene,
-                    toolbarState.BoundOutliner,
-                    ExchangeCfg);
+                WorldExchange_.SuspendStepping();
             }
         }
 

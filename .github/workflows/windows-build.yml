@@ -216,7 +216,7 @@ jobs:
             -DCMAKE_POLICY_DEFAULT_CMP0141=NEW `
             -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded `
             -DFRONTIER_PROFILE=Editor `
-            -DBUILD_TESTING=OFF `
+            -DBUILD_TESTING=ON `
             '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
@@ -225,7 +225,8 @@ jobs:
         run: |
           $Output = & cmake --build Build/Windows --parallel 4 --target `
             Frontier FrontierSketcher AutoSpace `
-            FrontierEngineRuntimeDll FrontierWorkspaceUiDll 2>&1
+            FrontierEngineRuntimeDll FrontierWorkspaceUiDll `
+            EditorViewportSimulationValidation 2>&1
           $Result = $LASTEXITCODE
           $Output | ForEach-Object { Write-Output "$_" }
           sccache --show-stats
@@ -236,6 +237,12 @@ jobs:
             Write-Output "::error title=Windows build diagnostics::$Details"
             exit $Result
           }
+
+      - name: Verify editor viewport Play and Simulate on Windows
+        shell: pwsh
+        run: |
+          ctest --test-dir Build/Windows --output-on-failure -R '^EditorViewportSimulationValidation$'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Assemble portable folder
         shell: pwsh

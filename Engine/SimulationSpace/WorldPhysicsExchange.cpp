@@ -305,6 +305,7 @@ bool WorldPhysicsExchange::StartSession(
     SavedOutliner_.clear();
     std::vector<OutlinerSlotToken> ClusterToOutliner(Scene.ClusterInstances.size());
     std::vector<std::string>       ClusterLowerTitles(Scene.ClusterInstances.size());
+    std::vector<uint8_t>           ClusterDynamicMotion(Scene.ClusterInstances.size(), 0u);
     if (BoundOutliner != nullptr)
     {
         for (const auto& Entry : BoundOutliner->QueryEntries())
@@ -321,8 +322,10 @@ bool WorldPhysicsExchange::StartSession(
             });
             if (Entry.BoundClusterInstanceOrdinal < Scene.ClusterInstances.size())
             {
-                ClusterToOutliner[Entry.BoundClusterInstanceOrdinal]  = Entry.Token;
-                ClusterLowerTitles[Entry.BoundClusterInstanceOrdinal] = LowerAscii(Entry.Title);
+                const uint32_t ClusterOrdinal = Entry.BoundClusterInstanceOrdinal;
+                ClusterToOutliner[ClusterOrdinal]  = Entry.Token;
+                ClusterLowerTitles[ClusterOrdinal] = LowerAscii(Entry.Title);
+                ClusterDynamicMotion[ClusterOrdinal] = Entry.DynamicMotion ? 1u : 0u;
             }
         }
     }
@@ -390,7 +393,10 @@ bool WorldPhysicsExchange::StartSession(
              ContainsToken(Title, "training hero") ||
              ContainsToken(Title, "training_hero") ||
              ContainsToken(Title, "vehicle-hero") ||
-             ContainsToken(Title, "herocoupe")))
+             ContainsToken(Title, "herocoupe") ||
+             ContainsToken(Title, "controlvehicle") ||
+             ContainsToken(Title, "control vehicle") ||
+             ContainsToken(Title, "control_vehicle")))
         {
             HeroChassisCluster_ = I;
             HeroChassisSlot_    = ClusterToOutliner[I];
@@ -556,7 +562,7 @@ bool WorldPhysicsExchange::StartSession(
         const float Sy = Inst.UniformScale * Inst.NonUniformScale.Y;
         const float Sz = Inst.UniformScale * Inst.NonUniformScale.Z;
 
-        // Classify Dynamic movable props vs Kinematic orbs vs Static architectural/heavy studio colliders
+        // Preserve shipped lobby defaults while allowing the Inspector's Dynamic Motion switch to opt any scene mesh in.
         RigidMotionCategory Motion = RigidMotionCategory::Static;
         float ExplicitMassKg       = 0.0f;
         if (Inst.AnalyticalShapeCode == 2u && ContainsToken(Title, "orb"))
@@ -586,6 +592,15 @@ bool WorldPhysicsExchange::StartSession(
         {
             Motion         = RigidMotionCategory::Dynamic;
             ExplicitMassKg = 28.0f;
+        }
+
+        if (ClusterDynamicMotion[I] != 0u)
+        {
+            Motion = RigidMotionCategory::Dynamic;
+            if (ExplicitMassKg <= 0.0f)
+            {
+                ExplicitMassKg = 28.0f;
+            }
         }
 
         RigidBodyDescriptor BodyDesc {};

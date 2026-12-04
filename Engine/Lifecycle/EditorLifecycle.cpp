@@ -5124,16 +5124,41 @@ bool EditorLifecycle::BeginWorldSimulationPlay(std::string* OutError)
 {
     if (WorldPlacements.QueryLivePlacementCount() == 0u)
     {
-        return false;
+        // Geometry-only scenes still run through the viewport's WorldPhysicsExchange; there is no
+        // component simulation scene to mount in WorldSimulationSession for these workspaces.
+        WorldSimulation.Stop();
+        if (OutError != nullptr)
+        {
+            OutError->clear();
+        }
+        return true;
     }
 #if FRONTIER_SIM_OVERLAY_HAS_VULKAN
     (void)SimulationAdapter.EnsureVulkanAttached(WorldSimulation);
 #endif
-    return WorldSimulation.BeginPlayFromWorldPlacements(
+    const bool Started = WorldSimulation.BeginPlayFromWorldPlacements(
         ComponentDefinitions,
         WorldPlacements,
         ActiveProjectTitle.empty() ? "FrontierWorldPlay" : ActiveProjectTitle,
         OutError);
+    if (Started)
+    {
+        return true;
+    }
+
+    // Component placements without fluid, particle, force-field, or soft-body entities still belong in
+    // the editor's Play/Simulate modes; the separate scene-physics exchange remains responsible for them.
+    const auto& Assembly = WorldSimulation.InspectAssemblyReport();
+    if (Assembly.ForcesAssembled + Assembly.FluidSourcesAssembled +
+        Assembly.CloudsAssembled + Assembly.SoftBodiesAssembled == 0u)
+    {
+        if (OutError != nullptr)
+        {
+            OutError->clear();
+        }
+        return true;
+    }
+    return false;
 }
 
 bool EditorLifecycle::BeginWorldSimulationFromSceneFile(const std::filesystem::path& ScenePath, std::string* OutError)
