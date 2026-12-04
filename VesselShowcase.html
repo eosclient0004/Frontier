@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontier Maritime Vessel Showcase</title>
+    <link rel="stylesheet" href="Experimental/VesselShowcase/VesselShowcase.css">
+</head>
+<body>
+    <div id="ViewportHost"></div>
+
+    <header class="HudTopBar">
+        <div class="BrandCluster">
+            <div class="BrandTitle">Frontier Maritime Shipyard</div>
+            <div class="BrandSub">Lofted Naval Hulls · Animated Gerstner Ocean · Drag Orbit / Wheel Zoom</div>
+        </div>
+        <nav class="VesselSelectorStrip" id="VesselButtons"></nav>
+    </header>
+
+    <footer class="HudBottomDock">
+        <section class="VesselSpecSheet">
+            <div class="SpecHeader" id="SpecTitle">HMS Sovereign</div>
+            <div class="SpecMeta"><span id="SpecClass"></span> · <span id="SpecEra"></span></div>
+            <div class="SpecDims" id="SpecDimensions"></div>
+            <p class="SpecCopy" id="SpecSummary"></p>
+        </section>
+
+        <section class="ControlDeck">
+            <div class="ControlRow">
+                <span class="RowCaption">Camera</span>
+                <div class="ControlRow" id="CameraButtons"></div>
+            </div>
+            <div class="ControlRow">
+                <span class="RowCaption">Sky / Sea</span>
+                <div class="ControlRow" id="AtmosphereButtons"></div>
+            </div>
+            <div class="ControlRow">
+                <span class="RowCaption">Sea State</span>
+                <input type="range" id="SeaStateRange" min="0.05" max="1.0" step="0.01" value="0.36">
+                <span class="SeaReadout" id="SeaStateLabel">Moderate Swell (36%)</span>
+            </div>
+            <div class="ControlRow">
+                <span class="RowCaption">Tools</span>
+                <button type="button" id="PauseButton">Pause Ocean</button>
+                <button type="button" id="WireframeButton">Hull Lines</button>
+                <button type="button" id="ExportObjButton">Export .OBJ</button>
+                <button type="button" id="ExportPngButton">Capture PNG</button>
+            </div>
+        </section>
+    </footer>
+
+    <script type="module" src="Experimental/VesselShowcase/VesselShowcase.js"></script>
+</body>
+</html>
