@@ -151,6 +151,7 @@ function SelectVesselMode(ModeKey, ImmediateCamera = false)
         SpecDimensions.textContent = '54 m to 148 m LOA · Live Buoyancy & Kelvin Wakes';
         SpecSummary.textContent = 'Compare hull proportions, silhouettes, and naval architecture across all four non-blocky lofted ship classes sailing together on the live ocean.';
         ExportObjButton.textContent = 'Export Fleet .OBJ';
+        Ocean.FitShadowFrustum(158);
     }
     else
     {
@@ -170,6 +171,7 @@ function SelectVesselMode(ModeKey, ImmediateCamera = false)
             SpecDimensions.textContent = `LOA ${Current.Length} m · Beam ${Current.Beam} m · Draft ${Current.Draft} m`;
             SpecSummary.textContent = Current.Summary;
             ExportObjButton.textContent = `Export ${Current.Name.split(' ')[1]} .OBJ`;
+            Ocean.FitShadowFrustum(Math.max(46, Current.Length * 0.62));
         }
     }
     ApplyCameraPreset(ActiveCameraPreset, ImmediateCamera);

@@ -60,14 +60,17 @@ async function Main()
 
     const Captures = [
         { File: '01_Frigate_Hero.png', Mode: 'Frigate', Shot: 'Hero', Atmo: 'GoldenHour', Sea: 0.34 },
-        { File: '02_Frigate_BowLow.png', Mode: 'Frigate', Shot: 'BowLow', Atmo: 'GoldenHour', Sea: 0.34 },
+        { File: '02_Frigate_Detail.png', Mode: 'Frigate', Shot: 'Detail', Atmo: 'GoldenHour', Sea: 0.30 },
         { File: '03_OceanLiner_Hero.png', Mode: 'OceanLiner', Shot: 'Hero', Atmo: 'GoldenHour', Sea: 0.32 },
-        { File: '04_OceanLiner_BowLow.png', Mode: 'OceanLiner', Shot: 'BowLow', Atmo: 'AtlanticNoon', Sea: 0.30 },
-        { File: '05_PolarResearch_Hero.png', Mode: 'PolarVessel', Shot: 'Hero', Atmo: 'AtlanticNoon', Sea: 0.38 },
-        { File: '06_PolarResearch_BowLow.png', Mode: 'PolarVessel', Shot: 'BowLow', Atmo: 'StormSquall', Sea: 0.45 },
-        { File: '07_StealthFrigate_Hero.png', Mode: 'StealthFrigate', Shot: 'Hero', Atmo: 'StormSquall', Sea: 0.42 },
-        { File: '08_StealthFrigate_Detail.png', Mode: 'StealthFrigate', Shot: 'Detail', Atmo: 'AtlanticNoon', Sea: 0.30 },
-        { File: '09_FleetFormation_All4.png', Mode: 'Fleet', Shot: 'Hero', Atmo: 'GoldenHour', Sea: 0.32 }
+        { File: '04_OceanLiner_Detail.png', Mode: 'OceanLiner', Shot: 'Detail', Atmo: 'AtlanticNoon', Sea: 0.28 },
+        { File: '05_PolarResearch_Hero.png', Mode: 'PolarVessel', Shot: 'Hero', Atmo: 'AtlanticNoon', Sea: 0.36 },
+        { File: '06_PolarResearch_SternDetail.png', Mode: 'PolarVessel', Shot: 'Stern', Atmo: 'AtlanticNoon', Sea: 0.30 },
+        { File: '07_PolarResearch_BowLow.png', Mode: 'PolarVessel', Shot: 'BowLow', Atmo: 'StormSquall', Sea: 0.42 },
+        { File: '08_StealthFrigate_Hero.png', Mode: 'StealthFrigate', Shot: 'Hero', Atmo: 'StormSquall', Sea: 0.40 },
+        { File: '09_StealthFrigate_Detail.png', Mode: 'StealthFrigate', Shot: 'Detail', Atmo: 'AtlanticNoon', Sea: 0.28 },
+        { File: '10_StealthFrigate_SternHeli.png', Mode: 'StealthFrigate', Shot: 'Stern', Atmo: 'AtlanticNoon', Sea: 0.28 },
+        { File: '11_OceanLiner_BowLow.png', Mode: 'OceanLiner', Shot: 'BowLow', Atmo: 'AtlanticNoon', Sea: 0.30 },
+        { File: '12_FleetFormation_All4.png', Mode: 'Fleet', Shot: 'Hero', Atmo: 'GoldenHour', Sea: 0.32 }
     ];
 
     await Page.evaluate(() => window.__VesselShowcase.ToggleRenderLoop(false));

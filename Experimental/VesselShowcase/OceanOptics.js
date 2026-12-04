@@ -644,5 +644,14 @@ export function ConstructOceanEnvironment(Scene, Renderer)
         }
     }
 
-    return { ApplyAtmosphere, AdvanceOcean, OceanSurface, SkyDome, SunLight };
+    function FitShadowFrustum(Radius)
+    {
+        SunLight.shadow.camera.left = -Radius;
+        SunLight.shadow.camera.right = Radius;
+        SunLight.shadow.camera.top = Radius * 0.85;
+        SunLight.shadow.camera.bottom = -Radius * 0.85;
+        SunLight.shadow.camera.updateProjectionMatrix();
+    }
+
+    return { ApplyAtmosphere, AdvanceOcean, FitShadowFrustum, OceanSurface, SkyDome, SunLight };
 }
