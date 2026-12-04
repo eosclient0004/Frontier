@@ -798,6 +798,7 @@ SketcherDocument CloneSketcherDocument(const SketcherDocument& Source)
     Copy.PreviewPngBytes   = Source.PreviewPngBytes;
     Copy.Appearance = Source.Appearance;
     Copy.DrawingSheet = Source.DrawingSheet;
+    Copy.ModularComponent = Source.ModularComponent;
     Copy.Dimensions = Source.Dimensions;
     Copy.Replay     = Source.Replay;
     Copy.Summary    = Source.Summary;

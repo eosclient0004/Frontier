@@ -119,6 +119,74 @@ void CollectDocumentGeometryInputs(
             (*Summary)["CompileMilliseconds"].value_or(0.0);
     }
 
+    if (const toml::table* ModularTable = Container.TomlHeader["ModularComponent"].as_table())
+    {
+        Workspaces::Sketcher::ModularComponentSchema& Schema = OutRuntime.ModularComponent;
+        Schema.ComponentIdentifier = (*ModularTable)["ComponentIdentifier"].value_or(std::string{});
+        Schema.DisplayTitle        = (*ModularTable)["DisplayTitle"].value_or(std::string{});
+        Schema.Category            = (*ModularTable)["Category"].value_or(std::string{});
+        Schema.SchemaVersion       = static_cast<uint32_t>((*ModularTable)["SchemaVersion"].value_or(int64_t{ 1 }));
+
+        if (const toml::array* ParamRows = (*ModularTable)["Parameters"].as_array())
+        {
+            for (const toml::node& Entry : *ParamRows)
+            {
+                const toml::node_view<const toml::node> Row{ Entry };
+                Workspaces::Sketcher::ModularParameterControl Control {};
+                Control.Key             = Row["Key"].value_or(std::string{});
+                Control.Label           = Row["Label"].value_or(std::string{});
+                Control.Group           = Row["Group"].value_or(std::string{});
+                Control.Unit            = Row["Unit"].value_or(std::string{});
+                Control.Kind            = Workspaces::Sketcher::ParseModularParameterKindToken(Row["Kind"].value_or(std::string{ "Scalar" }));
+                Control.ScalarValue     = Row["ScalarValue"].value_or(0.0);
+                Control.ScalarMin       = Row["ScalarMin"].value_or(0.0);
+                Control.ScalarMax       = Row["ScalarMax"].value_or(10.0);
+                Control.ScalarStep      = Row["ScalarStep"].value_or(0.01);
+                Control.IntegerValue    = static_cast<int>(Row["IntegerValue"].value_or(int64_t{ 0 }));
+                Control.IntegerMin      = static_cast<int>(Row["IntegerMin"].value_or(int64_t{ 0 }));
+                Control.IntegerMax      = static_cast<int>(Row["IntegerMax"].value_or(int64_t{ 100 }));
+                Control.IntegerStep     = static_cast<int>(Row["IntegerStep"].value_or(int64_t{ 1 }));
+                Control.BooleanValue    = Row["BooleanValue"].value_or(false);
+                Control.ChoiceValue     = Row["ChoiceValue"].value_or(std::string{});
+                if (const toml::array* Options = Row["ChoiceOptions"].as_array())
+                {
+                    for (const toml::node& Opt : *Options)
+                    {
+                        if (auto OptStr = Opt.value<std::string>())
+                        {
+                            Control.ChoiceOptions.push_back(*OptStr);
+                        }
+                    }
+                }
+                Control.VisibleWhenKey  = Row["VisibleWhenKey"].value_or(std::string{});
+                Control.VisibleWhenBool = Row["VisibleWhenBool"].value_or(true);
+                Schema.Parameters.push_back(std::move(Control));
+            }
+        }
+
+        if (const toml::array* ColourRows = (*ModularTable)["ColourChannels"].as_array())
+        {
+            for (const toml::node& Entry : *ColourRows)
+            {
+                const toml::node_view<const toml::node> Row{ Entry };
+                Workspaces::Sketcher::ModularColourChannel Channel {};
+                Channel.Key              = Row["Key"].value_or(std::string{});
+                Channel.Label            = Row["Label"].value_or(std::string{});
+                Channel.MatcapName       = Row["MatcapName"].value_or(std::string{});
+                Channel.TargetBodyPrefix = Row["TargetBodyPrefix"].value_or(std::string{});
+                if (const toml::array* RgbaArr = Row["Rgba"].as_array(); RgbaArr != nullptr && RgbaArr->size() >= 4u)
+                {
+                    for (std::size_t Idx = 0u; Idx < 4u; ++Idx)
+                    {
+                        Channel.Rgba[Idx] = static_cast<float>((*RgbaArr)[Idx].value_or(1.0));
+                    }
+                }
+                Schema.ColourChannels.push_back(std::move(Channel));
+            }
+        }
+        OutRuntime.ModularComponentPresent = Schema.IsEnabled();
+    }
+
     if (const Serialization::BinarySectionBlock* GeoBlock =
             Serialization::DocumentContainerDecoder::FindBinarySection(Container, SolidArcSectionGeometrySpace))
     {

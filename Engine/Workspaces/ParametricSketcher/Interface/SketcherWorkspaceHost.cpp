@@ -262,6 +262,7 @@ bool SketcherWorkspaceHost::OpenDocumentPath(const std::string& DocumentPath, st
         State.Document.PreviewPngBytes   = File.PreviewPngBytes;
         State.Document.Appearance        = File.Appearance;
         State.Document.DrawingSheet      = File.DrawingSheet;
+        State.Document.ModularComponent  = File.ModularComponent;
         State.Document.Dimensions        = File.Dimensions;
         (void)Sketcher::ReplaceSketcherTree(State.Document, File.Tree, File.Captions, {});
         State.DocumentPath = DocumentPath;

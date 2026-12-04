@@ -51,6 +51,8 @@ struct SolidArcRuntimeDocument
     bool                                               CurvesPresent          = false; // [-] - True when EmbeddedParametricCurves was decoded
     bool                                               SurfaceFieldPresent    = false; // [-] - True when CompiledSurfaceDistanceField was decoded
     bool                                               BakedVolumePresent     = false; // [-] - True when BakedVoxelDistanceVolume was decoded
+    Workspaces::Sketcher::ModularComponentSchema       ModularComponent       {};    // [-] - Optional modular component controls & colour channels
+    bool                                               ModularComponentPresent = false; // [-] - True when [ModularComponent] was decoded
 };
 
 struct SolidArcContainerDecodeOptions

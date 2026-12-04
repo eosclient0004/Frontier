@@ -408,6 +408,7 @@ bool OpenDocument(SketcherWorkspaceStatus& State, const std::string& Path, bool 
     Document.PreviewPngBytes   = File.PreviewPngBytes;
     Document.Appearance        = File.Appearance;
     Document.DrawingSheet      = File.DrawingSheet;
+    Document.ModularComponent  = File.ModularComponent;
     Document.Dimensions        = File.Dimensions;
     RegenerateSketcherDocument(Document, true);
     AdoptDocument(State, std::move(Document), true);

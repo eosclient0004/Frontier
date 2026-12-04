@@ -798,6 +798,83 @@ std::string EncodeSketcherDocument(const SketcherDocument& Document)
     }
     if (!DefaultAppearanceCondition(Document.Appearance)) Root.insert("Appearance", EncodeAppearance(Document.Appearance));
     if (!DefaultSketcherDrawingSheetCondition(Document.DrawingSheet)) Root.insert("DrawingSheet", EncodeDrawingSheet(Document.DrawingSheet));
+    if (Document.ModularComponent.IsEnabled())
+    {
+        toml::table ModularTable;
+        ModularTable.insert("ComponentIdentifier", Document.ModularComponent.ComponentIdentifier);
+        ModularTable.insert("DisplayTitle", Document.ModularComponent.DisplayTitle);
+        ModularTable.insert("Category", Document.ModularComponent.Category);
+        ModularTable.insert("SchemaVersion", static_cast<int64_t>(Document.ModularComponent.SchemaVersion));
+
+        toml::array ParameterRows;
+        for (const ModularParameterControl& Control : Document.ModularComponent.Parameters)
+        {
+            toml::table Row;
+            Row.insert("Key", Control.Key);
+            Row.insert("Label", Control.Label);
+            Row.insert("Group", Control.Group);
+            if (!Control.Unit.empty())
+            {
+                Row.insert("Unit", Control.Unit);
+            }
+            Row.insert("Kind", std::string(ModularParameterKindToken(Control.Kind)));
+            switch (Control.Kind)
+            {
+                case ModularParameterKind::Scalar:
+                    Row.insert("ScalarValue", Control.ScalarValue);
+                    Row.insert("ScalarMin", Control.ScalarMin);
+                    Row.insert("ScalarMax", Control.ScalarMax);
+                    Row.insert("ScalarStep", Control.ScalarStep);
+                    break;
+                case ModularParameterKind::Integer:
+                    Row.insert("IntegerValue", static_cast<int64_t>(Control.IntegerValue));
+                    Row.insert("IntegerMin", static_cast<int64_t>(Control.IntegerMin));
+                    Row.insert("IntegerMax", static_cast<int64_t>(Control.IntegerMax));
+                    Row.insert("IntegerStep", static_cast<int64_t>(Control.IntegerStep));
+                    break;
+                case ModularParameterKind::Boolean:
+                    Row.insert("BooleanValue", Control.BooleanValue);
+                    break;
+                case ModularParameterKind::Choice:
+                {
+                    Row.insert("ChoiceValue", Control.ChoiceValue);
+                    toml::array Options;
+                    for (const std::string& Option : Control.ChoiceOptions)
+                    {
+                        Options.push_back(Option);
+                    }
+                    Row.insert("ChoiceOptions", std::move(Options));
+                    break;
+                }
+            }
+            if (!Control.VisibleWhenKey.empty())
+            {
+                Row.insert("VisibleWhenKey", Control.VisibleWhenKey);
+                Row.insert("VisibleWhenBool", Control.VisibleWhenBool);
+            }
+            ParameterRows.push_back(std::move(Row));
+        }
+        ModularTable.insert("Parameters", std::move(ParameterRows));
+
+        toml::array ColourRows;
+        for (const ModularColourChannel& Channel : Document.ModularComponent.ColourChannels)
+        {
+            toml::table Row;
+            Row.insert("Key", Channel.Key);
+            Row.insert("Label", Channel.Label);
+            Row.insert("Rgba", toml::array{
+                static_cast<double>(Channel.Rgba[0]),
+                static_cast<double>(Channel.Rgba[1]),
+                static_cast<double>(Channel.Rgba[2]),
+                static_cast<double>(Channel.Rgba[3]),
+            });
+            Row.insert("MatcapName", Channel.MatcapName);
+            Row.insert("TargetBodyPrefix", Channel.TargetBodyPrefix);
+            ColourRows.push_back(std::move(Row));
+        }
+        ModularTable.insert("ColourChannels", std::move(ColourRows));
+        Root.insert("ModularComponent", std::move(ModularTable));
+    }
     std::ostringstream Stream;
     Stream << "# Sketcher document — feature tree of GeometryProcessing (regenerated on load)\n";
     Stream << Root << "\n";
@@ -832,6 +909,71 @@ SketcherDocumentFile DecodeSketcherDocument(const std::string& Text)
     if (std::string Refusal = DecodeSketcherImagePlanes(Root["ImagePlanes"].as_array(), 1.0, File.ImagePlanes); !Refusal.empty()) { File.Refusal = Refusal; return File; }
     if (std::string Refusal = DecodeAppearance(Root["Appearance"].as_table(), File.Appearance); !Refusal.empty()) { File.Refusal = Refusal; return File; }
     if (std::string Refusal = DecodeDrawingSheet(Root["DrawingSheet"].as_table(), File.DrawingSheet); !Refusal.empty()) { File.Refusal = Refusal; return File; }
+    if (const toml::table* ModularTable = Root["ModularComponent"].as_table())
+    {
+        File.ModularComponent.ComponentIdentifier = (*ModularTable)["ComponentIdentifier"].value_or(std::string{});
+        File.ModularComponent.DisplayTitle        = (*ModularTable)["DisplayTitle"].value_or(std::string{});
+        File.ModularComponent.Category            = (*ModularTable)["Category"].value_or(std::string{});
+        File.ModularComponent.SchemaVersion       = static_cast<uint32_t>((*ModularTable)["SchemaVersion"].value_or(int64_t{ 1 }));
+
+        if (const toml::array* ParamRows = (*ModularTable)["Parameters"].as_array())
+        {
+            for (const toml::node& Entry : *ParamRows)
+            {
+                const toml::node_view<const toml::node> Row{ Entry };
+                ModularParameterControl Control {};
+                Control.Key             = Row["Key"].value_or(std::string{});
+                Control.Label           = Row["Label"].value_or(std::string{});
+                Control.Group           = Row["Group"].value_or(std::string{});
+                Control.Unit            = Row["Unit"].value_or(std::string{});
+                Control.Kind            = ParseModularParameterKindToken(Row["Kind"].value_or(std::string{ "Scalar" }));
+                Control.ScalarValue     = Row["ScalarValue"].value_or(0.0);
+                Control.ScalarMin       = Row["ScalarMin"].value_or(0.0);
+                Control.ScalarMax       = Row["ScalarMax"].value_or(10.0);
+                Control.ScalarStep      = Row["ScalarStep"].value_or(0.01);
+                Control.IntegerValue    = static_cast<int>(Row["IntegerValue"].value_or(int64_t{ 0 }));
+                Control.IntegerMin      = static_cast<int>(Row["IntegerMin"].value_or(int64_t{ 0 }));
+                Control.IntegerMax      = static_cast<int>(Row["IntegerMax"].value_or(int64_t{ 100 }));
+                Control.IntegerStep     = static_cast<int>(Row["IntegerStep"].value_or(int64_t{ 1 }));
+                Control.BooleanValue    = Row["BooleanValue"].value_or(false);
+                Control.ChoiceValue     = Row["ChoiceValue"].value_or(std::string{});
+                if (const toml::array* Options = Row["ChoiceOptions"].as_array())
+                {
+                    for (const toml::node& Opt : *Options)
+                    {
+                        if (auto OptStr = Opt.value<std::string>())
+                        {
+                            Control.ChoiceOptions.push_back(*OptStr);
+                        }
+                    }
+                }
+                Control.VisibleWhenKey  = Row["VisibleWhenKey"].value_or(std::string{});
+                Control.VisibleWhenBool = Row["VisibleWhenBool"].value_or(true);
+                File.ModularComponent.Parameters.push_back(std::move(Control));
+            }
+        }
+
+        if (const toml::array* ColourRows = (*ModularTable)["ColourChannels"].as_array())
+        {
+            for (const toml::node& Entry : *ColourRows)
+            {
+                const toml::node_view<const toml::node> Row{ Entry };
+                ModularColourChannel Channel {};
+                Channel.Key              = Row["Key"].value_or(std::string{});
+                Channel.Label            = Row["Label"].value_or(std::string{});
+                Channel.MatcapName       = Row["MatcapName"].value_or(std::string{});
+                Channel.TargetBodyPrefix = Row["TargetBodyPrefix"].value_or(std::string{});
+                if (const toml::array* RgbaArr = Row["Rgba"].as_array(); RgbaArr != nullptr && RgbaArr->size() >= 4u)
+                {
+                    for (std::size_t Idx = 0u; Idx < 4u; ++Idx)
+                    {
+                        Channel.Rgba[Idx] = static_cast<float>((*RgbaArr)[Idx].value_or(1.0));
+                    }
+                }
+                File.ModularComponent.ColourChannels.push_back(std::move(Channel));
+            }
+        }
+    }
     if (const toml::array* Parameters = Root["Parameters"].as_array())
     {
         for (const toml::node& Entry : *Parameters)
