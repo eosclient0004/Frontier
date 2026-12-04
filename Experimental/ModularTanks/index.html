@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modular Sci-Fi Tanks — WebGPU Reusable Tread &amp; Chassis Studio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #181d25;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #edf3f9;
+      user-select: none;
+    }
+    #viewport { position: fixed; inset: 0; }
+
+    #left-panel {
+      position: fixed;
+      top: 14px; left: 14px;
+      z-index: 20;
+      width: 294px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      padding: 13px;
+      border-radius: 12px;
+      background: rgba(13, 18, 26, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(180, 206, 232, 0.2);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .hdr-title { font-size: 13px; font-weight: 800; letter-spacing: 0.05em; }
+    .hdr-sub { font-size: 10px; color: #90abc4; margin-top: 1px; }
+    #gpu-badge {
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      white-space: nowrap;
+    }
+
+    .sec-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #8ba7c0;
+      margin-bottom: 5px;
+    }
+
+    .var-tab {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      padding: 7px 9px;
+      margin-bottom: 5px;
+      border-radius: 8px;
+      border: 1px solid rgba(180, 206, 232, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2edf7;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .var-tab:hover { background: rgba(232, 176, 30, 0.16); border-color: rgba(232, 176, 30, 0.55); }
+    .var-tab.active { background: #e8b01e; border-color: #ffd35a; color: #10161e; font-weight: 800; }
+    .tab-num { font-family: ui-monospace, monospace; font-size: 10px; opacity: 0.72; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid rgba(180, 206, 232, 0.2);
+      background: rgba(255, 255, 255, 0.07);
+      color: #e6f0f8;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+    button:hover:not(:disabled) { background: rgba(232, 176, 30, 0.18); border-color: rgba(232, 176, 30, 0.65); }
+    button.active { background: #e8b01e; border-color: #ffd35a; color: #10161e; font-weight: 700; }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    #btn-fire {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: linear-gradient(180deg, #dc2626, #991b1b);
+      border-color: #f87171;
+      color: #ffffff;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      color: #b4cbe0;
+      margin-top: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: #e8b01e; cursor: pointer; }
+
+    #right-panel {
+      position: fixed;
+      top: 14px; right: 14px;
+      z-index: 20;
+      width: 304px;
+      padding: 13px;
+      border-radius: 12px;
+      background: rgba(13, 18, 26, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(180, 206, 232, 0.2);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #tank-title { font-size: 14px; font-weight: 800; color: #f6faff; }
+    #tank-sub { font-size: 10.5px; color: #9db6cd; line-height: 1.4; margin-top: 3px; }
+
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .spec-row { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; }
+    .spec-k { color: #8da6bd; }
+    .spec-v { color: #eef5fc; font-weight: 600; text-align: right; }
+
+    .status-pill {
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: rgba(232, 176, 30, 0.14);
+      border: 1px solid rgba(232, 176, 30, 0.42);
+      color: #fde68a;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.06em;
+    }
+
+    .hint {
+      font-size: 10px;
+      color: #8ea7be;
+      line-height: 1.45;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .hint strong { color: #e8f1f8; }
+  </style>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <aside id="left-panel">
+    <div class="hdr">
+      <div>
+        <div class="hdr-title">MODULAR TANK LAB</div>
+        <div class="hdr-sub">Reusable Tread System • 3 Minimal Sci-Fi Tanks</div>
+      </div>
+      <span id="gpu-badge">INIT WEBGPU...</span>
+    </div>
+
+    <div>
+      <div class="sec-label">Select Chassis / Tread Module (Keys 0–3)</div>
+      <button class="var-tab" data-variant="0"><span class="tab-num">00</span><span>MOD-T6 Standalone Tread Pod</span></button>
+      <button class="var-tab active" data-variant="1"><span class="tab-num">01</span><span>MONOLITH-M1 Stealth Railgun MBT</span></button>
+      <button class="var-tab" data-variant="2"><span class="tab-num">02</span><span>TETRA-X4 Quad-Track Crawler</span></button>
+      <button class="var-tab" data-variant="3"><span class="tab-num">03</span><span>AEGIS-S9 Split-Spine Siege Tank</span></button>
+    </div>
+
+    <div>
+      <div class="sec-label">Tread Drive &amp; Torsion-Bar Dyno</div>
+      <div class="grid-4">
+        <button data-drive="forward" class="active">Fwd</button>
+        <button data-drive="reverse">Rev</button>
+        <button data-drive="pivot">Pivot</button>
+        <button data-drive="stop">Stop</button>
+      </div>
+      <div class="slider-row"><span>Track Spd</span><input id="slider-speed" type="range" min="4" max="55" value="22" /></div>
+      <div class="grid-2" style="margin-top:6px;">
+        <button id="btn-bumps" class="active">Terrain Bumps: ON</button>
+        <button id="btn-skirts">Hide Armor Skirts</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-label">Modularity &amp; Weapons</div>
+      <button id="btn-fire">FIRE MAIN WEAPON (SPACE)</button>
+      <button id="btn-special" style="width:100%;margin-top:5px;">Charge Rail Coils</button>
+      <div class="grid-2" style="margin-top:5px;">
+        <button id="btn-explode">Explode Modular Pods</button>
+        <button id="btn-wire">Wireframe</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-label">Turret / Spine Aim</div>
+      <button id="btn-track" style="width:100%;">Auto Track Sweep</button>
+      <div class="slider-row"><span>Azimuth</span><input id="slider-az" type="range" min="-180" max="180" value="0" /></div>
+      <div class="slider-row"><span>Elevation</span><input id="slider-el" type="range" min="-10" max="45" value="6" /></div>
+    </div>
+  </aside>
+
+  <aside id="right-panel">
+    <div>
+      <div id="tank-title">MONOLITH-M1 Stealth Railgun MBT</div>
+      <div id="tank-sub"></div>
+    </div>
+
+    <div class="status-pill" id="special-status">READY</div>
+
+    <div class="spec-list" id="tank-specs"></div>
+
+    <div class="hint">
+      <strong>Inspect Modularity:</strong> Click <strong>Explode Modular Pods</strong> + <strong>Hide Armor Skirts</strong> to see the exact bolted mounting rails, 14-tooth drive sprockets, torsion swing-arms, and 3-layer track shoes flexing over the moving terrain bumps!<br />
+      <strong>Orbit:</strong> Left-drag • <strong>Pan:</strong> Right-drag • <strong>Zoom:</strong> Scroll • <strong>Space:</strong> Fire.
+    </div>
+  </aside>
+
+  <script type="module" src="./TankBundle.js"></script>
+</body>
+</html>
