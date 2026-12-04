@@ -371,6 +371,11 @@ void SimulationWorkspaceHost::RenderWorkspace(
 {
     Surface.FillRectangle(WindowBounds, kRootBg, 0.0f);
 
+    // Drive the simulation each frame: advances while Playing (TimeScale applied internally),
+    // and evaluates Mograph/Grid Effectors live even when paused (zero-delta step) — matching
+    // the "Paused  Live Eff" footer state. This is the fix that makes Play actually simulate.
+    Session.StepSimulation(static_cast<float>(DeltaSeconds));
+
     constexpr float OutlinerW  = 284.0f; // --outliner-w: 284px
     constexpr float InspectorW = 358.0f; // --inspector-w: 358px
     constexpr float TabStripH  = 30.0f;  // --tabstrip-h: 30px

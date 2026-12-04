@@ -40,6 +40,7 @@
 #include "Engine/Components/Panes/InspectorPanel.h"
 #include "Engine/Components/Panes/OutlinerPanel.h"
 #include "Engine/Workspaces/ComponentEditor/ComponentWorkspaceHost.h"
+#include "Engine/Workspaces/Simulation/SimulationWorkspaceHost.h"
 #include "Engine/Components/Panes/ViewportPanel.h"
 #include "Engine/Editor/Explorer/ContentBrowser.h"
 #include "Engine/Editor/Explorer/ProjectBrowser.h"
@@ -485,6 +486,7 @@ int LaunchDesktopWorkspace(
         SketcherWorkspaceSurface        = 8u,
         ComponentEditorWorkspaceSurface = 9u,
         TexturePaintWorkspaceSurface    = 10u,
+        SimulationWorkspaceSurface      = 11u,
     };
 
     const bool StandaloneTexturePaintLaunch =
@@ -505,6 +507,10 @@ int LaunchDesktopWorkspace(
         !InitialOptions.OpenProjectBrowser;
     const bool StandaloneFractureLaunch =
         (EngineConfig.QueryWorkspaceCategory() == WorkspaceCategory::Fracture) &&
+        !InitialOptions.OpenWorldEditor &&
+        !InitialOptions.OpenProjectBrowser;
+    const bool StandaloneSimulationLaunch =
+        (EngineConfig.QueryWorkspaceCategory() == WorkspaceCategory::Simulation) &&
         !InitialOptions.OpenWorldEditor &&
         !InitialOptions.OpenProjectBrowser;
     const bool StandaloneSketcherLaunch =
@@ -533,6 +539,10 @@ int LaunchDesktopWorkspace(
     else if (StandaloneFractureLaunch)
     {
         CurrentSurface = ActiveHostSurface::FractureWorkspaceSurface;
+    }
+    else if (StandaloneSimulationLaunch)
+    {
+        CurrentSurface = ActiveHostSurface::SimulationWorkspaceSurface;
     }
     else if (StandaloneSketcherLaunch)
     {
@@ -684,6 +694,7 @@ int LaunchDesktopWorkspace(
     std::unique_ptr<Workspaces::MaterialWorkspaceHost>           MaterialHostPtr;
     std::unique_ptr<Workspaces::Fracture::FractureWorkspaceHost>               FractureHostPtr;
     std::unique_ptr<Workspaces::ComponentEditor::ComponentWorkspaceHost>       ComponentEditorHostPtr;
+    std::unique_ptr<Workspaces::Simulation::SimulationWorkspaceHost>           SimulationHostPtr;
     std::unique_ptr<Workspaces::SketcherWorkspaceHost>           SketcherHostPtr;
     std::unique_ptr<Components::HeadlessWorkspaceDockContainer>  MaterialDockPtr;
     std::unique_ptr<Components::HeadlessWorkspaceDockContainer>  SketcherDockPtr;
@@ -707,6 +718,7 @@ int LaunchDesktopWorkspace(
     bool                                               SketcherHostReady         = false;
     bool                                               FractureHostReady         = false;
     bool                                               ComponentEditorHostReady  = false;
+    bool                                               SimulationHostReady       = false;
     bool                                               ProjectBrowserInitialized = false;
     bool                                               SharedThemeInitialized    = false;
 
@@ -1090,6 +1102,28 @@ int LaunchDesktopWorkspace(
         return true;
     };
 
+    auto EnsureSimulationHostReady = [&]() -> bool
+    {
+        EnsureSharedControlCentreReady();
+        if (!SimulationHostReady)
+        {
+            if (!SimulationHostPtr) SimulationHostPtr = std::make_unique<Workspaces::Simulation::SimulationWorkspaceHost>();
+            ControlAppearance::ConfigureTheme(StandaloneControlCentre.QueryThemeRepository());
+            std::string SimulationLoadError {};
+            if (!SimulationHostPtr->Initialize(
+                    (RepositoryRootPath / "EngineContent/Simulation/ParticlePresets").string(), &SimulationLoadError))
+            {
+                std::fprintf(
+                    stderr,
+                    "[FrontierHost] SimulationWorkspaceHost::Initialize failed: %s\n",
+                    SimulationLoadError.c_str());
+                return false;
+            }
+            SimulationHostReady = true;
+        }
+        return true;
+    };
+
     auto EnsureSketcherHostReady = [&]() -> bool
     {
         EnsureSharedControlCentreReady();
@@ -1200,6 +1234,13 @@ int LaunchDesktopWorkspace(
                 CurrentSurface = ActiveHostSurface::MaterialWorkspaceSurface;
             }
         }
+        else if (Directive.TargetWorkspace == Workspaces::HostWorkspaceTarget::SimulationWorkspace)
+        {
+            if (EnsureSimulationHostReady())
+            {
+                CurrentSurface = ActiveHostSurface::SimulationWorkspaceSurface;
+            }
+        }
         else
         {
             if (EnsureEditorLifecycleReady(
@@ -1299,6 +1340,14 @@ int LaunchDesktopWorkspace(
     else if (CurrentSurface == ActiveHostSurface::SketcherWorkspaceSurface)
     {
         if (!EnsureSketcherHostReady())
+        {
+            ImGui::DestroyContext(GuiCtx);
+            return 1;
+        }
+    }
+    else if (CurrentSurface == ActiveHostSurface::SimulationWorkspaceSurface)
+    {
+        if (!EnsureSimulationHostReady())
         {
             ImGui::DestroyContext(GuiCtx);
             return 1;
@@ -1766,6 +1815,43 @@ int LaunchDesktopWorkspace(
             ComponentEditorHostPtr->RenderWorkspace(StudioSurface, LogicalBounds, PtrInput, Dt);
             StandaloneControlCentre.Render(FullBounds, Dt, static_cast<float>(1.0 / Dt));
         }
+        else if (CurrentSurface == ActiveHostSurface::SimulationWorkspaceSurface && SimulationHostPtr)
+        {
+            const float HostUiScale = std::clamp(StandaloneControlCentre.QueryInterfaceScaleFactor(), 0.75f, 2.0f);
+            ControlAppearance::ConfigureTheme(StandaloneControlCentre.QueryThemeRepository());
+            PixelSpace StudioSurface(ImGui::GetForegroundDrawList(), Point2D{ 0.0f, 0.0f }, HostUiScale);
+            const Point2D MouseLogical = StudioSurface.QueryMousePosition();
+            PaneInputReading PtrInput {};
+            if (!StandaloneControlCentre.QueryOpen())
+            {
+                PtrInput.PrimaryPointer.X        = MouseLogical.X;
+                PtrInput.PrimaryPointer.Y        = MouseLogical.Y;
+                PtrInput.PrimaryPointer.Pressed  = StudioSurface.QueryMouseClicked(0);
+                PtrInput.PrimaryPointer.Down     = StudioSurface.QueryMouseDown(0);
+                PtrInput.PrimaryPointer.Released = StudioSurface.QueryMouseReleased(0);
+                PtrInput.DoubleClicked           = ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+                PtrInput.SecondaryPressed        = StudioSurface.QueryMouseClicked(1);
+                PtrInput.SecondaryDown           = StudioSurface.QueryMouseDown(1);
+                PtrInput.SecondaryReleased       = StudioSurface.QueryMouseReleased(1);
+                PtrInput.MiddlePressed          = StudioSurface.QueryMouseClicked(2);
+                PtrInput.MiddleDown             = StudioSurface.QueryMouseDown(2);
+                PtrInput.MiddleReleased         = StudioSurface.QueryMouseReleased(2);
+                PtrInput.PointerDeltaX          = Io.MouseDelta.x;
+                PtrInput.PointerDeltaY          = Io.MouseDelta.y;
+                PtrInput.WheelDeltaY            = Io.MouseWheel;
+                PtrInput.ShiftHeld              = Io.KeyShift;
+                PtrInput.ControlHeld           = Io.KeyCtrl;
+                PtrInput.AltHeld               = Io.KeyAlt;
+            }
+            const Rectangle2D LogicalBounds {
+                0.0f,
+                0.0f,
+                FullBounds.Width / HostUiScale,
+                FullBounds.Height / HostUiScale,
+            };
+            SimulationHostPtr->RenderWorkspace(StudioSurface, LogicalBounds, PtrInput, Dt);
+            StandaloneControlCentre.Render(FullBounds, Dt, static_cast<float>(1.0 / Dt));
+        }
         else if (CurrentSurface == ActiveHostSurface::SketcherWorkspaceSurface && SketcherHostPtr && SketcherDockPtr && SketcherBrowserPtr)
         {
             const float HostUiScale = std::clamp(StandaloneControlCentre.QueryInterfaceScaleFactor(), 0.75f, 2.0f);
@@ -1954,6 +2040,17 @@ int LaunchDesktopWorkspace(
                 }
                 PillX += 98.0f;
 
+                const ButtonTone SimTone = (CurrentSurface == ActiveHostSurface::SimulationWorkspaceSurface) ? ButtonTone::Primary : ButtonTone::Secondary;
+                if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 82.0f, 23.0f }, ButtonDescriptor{ "Simulation", SimTone, 10.2f, 11.5f }, Ptr).Pressed &&
+                    CurrentSurface != ActiveHostSurface::SimulationWorkspaceSurface)
+                {
+                    if (EnsureSimulationHostReady())
+                    {
+                        CurrentSurface = ActiveHostSurface::SimulationWorkspaceSurface;
+                    }
+                }
+                PillX += 88.0f;
+
                 if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 76.0f, 23.0f }, ButtonDescriptor{ "Projects", ButtonTone::Secondary, 10.2f, 11.5f }, Ptr).Pressed)
                 {
                     if (CurrentSurface == ActiveHostSurface::WorldEditorSurface && EditorStackReady && EditorLoopPtr != nullptr)
@@ -2133,6 +2230,7 @@ int LaunchDesktopWorkspace(
         SketcherDockPtr->Finalize();
     }
     FractureHostPtr.reset();
+    SimulationHostPtr.reset();
     SketcherHostPtr.reset();
     MaterialHostPtr.reset();
     TexturePaintHostPtr.reset();

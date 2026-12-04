@@ -91,6 +91,13 @@ WorkspaceCapabilityRegister::WorkspaceCapabilityRegister()
         "Component Editor · ComponentClass assembly, Jolt constraints, 7-channel .slang inspection & VehicleDynamics",
         true,
     });
+    RegisteredEntries.push_back({
+        HostWorkspaceTarget::SimulationWorkspace,
+        "SimulationWorkspace",
+        "Open with Simulation Workspace",
+        "Simulation Workspace · 102 unified Particle presets, 20+17 ForceFields, Fluid region & live playback",
+        true,
+    });
 }
 
 std::span<const WorkspaceCapabilityEntry> WorkspaceCapabilityRegister::QueryAllCapabilities() const noexcept
@@ -140,6 +147,19 @@ std::vector<WorkspaceCapabilityEntry> WorkspaceCapabilityRegister::QueryPermitte
         if (const auto* Frac = FindByTarget(HostWorkspaceTarget::FractureWorkspace))
         {
             Permitted.push_back(*Frac);
+        }
+        if (const auto* World = FindByTarget(HostWorkspaceTarget::FrontierWorld))
+        {
+            Permitted.push_back(*World);
+        }
+        return Permitted;
+    }
+
+    if (Ext == ".particlespace" || Ext == ".fluidspace" || Ext == ".forcespace")
+    {
+        if (const auto* Sim = FindByTarget(HostWorkspaceTarget::SimulationWorkspace))
+        {
+            Permitted.push_back(*Sim);
         }
         if (const auto* World = FindByTarget(HostWorkspaceTarget::FrontierWorld))
         {
