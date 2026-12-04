@@ -65147,33 +65147,33 @@ function interceptControlUp(event) {
 // Experimental/CinemaCameras/CameraMaterials.js
 function makeCarbonFiberTexture() {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
+  c.width = 512;
+  c.height = 512;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#181b20";
-  ctx.fillRect(0, 0, 256, 256);
-  const cell = 16;
-  for (let y = 0; y < 256; y += cell) {
-    for (let x = 0; x < 256; x += cell) {
-      const parity = (x + y) / cell % 2 === 0;
-      const g = ctx.createLinearGradient(x, y, x + cell, y + cell);
-      if (parity) {
-        g.addColorStop(0, "#2f343d");
-        g.addColorStop(0.5, "#1d2128");
-        g.addColorStop(1, "#12151a");
-      } else {
-        g.addColorStop(0, "#12151a");
-        g.addColorStop(0.5, "#262b33");
-        g.addColorStop(1, "#1a1e24");
-      }
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, cell - 1, cell - 1);
-    }
+  ctx.fillStyle = "#16191f";
+  ctx.fillRect(0, 0, 512, 512);
+  const stripeW = 14;
+  ctx.save();
+  ctx.translate(256, 256);
+  ctx.rotate(-Math.PI * 0.25);
+  for (let x = -420; x <= 420; x += stripeW * 2) {
+    const g = ctx.createLinearGradient(x, 0, x + stripeW, 0);
+    g.addColorStop(0, "#14171c");
+    g.addColorStop(0.35, "#3a404a");
+    g.addColorStop(0.65, "#4a525e");
+    g.addColorStop(1, "#161a20");
+    ctx.fillStyle = g;
+    ctx.fillRect(x, -440, stripeW, 880);
   }
+  ctx.fillStyle = "rgba(10,12,16,0.34)";
+  for (let y = -420; y <= 420; y += 12) {
+    ctx.fillRect(-440, y, 880, 3);
+  }
+  ctx.restore();
   const tex = new CanvasTexture(c);
   tex.wrapS = RepeatWrapping;
   tex.wrapT = RepeatWrapping;
-  tex.repeat.set(4, 4);
+  tex.repeat.set(1.5, 1.5);
   tex.colorSpace = SRGBColorSpace;
   return tex;
 }
@@ -65441,23 +65441,84 @@ function buildFlaredHoodGeo(wBack, hBack, wFront, hFront, depth2, wallT = 0.014)
   geo.computeVertexNormals();
   return geo;
 }
-function buildChamferedFlagGeo(wBase, wTip, len, thick = 8e-3) {
+function buildChamferedBezelGeo(wOut, hOut, wIn, hIn, depth2, ch = 0.022) {
+  const hw = wOut * 0.5;
+  const hh = hOut * 0.5;
+  const outer = new Shape();
+  outer.moveTo(-hw + ch, -hh);
+  outer.lineTo(hw - ch, -hh);
+  outer.lineTo(hw, -hh + ch);
+  outer.lineTo(hw, hh - ch);
+  outer.lineTo(hw - ch, hh);
+  outer.lineTo(-hw + ch, hh);
+  outer.lineTo(-hw, hh - ch);
+  outer.lineTo(-hw, -hh + ch);
+  outer.closePath();
+  const ihw = wIn * 0.5;
+  const ihh = hIn * 0.5;
+  const ich = ch * 0.45;
+  const hole = new Path();
+  hole.moveTo(-ihw + ich, -ihh);
+  hole.lineTo(ihw - ich, -ihh);
+  hole.lineTo(ihw, -ihh + ich);
+  hole.lineTo(ihw, ihh - ich);
+  hole.lineTo(ihw - ich, ihh);
+  hole.lineTo(-ihw + ich, ihh);
+  hole.lineTo(-ihw, ihh - ich);
+  hole.lineTo(-ihw, -ihh + ich);
+  hole.closePath();
+  outer.holes.push(hole);
+  const geo = new ExtrudeGeometry(outer, {
+    depth: depth2,
+    bevelEnabled: true,
+    bevelThickness: 4e-3,
+    bevelSize: 4e-3,
+    bevelSegments: 2
+  });
+  return geo;
+}
+function buildCircularBafflePlateGeo(w, h, holeR, thick = 0.012) {
+  const hw = w * 0.5;
+  const hh = h * 0.5;
   const s = new Shape();
-  s.moveTo(-wBase * 0.5, 0);
-  s.lineTo(wBase * 0.5, 0);
-  s.lineTo(wTip * 0.5, len);
-  s.lineTo(-wTip * 0.5, len);
+  s.moveTo(-hw, -hh);
+  s.lineTo(hw, -hh);
+  s.lineTo(hw, hh);
+  s.lineTo(-hw, hh);
+  s.closePath();
+  const hole = new Path();
+  hole.absarc(0, 0, Math.min(holeR, hh * 0.92), 0, Math.PI * 2, true);
+  s.holes.push(hole);
+  return new ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 32 });
+}
+function buildCarbonPlateGeo(pts, thick = 55e-4) {
+  const s = new Shape();
+  s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
   s.closePath();
   const geo = new ExtrudeGeometry(s, {
     depth: thick,
     bevelEnabled: true,
-    bevelThickness: 25e-4,
-    bevelSize: 25e-4,
+    bevelThickness: 12e-4,
+    bevelSize: 12e-4,
     bevelSegments: 1
   });
-  geo.rotateX(Math.PI * 0.5);
-  geo.translate(0, thick * 0.5, 0);
+  const pos = geo.attributes.position;
+  const uvs = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    uvs.setXY(i, pos.getX(i) * 3.8 + 0.5, pos.getY(i) * 3.8 + 0.5);
+  }
+  uvs.needsUpdate = true;
   return geo;
+}
+function buildSlottedArcGeo(radius, spanRad, width = 0.016, thick = 45e-4) {
+  const outerR = radius + width * 0.5;
+  const innerR = radius - width * 0.5;
+  const s = new Shape();
+  s.absarc(0, 0, outerR, 0, spanRad, false);
+  s.absarc(0, 0, innerR, spanRad, 0, true);
+  s.closePath();
+  return new ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 18 });
 }
 function buildCinemaLens(mats, opts = {}) {
   const length2 = opts.length ?? 0.42;
@@ -65600,145 +65661,175 @@ function buildCinemaLens(mats, opts = {}) {
   };
 }
 function buildSwingAwayMatteBox(mats, opts = {}) {
-  const wBack = opts.wBack ?? 0.34;
-  const hBack = opts.hBack ?? 0.25;
-  const wFront = opts.wFront ?? 0.48;
-  const hFront = opts.hFront ?? 0.31;
-  const hoodDepth = opts.hoodDepth ?? 0.17;
-  const lensR = opts.lensR ?? 0.145;
+  const wFront = opts.wFront ?? 0.44;
+  const hFront = opts.hFront ?? 0.3;
+  const lensR = opts.lensR ?? 0.135;
+  const depth2 = opts.hoodDepth ? Math.min(0.095, opts.hoodDepth * 0.56) : 0.088;
   const rodDropY = opts.rodDropY ?? 0.175;
   const clipOn = opts.clipOn ?? false;
+  const wBack = Math.max(lensR * 2.18, wFront * 0.8);
+  const hBack = Math.max(lensR * 2.08, hFront * 0.82);
   const root = new Group();
   root.name = "CinemaMatteBoxShield";
-  const swingPivot = new Group();
-  let boxOffsetX = 0;
+  const boxGroup = new Group();
+  root.add(boxGroup);
   if (!clipOn) {
-    const railClamp = new Mesh(new BoxGeometry(0.18, 0.056, 0.075), mats.gunmetalAccent);
-    railClamp.position.set(0, -rodDropY, -0.03);
+    const postTopY = -hFront * 0.5 + 5e-3;
+    const postBotY = -rodDropY;
+    const postLen = Math.max(0.04, postTopY - postBotY);
+    const vPost = new Mesh(new CylinderGeometry(0.016, 0.016, postLen, 14), mats.gunmetalAccent);
+    vPost.position.set(0, postBotY + postLen * 0.5, depth2 * 0.35);
+    root.add(vPost);
+    const railClamp = new Mesh(new BoxGeometry(0.175, 0.048, 0.068), mats.anodizedBlack);
+    railClamp.position.set(0, postBotY, depth2 * 0.35);
     root.add(railClamp);
     for (const sx of [-0.052, 0.052]) {
-      const bore = new Mesh(new CylinderGeometry(0.022, 0.022, 0.082, 12), mats.anodizedBlack);
+      const bore = new Mesh(new CylinderGeometry(0.02, 0.02, 0.076, 12), mats.gunmetalAccent);
       bore.rotation.x = Math.PI * 0.5;
-      bore.position.set(sx, -rodDropY, -0.03);
+      bore.position.set(sx, postBotY, depth2 * 0.35);
       root.add(bore);
     }
-    const redLever = new Mesh(new BoxGeometry(0.075, 0.018, 0.018), mats.accentRed);
-    redLever.position.set(0.11, -rodDropY, -0.03);
-    redLever.rotation.z = 0.25;
+    const botKnob = new Mesh(new CylinderGeometry(0.024, 0.024, 0.022, 16), mats.gunmetalAccent);
+    botKnob.position.set(0, postBotY - 0.042, depth2 * 0.35);
+    root.add(botKnob);
+    const botStem = new Mesh(new CylinderGeometry(0.011, 0.011, 0.036, 10), mats.polishedChrome);
+    botStem.position.set(0, postBotY - 0.024, depth2 * 0.35);
+    root.add(botStem);
+    const redLever = new Mesh(new BoxGeometry(0.072, 0.016, 0.016), mats.accentRed);
+    redLever.position.set(0.105, postBotY - 5e-3, depth2 * 0.35);
+    redLever.rotation.z = -0.35;
     root.add(redLever);
-    const hingeX = -wBack * 0.5 - 0.045;
-    boxOffsetX = -hingeX;
-    const hingeBar = new Mesh(new BoxGeometry(Math.abs(hingeX) + 0.04, 0.038, 0.045), mats.gunmetalAccent);
-    hingeBar.position.set(hingeX * 0.5, -rodDropY, -0.03);
-    root.add(hingeBar);
-    const hingeKnuckle = new Mesh(new CylinderGeometry(0.026, 0.026, 0.095, 16), mats.polishedChrome);
-    hingeKnuckle.position.set(hingeX, -rodDropY + 0.032, -0.03);
-    root.add(hingeKnuckle);
-    swingPivot.position.set(hingeX, 0, -0.03);
-    root.add(swingPivot);
-    const vArm = new Mesh(new BoxGeometry(0.036, rodDropY + 0.04, 0.042), mats.anodizedBlack);
-    vArm.position.set(0, -rodDropY * 0.5, 0);
-    swingPivot.add(vArm);
-    const hArm = new Mesh(new BoxGeometry(Math.abs(hingeX) + 0.03, 0.036, 0.045), mats.anodizedBlack);
-    hArm.position.set(boxOffsetX * 0.5, -hBack * 0.5 - 0.01, 0.02);
-    swingPivot.add(hArm);
-  } else {
-    root.add(swingPivot);
   }
-  const boxGroup = new Group();
-  boxGroup.position.set(boxOffsetX, 0, clipOn ? 0 : 0.03);
-  swingPivot.add(boxGroup);
-  const bellowsRing = new Mesh(new TorusGeometry(lensR * 0.98, 0.026, 12, 32), mats.gripRubber);
-  bellowsRing.position.z = -0.025;
-  boxGroup.add(bellowsRing);
-  const backPlateDepth = 0.055;
-  const fThickX = Math.max(0.032, (wBack - lensR * 1.75) * 0.5);
-  const fThickY = Math.max(0.03, (hBack - lensR * 1.35) * 0.5);
-  const topStage = new Mesh(new BoxGeometry(wBack, fThickY, backPlateDepth), mats.anodizedBlack);
-  topStage.position.set(0, hBack * 0.5 - fThickY * 0.5, backPlateDepth * 0.5 - 0.02);
-  boxGroup.add(topStage);
-  const botStage = new Mesh(new BoxGeometry(wBack, fThickY, backPlateDepth), mats.anodizedBlack);
-  botStage.position.set(0, -hBack * 0.5 + fThickY * 0.5, backPlateDepth * 0.5 - 0.02);
-  boxGroup.add(botStage);
+  const adapterRing = new Mesh(new CylinderGeometry(lensR * 1.03, lensR * 1.03, 0.036, 32, 1, true), mats.anodizedBlack);
+  adapterRing.rotation.x = Math.PI * 0.5;
+  adapterRing.position.z = -0.015;
+  boxGroup.add(adapterRing);
+  const rearBaffle = new Mesh(buildCircularBafflePlateGeo(wBack, hBack, lensR * 0.94, 0.014), mats.gripRubber);
+  rearBaffle.position.z = -4e-3;
+  boxGroup.add(rearBaffle);
+  const screwGeo = new CylinderGeometry(7e-3, 7e-3, 8e-3, 8);
+  screwGeo.rotateX(Math.PI * 0.5);
   for (const sx of [-1, 1]) {
-    const sideStage = new Mesh(new BoxGeometry(fThickX, hBack, backPlateDepth), mats.anodizedBlack);
-    sideStage.position.set(sx * (wBack * 0.5 - fThickX * 0.5), 0, backPlateDepth * 0.5 - 0.02);
-    boxGroup.add(sideStage);
+    for (const sy of [-1, 1]) {
+      const sc = new Mesh(screwGeo, mats.gunmetalAccent);
+      sc.position.set(sx * (wBack * 0.38), sy * (hBack * 0.36), 0.012);
+      boxGroup.add(sc);
+    }
   }
-  for (let i = 0; i < 2; i++) {
-    const tz = -5e-3 + i * 0.026;
-    const trayTab = new Mesh(new BoxGeometry(wBack * 0.72, 0.016, 0.012), mats.machinedAluminum);
-    trayTab.position.set(0, hBack * 0.5 + 8e-3, tz);
-    boxGroup.add(trayTab);
-    const brassKnob = new Mesh(new CylinderGeometry(0.014, 0.014, 0.028, 12), mats.machinedBrass);
-    brassKnob.position.set(wBack * 0.34 - i * 0.06, hBack * 0.5 + 0.022, tz);
-    boxGroup.add(brassKnob);
-    const latch = new Mesh(new BoxGeometry(0.016, 0.026, 0.014), mats.accentRed);
-    latch.position.set(wBack * 0.5 + 6e-3, 0.04 - i * 0.04, tz);
-    boxGroup.add(latch);
+  const funnel = new Mesh(buildFlaredHoodGeo(wBack, hBack, wFront * 0.94, hFront * 0.93, depth2, 0.01), mats.gripRubber);
+  funnel.position.z = 0;
+  boxGroup.add(funnel);
+  const bezelDepth = 0.026;
+  const bezel = new Mesh(
+    buildChamferedBezelGeo(wFront, hFront, wFront * 0.87, hFront * 0.84, bezelDepth, 0.024),
+    mats.anodizedBlack
+  );
+  bezel.position.z = depth2 - bezelDepth + 4e-3;
+  boxGroup.add(bezel);
+  for (let i = 0; i < 4; i++) {
+    const nx = wFront * 0.25 + i * 0.024;
+    for (const sy of [-1, 1]) {
+      const notch = new Mesh(new BoxGeometry(0.011, 0.01, bezelDepth * 0.9), mats.gunmetalAccent);
+      notch.position.set(nx, sy * (hFront * 0.5 + 2e-3), depth2 - bezelDepth * 0.5 + 4e-3);
+      boxGroup.add(notch);
+    }
   }
-  const hoodStartZ = backPlateDepth - 0.022;
-  const flaredHood = new Mesh(buildFlaredHoodGeo(wBack, hBack, wFront, hFront, hoodDepth, 0.015), mats.carbonFiber);
-  flaredHood.position.z = hoodStartZ;
-  boxGroup.add(flaredHood);
-  for (let r = 1; r <= 2; r++) {
-    const t = r / 3;
-    const rw = MathUtils.lerp(wBack, wFront, t) - 0.024;
-    const rh = MathUtils.lerp(hBack, hFront, t) - 0.024;
-    const rib = new Mesh(buildFlaredHoodGeo(rw, rh, rw - 0.01, rh - 0.01, 8e-3, 0.014), mats.gripRubber);
-    rib.position.z = hoodStartZ + t * hoodDepth;
-    boxGroup.add(rib);
+  for (const sx of [-1, 1]) {
+    const ear = new Mesh(new BoxGeometry(0.028, hFront * 0.34, bezelDepth * 1.15), mats.anodizedBlack);
+    ear.position.set(sx * (wFront * 0.5 + 0.012), 0, depth2 - bezelDepth * 0.5 + 4e-3);
+    boxGroup.add(ear);
+    const earRecess = new Mesh(new BoxGeometry(0.012, hFront * 0.16, bezelDepth * 0.55), mats.gripRubber);
+    earRecess.position.set(sx * (wFront * 0.5 + 0.022), 0, depth2 - bezelDepth * 0.5 + 4e-3);
+    boxGroup.add(earRecess);
   }
-  const frontZ = hoodStartZ + hoodDepth;
-  const hingeBarrel = new Mesh(new CylinderGeometry(0.01, 0.01, wFront * 0.86, 12), mats.gunmetalAccent);
-  hingeBarrel.rotation.z = Math.PI * 0.5;
-  hingeBarrel.position.set(0, hFront * 0.5, frontZ);
-  boxGroup.add(hingeBarrel);
+  const topKnob = new Mesh(new CylinderGeometry(0.013, 0.013, 0.022, 12), mats.anodizedBlack);
+  topKnob.position.set(-wFront * 0.2, hFront * 0.5 + 0.014, depth2 - 0.01);
+  boxGroup.add(topKnob);
+  const frontZ = depth2 + 4e-3;
+  const topKnuckle = new Mesh(new CylinderGeometry(0.015, 0.015, 0.078, 16), mats.gunmetalAccent);
+  topKnuckle.rotation.z = Math.PI * 0.5;
+  topKnuckle.position.set(0, hFront * 0.5 + 0.01, frontZ - 8e-3);
+  boxGroup.add(topKnuckle);
   const topFlagPivot = new Group();
-  topFlagPivot.position.set(0, hFront * 0.5, frontZ);
+  topFlagPivot.position.set(0, hFront * 0.5 + 0.01, frontZ - 8e-3);
   boxGroup.add(topFlagPivot);
-  const topFlag = new Mesh(buildChamferedFlagGeo(wFront * 1.02, wFront * 1.24, 0.24, 9e-3), mats.carbonFiber);
-  topFlagPivot.add(topFlag);
-  const flagSpine = new Mesh(new BoxGeometry(wFront * 0.92, 0.014, 0.022), mats.anodizedBlack);
-  flagSpine.position.set(0, 8e-3, 0.035);
-  topFlagPivot.add(flagSpine);
+  const tfLen = hFront * 0.88;
+  const tfPts = [
+    [-wFront * 0.44, 0],
+    [wFront * 0.44, 0],
+    [wFront * 0.56, tfLen],
+    [-wFront * 0.56, tfLen]
+  ];
+  const topCenterGeo = buildCarbonPlateGeo(tfPts, 55e-4);
+  topCenterGeo.rotateX(Math.PI * 0.5);
+  const topCenterFlag = new Mesh(topCenterGeo, mats.carbonFiber);
+  topFlagPivot.add(topCenterFlag);
+  const topWingPivots = [];
   for (const sx of [-1, 1]) {
-    const hKnob = new Mesh(new CylinderGeometry(0.015, 0.015, 0.028, 12), mats.machinedBrass);
-    hKnob.rotation.z = Math.PI * 0.5;
-    hKnob.position.set(sx * (wFront * 0.5 + 0.012), hFront * 0.5, frontZ);
-    boxGroup.add(hKnob);
-    const stay = new Mesh(new BoxGeometry(0.01, 0.016, 0.14), mats.machinedAluminum);
-    stay.position.set(sx * (wFront * 0.48), -0.01, 0.07);
-    topFlagPivot.add(stay);
+    const wingPivot = new Group();
+    wingPivot.position.set(sx * wFront * 0.49, 0, tfLen * 0.45);
+    topFlagPivot.add(wingPivot);
+    const wingPts = [
+      [-sx * wFront * 0.055, -tfLen * 0.44],
+      [sx * wFront * 0.28, tfLen * 0.42],
+      [sx * wFront * 0.055, tfLen * 0.54]
+    ];
+    if (sx < 0) wingPts.reverse();
+    const wingGeo = buildCarbonPlateGeo(wingPts, 48e-4);
+    wingGeo.rotateX(Math.PI * 0.5);
+    const wingMesh = new Mesh(wingGeo, mats.carbonFiber);
+    wingPivot.add(wingMesh);
+    const arcGeo = buildSlottedArcGeo(wFront * 0.24, 0.85, 0.014, 4e-3);
+    arcGeo.rotateX(Math.PI * 0.5);
+    const arcMesh = new Mesh(arcGeo, mats.anodizedBlack);
+    arcMesh.position.set(0, 6e-3, tfLen * 0.44);
+    arcMesh.rotation.y = sx > 0 ? -0.65 : Math.PI - 0.2;
+    wingPivot.add(arcMesh);
+    const wingKnob = new Mesh(new CylinderGeometry(0.011, 0.011, 0.022, 12), mats.anodizedBlack);
+    wingKnob.position.set(sx * wFront * 0.04, 0.014, tfLen * 0.52);
+    wingPivot.add(wingKnob);
+    topWingPivots.push({ pivot: wingPivot, sx });
   }
   const sideFlags = [];
   for (const sx of [-1, 1]) {
-    const sBarrel = new Mesh(new CylinderGeometry(9e-3, 9e-3, hFront * 0.82, 10), mats.gunmetalAccent);
-    sBarrel.position.set(sx * wFront * 0.5, 0, frontZ);
-    boxGroup.add(sBarrel);
+    const hinge = new Mesh(new CylinderGeometry(8e-3, 8e-3, 0.056, 10), mats.gunmetalAccent);
+    hinge.position.set(sx * (wFront * 0.5 + 0.026), 0, frontZ - 6e-3);
+    boxGroup.add(hinge);
     const sp = new Group();
-    sp.position.set(sx * wFront * 0.5, 0, frontZ);
+    sp.position.set(sx * (wFront * 0.5 + 0.026), 0, frontZ - 6e-3);
     boxGroup.add(sp);
-    const wingGeo = buildChamferedFlagGeo(hFront * 0.96, hFront * 1.12, 0.17, 8e-3);
-    wingGeo.rotateZ(Math.PI * 0.5);
-    const wing = new Mesh(wingGeo, mats.carbonFiber);
-    sp.add(wing);
-    const sKnob = new Mesh(new CylinderGeometry(0.012, 0.012, 0.024, 10), mats.machinedBrass);
-    sKnob.position.set(sx * wFront * 0.5, hFront * 0.42, frontZ);
-    boxGroup.add(sKnob);
+    const sw = wFront * 0.42;
+    const sh = hFront * 0.94;
+    const sch = 0.024;
+    const sPts = [
+      [0, -sh * 0.5 + sch],
+      [sch, -sh * 0.5],
+      [sw - sch, -sh * 0.5],
+      [sw, -sh * 0.5 + sch],
+      [sw, sh * 0.5 - sch],
+      [sw - sch, sh * 0.5],
+      [sch, sh * 0.5],
+      [0, sh * 0.5 - sch]
+    ];
+    if (sx < 0) {
+      for (const p of sPts) p[0] = -p[0];
+      sPts.reverse();
+    }
+    const sfGeo = buildCarbonPlateGeo(sPts, 5e-3);
+    const sfMesh = new Mesh(sfGeo, mats.carbonFiber);
+    sp.add(sfMesh);
     sideFlags.push({ pivot: sp, sx });
   }
-  const chinLip = new Mesh(buildChamferedFlagGeo(wFront * 0.96, wFront * 1.04, 0.055, 7e-3), mats.anodizedBlack);
-  chinLip.position.set(0, -hFront * 0.5, frontZ);
-  chinLip.rotation.x = 0.25;
-  boxGroup.add(chinLip);
   return {
     root,
-    setState(swing01, flag01) {
-      if (!clipOn) swingPivot.rotation.y = -swing01 * 1.48;
-      topFlagPivot.rotation.x = -0.24 - flag01 * 0.48;
+    setState(open01, flag01) {
+      const t = Math.max(open01, flag01);
+      topFlagPivot.rotation.x = -0.64 - t * 0.42;
+      for (const tw of topWingPivots) {
+        tw.pivot.rotation.z = tw.sx * (0.14 + t * 0.24);
+      }
       for (const sf of sideFlags) {
-        sf.pivot.rotation.y = sf.sx * (0.24 + flag01 * 0.44);
+        sf.pivot.rotation.y = -sf.sx * (0.48 - t * 0.34);
       }
     }
   };

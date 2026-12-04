@@ -98,26 +98,103 @@ function buildFlaredHoodGeo(wBack, hBack, wFront, hFront, depth, wallT = 0.014) 
 }
 
 /**
- * Helper: Sculpted Chamfered Trapezoidal Carbon Flag (authentic cinema French Flag / Side Eyebrow wing!).
+ * Helper: Build a chamfered-corner CNC rectangular matte-box bezel frame with an exact inner opening (`ExtrudeGeometry` + hole!).
  */
-function buildChamferedFlagGeo(wBase, wTip, len, thick = 0.008) {
+function buildChamferedBezelGeo(wOut, hOut, wIn, hIn, depth, ch = 0.022) {
+  const hw = wOut * 0.5;
+  const hh = hOut * 0.5;
+  const outer = new THREE.Shape();
+  outer.moveTo(-hw + ch, -hh);
+  outer.lineTo(hw - ch, -hh);
+  outer.lineTo(hw, -hh + ch);
+  outer.lineTo(hw, hh - ch);
+  outer.lineTo(hw - ch, hh);
+  outer.lineTo(-hw + ch, hh);
+  outer.lineTo(-hw, hh - ch);
+  outer.lineTo(-hw, -hh + ch);
+  outer.closePath();
+
+  const ihw = wIn * 0.5;
+  const ihh = hIn * 0.5;
+  const ich = ch * 0.45;
+  const hole = new THREE.Path();
+  hole.moveTo(-ihw + ich, -ihh);
+  hole.lineTo(ihw - ich, -ihh);
+  hole.lineTo(ihw, -ihh + ich);
+  hole.lineTo(ihw, ihh - ich);
+  hole.lineTo(ihw - ich, ihh);
+  hole.lineTo(-ihw + ich, ihh);
+  hole.lineTo(-ihw, ihh - ich);
+  hole.lineTo(-ihw, -ihh + ich);
+  hole.closePath();
+  outer.holes.push(hole);
+
+  const geo = new THREE.ExtrudeGeometry(outer, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.004,
+    bevelSize: 0.004,
+    bevelSegments: 2,
+  });
+  return geo;
+}
+
+/**
+ * Helper: Rear Matte-Black Baffle Plate with a Circular Lens Opening (`Shape.holes` circle) so the big cinema lens shines right through!
+ */
+function buildCircularBafflePlateGeo(w, h, holeR, thick = 0.012) {
+  const hw = w * 0.5;
+  const hh = h * 0.5;
   const s = new THREE.Shape();
-  s.moveTo(-wBase * 0.5, 0);
-  s.lineTo(wBase * 0.5, 0);
-  s.lineTo(wTip * 0.5, len);
-  s.lineTo(-wTip * 0.5, len);
+  s.moveTo(-hw, -hh);
+  s.lineTo(hw, -hh);
+  s.lineTo(hw, hh);
+  s.lineTo(-hw, hh);
+  s.closePath();
+
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, Math.min(holeR, hh * 0.92), 0, Math.PI * 2, true);
+  s.holes.push(hole);
+
+  return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 32 });
+}
+
+/**
+ * Helper: Ultra-thin CNC Chamfered Carbon Flag plate (with clean planar UVs so the 45° diagonal carbon weave looks razor crisp!).
+ */
+function buildCarbonPlateGeo(pts, thick = 0.0055) {
+  const s = new THREE.Shape();
+  s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
   s.closePath();
   const geo = new THREE.ExtrudeGeometry(s, {
     depth: thick,
     bevelEnabled: true,
-    bevelThickness: 0.0025,
-    bevelSize: 0.0025,
+    bevelThickness: 0.0012,
+    bevelSize: 0.0012,
     bevelSegments: 1,
   });
-  // Lay flat along +Z (hinge at Z=0, extends to +len)
-  geo.rotateX(Math.PI * 0.5);
-  geo.translate(0, thick * 0.5, 0);
+  // Normalize UVs cleanly across the plate face so 45° twill carbon stripes are sharp and evenly scaled
+  const pos = geo.attributes.position;
+  const uvs = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    uvs.setXY(i, pos.getX(i) * 3.8 + 0.5, pos.getY(i) * 3.8 + 0.5);
+  }
+  uvs.needsUpdate = true;
   return geo;
+}
+
+/**
+ * Helper: Curved Slotted Carbon Arc Track (iconic SmallRig top-flag folding-wing locking arc from Reference Photo 2!).
+ */
+function buildSlottedArcGeo(radius, spanRad, width = 0.016, thick = 0.0045) {
+  const outerR = radius + width * 0.5;
+  const innerR = radius - width * 0.5;
+  const s = new THREE.Shape();
+  s.absarc(0, 0, outerR, 0, spanRad, false);
+  s.absarc(0, 0, innerR, spanRad, 0, true);
+  s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 18 });
 }
 
 export function buildCinemaLens(mats, opts = {}) {
@@ -243,7 +320,7 @@ export function buildCinemaLens(mats, opts = {}) {
   frontGlass.position.z = length * 0.11;
   frontGroup.add(frontGlass);
 
-  // ── FIXED WIRELESS FIZ FOLLOW-FOCUS MOTOR: Gold Brass Spur Gear spins STRICTLY ON ITS OWN Z-AXIS! ──
+  // ── WIRELESS FIZ FOLLOW-FOCUS MOTOR: Gold Brass Spur Gear spins STRICTLY ON ITS OWN Z-AXIS! ──
   let motorGearSpindle = null;
   const gearR = 0.044;
   if (hasMotor) {
@@ -252,7 +329,6 @@ export function buildCinemaLens(mats, opts = {}) {
     motorGrp.position.set(motorX, -0.015, length * 0.55);
     group.add(motorGrp);
 
-    // Anodized Brushless FIZ Motor Body (stationary housing)
     const motorCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.135, 18), mats.anodizedBlack);
     motorCyl.rotation.x = Math.PI * 0.5;
     motorCyl.position.z = -0.062;
@@ -263,11 +339,9 @@ export function buildCinemaLens(mats, opts = {}) {
     motorCap.position.z = -0.128;
     motorGrp.add(motorCap);
 
-    // Real 14-Tooth Machined Gold Brass Spur Gear whose axle is strictly Z -> rotates cleanly on-axis (ZERO tumbling!)
     motorGearSpindle = buildSpurGearZ(gearR, 0.032, 14, mats.machinedBrass, mats.anodizedBlack);
     motorGrp.add(motorGearSpindle);
 
-    // Structural Dogbone Support Bracket clamping the FIZ motor solidly back to the lens barrel collar!
     const clampBridge = new THREE.Mesh(new THREE.BoxGeometry(motorX - rearR * 0.5, 0.028, 0.032), mats.gunmetalAccent);
     clampBridge.position.set(-(motorX - rearR * 0.5) * 0.5, -0.015, -0.085);
     motorGrp.add(clampBridge);
@@ -285,7 +359,6 @@ export function buildCinemaLens(mats, opts = {}) {
 
       const fAng = (focus01 - 0.5) * 3.8;
       focusRing.rotation.z = fAng;
-      // Exact counter-rotating spur-gear ratio around Z-axis (ZERO flip/tumble!)
       if (motorGearSpindle) {
         motorGearSpindle.rotation.z = -fAng * ((frontR * 0.96) / gearR);
       }
@@ -299,198 +372,235 @@ export function buildCinemaLens(mats, opts = {}) {
 }
 
 /**
- * MUSEUM-GRADE CINEMA MATTE BOX / LENS SHIELD (`buildSwingAwayMatteBox`)
- * - Real Flared 16:9 Trapezoidal Carbon Hood with Internal Anti-Flare Step Baffles
- * - Rear Rubber Light-Seal Bellows Donut hugging the front lens barrel
- * - 3-Stage 4×5.65 Filter Tray Housing with tinted ND filter edges & knurled brass locking thumbscrews
- * - Chamfered Carbon Top French Flag with Articulated Aluminum Side Stay Struts + Beveled Side Eyebrow Wings + Lower Matte Lip
- * - Precision Billet Swing-Away 19mm Dual-Rod Rail Bridge with Red Quick-Lock Levers!
+ * SMALLRIG-STYLE ULTRA-SLEEK CARBON FIBER CINEMA MATTE BOX SHIELD (matched directly to user's 2 reference photos!):
+ * - Shallow, sculpted chamfered-corner anodized matte-black front bezel with machined corner grip serrations
+ * - Left & right center handle/latch ears with vertical cutouts & center side-flag hinges
+ * - Clean sloped matte-black inner funnel tapering straight back to a circular lens baffle with 4 corner hex screws
+ * - Sleek central top hinge knuckle + 6-sided 45° diagonal-weave carbon French flag
+ * - Twin deployable triangular carbon side extension wings with curved slotted locking arcs & thumbscrews (Photo 2!)
+ * - Razor-thin chamfered 45° diagonal-weave carbon left & right side flags hinged off the center side ears
+ * - Central bottom vertical support post dropping straight into a dual-19mm rod clamp with anodized red ratchet levers!
  */
 export function buildSwingAwayMatteBox(mats, opts = {}) {
-  const wBack = opts.wBack ?? 0.34;
-  const hBack = opts.hBack ?? 0.25;
-  const wFront = opts.wFront ?? 0.48;
-  const hFront = opts.hFront ?? 0.31;
-  const hoodDepth = opts.hoodDepth ?? 0.17;
-  const lensR = opts.lensR ?? 0.145;
+  const wFront = opts.wFront ?? 0.44;
+  const hFront = opts.hFront ?? 0.3;
+  const lensR = opts.lensR ?? 0.135;
+  const depth = opts.hoodDepth ? Math.min(0.095, opts.hoodDepth * 0.56) : 0.088; // Sleek shallow profile like reference!
   const rodDropY = opts.rodDropY ?? 0.175;
-  const clipOn = opts.clipOn ?? false; // true = compact clip-on matte box (for Technocrane zoom), false = full 19mm swing-away
+  const clipOn = opts.clipOn ?? false;
+
+  const wBack = Math.max(lensR * 2.18, wFront * 0.8);
+  const hBack = Math.max(lensR * 2.08, hFront * 0.82);
 
   const root = new THREE.Group();
   root.name = "CinemaMatteBoxShield";
 
-  const swingPivot = new THREE.Group();
-  let boxOffsetX = 0;
+  const boxGroup = new THREE.Group();
+  root.add(boxGroup);
 
+  // ── 1. Sleek Central Bottom Vertical Support Post & Dual-19mm Rod Clamp (Matches Reference Photo 2!) ──
   if (!clipOn) {
-    // ── 1. Billet 19mm Dual-Rod Rail Bridge Clamp + Anodized Red Quick-Lock Levers ──
-    const railClamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.056, 0.075), mats.gunmetalAccent);
-    railClamp.position.set(0, -rodDropY, -0.03);
+    const postTopY = -hFront * 0.5 + 0.005;
+    const postBotY = -rodDropY;
+    const postLen = Math.max(0.04, postTopY - postBotY);
+
+    const vPost = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, postLen, 14), mats.gunmetalAccent);
+    vPost.position.set(0, postBotY + postLen * 0.5, depth * 0.35);
+    root.add(vPost);
+
+    // Dual-19mm Rod Clamp Block sitting squarely on the carbon rails
+    const railClamp = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.048, 0.068), mats.anodizedBlack);
+    railClamp.position.set(0, postBotY, depth * 0.35);
     root.add(railClamp);
 
     for (const sx of [-0.052, 0.052]) {
-      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.082, 12), mats.anodizedBlack);
+      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.076, 12), mats.gunmetalAccent);
       bore.rotation.x = Math.PI * 0.5;
-      bore.position.set(sx, -rodDropY, -0.03);
+      bore.position.set(sx, postBotY, depth * 0.35);
       root.add(bore);
     }
-    const redLever = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.018), mats.accentRed);
-    redLever.position.set(0.11, -rodDropY, -0.03);
-    redLever.rotation.z = 0.25;
+
+    // Bottom thumb-wheel knob & anodized red ratchet lock lever (exactly like Reference Photo 2!)
+    const botKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.022, 16), mats.gunmetalAccent);
+    botKnob.position.set(0, postBotY - 0.042, depth * 0.35);
+    root.add(botKnob);
+    const botStem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.036, 10), mats.polishedChrome);
+    botStem.position.set(0, postBotY - 0.024, depth * 0.35);
+    root.add(botStem);
+
+    const redLever = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.016, 0.016), mats.accentRed);
+    redLever.position.set(0.105, postBotY - 0.005, depth * 0.35);
+    redLever.rotation.z = -0.35;
     root.add(redLever);
-
-    // Swing-Away Hinge Post extending cleanly to the left pivot knuckle
-    const hingeX = -wBack * 0.5 - 0.045;
-    boxOffsetX = -hingeX;
-
-    const hingeBar = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(hingeX) + 0.04, 0.038, 0.045), mats.gunmetalAccent);
-    hingeBar.position.set(hingeX * 0.5, -rodDropY, -0.03);
-    root.add(hingeBar);
-
-    const hingeKnuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.095, 16), mats.polishedChrome);
-    hingeKnuckle.position.set(hingeX, -rodDropY + 0.032, -0.03);
-    root.add(hingeKnuckle);
-
-    swingPivot.position.set(hingeX, 0, -0.03);
-    root.add(swingPivot);
-
-    // Vertical & Horizontal Billet Swing-Away Support Arms into the Filter Stage
-    const vArm = new THREE.Mesh(new THREE.BoxGeometry(0.036, rodDropY + 0.04, 0.042), mats.anodizedBlack);
-    vArm.position.set(0, -rodDropY * 0.5, 0);
-    swingPivot.add(vArm);
-
-    const hArm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(hingeX) + 0.03, 0.036, 0.045), mats.anodizedBlack);
-    hArm.position.set(boxOffsetX * 0.5, -hBack * 0.5 - 0.01, 0.02);
-    swingPivot.add(hArm);
-  } else {
-    root.add(swingPivot);
   }
 
-  const boxGroup = new THREE.Group();
-  boxGroup.position.set(boxOffsetX, 0, clipOn ? 0 : 0.03);
-  swingPivot.add(boxGroup);
+  // ── 2. Rear Matte-Black Circular Lens Baffle Plate + 4 Corner Hex Bolts + Adapter Ring! ──
+  const adapterRing = new THREE.Mesh(new THREE.CylinderGeometry(lensR * 1.03, lensR * 1.03, 0.036, 32, 1, true), mats.anodizedBlack);
+  adapterRing.rotation.x = Math.PI * 0.5;
+  adapterRing.position.z = -0.015;
+  boxGroup.add(adapterRing);
 
-  // ── 2. Rear Rubber Light-Seal Bellows Donut & CNC Clamp Collar hugging the Lens! ──
-  const bellowsRing = new THREE.Mesh(new THREE.TorusGeometry(lensR * 0.98, 0.026, 12, 32), mats.gripRubber);
-  bellowsRing.position.z = -0.025;
-  boxGroup.add(bellowsRing);
+  const rearBaffle = new THREE.Mesh(buildCircularBafflePlateGeo(wBack, hBack, lensR * 0.94, 0.014), mats.gripRubber);
+  rearBaffle.position.z = -0.004;
+  boxGroup.add(rearBaffle);
 
-  const backPlateDepth = 0.055;
-  // Machined 3-Stage 4×5.65 Filter Cage Housing (4 solid frame bars around the open optical aperture!)
-  const fThickX = Math.max(0.032, (wBack - lensR * 1.75) * 0.5);
-  const fThickY = Math.max(0.03, (hBack - lensR * 1.35) * 0.5);
-  const topStage = new THREE.Mesh(new THREE.BoxGeometry(wBack, fThickY, backPlateDepth), mats.anodizedBlack);
-  topStage.position.set(0, hBack * 0.5 - fThickY * 0.5, backPlateDepth * 0.5 - 0.02);
-  boxGroup.add(topStage);
-  const botStage = new THREE.Mesh(new THREE.BoxGeometry(wBack, fThickY, backPlateDepth), mats.anodizedBlack);
-  botStage.position.set(0, -hBack * 0.5 + fThickY * 0.5, backPlateDepth * 0.5 - 0.02);
-  boxGroup.add(botStage);
+  // 4 Signature Socket-Head Hex Screws around the circular lens cutout (just like Photo 1!)
+  const screwGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.008, 8);
+  screwGeo.rotateX(Math.PI * 0.5);
   for (const sx of [-1, 1]) {
-    const sideStage = new THREE.Mesh(new THREE.BoxGeometry(fThickX, hBack, backPlateDepth), mats.anodizedBlack);
-    sideStage.position.set(sx * (wBack * 0.5 - fThickX * 0.5), 0, backPlateDepth * 0.5 - 0.02);
-    boxGroup.add(sideStage);
+    for (const sy of [-1, 1]) {
+      const sc = new THREE.Mesh(screwGeo, mats.gunmetalAccent);
+      sc.position.set(sx * (wBack * 0.38), sy * (hBack * 0.36), 0.012);
+      boxGroup.add(sc);
+    }
   }
 
-  // 2 Visible Slide-in 4×5.65 Aluminum Filter Trays + Knurled Brass Thumb-Lock Knobs on Top!
-  for (let i = 0; i < 2; i++) {
-    const tz = -0.005 + i * 0.026;
-    const trayTab = new THREE.Mesh(new THREE.BoxGeometry(wBack * 0.72, 0.016, 0.012), mats.machinedAluminum);
-    trayTab.position.set(0, hBack * 0.5 + 0.008, tz);
-    boxGroup.add(trayTab);
+  // ── 3. Smooth Sloped Matte-Black Inner Funnel + Chamfered Octagonal CNC Front Bezel Frame! ──
+  const funnel = new THREE.Mesh(buildFlaredHoodGeo(wBack, hBack, wFront * 0.94, hFront * 0.93, depth, 0.01), mats.gripRubber);
+  funnel.position.z = 0;
+  boxGroup.add(funnel);
 
-    const brassKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.028, 12), mats.machinedBrass);
-    brassKnob.position.set(wBack * 0.34 - i * 0.06, hBack * 0.5 + 0.022, tz);
-    boxGroup.add(brassKnob);
+  // Outer Chamfered Matte-Black CNC Front Bezel Rim (the iconic SmallRig silhouette!)
+  const bezelDepth = 0.026;
+  const bezel = new THREE.Mesh(
+    buildChamferedBezelGeo(wFront, hFront, wFront * 0.87, hFront * 0.84, bezelDepth, 0.024),
+    mats.anodizedBlack
+  );
+  bezel.position.z = depth - bezelDepth + 0.004;
+  boxGroup.add(bezel);
 
-    // Side red quick-eject filter latch button
-    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.026, 0.014), mats.accentRed);
-    latch.position.set(wBack * 0.5 + 0.006, 0.04 - i * 0.04, tz);
-    boxGroup.add(latch);
+  // Machined 4-Notch Corner Grip Serrations along Top-Right & Bottom-Right Bezel Edges (exact Photo 1 detail!)
+  for (let i = 0; i < 4; i++) {
+    const nx = wFront * 0.25 + i * 0.024;
+    for (const sy of [-1, 1]) {
+      const notch = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.01, bezelDepth * 0.9), mats.gunmetalAccent);
+      notch.position.set(nx, sy * (hFront * 0.5 + 0.002), depth - bezelDepth * 0.5 + 0.004);
+      boxGroup.add(notch);
+    }
   }
 
-  // ── 3. True Flared 16:9 Trapezoidal Carbon Fiber Hood Shroud + Internal Anti-Flare Baffle Ribs! ──
-  const hoodStartZ = backPlateDepth - 0.022;
-  const flaredHood = new THREE.Mesh(buildFlaredHoodGeo(wBack, hBack, wFront, hFront, hoodDepth, 0.015), mats.carbonFiber);
-  flaredHood.position.z = hoodStartZ;
-  boxGroup.add(flaredHood);
+  // Left & Right Sculpted Side-Ear Handle / Side-Flag Latch Tabs (exact Photo 1 & 2 profile!)
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.BoxGeometry(0.028, hFront * 0.34, bezelDepth * 1.15), mats.anodizedBlack);
+    ear.position.set(sx * (wFront * 0.5 + 0.012), 0, depth - bezelDepth * 0.5 + 0.004);
+    boxGroup.add(ear);
 
-  // Subtle metallic front aperture trim frame & internal matte-black anti-flare step ribs
-  for (let r = 1; r <= 2; r++) {
-    const t = r / 3;
-    const rw = THREE.MathUtils.lerp(wBack, wFront, t) - 0.024;
-    const rh = THREE.MathUtils.lerp(hBack, hFront, t) - 0.024;
-    const rib = new THREE.Mesh(buildFlaredHoodGeo(rw, rh, rw - 0.01, rh - 0.01, 0.008, 0.014), mats.gripRubber);
-    rib.position.z = hoodStartZ + t * hoodDepth;
-    boxGroup.add(rib);
+    const earRecess = new THREE.Mesh(new THREE.BoxGeometry(0.012, hFront * 0.16, bezelDepth * 0.55), mats.gripRubber);
+    earRecess.position.set(sx * (wFront * 0.5 + 0.022), 0, depth - bezelDepth * 0.5 + 0.004);
+    boxGroup.add(earRecess);
   }
 
-  // ── 4. Sculpted Chamfered Carbon Top French Flag + Hinge Barrels + Articulated Side Support Struts! ──
-  const frontZ = hoodStartZ + hoodDepth;
-  const hingeBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, wFront * 0.86, 12), mats.gunmetalAccent);
-  hingeBarrel.rotation.z = Math.PI * 0.5;
-  hingeBarrel.position.set(0, hFront * 0.5, frontZ);
-  boxGroup.add(hingeBarrel);
+  // Compact top-left locking thumbscrew knob (seen in Photo 2!)
+  const topKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.022, 12), mats.anodizedBlack);
+  topKnob.position.set(-wFront * 0.2, hFront * 0.5 + 0.014, depth - 0.01);
+  boxGroup.add(topKnob);
+
+  // ── 4. CENTRAL TOP HINGE KNUCKLE + 45° DIAGONAL CARBON FRENCH FLAG + FOLDING SIDE WINGS & SLOTTED ARCS! ──
+  const frontZ = depth + 0.004;
+  const topKnuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.078, 16), mats.gunmetalAccent);
+  topKnuckle.rotation.z = Math.PI * 0.5;
+  topKnuckle.position.set(0, hFront * 0.5 + 0.01, frontZ - 0.008);
+  boxGroup.add(topKnuckle);
 
   const topFlagPivot = new THREE.Group();
-  topFlagPivot.position.set(0, hFront * 0.5, frontZ);
+  topFlagPivot.position.set(0, hFront * 0.5 + 0.01, frontZ - 0.008);
   boxGroup.add(topFlagPivot);
 
-  const topFlag = new THREE.Mesh(buildChamferedFlagGeo(wFront * 1.02, wFront * 1.24, 0.24, 0.009), mats.carbonFiber);
-  topFlagPivot.add(topFlag);
+  // Center 6-Sided Chamfered 45° Carbon Top Flag Plate (exact trapezoidal taper from Photos 1 & 2!)
+  const tfLen = hFront * 0.88;
+  const tfPts = [
+    [-wFront * 0.44, 0],
+    [wFront * 0.44, 0],
+    [wFront * 0.56, tfLen],
+    [-wFront * 0.56, tfLen],
+  ];
+  const topCenterGeo = buildCarbonPlateGeo(tfPts, 0.0055);
+  topCenterGeo.rotateX(Math.PI * 0.5);
+  const topCenterFlag = new THREE.Mesh(topCenterGeo, mats.carbonFiber);
+  topFlagPivot.add(topCenterFlag);
 
-  // Machined aluminum stiffening spine across the top French flag + twin brass hinge lock knobs
-  const flagSpine = new THREE.Mesh(new THREE.BoxGeometry(wFront * 0.92, 0.014, 0.022), mats.anodizedBlack);
-  flagSpine.position.set(0, 0.008, 0.035);
-  topFlagPivot.add(flagSpine);
-
+  // Twin Folding Triangular Carbon Extension Wings + Curved Slotted Locking Arc Tracks (Signature Photo 2 Feature!)
+  const topWingPivots = [];
   for (const sx of [-1, 1]) {
-    const hKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.028, 12), mats.machinedBrass);
-    hKnob.rotation.z = Math.PI * 0.5;
-    hKnob.position.set(sx * (wFront * 0.5 + 0.012), hFront * 0.5, frontZ);
-    boxGroup.add(hKnob);
+    // Hinge pivot placed cleanly on the angled side seam of the center French flag (zero sliver gap!)
+    const wingPivot = new THREE.Group();
+    wingPivot.position.set(sx * wFront * 0.49, 0, tfLen * 0.45);
+    topFlagPivot.add(wingPivot);
 
-    // Side stay bracket arm connecting French flag edge cleanly to side hood boss
-    const stay = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.016, 0.14), mats.machinedAluminum);
-    stay.position.set(sx * (wFront * 0.48), -0.01, 0.07);
-    topFlagPivot.add(stay);
+    const wingPts = [
+      [-sx * wFront * 0.055, -tfLen * 0.44],
+      [sx * wFront * 0.28, tfLen * 0.42],
+      [sx * wFront * 0.055, tfLen * 0.54],
+    ];
+    if (sx < 0) wingPts.reverse();
+    const wingGeo = buildCarbonPlateGeo(wingPts, 0.0048);
+    wingGeo.rotateX(Math.PI * 0.5);
+    const wingMesh = new THREE.Mesh(wingGeo, mats.carbonFiber);
+    wingPivot.add(wingMesh);
+
+    // Curved slotted locking arc rail at the outer front corner + knurled thumb-lock knob!
+    const arcGeo = buildSlottedArcGeo(wFront * 0.24, 0.85, 0.014, 0.004);
+    arcGeo.rotateX(Math.PI * 0.5);
+    const arcMesh = new THREE.Mesh(arcGeo, mats.anodizedBlack);
+    arcMesh.position.set(0, 0.006, tfLen * 0.44);
+    arcMesh.rotation.y = sx > 0 ? -0.65 : Math.PI - 0.2;
+    wingPivot.add(arcMesh);
+
+    const wingKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.022, 12), mats.anodizedBlack);
+    wingKnob.position.set(sx * wFront * 0.04, 0.014, tfLen * 0.52);
+    wingPivot.add(wingKnob);
+
+    topWingPivots.push({ pivot: wingPivot, sx });
   }
 
-  // ── 5. Chamfered Side Eyebrow Flags + Compact Lower Chin Matte Lip! ──
+  // ── 5. RAZOR-THIN CHAMFERED 45° DIAGONAL CARBON LEFT & RIGHT SIDE FLAGS (Mounted at Center Side-Ear Hinges!) ──
   const sideFlags = [];
   for (const sx of [-1, 1]) {
-    const sBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, hFront * 0.82, 10), mats.gunmetalAccent);
-    sBarrel.position.set(sx * wFront * 0.5, 0, frontZ);
-    boxGroup.add(sBarrel);
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.056, 10), mats.gunmetalAccent);
+    hinge.position.set(sx * (wFront * 0.5 + 0.026), 0, frontZ - 0.006);
+    boxGroup.add(hinge);
 
     const sp = new THREE.Group();
-    sp.position.set(sx * wFront * 0.5, 0, frontZ);
+    sp.position.set(sx * (wFront * 0.5 + 0.026), 0, frontZ - 0.006);
     boxGroup.add(sp);
 
-    const wingGeo = buildChamferedFlagGeo(hFront * 0.96, hFront * 1.12, 0.17, 0.008);
-    wingGeo.rotateZ(Math.PI * 0.5);
-    const wing = new THREE.Mesh(wingGeo, mats.carbonFiber);
-    sp.add(wing);
-
-    const sKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.024, 10), mats.machinedBrass);
-    sKnob.position.set(sx * wFront * 0.5, hFront * 0.42, frontZ);
-    boxGroup.add(sKnob);
-
+    const sw = wFront * 0.42;
+    const sh = hFront * 0.94;
+    const sch = 0.024;
+    const sPts = [
+      [0, -sh * 0.5 + sch],
+      [sch, -sh * 0.5],
+      [sw - sch, -sh * 0.5],
+      [sw, -sh * 0.5 + sch],
+      [sw, sh * 0.5 - sch],
+      [sw - sch, sh * 0.5],
+      [sch, sh * 0.5],
+      [0, sh * 0.5 - sch],
+    ];
+    if (sx < 0) {
+      for (const p of sPts) p[0] = -p[0];
+      sPts.reverse();
+    }
+    const sfGeo = buildCarbonPlateGeo(sPts, 0.005);
+    const sfMesh = new THREE.Mesh(sfGeo, mats.carbonFiber);
+    // Slight forward flare outward like Reference Photo 2!
+    sp.add(sfMesh);
     sideFlags.push({ pivot: sp, sx });
   }
 
-  // Subtle lower anti-glare chin lip
-  const chinLip = new THREE.Mesh(buildChamferedFlagGeo(wFront * 0.96, wFront * 1.04, 0.055, 0.007), mats.anodizedBlack);
-  chinLip.position.set(0, -hFront * 0.5, frontZ);
-  chinLip.rotation.x = 0.25;
-  boxGroup.add(chinLip);
-
   return {
     root,
-    setState(swing01, flag01) {
-      if (!clipOn) swingPivot.rotation.y = -swing01 * 1.48;
-      topFlagPivot.rotation.x = -0.24 - flag01 * 0.48;
+    setState(open01, flag01) {
+      // Smoothly articulate the Top Carbon Visor Flag, Side Extension Wings, & Left/Right Side Flags!
+      const t = Math.max(open01, flag01);
+      // Photo 1 & 2 resting heroic visor tilt (~-38° upward), lifting wider when opened!
+      topFlagPivot.rotation.x = -0.64 - t * 0.42;
+      for (const tw of topWingPivots) {
+        tw.pivot.rotation.z = tw.sx * (0.14 + t * 0.24);
+      }
       for (const sf of sideFlags) {
-        sf.pivot.rotation.y = sf.sx * (0.24 + flag01 * 0.44);
+        // Photo 2 angled open side wings (~32° forward flare, opening wider on toggle!)
+        sf.pivot.rotation.y = -sf.sx * (0.48 - t * 0.34);
       }
     },
   };

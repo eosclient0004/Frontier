@@ -8,34 +8,37 @@ import * as THREE from "three";
 
 function makeCarbonFiberTexture() {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
+  c.width = 512;
+  c.height = 512;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#181b20";
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = "#16191f";
+  ctx.fillRect(0, 0, 512, 512);
 
-  const cell = 16;
-  for (let y = 0; y < 256; y += cell) {
-    for (let x = 0; x < 256; x += cell) {
-      const parity = ((x + y) / cell) % 2 === 0;
-      const g = ctx.createLinearGradient(x, y, x + cell, y + cell);
-      if (parity) {
-        g.addColorStop(0, "#2f343d");
-        g.addColorStop(0.5, "#1d2128");
-        g.addColorStop(1, "#12151a");
-      } else {
-        g.addColorStop(0, "#12151a");
-        g.addColorStop(0.5, "#262b33");
-        g.addColorStop(1, "#1a1e24");
-      }
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, cell - 1, cell - 1);
-    }
+  // Authentic high-contrast 45° diagonal 2x2 twill carbon-fiber weave (matches SmallRig carbon flags!)
+  const stripeW = 14;
+  ctx.save();
+  ctx.translate(256, 256);
+  ctx.rotate(-Math.PI * 0.25);
+  for (let x = -420; x <= 420; x += stripeW * 2) {
+    const g = ctx.createLinearGradient(x, 0, x + stripeW, 0);
+    g.addColorStop(0.0, "#14171c");
+    g.addColorStop(0.35, "#3a404a");
+    g.addColorStop(0.65, "#4a525e");
+    g.addColorStop(1.0, "#161a20");
+    ctx.fillStyle = g;
+    ctx.fillRect(x, -440, stripeW, 880);
   }
+  // Fine perpendicular micro-weave cross-hatch giving true 3K twill texture
+  ctx.fillStyle = "rgba(10,12,16,0.34)";
+  for (let y = -420; y <= 420; y += 12) {
+    ctx.fillRect(-440, y, 880, 3);
+  }
+  ctx.restore();
+
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 4);
+  tex.repeat.set(1.5, 1.5);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
