@@ -1,19 +1,13 @@
 import * as THREE from "three";
 
 /*==========================================================================================================================================
-  REUSABLE CINEMA OPTICAL & RIG COMPONENTS
-  - `buildCinemaPrimeLens`: Multi-element coated optical lens with REAL 9-blade animated mechanical iris diaphragm + rotating focus ring!
-  - `buildSwingAwayMatteBox`: 3-stage carbon cinema matte box with articulated French top flag & side eyebrow flags + swing-away arm!
-  - `buildWirelessFizMotor`: Side rod-mounted brushless follow-focus motor whose brass gear meshes with the lens focus ring!
-  - `buildStudioTripod`: Heavy dual-tube carbon cinema tripod with mid-level spreader & fluid head pan/tilt yoke!
+  REUSABLE CINEMA OPTICAL & RIG COMPONENTS (100% PHYSICALLY CONNECTED — ZERO FLOATING PARTS!)
+  - `buildCinemaLens`: Multi-element coated optical lens with REAL 9-blade animated mechanical iris diaphragm + rotating focus ring
+    + mechanically clamped Wireless FIZ Motor (connected via real dogbone bracket to lens/rail!)
+  - `buildSwingAwayMatteBox`: 3-stage carbon cinema matte box with dual-19mm rod clamp block + swing-away arm + articulated French flags
+  - `buildStudioTripod`: Properly outward-splayed dual-tube carbon cinema tripod legs landing squarely inside rubber feet + spreader
 ==========================================================================================================================================*/
 
-/**
- * Precision Cinema Prime / Zoom Lens with:
- * - Multi-element recessed blue + violet AR-coated glass
- * - REAL 9-blade mechanical iris diaphragm opening/closing from T1.4 -> T16
- * - Rotating knurled Focus Ring with printed cinema distance scale + optional telescoping zoom barrel!
- */
 export function buildCinemaLens(mats, opts = {}) {
   const length = opts.length ?? 0.42;
   const frontR = opts.frontR ?? 0.145;
@@ -26,25 +20,35 @@ export function buildCinemaLens(mats, opts = {}) {
   const group = new THREE.Group();
   group.name = "CinemaLens";
 
-  // PL-Mount Stainless Steel Bayonet Flange at Z = 0
-  const plMount = new THREE.Mesh(new THREE.CylinderGeometry(rearR * 1.08, rearR * 1.08, 0.036, 24), mats.polishedChrome);
+  // PL-Mount Stainless Steel Bayonet Flange at Z = 0 (overlaps cleanly 12mm into camera front plate!)
+  const plMount = new THREE.Mesh(new THREE.CylinderGeometry(rearR * 1.12, rearR * 1.14, 0.05, 24), mats.polishedChrome);
   plMount.rotation.x = Math.PI * 0.5;
-  plMount.position.z = 0.018;
+  plMount.position.z = 0.015;
   group.add(plMount);
 
   // Rear Barrel Housing
-  const rearCyl = new THREE.Mesh(new THREE.CylinderGeometry(rearR, rearR * 0.96, length * 0.46, 28), barrelMat);
+  const rearCyl = new THREE.Mesh(new THREE.CylinderGeometry(rearR * 1.02, rearR * 0.98, length * 0.5, 28), barrelMat);
   rearCyl.rotation.x = Math.PI * 0.5;
   rearCyl.position.z = length * 0.25;
   group.add(rearCyl);
 
+  // Step-up Taper Collar connecting rear barrel smoothly to wider focus ring & front barrel
+  const stepCollar = new THREE.Mesh(new THREE.CylinderGeometry(frontR * 0.95, rearR * 1.02, length * 0.14, 28), barrelMat);
+  stepCollar.rotation.x = Math.PI * 0.5;
+  stepCollar.position.z = length * 0.44;
+  group.add(stepCollar);
+
   // Rotating Focus Gear Ring (0.8-pitch cinema teeth + printed distance markings!)
   const focusRing = new THREE.Group();
-  focusRing.position.z = length * 0.54;
+  focusRing.position.z = length * 0.55;
   group.add(focusRing);
 
+  const focusCore = new THREE.Mesh(new THREE.CylinderGeometry(frontR * 0.94, frontR * 0.94, length * 0.26, 32), barrelMat);
+  focusCore.rotation.x = Math.PI * 0.5;
+  focusRing.add(focusCore);
+
   const focusScale = new THREE.Mesh(
-    new THREE.CylinderGeometry(frontR * 0.94, frontR * 0.94, length * 0.24, 32, 1, true),
+    new THREE.CylinderGeometry(frontR * 0.955, frontR * 0.955, length * 0.22, 32, 1, true),
     mats.focusScaleMat
   );
   focusScale.rotation.x = Math.PI * 0.5;
@@ -52,49 +56,51 @@ export function buildCinemaLens(mats, opts = {}) {
 
   // Machined 0.8-pitch gear teeth ring
   const gearTeeth = 32;
-  const toothGeo = new THREE.BoxGeometry(0.014, 0.014, 0.026);
+  const toothGeo = new THREE.BoxGeometry(0.016, 0.016, 0.032);
   for (let i = 0; i < gearTeeth; i++) {
     const a = (i / gearTeeth) * Math.PI * 2;
     const t = new THREE.Mesh(toothGeo, mats.gunmetalAccent);
-    t.position.set(Math.cos(a) * (frontR * 0.97), Math.sin(a) * (frontR * 0.97), 0);
+    t.position.set(Math.cos(a) * (frontR * 0.96), Math.sin(a) * (frontR * 0.96), 0);
     t.rotation.z = a;
     focusRing.add(t);
   }
 
-  // Front Optical Housing (extends subtly on zooms or close focus!)
+  // Front Optical Housing (extends subtly on zooms or close focus — overlaps focusCore solidly!)
   const frontGroup = new THREE.Group();
   frontGroup.position.z = length * 0.78;
   group.add(frontGroup);
 
-  // Outer stepped front matte barrel + signature accent ring
-  const frontBarrel = new THREE.Mesh(new THREE.CylinderGeometry(frontR, frontR * 0.93, length * 0.44, 32, 1, true), barrelMat);
+  const frontBarrel = new THREE.Mesh(new THREE.CylinderGeometry(frontR, frontR * 0.94, length * 0.48, 32, 1, true), barrelMat);
   frontBarrel.rotation.x = Math.PI * 0.5;
   frontGroup.add(frontBarrel);
 
-  // Thick front lip ring
-  const frontLip = new THREE.Mesh(new THREE.TorusGeometry(frontR * 0.96, 0.014, 10, 32), barrelMat);
-  frontLip.position.z = length * 0.22;
+  // Solid inner tube sleeve so front barrel connects seamlessly into focus ring with zero light gap
+  const innerSleeve = new THREE.Mesh(new THREE.CylinderGeometry(frontR * 0.9, frontR * 0.9, length * 0.46, 24), mats.anodizedBlack);
+  innerSleeve.rotation.x = Math.PI * 0.5;
+  innerSleeve.position.z = -length * 0.06;
+  frontGroup.add(innerSleeve);
+
+  const frontLip = new THREE.Mesh(new THREE.TorusGeometry(frontR * 0.96, 0.015, 10, 32), barrelMat);
+  frontLip.position.z = length * 0.24;
   frontGroup.add(frontLip);
 
   const colorBand = new THREE.Mesh(new THREE.TorusGeometry(frontR * 0.99, 0.008, 8, 32), accentMat);
-  colorBand.position.z = length * 0.14;
+  colorBand.position.z = length * 0.16;
   frontGroup.add(colorBand);
 
-  // Dark optical baffle cavity backing
-  const baffle = new THREE.Mesh(new THREE.CircleGeometry(frontR * 0.9, 28), mats.gripRubber);
-  baffle.position.z = -length * 0.12;
+  const baffle = new THREE.Mesh(new THREE.CircleGeometry(frontR * 0.89, 28), mats.gripRubber);
+  baffle.position.z = -length * 0.08;
   frontGroup.add(baffle);
 
-  // Inner Violet-Coated Optical Element
   const innerGlass = new THREE.Mesh(
     new THREE.SphereGeometry(frontR * 0.78, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.32),
     mats.lensCoatedViolet
   );
   innerGlass.rotation.x = Math.PI * 0.5;
-  innerGlass.position.z = -length * 0.04;
+  innerGlass.position.z = -length * 0.02;
   frontGroup.add(innerGlass);
 
-  // ── REAL 9-BLADE ANIMATED MECHANICAL IRIS DIAPHRAGM (T1.4 wide open -> T16 stopped down!) ──
+  // ── REAL 9-BLADE ANIMATED MECHANICAL IRIS DIAPHRAGM (T1.4 -> T16) ──
   const irisBlades = [];
   const bladeCount = 9;
   const bladeShape = new THREE.Shape();
@@ -106,7 +112,7 @@ export function buildCinemaLens(mats, opts = {}) {
   const bladeGeo = new THREE.ShapeGeometry(bladeShape, 8);
 
   const irisGroup = new THREE.Group();
-  irisGroup.position.z = length * 0.04;
+  irisGroup.position.z = length * 0.05;
   frontGroup.add(irisGroup);
 
   for (let i = 0; i < bladeCount; i++) {
@@ -120,75 +126,125 @@ export function buildCinemaLens(mats, opts = {}) {
     irisBlades.push({ pivot, baseA: a + Math.PI * 0.72 });
   }
 
-  // Front Curved Multi-Coated Blue AR Optical Element
   const frontGlass = new THREE.Mesh(
     new THREE.SphereGeometry(frontR * 0.9, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.36),
     mats.lensCoatedBlue
   );
   frontGlass.rotation.x = Math.PI * 0.5;
-  frontGlass.position.z = length * 0.09;
+  frontGlass.position.z = length * 0.11;
   frontGroup.add(frontGlass);
 
-  // Optional Side-Mounted Wireless FIZ Follow-Focus Motor meshing directly with the focus ring!
+  // Side-Mounted Wireless FIZ Follow-Focus Motor with REAL meshing brass gear & structural clamp arm!
   let motorGear = null;
   if (hasMotor) {
+    const gearR = 0.042;
+    // Exact gear-center distance so brass teeth physically mesh directly into focus ring teeth!
+    const motorX = frontR * 0.96 + gearR - 0.006;
     const motorGrp = new THREE.Group();
-    motorGrp.position.set(frontR + 0.055, -0.02, length * 0.54);
+    motorGrp.position.set(motorX, -0.015, length * 0.55);
     group.add(motorGrp);
 
-    const motorCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.14, 16), mats.anodizedBlack);
+    const motorCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.14, 16), mats.anodizedBlack);
     motorCyl.rotation.x = Math.PI * 0.5;
-    motorCyl.position.z = -0.05;
+    motorCyl.position.z = -0.055;
     motorGrp.add(motorCyl);
 
-    const motorCap = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.039, 0.015, 16), mats.accentYellow);
+    const motorCap = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.016, 16), mats.accentYellow);
     motorCap.rotation.x = Math.PI * 0.5;
-    motorCap.position.z = -0.115;
+    motorCap.position.z = -0.125;
     motorGrp.add(motorCap);
 
-    motorGear = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.032, 16), mats.machinedBrass);
+    motorGear = new THREE.Mesh(new THREE.CylinderGeometry(gearR, gearR, 0.034, 18), mats.machinedBrass);
     motorGear.rotation.x = Math.PI * 0.5;
     motorGrp.add(motorGear);
+
+    // Structural Dogbone Support Bracket clamping the FIZ motor cleanly back to the lens barrel/PL-flange!
+    const clampBridge = new THREE.Mesh(new THREE.BoxGeometry(motorX - rearR * 0.5, 0.028, 0.032), mats.gunmetalAccent);
+    clampBridge.position.set(-(motorX - rearR * 0.5) * 0.5, -0.02, -0.085);
+    motorGrp.add(clampBridge);
+
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(rearR * 1.03, 0.014, 8, 24), mats.gunmetalAccent);
+    collar.position.set(0, 0, length * 0.55 - 0.085);
+    group.add(collar);
   }
 
   return {
     group,
     setOptics(iris01, focus01) {
-      // iris01: 0 = T1.4 wide open, 1 = T16 closed down
       const bladeRot = iris01 * 0.62;
-      for (const b of irisBlades) {
-        b.pivot.rotation.z = b.baseA + bladeRot;
-      }
-      // Focus ring turns smoothly 240°; meshing brass FIZ motor counter-rotates!
+      for (const b of irisBlades) b.pivot.rotation.z = b.baseA + bladeRot;
       const fAng = (focus01 - 0.5) * 3.8;
       focusRing.rotation.z = fAng;
-      if (motorGear) motorGear.rotation.z = -fAng * (frontR / 0.044);
+      if (motorGear) motorGear.rotation.z = -fAng * (frontR / 0.042);
       if (isZoom) {
-        frontGroup.position.z = length * 0.78 + focus01 * 0.14;
+        frontGroup.position.z = length * 0.78 + focus01 * 0.12;
       } else {
-        frontGroup.position.z = length * 0.78 + (1 - focus01) * 0.025;
+        frontGroup.position.z = length * 0.78 + (1 - focus01) * 0.02;
       }
     },
   };
 }
 
 /**
- * Swing-Away 3-Stage Carbon Cinema Matte Box with Articulated Top French Flag & Side Eyebrow Wings!
+ * Swing-Away 3-Stage Carbon Cinema Matte Box with REAL Dual-19mm Rod Clamp Block & Swing-Away Knuckle Arm!
+ * Placed at the exact optical axis center (0, lensY, frontZ); rodDropY specifies distance down to the 19mm rods.
  */
-export function buildSwingAwayMatteBox(mats, width = 0.42, height = 0.28) {
-  const swingPivot = new THREE.Group();
-  swingPivot.name = "SwingAwayMatteBox";
+export function buildSwingAwayMatteBox(mats, width = 0.4, height = 0.28, rodDropY = 0.2) {
+  const root = new THREE.Group();
+  root.name = "SwingAwayMatteBoxRig";
 
-  // Swing-away pivot arm off left 19mm rail
+  // Fixed Dual-19mm Rail Clamp Block mounted directly onto the carbon 19mm rods!
+  const railClamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.052, 0.068), mats.gunmetalAccent);
+  railClamp.position.set(0, -rodDropY, -0.02);
+  root.add(railClamp);
+
+  // Horizontal Swing-Away Hinge Post extending to the left hinge pivot
+  const hingeX = -width * 0.5 - 0.035;
+  const hingeBar = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(hingeX) + 0.04, 0.036, 0.042), mats.gunmetalAccent);
+  hingeBar.position.set(hingeX * 0.5, -rodDropY, -0.02);
+  root.add(hingeBar);
+
+  const hingePin = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.09, 12), mats.polishedChrome);
+  hingePin.position.set(hingeX, -rodDropY + 0.03, -0.02);
+  root.add(hingePin);
+
+  // Pivoting Swing-Away Arm + Matte Box Shroud!
+  const swingPivot = new THREE.Group();
+  swingPivot.position.set(hingeX, 0, -0.02);
+  root.add(swingPivot);
+
+  // Vertical riser & horizontal bracket carrying the matte box solidly from the hinge pin!
+  const vArm = new THREE.Mesh(new THREE.BoxGeometry(0.034, rodDropY + 0.04, 0.038), mats.anodizedBlack);
+  vArm.position.set(0, -rodDropY * 0.5, 0);
+  swingPivot.add(vArm);
+
   const boxGroup = new THREE.Group();
-  boxGroup.position.set(width * 0.5 + 0.04, 0, 0);
+  boxGroup.position.set(-hingeX, 0, 0.02);
   swingPivot.add(boxGroup);
 
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(width * 0.52, 0.038, 0.042), mats.gunmetalAccent);
-  arm.position.set(width * 0.26, -height * 0.48, -0.04);
-  swingPivot.add(arm);
+  const hArm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(hingeX) + 0.02, 0.034, 0.038), mats.anodizedBlack);
+  hArm.position.set(-hingeX * 0.5, -height * 0.5, 0);
+  swingPivot.add(hArm);
 
-  // Flared 4-wall Carbon Hood Shroud (hollow rectangular cinema sunshade!)
+  // Rear Rubber Light-Seal Donut Ring hugging the front of the cinema lens!
+  const rearPlate = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.022), mats.anodizedBlack);
+  rearPlate.position.set(0, 0, 0.01);
+  // Make rear plate a 4-bar frame so the lens glass shines straight through cleanly!
+  const frameT = 0.055;
+  const rpTop = new THREE.Mesh(new THREE.BoxGeometry(width, frameT, 0.028), mats.anodizedBlack);
+  rpTop.position.set(0, height * 0.5 - frameT * 0.5, 0.01);
+  boxGroup.add(rpTop);
+  const rpBot = new THREE.Mesh(new THREE.BoxGeometry(width, frameT, 0.028), mats.anodizedBlack);
+  rpBot.position.set(0, -height * 0.5 + frameT * 0.5, 0.01);
+  boxGroup.add(rpBot);
+  for (const sx of [-1, 1]) {
+    const rpSide = new THREE.Mesh(new THREE.BoxGeometry(frameT, height, 0.028), mats.anodizedBlack);
+    rpSide.position.set(sx * (width * 0.5 - frameT * 0.5), 0, 0.01);
+    boxGroup.add(rpSide);
+  }
+  void rearPlate;
+
+  // Flared 4-wall Carbon Hood Shroud
   const wallT = 0.016;
   const depth = 0.16;
   const topW = new THREE.Mesh(new THREE.BoxGeometry(width, wallT, depth), mats.carbonFiber);
@@ -205,60 +261,68 @@ export function buildSwingAwayMatteBox(mats, width = 0.42, height = 0.28) {
     boxGroup.add(sideW);
   }
 
-  // 2 Slide-in 4x5.65 Filter Tray Knobs on top
   for (let i = 0; i < 2; i++) {
     const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.032, 10), mats.machinedBrass);
-    knob.position.set(width * 0.26 - i * 0.08, height * 0.5 + 0.02, 0.035 + i * 0.035);
+    knob.position.set(width * 0.24 - i * 0.08, height * 0.5 + 0.018, 0.035 + i * 0.035);
     boxGroup.add(knob);
   }
 
-  // Articulated Top French Flag!
+  // Articulated Top French Flag
   const topFlagPivot = new THREE.Group();
   topFlagPivot.position.set(0, height * 0.5, depth);
   boxGroup.add(topFlagPivot);
-  const topFlag = new THREE.Mesh(new THREE.BoxGeometry(width * 1.08, 0.01, 0.22), mats.carbonFiber);
-  topFlag.position.set(0, 0, 0.11);
+  const topFlag = new THREE.Mesh(new THREE.BoxGeometry(width * 1.06, 0.01, 0.2), mats.carbonFiber);
+  topFlag.position.set(0, 0, 0.1);
   topFlagPivot.add(topFlag);
 
-  // Articulated Left & Right Side Eyebrow Flags!
+  // Articulated Left & Right Side Eyebrow Flags
   const sideFlags = [];
   for (const sx of [-1, 1]) {
     const sp = new THREE.Group();
     sp.position.set(sx * width * 0.5, 0, depth);
     boxGroup.add(sp);
-    const sf = new THREE.Mesh(new THREE.BoxGeometry(0.01, height * 0.94, 0.18), mats.carbonFiber);
-    sf.position.set(0, 0, 0.09);
+    const sf = new THREE.Mesh(new THREE.BoxGeometry(0.01, height * 0.94, 0.16), mats.carbonFiber);
+    sf.position.set(0, 0, 0.08);
     sp.add(sf);
     sideFlags.push({ pivot: sp, sx });
   }
 
   return {
-    swingPivot,
+    root,
     setState(swing01, flag01) {
       swingPivot.rotation.y = -swing01 * 1.48;
-      topFlagPivot.rotation.x = -0.25 - flag01 * 0.58;
+      topFlagPivot.rotation.x = -0.22 - flag01 * 0.55;
       for (const sf of sideFlags) {
-        sf.pivot.rotation.y = sf.sx * (0.22 + flag01 * 0.52);
+        sf.pivot.rotation.y = sf.sx * (0.2 + flag01 * 0.5);
       }
     },
   };
 }
 
 /**
- * Heavy-Duty Dual-Tube Carbon Studio Tripod + Mid-Level Spreader + Fluid Head Base (sits cleanly on Y = 0!).
+ * Heavy-Duty Dual-Tube Carbon Studio Tripod — PROPERLY OUTWARD-SPLAYED LEGS landing cleanly in rubber feet on Y = 0!
  */
-export function buildStudioTripod(mats, height = 1.28) {
+export function buildStudioTripod(mats, height = 1.24) {
   const root = new THREE.Group();
   root.name = "StudioTripod";
 
   // Top 150mm Mitchell Bowl Mount
-  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.1, 24), mats.anodizedBlack);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.12, 24), mats.anodizedBlack);
   bowl.position.y = height;
   root.add(bowl);
 
-  const spreadR = 0.68;
-  const legLen = Math.hypot(height, spreadR - 0.14);
-  const legAngle = Math.atan2(spreadR - 0.14, height);
+  const topR = 0.14;
+  const spreadR = 0.66;
+  const topY = height - 0.03;
+  const footY = 0.025;
+  const dy = topY - footY;
+  const dr = spreadR - topR;
+  const legLen = Math.hypot(dy, dr);
+  // IMPORTANT: Negative rotation around +X tilts local -Y OUTWARD toward +Z!
+  const legAngle = -Math.atan2(dr, dy);
+
+  const spreadY = footY + dy * 0.42;
+  const spreadRadiusAtMid = topR + dr * (1 - 0.42);
 
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
@@ -267,33 +331,44 @@ export function buildStudioTripod(mats, height = 1.28) {
     root.add(legRoot);
 
     const legPivot = new THREE.Group();
-    legPivot.position.set(0, height - 0.02, 0.14);
+    legPivot.position.set(0, topY, topR);
     legPivot.rotation.x = legAngle;
     legRoot.add(legPivot);
 
-    // Twin parallel carbon fiber leg tubes
+    // Upper hinge yoke bolted into the Mitchell bowl
+    const hingeBlock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.06), mats.gunmetalAccent);
+    legPivot.add(hingeBlock);
+
+    // Twin parallel carbon fiber upper leg tubes
     for (const sx of [-0.042, 0.042]) {
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.016, legLen, 10), mats.carbonFiber);
       tube.position.set(sx, -legLen * 0.5, 0);
       legPivot.add(tube);
     }
-    // Lower leg clamp & rubber foot pad
-    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.05), mats.gunmetalAccent);
-    clamp.position.set(0, -legLen * 0.54, 0);
+
+    // Mid-leg locking clamp block (positioned cleanly right where spreader connects!)
+    const midDist = legLen * 0.58;
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.065, 0.055), mats.gunmetalAccent);
+    clamp.position.set(0, -midDist, 0);
     legPivot.add(clamp);
 
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.036, 12), mats.gripRubber);
-    foot.position.set(0, 0.018, spreadR);
+    // Lower ankle collar & heavy rubber foot pad resting squarely on Y = 0!
+    const ankle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.05), mats.anodizedBlack);
+    ankle.position.set(0, -legLen, 0);
+    legPivot.add(ankle);
+
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.05, 14), mats.gripRubber);
+    foot.position.set(0, footY, spreadR);
     legRoot.add(foot);
 
-    // Mid-level spreader strut
-    const spreader = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.024, spreadR * 0.56), mats.gunmetalAccent);
-    spreader.position.set(0, height * 0.42, spreadR * 0.28);
+    // Mid-level horizontal spreader strut spanning seamlessly from central hub to mid-leg clamp!
+    const spreader = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.026, spreadRadiusAtMid), mats.gunmetalAccent);
+    spreader.position.set(0, spreadY, spreadRadiusAtMid * 0.5);
     legRoot.add(spreader);
   }
 
-  const spreadHub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 16), mats.anodizedBlack);
-  spreadHub.position.y = height * 0.42;
+  const spreadHub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.06, 16), mats.anodizedBlack);
+  spreadHub.position.y = spreadY;
   root.add(spreadHub);
 
   return root;

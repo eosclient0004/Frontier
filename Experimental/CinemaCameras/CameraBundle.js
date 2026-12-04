@@ -64916,53 +64916,64 @@ function buildCinemaLens(mats, opts = {}) {
   const hasMotor = opts.hasMotor ?? false;
   const group = new Group();
   group.name = "CinemaLens";
-  const plMount = new Mesh(new CylinderGeometry(rearR * 1.08, rearR * 1.08, 0.036, 24), mats.polishedChrome);
+  const plMount = new Mesh(new CylinderGeometry(rearR * 1.12, rearR * 1.14, 0.05, 24), mats.polishedChrome);
   plMount.rotation.x = Math.PI * 0.5;
-  plMount.position.z = 0.018;
+  plMount.position.z = 0.015;
   group.add(plMount);
-  const rearCyl = new Mesh(new CylinderGeometry(rearR, rearR * 0.96, length2 * 0.46, 28), barrelMat);
+  const rearCyl = new Mesh(new CylinderGeometry(rearR * 1.02, rearR * 0.98, length2 * 0.5, 28), barrelMat);
   rearCyl.rotation.x = Math.PI * 0.5;
   rearCyl.position.z = length2 * 0.25;
   group.add(rearCyl);
+  const stepCollar = new Mesh(new CylinderGeometry(frontR * 0.95, rearR * 1.02, length2 * 0.14, 28), barrelMat);
+  stepCollar.rotation.x = Math.PI * 0.5;
+  stepCollar.position.z = length2 * 0.44;
+  group.add(stepCollar);
   const focusRing = new Group();
-  focusRing.position.z = length2 * 0.54;
+  focusRing.position.z = length2 * 0.55;
   group.add(focusRing);
+  const focusCore = new Mesh(new CylinderGeometry(frontR * 0.94, frontR * 0.94, length2 * 0.26, 32), barrelMat);
+  focusCore.rotation.x = Math.PI * 0.5;
+  focusRing.add(focusCore);
   const focusScale = new Mesh(
-    new CylinderGeometry(frontR * 0.94, frontR * 0.94, length2 * 0.24, 32, 1, true),
+    new CylinderGeometry(frontR * 0.955, frontR * 0.955, length2 * 0.22, 32, 1, true),
     mats.focusScaleMat
   );
   focusScale.rotation.x = Math.PI * 0.5;
   focusRing.add(focusScale);
   const gearTeeth = 32;
-  const toothGeo = new BoxGeometry(0.014, 0.014, 0.026);
+  const toothGeo = new BoxGeometry(0.016, 0.016, 0.032);
   for (let i = 0; i < gearTeeth; i++) {
     const a = i / gearTeeth * Math.PI * 2;
     const t = new Mesh(toothGeo, mats.gunmetalAccent);
-    t.position.set(Math.cos(a) * (frontR * 0.97), Math.sin(a) * (frontR * 0.97), 0);
+    t.position.set(Math.cos(a) * (frontR * 0.96), Math.sin(a) * (frontR * 0.96), 0);
     t.rotation.z = a;
     focusRing.add(t);
   }
   const frontGroup = new Group();
   frontGroup.position.z = length2 * 0.78;
   group.add(frontGroup);
-  const frontBarrel = new Mesh(new CylinderGeometry(frontR, frontR * 0.93, length2 * 0.44, 32, 1, true), barrelMat);
+  const frontBarrel = new Mesh(new CylinderGeometry(frontR, frontR * 0.94, length2 * 0.48, 32, 1, true), barrelMat);
   frontBarrel.rotation.x = Math.PI * 0.5;
   frontGroup.add(frontBarrel);
-  const frontLip = new Mesh(new TorusGeometry(frontR * 0.96, 0.014, 10, 32), barrelMat);
-  frontLip.position.z = length2 * 0.22;
+  const innerSleeve = new Mesh(new CylinderGeometry(frontR * 0.9, frontR * 0.9, length2 * 0.46, 24), mats.anodizedBlack);
+  innerSleeve.rotation.x = Math.PI * 0.5;
+  innerSleeve.position.z = -length2 * 0.06;
+  frontGroup.add(innerSleeve);
+  const frontLip = new Mesh(new TorusGeometry(frontR * 0.96, 0.015, 10, 32), barrelMat);
+  frontLip.position.z = length2 * 0.24;
   frontGroup.add(frontLip);
   const colorBand = new Mesh(new TorusGeometry(frontR * 0.99, 8e-3, 8, 32), accentMat);
-  colorBand.position.z = length2 * 0.14;
+  colorBand.position.z = length2 * 0.16;
   frontGroup.add(colorBand);
-  const baffle = new Mesh(new CircleGeometry(frontR * 0.9, 28), mats.gripRubber);
-  baffle.position.z = -length2 * 0.12;
+  const baffle = new Mesh(new CircleGeometry(frontR * 0.89, 28), mats.gripRubber);
+  baffle.position.z = -length2 * 0.08;
   frontGroup.add(baffle);
   const innerGlass = new Mesh(
     new SphereGeometry(frontR * 0.78, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.32),
     mats.lensCoatedViolet
   );
   innerGlass.rotation.x = Math.PI * 0.5;
-  innerGlass.position.z = -length2 * 0.04;
+  innerGlass.position.z = -length2 * 0.02;
   frontGroup.add(innerGlass);
   const irisBlades = [];
   const bladeCount = 9;
@@ -64974,7 +64985,7 @@ function buildCinemaLens(mats, opts = {}) {
   bladeShape.closePath();
   const bladeGeo = new ShapeGeometry(bladeShape, 8);
   const irisGroup = new Group();
-  irisGroup.position.z = length2 * 0.04;
+  irisGroup.position.z = length2 * 0.05;
   frontGroup.add(irisGroup);
   for (let i = 0; i < bladeCount; i++) {
     const a = i / bladeCount * Math.PI * 2;
@@ -64991,52 +65002,89 @@ function buildCinemaLens(mats, opts = {}) {
     mats.lensCoatedBlue
   );
   frontGlass.rotation.x = Math.PI * 0.5;
-  frontGlass.position.z = length2 * 0.09;
+  frontGlass.position.z = length2 * 0.11;
   frontGroup.add(frontGlass);
   let motorGear = null;
   if (hasMotor) {
+    const gearR = 0.042;
+    const motorX = frontR * 0.96 + gearR - 6e-3;
     const motorGrp = new Group();
-    motorGrp.position.set(frontR + 0.055, -0.02, length2 * 0.54);
+    motorGrp.position.set(motorX, -0.015, length2 * 0.55);
     group.add(motorGrp);
-    const motorCyl = new Mesh(new CylinderGeometry(0.038, 0.038, 0.14, 16), mats.anodizedBlack);
+    const motorCyl = new Mesh(new CylinderGeometry(0.036, 0.036, 0.14, 16), mats.anodizedBlack);
     motorCyl.rotation.x = Math.PI * 0.5;
-    motorCyl.position.z = -0.05;
+    motorCyl.position.z = -0.055;
     motorGrp.add(motorCyl);
-    const motorCap = new Mesh(new CylinderGeometry(0.039, 0.039, 0.015, 16), mats.accentYellow);
+    const motorCap = new Mesh(new CylinderGeometry(0.037, 0.037, 0.016, 16), mats.accentYellow);
     motorCap.rotation.x = Math.PI * 0.5;
-    motorCap.position.z = -0.115;
+    motorCap.position.z = -0.125;
     motorGrp.add(motorCap);
-    motorGear = new Mesh(new CylinderGeometry(0.044, 0.044, 0.032, 16), mats.machinedBrass);
+    motorGear = new Mesh(new CylinderGeometry(gearR, gearR, 0.034, 18), mats.machinedBrass);
     motorGear.rotation.x = Math.PI * 0.5;
     motorGrp.add(motorGear);
+    const clampBridge = new Mesh(new BoxGeometry(motorX - rearR * 0.5, 0.028, 0.032), mats.gunmetalAccent);
+    clampBridge.position.set(-(motorX - rearR * 0.5) * 0.5, -0.02, -0.085);
+    motorGrp.add(clampBridge);
+    const collar = new Mesh(new TorusGeometry(rearR * 1.03, 0.014, 8, 24), mats.gunmetalAccent);
+    collar.position.set(0, 0, length2 * 0.55 - 0.085);
+    group.add(collar);
   }
   return {
     group,
     setOptics(iris01, focus01) {
       const bladeRot = iris01 * 0.62;
-      for (const b of irisBlades) {
-        b.pivot.rotation.z = b.baseA + bladeRot;
-      }
+      for (const b of irisBlades) b.pivot.rotation.z = b.baseA + bladeRot;
       const fAng = (focus01 - 0.5) * 3.8;
       focusRing.rotation.z = fAng;
-      if (motorGear) motorGear.rotation.z = -fAng * (frontR / 0.044);
+      if (motorGear) motorGear.rotation.z = -fAng * (frontR / 0.042);
       if (isZoom) {
-        frontGroup.position.z = length2 * 0.78 + focus01 * 0.14;
+        frontGroup.position.z = length2 * 0.78 + focus01 * 0.12;
       } else {
-        frontGroup.position.z = length2 * 0.78 + (1 - focus01) * 0.025;
+        frontGroup.position.z = length2 * 0.78 + (1 - focus01) * 0.02;
       }
     }
   };
 }
-function buildSwingAwayMatteBox(mats, width = 0.42, height = 0.28) {
+function buildSwingAwayMatteBox(mats, width = 0.4, height = 0.28, rodDropY = 0.2) {
+  const root = new Group();
+  root.name = "SwingAwayMatteBoxRig";
+  const railClamp = new Mesh(new BoxGeometry(0.18, 0.052, 0.068), mats.gunmetalAccent);
+  railClamp.position.set(0, -rodDropY, -0.02);
+  root.add(railClamp);
+  const hingeX = -width * 0.5 - 0.035;
+  const hingeBar = new Mesh(new BoxGeometry(Math.abs(hingeX) + 0.04, 0.036, 0.042), mats.gunmetalAccent);
+  hingeBar.position.set(hingeX * 0.5, -rodDropY, -0.02);
+  root.add(hingeBar);
+  const hingePin = new Mesh(new CylinderGeometry(0.022, 0.022, 0.09, 12), mats.polishedChrome);
+  hingePin.position.set(hingeX, -rodDropY + 0.03, -0.02);
+  root.add(hingePin);
   const swingPivot = new Group();
-  swingPivot.name = "SwingAwayMatteBox";
+  swingPivot.position.set(hingeX, 0, -0.02);
+  root.add(swingPivot);
+  const vArm = new Mesh(new BoxGeometry(0.034, rodDropY + 0.04, 0.038), mats.anodizedBlack);
+  vArm.position.set(0, -rodDropY * 0.5, 0);
+  swingPivot.add(vArm);
   const boxGroup = new Group();
-  boxGroup.position.set(width * 0.5 + 0.04, 0, 0);
+  boxGroup.position.set(-hingeX, 0, 0.02);
   swingPivot.add(boxGroup);
-  const arm = new Mesh(new BoxGeometry(width * 0.52, 0.038, 0.042), mats.gunmetalAccent);
-  arm.position.set(width * 0.26, -height * 0.48, -0.04);
-  swingPivot.add(arm);
+  const hArm = new Mesh(new BoxGeometry(Math.abs(hingeX) + 0.02, 0.034, 0.038), mats.anodizedBlack);
+  hArm.position.set(-hingeX * 0.5, -height * 0.5, 0);
+  swingPivot.add(hArm);
+  const rearPlate = new Mesh(new BoxGeometry(width, height, 0.022), mats.anodizedBlack);
+  rearPlate.position.set(0, 0, 0.01);
+  const frameT = 0.055;
+  const rpTop = new Mesh(new BoxGeometry(width, frameT, 0.028), mats.anodizedBlack);
+  rpTop.position.set(0, height * 0.5 - frameT * 0.5, 0.01);
+  boxGroup.add(rpTop);
+  const rpBot = new Mesh(new BoxGeometry(width, frameT, 0.028), mats.anodizedBlack);
+  rpBot.position.set(0, -height * 0.5 + frameT * 0.5, 0.01);
+  boxGroup.add(rpBot);
+  for (const sx of [-1, 1]) {
+    const rpSide = new Mesh(new BoxGeometry(frameT, height, 0.028), mats.anodizedBlack);
+    rpSide.position.set(sx * (width * 0.5 - frameT * 0.5), 0, 0.01);
+    boxGroup.add(rpSide);
+  }
+  void rearPlate;
   const wallT = 0.016;
   const depth2 = 0.16;
   const topW = new Mesh(new BoxGeometry(width, wallT, depth2), mats.carbonFiber);
@@ -65052,78 +65100,91 @@ function buildSwingAwayMatteBox(mats, width = 0.42, height = 0.28) {
   }
   for (let i = 0; i < 2; i++) {
     const knob = new Mesh(new CylinderGeometry(0.014, 0.014, 0.032, 10), mats.machinedBrass);
-    knob.position.set(width * 0.26 - i * 0.08, height * 0.5 + 0.02, 0.035 + i * 0.035);
+    knob.position.set(width * 0.24 - i * 0.08, height * 0.5 + 0.018, 0.035 + i * 0.035);
     boxGroup.add(knob);
   }
   const topFlagPivot = new Group();
   topFlagPivot.position.set(0, height * 0.5, depth2);
   boxGroup.add(topFlagPivot);
-  const topFlag = new Mesh(new BoxGeometry(width * 1.08, 0.01, 0.22), mats.carbonFiber);
-  topFlag.position.set(0, 0, 0.11);
+  const topFlag = new Mesh(new BoxGeometry(width * 1.06, 0.01, 0.2), mats.carbonFiber);
+  topFlag.position.set(0, 0, 0.1);
   topFlagPivot.add(topFlag);
   const sideFlags = [];
   for (const sx of [-1, 1]) {
     const sp = new Group();
     sp.position.set(sx * width * 0.5, 0, depth2);
     boxGroup.add(sp);
-    const sf = new Mesh(new BoxGeometry(0.01, height * 0.94, 0.18), mats.carbonFiber);
-    sf.position.set(0, 0, 0.09);
+    const sf = new Mesh(new BoxGeometry(0.01, height * 0.94, 0.16), mats.carbonFiber);
+    sf.position.set(0, 0, 0.08);
     sp.add(sf);
     sideFlags.push({ pivot: sp, sx });
   }
   return {
-    swingPivot,
+    root,
     setState(swing01, flag01) {
       swingPivot.rotation.y = -swing01 * 1.48;
-      topFlagPivot.rotation.x = -0.25 - flag01 * 0.58;
+      topFlagPivot.rotation.x = -0.22 - flag01 * 0.55;
       for (const sf of sideFlags) {
-        sf.pivot.rotation.y = sf.sx * (0.22 + flag01 * 0.52);
+        sf.pivot.rotation.y = sf.sx * (0.2 + flag01 * 0.5);
       }
     }
   };
 }
-function buildStudioTripod(mats, height = 1.28) {
+function buildStudioTripod(mats, height = 1.24) {
   const root = new Group();
   root.name = "StudioTripod";
-  const bowl = new Mesh(new CylinderGeometry(0.16, 0.19, 0.1, 24), mats.anodizedBlack);
+  const bowl = new Mesh(new CylinderGeometry(0.17, 0.21, 0.12, 24), mats.anodizedBlack);
   bowl.position.y = height;
   root.add(bowl);
-  const spreadR = 0.68;
-  const legLen = Math.hypot(height, spreadR - 0.14);
-  const legAngle = Math.atan2(spreadR - 0.14, height);
+  const topR = 0.14;
+  const spreadR = 0.66;
+  const topY = height - 0.03;
+  const footY = 0.025;
+  const dy = topY - footY;
+  const dr = spreadR - topR;
+  const legLen = Math.hypot(dy, dr);
+  const legAngle = -Math.atan2(dr, dy);
+  const spreadY = footY + dy * 0.42;
+  const spreadRadiusAtMid = topR + dr * (1 - 0.42);
   for (let i = 0; i < 3; i++) {
     const a = i / 3 * Math.PI * 2 + Math.PI / 6;
     const legRoot = new Group();
     legRoot.rotation.y = a;
     root.add(legRoot);
     const legPivot = new Group();
-    legPivot.position.set(0, height - 0.02, 0.14);
+    legPivot.position.set(0, topY, topR);
     legPivot.rotation.x = legAngle;
     legRoot.add(legPivot);
+    const hingeBlock = new Mesh(new BoxGeometry(0.12, 0.06, 0.06), mats.gunmetalAccent);
+    legPivot.add(hingeBlock);
     for (const sx of [-0.042, 0.042]) {
       const tube = new Mesh(new CylinderGeometry(0.019, 0.016, legLen, 10), mats.carbonFiber);
       tube.position.set(sx, -legLen * 0.5, 0);
       legPivot.add(tube);
     }
-    const clamp3 = new Mesh(new BoxGeometry(0.12, 0.06, 0.05), mats.gunmetalAccent);
-    clamp3.position.set(0, -legLen * 0.54, 0);
+    const midDist = legLen * 0.58;
+    const clamp3 = new Mesh(new BoxGeometry(0.13, 0.065, 0.055), mats.gunmetalAccent);
+    clamp3.position.set(0, -midDist, 0);
     legPivot.add(clamp3);
-    const foot = new Mesh(new CylinderGeometry(0.042, 0.052, 0.036, 12), mats.gripRubber);
-    foot.position.set(0, 0.018, spreadR);
+    const ankle = new Mesh(new BoxGeometry(0.11, 0.05, 0.05), mats.anodizedBlack);
+    ankle.position.set(0, -legLen, 0);
+    legPivot.add(ankle);
+    const foot = new Mesh(new CylinderGeometry(0.048, 0.058, 0.05, 14), mats.gripRubber);
+    foot.position.set(0, footY, spreadR);
     legRoot.add(foot);
-    const spreader = new Mesh(new BoxGeometry(0.026, 0.024, spreadR * 0.56), mats.gunmetalAccent);
-    spreader.position.set(0, height * 0.42, spreadR * 0.28);
+    const spreader = new Mesh(new BoxGeometry(0.028, 0.026, spreadRadiusAtMid), mats.gunmetalAccent);
+    spreader.position.set(0, spreadY, spreadRadiusAtMid * 0.5);
     legRoot.add(spreader);
   }
-  const spreadHub = new Mesh(new CylinderGeometry(0.06, 0.06, 0.05, 16), mats.anodizedBlack);
-  spreadHub.position.y = height * 0.42;
+  const spreadHub = new Mesh(new CylinderGeometry(0.065, 0.065, 0.06, 16), mats.anodizedBlack);
+  spreadHub.position.y = spreadY;
   root.add(spreadHub);
   return root;
 }
 
 // Experimental/CinemaCameras/CinemaCamerasBuilder.js
 function addCheesePlateHoles(parent, mat, w, d, y, nx = 4, nz = 5) {
-  const holeGeo = new CylinderGeometry(8e-3, 8e-3, 6e-3, 8);
+  const holeGeo = new CylinderGeometry(8e-3, 8e-3, 0.01, 8);
   for (let ix = 0; ix < nx; ix++) {
     for (let iz = 0; iz < nz; iz++) {
       const m = new Mesh(holeGeo, mat);
@@ -65142,48 +65203,54 @@ function createStudioDigitalCineCamera(mats) {
   const tripod = buildStudioTripod(mats, 1.24);
   root.add(tripod);
   const panGroup = new Group();
-  panGroup.position.y = 1.31;
+  panGroup.position.y = 1.32;
   root.add(panGroup);
-  const headBase = new Mesh(new CylinderGeometry(0.14, 0.15, 0.1, 24), mats.anodizedBlack);
+  const headBase = new Mesh(new CylinderGeometry(0.15, 0.17, 0.12, 24), mats.anodizedBlack);
   panGroup.add(headBase);
   const tiltGroup = new Group();
-  tiltGroup.position.y = 0.14;
+  tiltGroup.position.y = 0.12;
   panGroup.add(tiltGroup);
   const headCradle = new Mesh(new BoxGeometry(0.24, 0.16, 0.28), mats.gunmetalAccent);
-  headCradle.position.y = -0.02;
   tiltGroup.add(headCradle);
-  const panBar = new Mesh(new CylinderGeometry(0.014, 0.014, 0.72, 10), mats.anodizedBlack);
-  panBar.rotation.x = Math.PI * 0.5 + 0.35;
-  panBar.position.set(0.17, -0.14, -0.34);
-  tiltGroup.add(panBar);
-  const panGrip = new Mesh(new CylinderGeometry(0.022, 0.022, 0.2, 10), mats.gripRubber);
-  panGrip.rotation.x = Math.PI * 0.5 + 0.35;
-  panGrip.position.set(0.17, -0.26, -0.66);
-  tiltGroup.add(panGrip);
-  const bridge = new Mesh(new BoxGeometry(0.26, 0.055, 0.38), mats.anodizedBlack);
-  bridge.position.set(0, 0.09, 0.04);
+  const panRosette = new Group();
+  panRosette.position.set(0.14, 0, -0.06);
+  panRosette.rotation.x = -0.32;
+  tiltGroup.add(panRosette);
+  const rosetteKnob = new Mesh(new CylinderGeometry(0.036, 0.036, 0.05, 16), mats.anodizedBlack);
+  rosetteKnob.rotation.z = Math.PI * 0.5;
+  panRosette.add(rosetteKnob);
+  const panBar = new Mesh(new CylinderGeometry(0.013, 0.013, 0.58, 10), mats.anodizedBlack);
+  panBar.rotation.x = Math.PI * 0.5;
+  panBar.position.set(0.025, 0, -0.28);
+  panRosette.add(panBar);
+  const panGrip = new Mesh(new CylinderGeometry(0.022, 0.022, 0.19, 12), mats.gripRubber);
+  panGrip.rotation.x = Math.PI * 0.5;
+  panGrip.position.set(0.025, 0, -0.58);
+  panRosette.add(panGrip);
+  const bridge = new Mesh(new BoxGeometry(0.26, 0.065, 0.38), mats.anodizedBlack);
+  bridge.position.set(0, 0.105, 0.04);
   tiltGroup.add(bridge);
   for (const sx of [-0.052, 0.052]) {
-    const rod = new Mesh(new CylinderGeometry(0.01, 0.01, 0.98, 10), mats.carbonFiber);
+    const rod = new Mesh(new CylinderGeometry(0.011, 0.011, 0.94, 10), mats.carbonFiber);
     rod.rotation.x = Math.PI * 0.5;
-    rod.position.set(sx, 0.09, 0.34);
+    rod.position.set(sx, 0.105, 0.3);
     tiltGroup.add(rod);
   }
-  const bodyY = 0.29;
+  const bodyY = 0.28;
   const body = new Mesh(new BoxGeometry(0.26, 0.29, 0.48), mats.matteMagnesium);
   body.position.set(0, bodyY, -0.02);
   tiltGroup.add(body);
-  const topPlate = new Mesh(new BoxGeometry(0.22, 0.024, 0.44), mats.anodizedBlack);
+  const topPlate = new Mesh(new BoxGeometry(0.22, 0.026, 0.44), mats.anodizedBlack);
   topPlate.position.set(0, bodyY + 0.155, -0.02);
   tiltGroup.add(topPlate);
   addCheesePlateHoles(tiltGroup, mats.gunmetalAccent, 0.22, 0.44, bodyY + 0.168, 4, 6);
-  const handleFront = new Mesh(new BoxGeometry(0.048, 0.13, 0.045), mats.anodizedBlack);
+  const handleFront = new Mesh(new BoxGeometry(0.048, 0.14, 0.045), mats.anodizedBlack);
   handleFront.position.set(0, bodyY + 0.22, 0.12);
   tiltGroup.add(handleFront);
-  const handleRear = new Mesh(new BoxGeometry(0.048, 0.13, 0.045), mats.anodizedBlack);
+  const handleRear = new Mesh(new BoxGeometry(0.048, 0.14, 0.045), mats.anodizedBlack);
   handleRear.position.set(0, bodyY + 0.22, -0.18);
   tiltGroup.add(handleRear);
-  const handleBar = new Mesh(new BoxGeometry(0.052, 0.044, 0.4), mats.gripRubber);
+  const handleBar = new Mesh(new BoxGeometry(0.054, 0.046, 0.4), mats.gripRubber);
   handleBar.position.set(0, bodyY + 0.285, -0.04);
   tiltGroup.add(handleBar);
   for (let i = 0; i < 6; i++) {
@@ -65191,44 +65258,47 @@ function createStudioDigitalCineCamera(mats) {
     fin.position.set(0, bodyY - 0.07 + i * 0.026, -0.16);
     tiltGroup.add(fin);
   }
-  const tallyFront = new Mesh(new BoxGeometry(0.07, 0.022, 0.018), mats.tallyOff);
-  tallyFront.position.set(0, bodyY + 0.12, 0.225);
+  const tallyFront = new Mesh(new BoxGeometry(0.07, 0.022, 0.022), mats.tallyOff);
+  tallyFront.position.set(0, bodyY + 0.12, 0.22);
   tiltGroup.add(tallyFront);
-  const tallyRear = new Mesh(new BoxGeometry(0.08, 0.024, 0.018), mats.tallyOff);
-  tallyRear.position.set(0, bodyY + 0.12, -0.265);
+  const tallyRear = new Mesh(new BoxGeometry(0.08, 0.024, 0.022), mats.tallyOff);
+  tallyRear.position.set(0, bodyY + 0.12, -0.26);
   tiltGroup.add(tallyRear);
   const oled = createDynamicOledDisplay("CINE-PRO 65", "24.000");
-  const oledBezel = new Mesh(new BoxGeometry(0.022, 0.12, 0.21), mats.anodizedBlack);
-  oledBezel.position.set(-0.136, bodyY + 0.02, 0.04);
+  const oledBezel = new Mesh(new BoxGeometry(0.024, 0.12, 0.21), mats.anodizedBlack);
+  oledBezel.position.set(-0.134, bodyY + 0.02, 0.04);
   tiltGroup.add(oledBezel);
   const oledScreen = new Mesh(new PlaneGeometry(0.19, 0.095), oled.mat);
   oledScreen.rotation.y = -Math.PI * 0.5;
-  oledScreen.position.set(-0.148, bodyY + 0.02, 0.04);
+  oledScreen.position.set(-0.147, bodyY + 0.02, 0.04);
   tiltGroup.add(oledScreen);
-  const monArm = new Mesh(new CylinderGeometry(0.014, 0.014, 0.22, 8), mats.gunmetalAccent);
-  monArm.position.set(0.12, bodyY + 0.24, 0.04);
-  monArm.rotation.z = -0.55;
+  const monArm = new Mesh(new CylinderGeometry(0.015, 0.015, 0.24, 8), mats.gunmetalAccent);
+  monArm.position.set(0.11, bodyY + 0.23, 0.04);
+  monArm.rotation.z = -0.58;
   tiltGroup.add(monArm);
-  const monBody = new Mesh(new BoxGeometry(0.24, 0.14, 0.028), mats.anodizedBlack);
-  monBody.position.set(0.22, bodyY + 0.34, 0.04);
+  const monBody = new Mesh(new BoxGeometry(0.24, 0.14, 0.03), mats.anodizedBlack);
+  monBody.position.set(0.21, bodyY + 0.33, 0.04);
   monBody.rotation.y = -0.28;
   tiltGroup.add(monBody);
   const monFace = new Mesh(new PlaneGeometry(0.215, 0.118), oled.mat);
-  monFace.position.set(0.215, bodyY + 0.34, 0.024);
+  monFace.position.set(0.205, bodyY + 0.33, 0.023);
   monFace.rotation.y = Math.PI - 0.28;
   tiltGroup.add(monFace);
-  const battery = new Mesh(new BoxGeometry(0.17, 0.21, 0.11), mats.anodizedBlack);
-  battery.position.set(0, bodyY - 0.01, -0.32);
+  const battery = new Mesh(new BoxGeometry(0.17, 0.21, 0.12), mats.anodizedBlack);
+  battery.position.set(0, bodyY - 0.01, -0.31);
   tiltGroup.add(battery);
   const battStripe = new Mesh(new BoxGeometry(0.175, 0.018, 0.04), mats.accentYellow);
-  battStripe.position.set(0, bodyY + 0.06, -0.32);
+  battStripe.position.set(0, bodyY + 0.06, -0.31);
   tiltGroup.add(battStripe);
+  const evfBracket = new Mesh(new BoxGeometry(0.08, 0.032, 0.04), mats.gunmetalAccent);
+  evfBracket.position.set(-0.14, bodyY + 0.11, -0.08);
+  tiltGroup.add(evfBracket);
   const evfTube = new Mesh(new CylinderGeometry(0.036, 0.042, 0.26, 16), mats.anodizedBlack);
   evfTube.rotation.x = Math.PI * 0.5;
-  evfTube.position.set(-0.175, bodyY + 0.12, -0.14);
+  evfTube.position.set(-0.175, bodyY + 0.11, -0.15);
   tiltGroup.add(evfTube);
   const evfCup = new Mesh(new TorusGeometry(0.044, 0.014, 10, 18), mats.gripRubber);
-  evfCup.position.set(-0.175, bodyY + 0.12, -0.27);
+  evfCup.position.set(-0.175, bodyY + 0.11, -0.28);
   tiltGroup.add(evfCup);
   const lens = buildCinemaLens(mats, {
     length: 0.44,
@@ -65237,11 +65307,11 @@ function createStudioDigitalCineCamera(mats) {
     accentMat: mats.accentYellow,
     hasMotor: true
   });
-  lens.group.position.set(0, bodyY, 0.22);
+  lens.group.position.set(0, bodyY, 0.21);
   tiltGroup.add(lens.group);
-  const matteBox = buildSwingAwayMatteBox(mats, 0.42, 0.28);
-  matteBox.swingPivot.position.set(-0.25, bodyY, 0.65);
-  tiltGroup.add(matteBox.swingPivot);
+  const matteBox = buildSwingAwayMatteBox(mats, 0.4, 0.28, bodyY - 0.105);
+  matteBox.root.position.set(0, bodyY, 0.64);
+  tiltGroup.add(matteBox.root);
   let matteSwingOpen = false;
   let swingAmt = 0;
   let frameCounter = 0;
@@ -65286,16 +65356,23 @@ function createImax65FilmCamera(mats) {
   root.name = "CinemaCam_Chrono65IMAX";
   const dollyBase = new Group();
   root.add(dollyBase);
-  const deck = new Mesh(new BoxGeometry(1.12, 0.1, 1.42), mats.castIron);
-  deck.position.y = 0.24;
+  const deck = new Mesh(new BoxGeometry(1.06, 0.12, 1.38), mats.castIron);
+  deck.position.y = 0.25;
   dollyBase.add(deck);
-  const deckTrim = new Mesh(new BoxGeometry(1.15, 0.03, 1.45), mats.accentYellow);
-  deckTrim.position.y = 0.28;
+  const deckTrim = new Mesh(new BoxGeometry(1.09, 0.028, 1.41), mats.accentYellow);
+  deckTrim.position.y = 0.31;
   dollyBase.add(deckTrim);
   const wheelGeo = new CylinderGeometry(0.18, 0.18, 0.1, 20);
   wheelGeo.rotateZ(Math.PI * 0.5);
-  for (const sx of [-0.52, 0.52]) {
-    for (const sz of [-0.52, 0.52]) {
+  for (const sz of [-0.48, 0.48]) {
+    const axle = new Mesh(new CylinderGeometry(0.034, 0.034, 1.28, 12), mats.gunmetalAccent);
+    axle.rotation.z = Math.PI * 0.5;
+    axle.position.set(0, 0.18, sz);
+    dollyBase.add(axle);
+    for (const sx of [-0.62, 0.62]) {
+      const fork = new Mesh(new BoxGeometry(0.06, 0.12, 0.09), mats.castIron);
+      fork.position.set(sx * 0.85, 0.22, sz);
+      dollyBase.add(fork);
       const w = new Mesh(wheelGeo, mats.gripRubber);
       w.position.set(sx, 0.18, sz);
       dollyBase.add(w);
@@ -65305,24 +65382,32 @@ function createImax65FilmCamera(mats) {
       dollyBase.add(hub);
     }
   }
-  const outerCol = new Mesh(new CylinderGeometry(0.16, 0.19, 0.72, 22), mats.anodizedBlack);
-  outerCol.position.y = 0.64;
+  const colCollar = new Mesh(new CylinderGeometry(0.24, 0.28, 0.08, 24), mats.gunmetalAccent);
+  colCollar.position.y = 0.34;
+  dollyBase.add(colCollar);
+  const outerCol = new Mesh(new CylinderGeometry(0.16, 0.19, 0.68, 22), mats.anodizedBlack);
+  outerCol.position.y = 0.68;
   dollyBase.add(outerCol);
   const riserGroup = new Group();
   riserGroup.position.y = 1.05;
   dollyBase.add(riserGroup);
-  const chromeRam = new Mesh(new CylinderGeometry(0.11, 0.11, 0.75, 22), mats.polishedChrome);
-  chromeRam.position.y = -0.25;
+  const chromeRam = new Mesh(new CylinderGeometry(0.115, 0.115, 0.88, 22), mats.polishedChrome);
+  chromeRam.position.y = -0.34;
   riserGroup.add(chromeRam);
+  const riserFlange = new Mesh(new CylinderGeometry(0.19, 0.17, 0.075, 24), mats.anodizedBlack);
+  riserFlange.position.y = 0.09;
+  riserGroup.add(riserFlange);
   const panGroup = new Group();
-  panGroup.position.y = 0.16;
+  panGroup.position.y = 0.14;
   riserGroup.add(panGroup);
+  const panDisc = new Mesh(new CylinderGeometry(0.17, 0.18, 0.08, 24), mats.gunmetalAccent);
+  panGroup.add(panDisc);
   const tiltGroup = new Group();
-  tiltGroup.position.y = 0.16;
+  tiltGroup.position.y = 0.11;
   panGroup.add(tiltGroup);
-  const headBlock = new Mesh(new BoxGeometry(0.38, 0.18, 0.44), mats.gunmetalAccent);
+  const headBlock = new Mesh(new BoxGeometry(0.38, 0.16, 0.44), mats.gunmetalAccent);
   tiltGroup.add(headBlock);
-  const bodyY = 0.34;
+  const bodyY = 0.29;
   const mainBody = new Mesh(new BoxGeometry(0.46, 0.44, 0.62), mats.machinedAluminum);
   mainBody.position.set(0, bodyY, 0.02);
   tiltGroup.add(mainBody);
@@ -65332,10 +65417,10 @@ function createImax65FilmCamera(mats) {
     tiltGroup.add(plate);
   }
   const tally = new Mesh(new BoxGeometry(0.1, 0.028, 0.024), mats.tallyOff);
-  tally.position.set(0, bodyY + 0.18, 0.335);
+  tally.position.set(0, bodyY + 0.18, 0.33);
   tiltGroup.add(tally);
   const magGroup = new Group();
-  magGroup.position.set(0, bodyY + 0.38, -0.14);
+  magGroup.position.set(0, bodyY + 0.36, -0.14);
   tiltGroup.add(magGroup);
   const magHousing = new Mesh(new BoxGeometry(0.56, 0.32, 0.88), mats.anodizedBlack);
   magGroup.add(magHousing);
@@ -65350,10 +65435,10 @@ function createImax65FilmCamera(mats) {
     const reelGrp = new Group();
     reelGrp.position.set(0, 0.04, rz);
     magGroup.add(reelGrp);
-    const flange = new Mesh(new CylinderGeometry(0.19, 0.19, 0.015, 24), mats.machinedAluminum);
+    const flange = new Mesh(new CylinderGeometry(0.19, 0.19, 0.016, 24), mats.machinedAluminum);
     flange.position.y = 0.075;
     reelGrp.add(flange);
-    const filmRoll = new Mesh(new CylinderGeometry(0.17, 0.17, 0.11, 24), mats.filmRibbon);
+    const filmRoll = new Mesh(new CylinderGeometry(0.17, 0.17, 0.12, 24), mats.filmRibbon);
     reelGrp.add(filmRoll);
     for (let s = 0; s < 4; s++) {
       const bar = new Mesh(new BoxGeometry(0.32, 0.018, 0.026), mats.accentRed);
@@ -65366,13 +65451,16 @@ function createImax65FilmCamera(mats) {
   const filmStrip = new Mesh(new BoxGeometry(0.01, 0.1, 0.42), mats.filmRibbon);
   filmStrip.position.set(0.18, 0.04, 0);
   magGroup.add(filmStrip);
-  const footageNeedle = new Mesh(new BoxGeometry(0.014, 0.065, 0.012), mats.accentRed);
+  const dialFace = new Mesh(new CylinderGeometry(0.068, 0.068, 0.022, 18), mats.whiteDisc);
+  dialFace.rotation.z = Math.PI * 0.5;
+  dialFace.position.set(-0.242, bodyY + 0.06, -0.14);
+  tiltGroup.add(dialFace);
+  const footageNeedle = new Mesh(new BoxGeometry(0.016, 0.065, 0.012), mats.accentRed);
   footageNeedle.position.set(-0.255, bodyY + 0.06, -0.14);
   tiltGroup.add(footageNeedle);
-  const dialFace = new Mesh(new CylinderGeometry(0.068, 0.068, 0.016, 18), mats.whiteDisc);
-  dialFace.rotation.z = Math.PI * 0.5;
-  dialFace.position.set(-0.246, bodyY + 0.06, -0.14);
-  tiltGroup.add(dialFace);
+  const finderMount = new Mesh(new BoxGeometry(0.08, 0.055, 0.08), mats.gunmetalAccent);
+  finderMount.position.set(-0.25, bodyY - 0.05, -0.12);
+  tiltGroup.add(finderMount);
   const finder = new Mesh(new CylinderGeometry(0.036, 0.044, 0.44, 16), mats.machinedAluminum);
   finder.rotation.x = Math.PI * 0.5;
   finder.position.set(-0.28, bodyY - 0.05, -0.26);
@@ -65385,7 +65473,7 @@ function createImax65FilmCamera(mats) {
     accentMat: mats.accentRed,
     hasMotor: true
   });
-  lens.group.position.set(0, bodyY - 0.02, 0.33);
+  lens.group.position.set(0, bodyY - 0.02, 0.32);
   tiltGroup.add(lens.group);
   let elevated = false;
   let elevAmt = 0;
@@ -65424,12 +65512,16 @@ function createVintageMitchell35Camera(mats) {
   root.name = "CinemaCam_MitchellNC35";
   root.add(buildStudioTripod(mats, 1.18));
   const panGroup = new Group();
-  panGroup.position.y = 1.25;
+  panGroup.position.y = 1.29;
   root.add(panGroup);
   const gearBox = new Mesh(new BoxGeometry(0.32, 0.16, 0.34), mats.vintagePewter);
   panGroup.add(gearBox);
   const makeHandwheel = () => {
     const g = new Group();
+    const shaft = new Mesh(new CylinderGeometry(0.022, 0.022, 0.1, 12), mats.gunmetalAccent);
+    shaft.rotation.x = Math.PI * 0.5;
+    shaft.position.z = -0.05;
+    g.add(shaft);
     const rim = new Mesh(new TorusGeometry(0.11, 0.014, 10, 22), mats.polishedChrome);
     g.add(rim);
     for (let i = 0; i < 3; i++) {
@@ -65444,26 +65536,32 @@ function createVintageMitchell35Camera(mats) {
     return g;
   };
   const panWheel = makeHandwheel();
-  panWheel.position.set(-0.22, -0.02, 0.06);
+  panWheel.position.set(-0.22, -0.01, 0.05);
   panWheel.rotation.y = -Math.PI * 0.5;
   panGroup.add(panWheel);
   const tiltWheel = makeHandwheel();
-  tiltWheel.position.set(0.06, -0.02, -0.22);
+  tiltWheel.position.set(0.05, -0.01, -0.23);
+  tiltWheel.rotation.y = Math.PI;
   panGroup.add(tiltWheel);
   const tiltGroup = new Group();
-  tiltGroup.position.y = 0.16;
+  tiltGroup.position.y = 0.11;
   panGroup.add(tiltGroup);
-  const cradle = new Mesh(new BoxGeometry(0.3, 0.07, 0.42), mats.anodizedBlack);
+  const rocker = new Mesh(new CylinderGeometry(0.14, 0.14, 0.28, 18), mats.gunmetalAccent);
+  rocker.rotation.z = Math.PI * 0.5;
+  rocker.position.y = -0.02;
+  tiltGroup.add(rocker);
+  const cradle = new Mesh(new BoxGeometry(0.32, 0.07, 0.42), mats.anodizedBlack);
+  cradle.position.y = 0.055;
   tiltGroup.add(cradle);
   const bodyY = 0.26;
   const body = new Mesh(new BoxGeometry(0.3, 0.36, 0.44), mats.vintagePewter);
   body.position.set(0, bodyY, -0.02);
   tiltGroup.add(body);
-  const magBase = new Mesh(new BoxGeometry(0.14, 0.14, 0.24), mats.vintagePewter);
-  magBase.position.set(0, bodyY + 0.24, -0.04);
+  const magBase = new Mesh(new BoxGeometry(0.14, 0.16, 0.26), mats.vintagePewter);
+  magBase.position.set(0, bodyY + 0.24, -0.02);
   tiltGroup.add(magBase);
   const earSpinners = [];
-  for (const sz of [-0.21, 0.17]) {
+  for (const sz of [-0.2, 0.16]) {
     const drum = new Mesh(new CylinderGeometry(0.21, 0.21, 0.12, 28), mats.anodizedBlack);
     drum.rotation.z = Math.PI * 0.5;
     drum.position.set(0, bodyY + 0.44, sz);
@@ -65479,6 +65577,9 @@ function createVintageMitchell35Camera(mats) {
     hub.add(knob);
     earSpinners.push(hub);
   }
+  const finderBracket = new Mesh(new BoxGeometry(0.08, 0.07, 0.16), mats.gunmetalAccent);
+  finderBracket.position.set(-0.16, bodyY + 0.04, 0.02);
+  tiltGroup.add(finderBracket);
   const sideFinder = new Mesh(new BoxGeometry(0.1, 0.11, 0.38), mats.vintagePewter);
   sideFinder.position.set(-0.22, bodyY + 0.04, 0.02);
   tiltGroup.add(sideFinder);
@@ -65489,27 +65590,24 @@ function createVintageMitchell35Camera(mats) {
   rearCup.rotation.x = Math.PI * 0.5;
   rearCup.position.set(-0.22, bodyY + 0.04, -0.22);
   tiltGroup.add(rearCup);
-  const brassDial = new Mesh(new CylinderGeometry(0.055, 0.055, 0.025, 18), mats.machinedBrass);
+  const brassDial = new Mesh(new CylinderGeometry(0.055, 0.055, 0.028, 18), mats.machinedBrass);
   brassDial.rotation.z = Math.PI * 0.5;
-  brassDial.position.set(0.16, bodyY - 0.04, -0.05);
+  brassDial.position.set(0.158, bodyY - 0.04, -0.05);
   tiltGroup.add(brassDial);
   const tally = new Mesh(new SphereGeometry(0.022, 10, 10), mats.tallyOff);
-  tally.position.set(0, bodyY + 0.2, 0.19);
+  tally.position.set(0, bodyY + 0.19, 0.19);
   tiltGroup.add(tally);
   const turretPivot = new Group();
-  turretPivot.position.set(0, bodyY + 0.02, 0.21);
+  turretPivot.position.set(0, bodyY + 0.02, 0.205);
   tiltGroup.add(turretPivot);
-  const turretPlate = new Mesh(new CylinderGeometry(0.175, 0.185, 0.045, 28), mats.polishedChrome);
+  const turretPlate = new Mesh(new CylinderGeometry(0.175, 0.185, 0.05, 28), mats.polishedChrome);
   turretPlate.rotation.x = Math.PI * 0.5;
   turretPivot.add(turretPlate);
   const turretLenses = [];
   const lensSpecs = [
     { length: 0.24, frontR: 0.072, rearR: 0.058, accentMat: mats.machinedBrass },
-    // 25mm Wide
     { length: 0.34, frontR: 0.082, rearR: 0.062, accentMat: mats.accentRed },
-    // 50mm Standard
     { length: 0.48, frontR: 0.095, rearR: 0.065, accentMat: mats.polishedChrome }
-    // 100mm Telephoto
   ];
   for (let i = 0; i < 3; i++) {
     const a = -Math.PI * 0.5 + i / 3 * Math.PI * 2;
@@ -65518,7 +65616,7 @@ function createVintageMitchell35Camera(mats) {
       barrelMat: mats.polishedChrome,
       hasMotor: false
     });
-    l.group.position.set(Math.cos(a) * 0.092, Math.sin(a) * 0.092, 0.018);
+    l.group.position.set(Math.cos(a) * 0.092, Math.sin(a) * 0.092, 0.016);
     turretPivot.add(l.group);
     turretLenses.push(l);
   }
@@ -65563,42 +65661,54 @@ function createVintageMitchell35Camera(mats) {
 function createGyroGimbalCineCamera(mats) {
   const root = new Group();
   root.name = "CinemaCam_ApexRoninGimbal";
-  const standBase = new Mesh(new CylinderGeometry(0.42, 0.46, 0.04, 24), mats.anodizedBlack);
-  standBase.position.y = 0.02;
+  const standBase = new Mesh(new CylinderGeometry(0.46, 0.5, 0.05, 28), mats.castIron);
+  standBase.position.y = 0.025;
   root.add(standBase);
-  const standPost = new Mesh(new CylinderGeometry(0.026, 0.032, 0.78, 12), mats.gunmetalAccent);
-  standPost.position.y = 0.41;
-  root.add(standPost);
+  const rearMast = new Mesh(new CylinderGeometry(0.036, 0.044, 2.28, 16), mats.anodizedBlack);
+  rearMast.position.set(0, 1.15, -0.34);
+  root.add(rearMast);
+  const mastFoot = new Mesh(new BoxGeometry(0.14, 0.08, 0.42), mats.castIron);
+  mastFoot.position.set(0, 0.06, -0.17);
+  root.add(mastFoot);
+  const topArm = new Mesh(new BoxGeometry(0.068, 0.068, 0.44), mats.gunmetalAccent);
+  topArm.position.set(0, 2.26, -0.15);
+  root.add(topArm);
+  const suspCable = new Mesh(new CylinderGeometry(0.012, 0.012, 0.32, 10), mats.polishedChrome);
+  suspCable.position.set(0, 2.1, 0);
+  root.add(suspCable);
+  const ringRadius = 0.54;
   const ringRig = new Group();
-  ringRig.position.y = 1.48;
+  ringRig.position.set(0, 1.44, 0);
   root.add(ringRig);
-  const ringRadius = 0.56;
+  const hookClamp = new Mesh(new CylinderGeometry(0.03, 0.03, 0.09, 12), mats.polishedChrome);
+  hookClamp.position.set(0, ringRadius + 0.04, 0);
+  ringRig.add(hookClamp);
   const ringTorus = new Mesh(new TorusGeometry(ringRadius, 0.022, 12, 40), mats.carbonFiber);
   ringRig.add(ringTorus);
   for (const sx of [-1, 1]) {
-    const grip = new Mesh(new CylinderGeometry(0.03, 0.03, 0.24, 12), mats.gripRubber);
+    const grip = new Mesh(new CylinderGeometry(0.032, 0.032, 0.24, 12), mats.gripRubber);
     grip.position.set(sx * ringRadius, 0, 0);
     ringRig.add(grip);
   }
-  const topBar = new Mesh(new BoxGeometry(0.32, 0.042, 0.055), mats.anodizedBlack);
+  const topBar = new Mesh(new BoxGeometry(0.32, 0.044, 0.058), mats.anodizedBlack);
   topBar.position.set(0, ringRadius - 0.01, 0);
   ringRig.add(topBar);
   const yawMotor = new Group();
-  yawMotor.position.set(0, ringRadius - 0.06, 0);
+  yawMotor.position.set(0, ringRadius - 0.055, 0);
   ringRig.add(yawMotor);
   const yawHousing = new Mesh(new CylinderGeometry(0.062, 0.062, 0.065, 20), mats.anodizedBlack);
   yawMotor.add(yawHousing);
   const yawStripe = new Mesh(new TorusGeometry(0.063, 6e-3, 8, 20), mats.accentRed);
   yawStripe.rotation.x = Math.PI * 0.5;
   yawMotor.add(yawStripe);
-  const dropArm = new Mesh(new BoxGeometry(0.048, 0.46, 0.048), mats.carbonFiber);
-  dropArm.position.set(0, -0.24, -0.18);
-  yawMotor.add(dropArm);
   const topDrop = new Mesh(new BoxGeometry(0.048, 0.048, 0.22), mats.carbonFiber);
   topDrop.position.set(0, -0.04, -0.09);
   yawMotor.add(topDrop);
+  const dropArm = new Mesh(new BoxGeometry(0.048, 0.45, 0.048), mats.carbonFiber);
+  dropArm.position.set(0, -0.24, -0.18);
+  yawMotor.add(dropArm);
   const rollMotor = new Group();
-  rollMotor.position.set(0, -0.46, -0.18);
+  rollMotor.position.set(0, -0.45, -0.18);
   yawMotor.add(rollMotor);
   const rollCyl = new Mesh(new CylinderGeometry(0.058, 0.058, 0.06, 20), mats.anodizedBlack);
   rollCyl.rotation.x = Math.PI * 0.5;
@@ -65610,26 +65720,30 @@ function createGyroGimbalCineCamera(mats) {
     const sideArm = new Mesh(new BoxGeometry(0.036, 0.042, 0.26), mats.carbonFiber);
     sideArm.position.set(sx * 0.22, 0, 0.16);
     rollMotor.add(sideArm);
-    const pMotor = new Mesh(new CylinderGeometry(0.05, 0.05, 0.048, 18), mats.anodizedBlack);
+    const pMotor = new Mesh(new CylinderGeometry(0.05, 0.05, 0.055, 18), mats.anodizedBlack);
     pMotor.rotation.z = Math.PI * 0.5;
-    pMotor.position.set(sx * 0.23, 0, 0.26);
+    pMotor.position.set(sx * 0.215, 0, 0.26);
     rollMotor.add(pMotor);
+    const spindle = new Mesh(new CylinderGeometry(0.02, 0.02, 0.14, 12), mats.gunmetalAccent);
+    spindle.rotation.z = Math.PI * 0.5;
+    spindle.position.set(sx * 0.15, 0, 0.26);
+    rollMotor.add(spindle);
   }
   const pitchMotor = new Group();
   pitchMotor.position.set(0, 0, 0.26);
   rollMotor.add(pitchMotor);
-  const cubeBody = new Mesh(new BoxGeometry(0.2, 0.2, 0.26), mats.matteMagnesium);
+  const cubeBody = new Mesh(new BoxGeometry(0.22, 0.2, 0.26), mats.matteMagnesium);
   pitchMotor.add(cubeBody);
-  const redAccent = new Mesh(new BoxGeometry(0.208, 0.022, 0.16), mats.accentRed);
+  const redAccent = new Mesh(new BoxGeometry(0.226, 0.022, 0.16), mats.accentRed);
   redAccent.position.y = 0.085;
   pitchMotor.add(redAccent);
   for (const sx of [-0.06, 0.06]) {
     const ant = new Mesh(new CylinderGeometry(6e-3, 8e-3, 0.16, 8), mats.anodizedBlack);
-    ant.position.set(sx, 0.18, -0.08);
+    ant.position.set(sx, 0.16, -0.08);
     pitchMotor.add(ant);
   }
-  const tally = new Mesh(new BoxGeometry(0.065, 0.018, 0.016), mats.tallyOff);
-  tally.position.set(0, 0.08, 0.135);
+  const tally = new Mesh(new BoxGeometry(0.065, 0.018, 0.018), mats.tallyOff);
+  tally.position.set(0, 0.08, 0.13);
   pitchMotor.add(tally);
   const oled = createDynamicOledDisplay("APEX 8K-G", "120.00");
   const rearMon = new Mesh(new PlaneGeometry(0.16, 0.09), oled.mat);
@@ -65643,38 +65757,49 @@ function createGyroGimbalCineCamera(mats) {
     accentMat: mats.accentRed,
     hasMotor: true
   });
-  lens.group.position.set(0, 0, 0.13);
+  lens.group.position.set(0, 0, 0.125);
   pitchMotor.add(lens.group);
   let stabDemo = true;
   let demoAmt = 1;
   let elapsed = 0;
   let frameCounter = 0;
   let oledTimer = 0;
+  const _hookW = new Vector3();
+  const _topPt = new Vector3(0, 2.26, 0);
+  const _up = new Vector3(0, 1, 0);
   return {
     id: "cam-gimbal",
     name: "APEX-RONIN CINE \u2014 3-Axis Gyro Gimbal Rig",
-    subtitle: "8K 120FPS Cinema Cube \u2022 3-Axis Brushless Stabilization Motors \u2022 Dual-Grip Carbon Ring \u2022 Active Horizon Lock",
+    subtitle: "8K 120FPS Cinema Cube \u2022 3-Axis Brushless Stabilization Motors \u2022 EasyRig Suspended Carbon Ring \u2022 Active Horizon Lock",
     specs: [
       ["Stabilization", "3-Axis Brushless Yaw / Roll / Pitch Motors"],
       ["Camera Cube", "8K 120FPS Box Cine + Wireless Video TX"],
       ["Optics", "35mm T1.5 Compact Cine Prime + FIZ Motor"],
-      ["Demo Mode", "Operator Ring Shake vs Rock-Steady Horizon"]
+      ["Suspension", "Overhead EasyRig Arch + Active Horizon Lock"]
     ],
     specialLabel: "Toggle Active Gyro Shake Demo",
     root,
     toggleSpecial() {
       stabDemo = !stabDemo;
-      return stabDemo ? "ACTIVE GYRO LOCK DEMO" : "STATIC DOCKED";
+      return stabDemo ? "ACTIVE GYRO LOCK DEMO" : "STATIC SUSPENDED";
     },
     update(dt, { recording, iris01, focus01, panRad, tiltRad }) {
       elapsed += dt;
       demoAmt += ((stabDemo ? 1 : 0) - demoAmt) * Math.min(1, dt * 4);
-      const ringRoll = Math.sin(elapsed * 2.1) * 0.32 * demoAmt;
-      const ringPitch = Math.cos(elapsed * 1.65) * 0.24 * demoAmt;
-      const ringYaw = Math.sin(elapsed * 1.2) * 0.22 * demoAmt;
-      const bobY = Math.sin(elapsed * 3.3) * 0.08 * demoAmt;
-      ringRig.position.y = 1.48 + bobY;
+      const ringRoll = Math.sin(elapsed * 2.1) * 0.28 * demoAmt;
+      const ringPitch = Math.cos(elapsed * 1.65) * 0.22 * demoAmt;
+      const ringYaw = Math.sin(elapsed * 1.2) * 0.2 * demoAmt;
+      const bobY = Math.sin(elapsed * 3.3) * 0.06 * demoAmt;
+      ringRig.position.y = 1.44 + bobY;
       ringRig.rotation.set(ringPitch, ringYaw, ringRoll);
+      ringRig.updateMatrixWorld(true);
+      hookClamp.getWorldPosition(_hookW);
+      root.worldToLocal(_hookW);
+      const dir = _hookW.clone().sub(_topPt);
+      const len = Math.max(0.08, dir.length());
+      suspCable.scale.set(1, len / 0.32, 1);
+      suspCable.position.copy(_topPt).addScaledVector(dir, 0.5);
+      suspCable.quaternion.setFromUnitVectors(_up, dir.normalize());
       yawMotor.rotation.y = -ringYaw + panRad;
       rollMotor.rotation.z = -ringRoll;
       pitchMotor.rotation.x = -ringPitch - tiltRad;
@@ -65692,13 +65817,20 @@ function createGyroGimbalCineCamera(mats) {
 function createTechnocraneCamera(mats) {
   const root = new Group();
   root.name = "CinemaCam_TitanCrane30";
-  const chassis = new Mesh(new BoxGeometry(1.18, 0.18, 1.62), mats.castIron);
+  const chassis = new Mesh(new BoxGeometry(1.16, 0.18, 1.62), mats.castIron);
   chassis.position.y = 0.34;
   root.add(chassis);
   const wGeo = new CylinderGeometry(0.22, 0.22, 0.12, 20);
   wGeo.rotateZ(Math.PI * 0.5);
-  for (const sx of [-0.62, 0.62]) {
-    for (const sz of [-0.62, 0.62]) {
+  for (const sz of [-0.62, 0.62]) {
+    const axle = new Mesh(new CylinderGeometry(0.04, 0.04, 1.32, 12), mats.gunmetalAccent);
+    axle.rotation.z = Math.PI * 0.5;
+    axle.position.set(0, 0.22, sz);
+    root.add(axle);
+    for (const sx of [-0.62, 0.62]) {
+      const fork = new Mesh(new BoxGeometry(0.07, 0.16, 0.1), mats.castIron);
+      fork.position.set(sx * 0.85, 0.26, sz);
+      root.add(fork);
       const w = new Mesh(wGeo, mats.gripRubber);
       w.position.set(sx, 0.22, sz);
       root.add(w);
@@ -65709,13 +65841,27 @@ function createTechnocraneCamera(mats) {
     }
   }
   const craneYaw = new Group();
-  craneYaw.position.set(0, 0.44, -0.15);
+  craneYaw.position.set(0, 0.42, -0.15);
   root.add(craneYaw);
-  const turretPost = new Mesh(new CylinderGeometry(0.2, 0.25, 1.18, 22), mats.anodizedBlack);
-  turretPost.position.y = 0.59;
+  const baseRing = new Mesh(new CylinderGeometry(0.32, 0.36, 0.1, 24), mats.gunmetalAccent);
+  craneYaw.add(baseRing);
+  const turretPost = new Mesh(new CylinderGeometry(0.2, 0.25, 1.12, 22), mats.anodizedBlack);
+  turretPost.position.y = 0.56;
   craneYaw.add(turretPost);
+  const yokeBase = new Mesh(new BoxGeometry(0.42, 0.09, 0.34), mats.gunmetalAccent);
+  yokeBase.position.y = 1.12;
+  craneYaw.add(yokeBase);
+  for (const sx of [-0.17, 0.17]) {
+    const cheek = new Mesh(new BoxGeometry(0.06, 0.32, 0.24), mats.gunmetalAccent);
+    cheek.position.set(sx, 1.26, 0);
+    craneYaw.add(cheek);
+  }
+  const pivotPin = new Mesh(new CylinderGeometry(0.042, 0.042, 0.44, 16), mats.polishedChrome);
+  pivotPin.rotation.z = Math.PI * 0.5;
+  pivotPin.position.y = 1.32;
+  craneYaw.add(pivotPin);
   const boomPitch = new Group();
-  boomPitch.position.set(0, 1.24, 0);
+  boomPitch.position.set(0, 1.32, 0);
   craneYaw.add(boomPitch);
   const outerBoom = new Mesh(new BoxGeometry(0.24, 0.26, 2.85), mats.carbonFiber);
   outerBoom.position.set(0, 0, 0.28);
@@ -65723,40 +65869,53 @@ function createTechnocraneCamera(mats) {
   const stripe = new Mesh(new BoxGeometry(0.248, 0.032, 2.6), mats.accentYellow);
   stripe.position.set(0, 0.08, 0.28);
   boomPitch.add(stripe);
+  const weightRail = new Mesh(new BoxGeometry(0.16, 0.14, 0.85), mats.gunmetalAccent);
+  weightRail.position.set(0, 0, -1.18);
+  boomPitch.add(weightRail);
   for (let i = 0; i < 6; i++) {
-    const plate = new Mesh(new BoxGeometry(0.56, 0.34, 0.065), mats.castIron);
-    plate.position.set(0, 0.02, -0.96 - i * 0.08);
+    const plate = new Mesh(new BoxGeometry(0.56, 0.34, 0.068), mats.castIron);
+    plate.position.set(0, 0.02, -0.96 - i * 0.082);
     boomPitch.add(plate);
   }
+  const frontCollar = new Mesh(new BoxGeometry(0.28, 0.3, 0.12), mats.gunmetalAccent);
+  frontCollar.position.set(0, 0, 1.68);
+  boomPitch.add(frontCollar);
   const innerBoomGroup = new Group();
-  innerBoomGroup.position.set(0, 0, 1.45);
+  innerBoomGroup.position.set(0, 0, 1.15);
   boomPitch.add(innerBoomGroup);
-  const innerTube = new Mesh(new BoxGeometry(0.17, 0.18, 1.85), mats.gunmetalAccent);
-  innerTube.position.set(0, 0, 0.2);
+  const innerTube = new Mesh(new BoxGeometry(0.17, 0.18, 2.15), mats.gunmetalAccent);
+  innerTube.position.set(0, 0, 0.1);
   innerBoomGroup.add(innerTube);
+  const noseClevis = new Mesh(new BoxGeometry(0.22, 0.22, 0.18), mats.anodizedBlack);
+  noseClevis.position.set(0, 0, 1.16);
+  innerBoomGroup.add(noseClevis);
   const levelHead = new Group();
-  levelHead.position.set(0, -0.05, 1.14);
+  levelHead.position.set(0, -0.02, 1.16);
   innerBoomGroup.add(levelHead);
-  const noseBracket = new Mesh(new CylinderGeometry(0.085, 0.085, 0.22, 18), mats.anodizedBlack);
-  noseBracket.position.y = -0.11;
+  const noseBracket = new Mesh(new CylinderGeometry(0.088, 0.088, 0.26, 18), mats.anodizedBlack);
+  noseBracket.position.y = -0.12;
   levelHead.add(noseBracket);
   const remotePan = new Group();
-  remotePan.position.y = -0.24;
+  remotePan.position.y = -0.25;
   levelHead.add(remotePan);
-  const lArmTop = new Mesh(new BoxGeometry(0.46, 0.055, 0.08), mats.anodizedBlack);
+  const lArmTop = new Mesh(new BoxGeometry(0.48, 0.06, 0.09), mats.anodizedBlack);
   remotePan.add(lArmTop);
   for (const sx of [-1, 1]) {
-    const side = new Mesh(new BoxGeometry(0.055, 0.44, 0.08), mats.anodizedBlack);
+    const side = new Mesh(new BoxGeometry(0.058, 0.44, 0.09), mats.anodizedBlack);
     side.position.set(sx * 0.22, -0.22, 0);
     remotePan.add(side);
+    const axle = new Mesh(new CylinderGeometry(0.026, 0.026, 0.16, 12), mats.polishedChrome);
+    axle.rotation.z = Math.PI * 0.5;
+    axle.position.set(sx * 0.15, -0.34, 0);
+    remotePan.add(axle);
   }
   const remoteTilt = new Group();
   remoteTilt.position.y = -0.34;
   remotePan.add(remoteTilt);
   const camBody = new Mesh(new BoxGeometry(0.24, 0.24, 0.42), mats.matteMagnesium);
   remoteTilt.add(camBody);
-  const tally = new Mesh(new BoxGeometry(0.08, 0.022, 0.018), mats.tallyOff);
-  tally.position.set(0, 0.11, 0.215);
+  const tally = new Mesh(new BoxGeometry(0.08, 0.022, 0.022), mats.tallyOff);
+  tally.position.set(0, 0.11, 0.21);
   remoteTilt.add(tally);
   const zoomLens = buildCinemaLens(mats, {
     length: 0.62,
@@ -65790,12 +65949,12 @@ function createTechnocraneCamera(mats) {
     update(dt, { recording, iris01, focus01, panRad, tiltRad }) {
       elapsed += dt;
       sweepAmt += ((craneSweeping ? 1 : 0) - sweepAmt) * Math.min(1, dt * 3);
-      const ext = (0.5 + 0.5 * Math.sin(elapsed * 0.72)) * 0.95 * sweepAmt;
+      const ext = (0.5 + 0.5 * Math.sin(elapsed * 0.72)) * 0.82 * sweepAmt;
       const pitch = (-0.12 - Math.sin(elapsed * 0.55) * 0.24) * sweepAmt;
       const yaw = Math.sin(elapsed * 0.42) * 0.48 * sweepAmt;
       craneYaw.rotation.y = yaw;
       boomPitch.rotation.x = pitch;
-      innerBoomGroup.position.z = 1.05 + ext;
+      innerBoomGroup.position.z = 1.15 + ext;
       levelHead.rotation.x = -pitch;
       remotePan.rotation.y = panRad - yaw * 0.6;
       remoteTilt.rotation.x = -tiltRad;
