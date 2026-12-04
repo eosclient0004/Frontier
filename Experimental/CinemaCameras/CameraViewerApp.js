@@ -3,10 +3,10 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createCameraMaterialLibrary } from "./CameraMaterials.js";
 import {
   createGyroGimbalCineCamera,
+  createHighSpeedSliderCineCamera,
   createImax65FilmCamera,
   createStudioDigitalCineCamera,
   createTechnocraneCamera,
-  createVintageMitchell35Camera,
 } from "./CinemaCamerasBuilder.js";
 
 /*==========================================================================================================================================
@@ -112,11 +112,11 @@ export async function bootCinemaCameraStudio() {
   grid.position.y = 0.001;
   scene.add(grid);
 
-  // Build All 5 Cinema Camera Types!
+  // Build All 5 Modern Cinema Camera Types!
   const cameras = [
     createStudioDigitalCineCamera(mats),
     createImax65FilmCamera(mats),
-    createVintageMitchell35Camera(mats),
+    createHighSpeedSliderCineCamera(mats),
     createGyroGimbalCineCamera(mats),
     createTechnocraneCamera(mats),
   ];
@@ -170,9 +170,9 @@ export async function bootCinemaCameraStudio() {
     if (active.id === "cam-technocrane") {
       camera.position.set(4.5, 2.8, 4.9);
       controls.target.set(0, 1.35, 0.8);
-    } else if (active.id === "cam-imax65") {
-      camera.position.set(2.8, 2.2, 3.1);
-      controls.target.set(0, 1.45, 0.1);
+    } else if (active.id === "cam-imax65" || active.id === "cam-phantom") {
+      camera.position.set(2.8, 2.0, 3.1);
+      controls.target.set(0, 1.32, 0.15);
     } else {
       camera.position.set(2.1, 1.95, 2.55);
       controls.target.set(0, 1.42, 0.15);

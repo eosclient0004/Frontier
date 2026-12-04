@@ -177,7 +177,7 @@ export function createCameraMaterialLibrary() {
     anodizedBlack: new THREE.MeshStandardMaterial({ color: "#1d2128", roughness: 0.42, metalness: 0.72 }),
     matteMagnesium: new THREE.MeshStandardMaterial({ color: "#282e37", roughness: 0.56, metalness: 0.54 }),
     gunmetalAccent: new THREE.MeshStandardMaterial({ color: "#434c59", roughness: 0.36, metalness: 0.82 }),
-    carbonFiber: new THREE.MeshStandardMaterial({ map: carbonTex, roughness: 0.36, metalness: 0.38 }),
+    carbonFiber: new THREE.MeshStandardMaterial({ color: "#5c6472", map: carbonTex, roughness: 0.36, metalness: 0.38 }),
     vintagePewter: new THREE.MeshStandardMaterial({ map: hammeredTex, roughness: 0.44, metalness: 0.68 }),
     machinedAluminum: new THREE.MeshStandardMaterial({ color: "#cbd4de", roughness: 0.24, metalness: 0.9 }),
     polishedChrome: new THREE.MeshStandardMaterial({ color: "#e8eef5", roughness: 0.1, metalness: 0.98 }),

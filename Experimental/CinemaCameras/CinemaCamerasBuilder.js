@@ -3,12 +3,12 @@ import { createDynamicOledDisplay } from "./CameraMaterials.js";
 import { buildCinemaLens, buildStudioTripod, buildSwingAwayMatteBox } from "./CameraComponents.js";
 
 /*==========================================================================================================================================
-  5 DISTINCT CINEMA CAMERA TYPES — 100% MECHANICALLY CONNECTED (ZERO FLOATING PARTS, ZERO AIR GAPS!)
-    01. CINE-PRO 65 LF  — Flagship Large-Format Digital Cinema Camera (19mm Rods, Swing-Away Matte Box, FIZ Motor, Fluid Tripod)
+  5 MODERN & HIGH-END CINEMA CAMERA TYPES — 100% MECHANICALLY CONNECTED (ZERO FLOATING PARTS, ZERO VINTAGE FILLER!)
+    01. CINE-PRO 65 LF  — Flagship Large-Format Digital Cinema Camera (Flared Carbon Matte Box Shield, Gold FIZ Gear, Fluid Tripod)
     02. CHRONO-65 IMAX  — 65mm Large-Format Film Camera on Elevating Studio Dolly (Spinning Dual 1000ft Reels + Visible Film Loop!)
-    03. MITCHELL-NC 35  — Golden-Age 35mm Twin-Drum Studio Camera (Indexing 3-Lens Revolving Turret + Geared Pan/Tilt Handwheels!)
-    04. APEX-RONIN CINE — 3-Axis Brushless Gyro-Stabilized Cinema Gimbal on Overhead EasyRig Studio Boom (Active Horizon Lock!)
-    05. TITAN-CRANE 30  — Telescoping Studio Technocrane & Robotic Remote Head (Trunnion Yoke + Telescoping Boom + Telephoto Zoom!)
+    03. PHANTOM-HS 1000 — 1000 FPS Ultra-High-Speed Cinema Camera on Motorized Tracking Slider (Hot-Swap CineMag + Flared Matte Box!)
+    04. APEX-RONIN CINE — 3-Axis Brushless Gyro-Stabilized Cinema Gimbal on Overhead EasyRig Boom (Active Horizon Lock!)
+    05. TITAN-CRANE 30  — Telescoping Studio Technocrane & Robotic Remote Head (Clip-On Flared Matte Box + 24–290mm Telephoto Zoom!)
 ==========================================================================================================================================*/
 
 function addCheesePlateHoles(parent, mat, w, d, y, nx = 4, nz = 5) {
@@ -33,11 +33,9 @@ export function createStudioDigitalCineCamera(mats) {
   const root = new THREE.Group();
   root.name = "CinemaCam_CinePro65LF";
 
-  // Heavy Carbon Tripod sitting squarely on Y = 0 (bowl top at y = 1.30)
   const tripod = buildStudioTripod(mats, 1.24);
   root.add(tripod);
 
-  // Fluid Head Pan Base seated directly onto tripod Mitchell bowl
   const panGroup = new THREE.Group();
   panGroup.position.y = 1.32;
   root.add(panGroup);
@@ -45,7 +43,6 @@ export function createStudioDigitalCineCamera(mats) {
   const headBase = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 24), mats.anodizedBlack);
   panGroup.add(headBase);
 
-  // Fluid Head Tilt Rocker seated squarely inside pan base
   const tiltGroup = new THREE.Group();
   tiltGroup.position.y = 0.12;
   panGroup.add(tiltGroup);
@@ -53,7 +50,7 @@ export function createStudioDigitalCineCamera(mats) {
   const headCradle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.28), mats.gunmetalAccent);
   tiltGroup.add(headCradle);
 
-  // Unified Side-Rosette Pan Handle Assembly (ZERO detached grip!)
+  // Unified Side-Rosette Pan Handle Assembly
   const panRosette = new THREE.Group();
   panRosette.position.set(0.14, 0.0, -0.06);
   panRosette.rotation.x = -0.32;
@@ -73,12 +70,11 @@ export function createStudioDigitalCineCamera(mats) {
   panGrip.position.set(0.025, 0, -0.58);
   panRosette.add(panGrip);
 
-  // 19mm Studio Bridge Plate bolted squarely on top of headCradle (y = 0.08..0.14)
+  // 19mm Studio Bridge Plate & Twin Carbon Support Rods
   const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.065, 0.38), mats.anodizedBlack);
   bridge.position.set(0, 0.105, 0.04);
   tiltGroup.add(bridge);
 
-  // Twin 19mm Carbon Support Rods passing straight through bridge plate to support Matte Box!
   for (const sx of [-0.052, 0.052]) {
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.94, 10), mats.carbonFiber);
     rod.rotation.x = Math.PI * 0.5;
@@ -86,13 +82,12 @@ export function createStudioDigitalCineCamera(mats) {
     tiltGroup.add(rod);
   }
 
-  // Flagship Modular Anodized Magnesium Cinema Body bolted flush onto bridge plate!
+  // Flagship Modular Anodized Magnesium Cinema Body
   const bodyY = 0.28;
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.29, 0.48), mats.matteMagnesium);
   body.position.set(0, bodyY, -0.02);
   tiltGroup.add(body);
 
-  // Chamfered Top Cheese Plate + Top Carry Handle
   const topPlate = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.026, 0.44), mats.anodizedBlack);
   topPlate.position.set(0, bodyY + 0.155, -0.02);
   tiltGroup.add(topPlate);
@@ -108,7 +103,6 @@ export function createStudioDigitalCineCamera(mats) {
   handleBar.position.set(0, bodyY + 0.285, -0.04);
   tiltGroup.add(handleBar);
 
-  // Side Cooling Louver Vent Fins + Glowing REC Tally LEDs
   for (let i = 0; i < 6; i++) {
     const fin = new THREE.Mesh(new THREE.BoxGeometry(0.275, 0.012, 0.018), mats.anodizedBlack);
     fin.position.set(0, bodyY - 0.07 + i * 0.026, -0.16);
@@ -122,7 +116,6 @@ export function createStudioDigitalCineCamera(mats) {
   tallyRear.position.set(0, bodyY + 0.12, -0.26);
   tiltGroup.add(tallyRear);
 
-  // Live Dynamic Side OLED Timecode & Optical Telemetry Screen (Operator Left Side!)
   const oled = createDynamicOledDisplay("CINE-PRO 65", "24.000");
   const oledBezel = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.12, 0.21), mats.anodizedBlack);
   oledBezel.position.set(-0.134, bodyY + 0.02, 0.04);
@@ -132,7 +125,6 @@ export function createStudioDigitalCineCamera(mats) {
   oledScreen.position.set(-0.147, bodyY + 0.02, 0.04);
   tiltGroup.add(oledScreen);
 
-  // Tilting 7-inch Director's Monitor on Solid Articulated Arm bolted into topPlate!
   const monArm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.24, 8), mats.gunmetalAccent);
   monArm.position.set(0.11, bodyY + 0.23, 0.04);
   monArm.rotation.z = -0.58;
@@ -146,7 +138,6 @@ export function createStudioDigitalCineCamera(mats) {
   monFace.rotation.y = Math.PI - 0.28;
   tiltGroup.add(monFace);
 
-  // Rear Dual V-Mount Cine Battery Brick + Optical EVF Arm & Eyepiece
   const battery = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.21, 0.12), mats.anodizedBlack);
   battery.position.set(0, bodyY - 0.01, -0.31);
   tiltGroup.add(battery);
@@ -165,7 +156,7 @@ export function createStudioDigitalCineCamera(mats) {
   evfCup.position.set(-0.175, bodyY + 0.11, -0.28);
   tiltGroup.add(evfCup);
 
-  // Master Anamorphic 50mm T1.4 Cinema Prime Lens + Clamped Wireless FIZ Motor!
+  // Master Anamorphic 50mm T1.4 Cinema Prime + Properly Axial-Spinning Gold FIZ Spur Gear!
   const lens = buildCinemaLens(mats, {
     length: 0.44,
     frontR: 0.145,
@@ -176,9 +167,17 @@ export function createStudioDigitalCineCamera(mats) {
   lens.group.position.set(0, bodyY, 0.21);
   tiltGroup.add(lens.group);
 
-  // Swing-Away 3-Stage Carbon Matte Box clamped directly onto the twin 19mm rods at Z = 0.65!
-  const matteBox = buildSwingAwayMatteBox(mats, 0.4, 0.28, bodyY - 0.105);
-  matteBox.root.position.set(0, bodyY, 0.64);
+  // Museum-Grade Flared Trapezoidal Carbon Matte Box Shield clamped onto the 19mm rods!
+  const matteBox = buildSwingAwayMatteBox(mats, {
+    wBack: 0.34,
+    hBack: 0.25,
+    wFront: 0.5,
+    hFront: 0.32,
+    hoodDepth: 0.18,
+    lensR: 0.145,
+    rodDropY: bodyY - 0.105,
+  });
+  matteBox.root.position.set(0, bodyY, 0.67);
   tiltGroup.add(matteBox.root);
 
   let matteSwingOpen = false;
@@ -189,14 +188,14 @@ export function createStudioDigitalCineCamera(mats) {
   return {
     id: "cam-cinepro",
     name: "CINE-PRO 65 LF — Flagship Studio Digital Cine",
-    subtitle: "Large-Format 6.5K Digital Sensor • 50mm T1.4 Master Prime + 9-Blade Iris • Wireless FIZ Motor • Swing-Away Carbon Matte Box",
+    subtitle: "Large-Format 6.5K RAW • Flared Carbon Matte Box Shield + 3-Stage Filter Cage • Axial Gold FIZ Spur Gear • Fluid Tripod",
     specs: [
       ["Format", "65mm Open-Gate Digital RAW (24/60 FPS)"],
-      ["Optics", "50mm T1.4 Prime • 9-Blade Mech Iris"],
-      ["Rigging", "19mm Rods + FIZ Motor + Swing Matte Box"],
+      ["Optics", "50mm T1.4 Prime • 9-Blade Iris + Gold FIZ"],
+      ["Lens Shield", "Flared Carbon Matte Box + French Flags"],
       ["Support", "150mm Fluid Head & Carbon Studio Tripod"],
     ],
-    specialLabel: "Swing Matte Box & Flags",
+    specialLabel: "Swing Matte Box Shield",
     root,
     toggleSpecial() {
       matteSwingOpen = !matteSwingOpen;
@@ -232,7 +231,6 @@ export function createImax65FilmCamera(mats) {
   const root = new THREE.Group();
   root.name = "CinemaCam_Chrono65IMAX";
 
-  // ── 1. Heavy Wheeled Studio Track Dolly Base (sits cleanly on Y = 0, outboard axles — ZERO deck clipping!) ──
   const dollyBase = new THREE.Group();
   root.add(dollyBase);
 
@@ -243,7 +241,6 @@ export function createImax65FilmCamera(mats) {
   deckTrim.position.y = 0.31;
   dollyBase.add(deckTrim);
 
-  // Twin solid horizontal steel axles spanning out to the 4 pneumatic studio dolly wheels!
   const wheelGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.1, 20);
   wheelGeo.rotateZ(Math.PI * 0.5);
   for (const sz of [-0.48, 0.48]) {
@@ -267,7 +264,6 @@ export function createImax65FilmCamera(mats) {
     }
   }
 
-  // Hydraulic Elevating Center Pedestal Column (ZERO gap between chrome piston, flange, & pan/tilt head!)
   const colCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.08, 24), mats.gunmetalAccent);
   colCollar.position.y = 0.34;
   dollyBase.add(colCollar);
@@ -280,7 +276,6 @@ export function createImax65FilmCamera(mats) {
   riserGroup.position.y = 1.05;
   dollyBase.add(riserGroup);
 
-  // Gleaming chrome hydraulic piston spanning deeply inside outerCol right up into the bolted top flange!
   const chromeRam = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.88, 22), mats.polishedChrome);
   chromeRam.position.y = -0.34;
   riserGroup.add(chromeRam);
@@ -303,7 +298,6 @@ export function createImax65FilmCamera(mats) {
   const headBlock = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.44), mats.gunmetalAccent);
   tiltGroup.add(headBlock);
 
-  // ── 2. Massive Billet-Aluminum 65mm Blimped Film Movement Body seated flush on headBlock! ──
   const bodyY = 0.29;
   const mainBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.62), mats.machinedAluminum);
   mainBody.position.set(0, bodyY, 0.02);
@@ -318,7 +312,7 @@ export function createImax65FilmCamera(mats) {
   tally.position.set(0, bodyY + 0.18, 0.33);
   tiltGroup.add(tally);
 
-  // ── 3. Towering Twin-Chamber Horizontal 1000ft 65mm Film Magazine seated flush on top of mainBody! ──
+  // Twin-Chamber Horizontal 1000ft 65mm Film Magazine with Visible Spinning Reels
   const magGroup = new THREE.Group();
   magGroup.position.set(0, bodyY + 0.36, -0.14);
   tiltGroup.add(magGroup);
@@ -359,7 +353,6 @@ export function createImax65FilmCamera(mats) {
   filmStrip.position.set(0.18, 0.04, 0);
   magGroup.add(filmStrip);
 
-  // Side Rotary Footage Counter Dial + Optical Reflex Viewfinder bolted cleanly onto body!
   const dialFace = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.022, 18), mats.whiteDisc);
   dialFace.rotation.z = Math.PI * 0.5;
   dialFace.position.set(-0.242, bodyY + 0.06, -0.14);
@@ -376,7 +369,7 @@ export function createImax65FilmCamera(mats) {
   finder.position.set(-0.28, bodyY - 0.05, -0.26);
   tiltGroup.add(finder);
 
-  // Giant Wide-Angle 65mm Prime Cinema Lens (28mm T2.0) + Clamped FIZ Motor!
+  // Giant Wide-Angle 65mm Prime Cinema Lens + Axial Gold FIZ Spur Gear + Wide Clip-On Matte Box Shield!
   const lens = buildCinemaLens(mats, {
     length: 0.48,
     frontR: 0.195,
@@ -388,16 +381,28 @@ export function createImax65FilmCamera(mats) {
   lens.group.position.set(0, bodyY - 0.02, 0.32);
   tiltGroup.add(lens.group);
 
+  const imaxShield = buildSwingAwayMatteBox(mats, {
+    wBack: 0.44,
+    hBack: 0.34,
+    wFront: 0.62,
+    hFront: 0.42,
+    hoodDepth: 0.17,
+    lensR: 0.195,
+    clipOn: true,
+  });
+  imaxShield.root.position.set(0, bodyY - 0.02, 0.81);
+  tiltGroup.add(imaxShield.root);
+
   let elevated = false;
   let elevAmt = 0;
 
   return {
     id: "cam-imax65",
     name: "CHRONO-65 IMAX — 65mm Large-Format Film Camera",
-    subtitle: "Horizontal 15-Perf 65mm Movement • Twin Visible Spinning 1000ft Film Reels • Giant 28mm 65mm Prime • Elevating Studio Dolly",
+    subtitle: "Horizontal 15-Perf 65mm Movement • Twin Visible Spinning 1000ft Reels • Wide Flared Matte Shield • Elevating Studio Dolly",
     specs: [
       ["Film Gauge", "65mm 15-Perf Horizontal (1000ft Mag)"],
-      ["Optics", "Giant 28mm T2.0 65mm Prime + 9-Blade Iris"],
+      ["Optics", "Giant 28mm T2.0 Prime + Wide Matte Shield"],
       ["Transport", "Spinning Supply/Take-Up Reels + Footage Dial"],
       ["Support", "4-Wheel Track Dolly + Hydraulic Column"],
     ],
@@ -411,6 +416,7 @@ export function createImax65FilmCamera(mats) {
       panGroup.rotation.y = panRad;
       tiltGroup.rotation.x = -tiltRad;
       lens.setOptics(iris01, focus01);
+      imaxShield.setState(0, elevAmt * 0.45);
 
       elevAmt += ((elevated ? 1 : 0) - elevAmt) * Math.min(1, dt * 3.0);
       riserGroup.position.y = 1.05 + elevAmt * 0.45;
@@ -426,202 +432,215 @@ export function createImax65FilmCamera(mats) {
 }
 
 // =========================================================================================================================================
-// 03 — MITCHELL-NC 35 (GOLDEN-AGE HOLLYWOOD 35MM TWIN-DRUM STUDIO CAMERA WITH 3-LENS REVOLVING TURRET!)
+// 03 — PHANTOM-HS 1000 (1000 FPS ULTRA-HIGH-SPEED CINEMA CAMERA ON MOTORIZED TRACKING SLIDER!)
 // =========================================================================================================================================
-export function createVintageMitchell35Camera(mats) {
+export function createHighSpeedSliderCineCamera(mats) {
   const root = new THREE.Group();
-  root.name = "CinemaCam_MitchellNC35";
+  root.name = "CinemaCam_PhantomHS1000";
 
-  // Heavy Carbon Tripod on Y = 0 (bowl top at y = 1.24)
-  root.add(buildStudioTripod(mats, 1.18));
+  // ── 1. Precision Dual-Rail Motorized Cinema Slider Track on Twin Heavy Low-Boy Studio Stands (Y = 0!) ──
+  const railSpan = 2.0;
+  const railY = 0.96;
 
-  // Classic Studio Geared Pan/Tilt Head seated solidly on tripod bowl (ZERO gap!)
-  const panGroup = new THREE.Group();
-  panGroup.position.y = 1.29;
-  root.add(panGroup);
+  for (const sx of [-0.88, 0.88]) {
+    // Heavy studio floor footplate & vertical telescoping column
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.62), mats.castIron);
+    foot.position.set(sx, 0.02, 0);
+    root.add(foot);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, railY - 0.02, 16), mats.anodizedBlack);
+    col.position.set(sx, railY * 0.5, 0);
+    root.add(col);
+    const endBlock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.28), mats.gunmetalAccent);
+    endBlock.position.set(sx, railY, 0);
+    root.add(endBlock);
+  }
 
-  const gearBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.34), mats.vintagePewter);
-  panGroup.add(gearBox);
+  // Twin Gleaming Precision Hardened-Steel Slider Rails + Central Belt Drive Motor
+  for (const sz of [-0.085, 0.085]) {
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, railSpan, 16), mats.polishedChrome);
+    rail.rotation.z = Math.PI * 0.5;
+    rail.position.set(0, railY, sz);
+    root.add(rail);
+  }
+  const driveMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.16, 16), mats.anodizedBlack);
+  driveMotor.position.set(0.95, railY - 0.09, 0);
+  root.add(driveMotor);
+  const driveBelt = new THREE.Mesh(new THREE.BoxGeometry(railSpan - 0.18, 0.012, 0.024), mats.gripRubber);
+  driveBelt.position.set(0, railY - 0.02, 0);
+  root.add(driveBelt);
 
-  // Twin Chrome Geared Handwheels mounted on protruding machined steel shafts!
-  const makeHandwheel = () => {
-    const g = new THREE.Group();
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.1, 12), mats.gunmetalAccent);
-    shaft.rotation.x = Math.PI * 0.5;
-    shaft.position.z = -0.05;
-    g.add(shaft);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 10, 22), mats.polishedChrome);
-    g.add(rim);
-    for (let i = 0; i < 3; i++) {
-      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.21, 8), mats.polishedChrome);
-      sp.rotation.z = (i / 3) * Math.PI;
-      g.add(sp);
+  // Motorized Sliding Camera Carriage gliding smoothly left-to-right along the rails!
+  const sliderCarriage = new THREE.Group();
+  sliderCarriage.position.set(0, railY, 0);
+  root.add(sliderCarriage);
+
+  const carPlate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.065, 0.26), mats.anodizedBlack);
+  carPlate.position.y = 0.04;
+  sliderCarriage.add(carPlate);
+  for (const sx of [-0.14, 0.14]) {
+    for (const sz of [-0.085, 0.085]) {
+      const bearing = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.065, 14), mats.gunmetalAccent);
+      bearing.rotation.z = Math.PI * 0.5;
+      bearing.position.set(sx, 0, sz);
+      sliderCarriage.add(bearing);
     }
-    const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 8), mats.gripRubber);
-    crank.rotation.x = Math.PI * 0.5;
-    crank.position.set(0.11, 0, 0.04);
-    g.add(crank);
-    return g;
-  };
+  }
 
-  const panWheel = makeHandwheel();
-  panWheel.position.set(-0.22, -0.01, 0.05);
-  panWheel.rotation.y = -Math.PI * 0.5;
-  panGroup.add(panWheel);
+  // Compact Motorized Pan/Tilt Head seated squarely on sliderCarriage
+  const panGroup = new THREE.Group();
+  panGroup.position.y = 0.12;
+  sliderCarriage.add(panGroup);
 
-  const tiltWheel = makeHandwheel();
-  tiltWheel.position.set(0.05, -0.01, -0.23);
-  tiltWheel.rotation.y = Math.PI;
-  panGroup.add(tiltWheel);
+  const panCol = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.135, 0.1, 22), mats.gunmetalAccent);
+  panGroup.add(panCol);
 
-  // Geared Rocker Tilt Cradle seated flush on top of gearBox (ZERO air gap!)
   const tiltGroup = new THREE.Group();
-  tiltGroup.position.y = 0.11;
+  tiltGroup.position.y = 0.075;
   panGroup.add(tiltGroup);
 
-  const rocker = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.28, 18), mats.gunmetalAccent);
-  rocker.rotation.z = Math.PI * 0.5;
-  rocker.position.y = -0.02;
-  tiltGroup.add(rocker);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.44), mats.anodizedBlack);
+  tiltGroup.add(bridge);
 
-  const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.42), mats.anodizedBlack);
-  cradle.position.y = 0.055;
-  tiltGroup.add(cradle);
-
-  // Hammered Pewter Classic Hollywood 35mm Camera Body seated flush on cradle!
-  const bodyY = 0.26;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.36, 0.44), mats.vintagePewter);
-  body.position.set(0, bodyY, -0.02);
-  tiltGroup.add(body);
-
-  // Iconic "Mickey-Mouse-Ears" Twin 1000ft Circular 35mm Magazine Drums bolted into body top
-  const magBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.26), mats.vintagePewter);
-  magBase.position.set(0, bodyY + 0.24, -0.02);
-  tiltGroup.add(magBase);
-
-  const earSpinners = [];
-  for (const sz of [-0.2, 0.16]) {
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.12, 28), mats.anodizedBlack);
-    drum.rotation.z = Math.PI * 0.5;
-    drum.position.set(0, bodyY + 0.44, sz);
-    tiltGroup.add(drum);
-
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.012, 8, 28), mats.polishedChrome);
-    rim.rotation.y = Math.PI * 0.5;
-    rim.position.set(-0.062, bodyY + 0.44, sz);
-    tiltGroup.add(rim);
-
-    const hub = new THREE.Group();
-    hub.position.set(-0.066, bodyY + 0.44, sz);
-    tiltGroup.add(hub);
-    const knob = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.16, 0.024), mats.machinedBrass);
-    hub.add(knob);
-    earSpinners.push(hub);
+  for (const sx of [-0.052, 0.052]) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.96, 10), mats.carbonFiber);
+    rod.rotation.x = Math.PI * 0.5;
+    rod.position.set(sx, 0.01, 0.28);
+    tiltGroup.add(rod);
   }
 
-  // Side Parallax Rack-Over Optical Viewfinder bolted solidly into camera left cheek!
-  const finderBracket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.16), mats.gunmetalAccent);
-  finderBracket.position.set(-0.16, bodyY + 0.04, 0.02);
-  tiltGroup.add(finderBracket);
-  const sideFinder = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.11, 0.38), mats.vintagePewter);
-  sideFinder.position.set(-0.22, bodyY + 0.04, 0.02);
-  tiltGroup.add(sideFinder);
-  const finderGlass = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.02), mats.lensCoatedBlue);
-  finderGlass.position.set(-0.22, bodyY + 0.04, 0.215);
-  tiltGroup.add(finderGlass);
-  const rearCup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.028, 0.12, 14), mats.gripRubber);
-  rearCup.rotation.x = Math.PI * 0.5;
-  rearCup.position.set(-0.22, bodyY + 0.04, -0.22);
-  tiltGroup.add(rearCup);
+  // ── 2. Sculpted Elongated High-Speed 1000 FPS Cinema Body (Billet Aluminum + Crimson Accents + Heatsink Fins!) ──
+  const bodyY = 0.18;
+  const mainBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.56), mats.anodizedBlack);
+  mainBody.position.set(0, bodyY, -0.02);
+  tiltGroup.add(mainBody);
 
-  const brassDial = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.028, 18), mats.machinedBrass);
-  brassDial.rotation.z = Math.PI * 0.5;
-  brassDial.position.set(0.158, bodyY - 0.04, -0.05);
-  tiltGroup.add(brassDial);
+  // Signature High-Speed Crimson Billet Side Frames + Horizontal Cooling Heatsink Fins
+  for (const sx of [-1, 1]) {
+    const railTrim = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.042, 0.54), mats.accentRed);
+    railTrim.position.set(sx * 0.122, bodyY + 0.11, -0.02);
+    tiltGroup.add(railTrim);
+    for (let i = 0; i < 6; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.014, 0.44), mats.machinedAluminum);
+      fin.position.set(sx * 0.122, bodyY - 0.08 + i * 0.03, -0.04);
+      tiltGroup.add(fin);
+    }
+  }
 
-  const tally = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), mats.tallyOff);
-  tally.position.set(0, bodyY + 0.19, 0.19);
+  // Hot-Swap Solid-State 4TB CineMag Cartridge on Top Deck (slides & ejects smoothly in Special Mode!)
+  const magBay = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.04, 0.28), mats.gunmetalAccent);
+  magBay.position.set(0, bodyY + 0.15, -0.1);
+  tiltGroup.add(magBay);
+
+  const cineMag = new THREE.Group();
+  cineMag.position.set(0, bodyY + 0.2, -0.1);
+  tiltGroup.add(cineMag);
+  const magBlock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.085, 0.24), mats.machinedAluminum);
+  cineMag.add(magBlock);
+  const magStripe = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.018, 0.16), mats.accentRed);
+  magStripe.position.y = 0.025;
+  cineMag.add(magStripe);
+
+  // Forward Top Carry Handle + Live 1000 FPS Side OLED Display
+  const handlePost = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.13, 0.06), mats.anodizedBlack);
+  handlePost.position.set(0, bodyY + 0.2, 0.16);
+  tiltGroup.add(handlePost);
+  const handleGrip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.042, 0.24), mats.gripRubber);
+  handleGrip.position.set(0, bodyY + 0.26, 0.12);
+  tiltGroup.add(handleGrip);
+
+  const oled = createDynamicOledDisplay("PHANTOM 4K", "1000.0");
+  const oledBezel = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.12, 0.21), mats.anodizedBlack);
+  oledBezel.position.set(-0.132, bodyY + 0.02, 0.1);
+  tiltGroup.add(oledBezel);
+  const oledFace = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.095), oled.mat);
+  oledFace.rotation.y = -Math.PI * 0.5;
+  oledFace.position.set(-0.144, bodyY + 0.02, 0.1);
+  tiltGroup.add(oledFace);
+
+  const tally = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.022), mats.tallyOff);
+  tally.position.set(0, bodyY + 0.115, 0.26);
   tiltGroup.add(tally);
 
-  // Revolving 3-Lens Optical Turret (25mm / 50mm / 100mm)
-  const turretPivot = new THREE.Group();
-  turretPivot.position.set(0, bodyY + 0.02, 0.205);
-  tiltGroup.add(turretPivot);
+  // High-Speed 85mm T1.4 Macro Cinema Prime + Axial Gold FIZ Spur Gear + Flared Carbon Matte Box Shield!
+  const lens = buildCinemaLens(mats, {
+    length: 0.44,
+    frontR: 0.14,
+    rearR: 0.105,
+    accentMat: mats.accentRed,
+    hasMotor: true,
+  });
+  lens.group.position.set(0, bodyY, 0.25);
+  tiltGroup.add(lens.group);
 
-  const turretPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.185, 0.05, 28), mats.polishedChrome);
-  turretPlate.rotation.x = Math.PI * 0.5;
-  turretPivot.add(turretPlate);
+  const matteBox = buildSwingAwayMatteBox(mats, {
+    wBack: 0.33,
+    hBack: 0.24,
+    wFront: 0.49,
+    hFront: 0.31,
+    hoodDepth: 0.18,
+    lensR: 0.14,
+    rodDropY: bodyY - 0.01,
+  });
+  matteBox.root.position.set(0, bodyY, 0.71);
+  tiltGroup.add(matteBox.root);
 
-  const turretLenses = [];
-  const lensSpecs = [
-    { length: 0.24, frontR: 0.072, rearR: 0.058, accentMat: mats.machinedBrass },
-    { length: 0.34, frontR: 0.082, rearR: 0.062, accentMat: mats.accentRed },
-    { length: 0.48, frontR: 0.095, rearR: 0.065, accentMat: mats.polishedChrome },
-  ];
-  for (let i = 0; i < 3; i++) {
-    const a = -Math.PI * 0.5 + (i / 3) * Math.PI * 2;
-    const l = buildCinemaLens(mats, {
-      ...lensSpecs[i],
-      barrelMat: mats.polishedChrome,
-      hasMotor: false,
-    });
-    l.group.position.set(Math.cos(a) * 0.092, Math.sin(a) * 0.092, 0.016);
-    turretPivot.add(l.group);
-    turretLenses.push(l);
-  }
-
-  let turretIndex = 0;
-  let turretAngle = 0;
-  let prevPan = 0;
-  let prevTilt = 0;
+  let magEjected = false;
+  let ejectAmt = 0;
+  let elapsed = 0;
+  let frameCounter = 0;
+  let oledTimer = 0;
 
   return {
-    id: "cam-mitchell35",
-    name: "MITCHELL-NC 35 — Golden-Age 35mm Studio Camera",
-    subtitle: "Iconic Twin-Drum 1000ft Magazine • Revolving 3-Lens Turret (25/50/100mm) • Geared Pan/Tilt Chrome Handwheels",
+    id: "cam-phantom",
+    name: "PHANTOM-HS 1000 — Ultra-High-Speed Slider Cine",
+    subtitle: "4K 1000 FPS Slow-Motion Body • Motorized Precision Tracking Slider • Hot-Swap 4TB CineMag • Flared Carbon Matte Box Shield",
     specs: [
-      ["Film Gauge", "35mm 4-Perf Twin-Ear 1000ft Magazine"],
-      ["Lens Turret", "Revolving 3-Prime Turret (25 / 50 / 100mm)"],
-      ["Controls", "Geared Studio Head + Twin Chrome Wheels"],
-      ["Finish", "Hammered Pewter, Chrome & Brass Verniers"],
+      ["Speed", "4K 1,000 FPS Ultra-Slow-Motion RAW"],
+      ["Storage", "Hot-Swap 4TB Top-Load CineMag Cartridge"],
+      ["Optics", "85mm T1.4 Prime + Gold FIZ + Flared Shield"],
+      ["Motion Rig", "2.0m Motorized Dual-Rail Cinema Slider"],
     ],
-    specialLabel: "Rotate 3-Lens Turret (120°)",
+    specialLabel: "Eject CineMag & Open Shield",
     root,
     toggleSpecial() {
-      turretIndex = (turretIndex + 1) % 3;
-      const names = ["25mm WIDE GATE", "50mm NORMAL GATE", "100mm TELE GATE"];
-      return names[turretIndex];
+      magEjected = !magEjected;
+      return magEjected ? "CINEMAG EJECTED + SHIELD OPEN" : "CINEMAG LOCKED";
     },
     update(dt, { recording, iris01, focus01, panRad, tiltRad }) {
-      panGroup.rotation.y = panRad;
+      elapsed += dt;
+      // Smooth continuous motorized lateral tracking glide along the dual steel slider rails!
+      const slideX = Math.sin(elapsed * 0.65) * 0.54;
+      sliderCarriage.position.x = slideX;
+
+      // Subtle parallax pan counter-tracking the center subject as carriage slides!
+      panGroup.rotation.y = panRad - slideX * 0.28;
       tiltGroup.rotation.x = -tiltRad;
 
-      panWheel.rotation.x += (panRad - prevPan) * 10;
-      tiltWheel.rotation.z += (tiltRad - prevTilt) * 10;
-      prevPan = panRad;
-      prevTilt = tiltRad;
+      ejectAmt += ((magEjected ? 1 : 0) - ejectAmt) * Math.min(1, dt * 4.2);
+      cineMag.position.y = bodyY + 0.2 + ejectAmt * 0.06;
+      cineMag.position.z = -0.1 - ejectAmt * 0.14;
+      matteBox.setState(ejectAmt * 0.85, ejectAmt);
 
-      const targetA = -turretIndex * ((Math.PI * 2) / 3);
-      turretAngle += (targetA - turretAngle) * Math.min(1, dt * 6.5);
-      turretPivot.rotation.z = turretAngle;
-
-      for (const l of turretLenses) l.setOptics(iris01, focus01);
+      lens.setOptics(iris01, focus01);
       tally.material = recording ? mats.tallyRec : mats.tallyOff;
 
-      const spin = recording ? 9.0 : 0.3;
-      for (const sp of earSpinners) sp.rotation.x -= spin * dt;
+      if (recording) frameCounter += dt * 48;
+      oledTimer += dt;
+      if (oledTimer > 0.1) {
+        oledTimer = 0;
+        oled.redraw(recording, frameCounter, 1.4 + iris01 * 14.6, 0.6 + Math.pow(focus01, 2.2) * 24);
+      }
     },
   };
 }
 
 // =========================================================================================================================================
-// 04 — APEX-RONIN CINE (3-AXIS BRUSHLESS GYRO GIMBAL SUSPENDED FROM EASYRIG STUDIO BOOM — ZERO FLOATING RING!)
+// 04 — APEX-RONIN CINE (3-AXIS BRUSHLESS GYRO GIMBAL SUSPENDED FROM EASYRIG STUDIO BOOM!)
 // =========================================================================================================================================
 export function createGyroGimbalCineCamera(mats) {
   const root = new THREE.Group();
   root.name = "CinemaCam_ApexRoninGimbal";
 
-  // Heavy Studio C-Stand & Overhead EasyRig Suspension Arch on Y = 0 (physically suspends the Gimbal Ring from above!)
   const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.05, 28), mats.castIron);
   standBase.position.y = 0.025;
   root.add(standBase);
@@ -634,23 +653,19 @@ export function createGyroGimbalCineCamera(mats) {
   mastFoot.position.set(0, 0.06, -0.17);
   root.add(mastFoot);
 
-  // Overhead EasyRig Cantilever Boom Arm arching forward to exact ring top pivot (0, 2.24, 0)
   const topArm = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.068, 0.44), mats.gunmetalAccent);
   topArm.position.set(0, 2.26, -0.15);
   root.add(topArm);
 
-  // Elastic Dynamic Suspension Cable connecting overhead EasyRig boom directly into the gimbal ring top handle!
   const suspCable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 10), mats.polishedChrome);
   suspCable.position.set(0, 2.1, 0);
   root.add(suspCable);
 
-  // Outer Operator Dual-Grip Carbon Ring Handle suspended from EasyRig Hook!
   const ringRadius = 0.54;
   const ringRig = new THREE.Group();
   ringRig.position.set(0, 1.44, 0);
   root.add(ringRig);
 
-  // Ring-top swivel hook bracket where suspension cable connects cleanly!
   const hookClamp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 12), mats.polishedChrome);
   hookClamp.position.set(0, ringRadius + 0.04, 0);
   ringRig.add(hookClamp);
@@ -667,7 +682,6 @@ export function createGyroGimbalCineCamera(mats) {
   topBar.position.set(0, ringRadius - 0.01, 0);
   ringRig.add(topBar);
 
-  // ── 3-AXIS BRUSHLESS GIMBAL CAGE (YAW -> ROLL -> PITCH MOTORS!) ──
   const yawMotor = new THREE.Group();
   yawMotor.position.set(0, ringRadius - 0.055, 0);
   ringRig.add(yawMotor);
@@ -703,7 +717,6 @@ export function createGyroGimbalCineCamera(mats) {
     pMotor.rotation.z = Math.PI * 0.5;
     pMotor.position.set(sx * 0.215, 0, 0.26);
     rollMotor.add(pMotor);
-    // Solid spindle connecting pitch motor directly into cinema cube side cheeks!
     const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 12), mats.gunmetalAccent);
     spindle.rotation.z = Math.PI * 0.5;
     spindle.position.set(sx * 0.15, 0, 0.26);
@@ -746,6 +759,19 @@ export function createGyroGimbalCineCamera(mats) {
   lens.group.position.set(0, 0, 0.125);
   pitchMotor.add(lens.group);
 
+  // Compact Ultralight Clip-On Flared Carbon Matte Box Shield on the Gimbal Lens!
+  const miniShield = buildSwingAwayMatteBox(mats, {
+    wBack: 0.25,
+    hBack: 0.19,
+    wFront: 0.36,
+    hFront: 0.24,
+    hoodDepth: 0.12,
+    lensR: 0.11,
+    clipOn: true,
+  });
+  miniShield.root.position.set(0, 0, 0.47);
+  pitchMotor.add(miniShield.root);
+
   let stabDemo = true;
   let demoAmt = 1;
   let elapsed = 0;
@@ -758,11 +784,11 @@ export function createGyroGimbalCineCamera(mats) {
   return {
     id: "cam-gimbal",
     name: "APEX-RONIN CINE — 3-Axis Gyro Gimbal Rig",
-    subtitle: "8K 120FPS Cinema Cube • 3-Axis Brushless Stabilization Motors • EasyRig Suspended Carbon Ring • Active Horizon Lock",
+    subtitle: "8K 120FPS Cinema Cube • 3-Axis Brushless Motors • Clip-On Flared Carbon Shield • EasyRig Active Horizon Lock",
     specs: [
       ["Stabilization", "3-Axis Brushless Yaw / Roll / Pitch Motors"],
       ["Camera Cube", "8K 120FPS Box Cine + Wireless Video TX"],
-      ["Optics", "35mm T1.5 Compact Cine Prime + FIZ Motor"],
+      ["Optics", "35mm T1.5 Prime + Gold FIZ + Carbon Shield"],
       ["Suspension", "Overhead EasyRig Arch + Active Horizon Lock"],
     ],
     specialLabel: "Toggle Active Gyro Shake Demo",
@@ -783,7 +809,6 @@ export function createGyroGimbalCineCamera(mats) {
       ringRig.position.y = 1.44 + bobY;
       ringRig.rotation.set(ringPitch, ringYaw, ringRoll);
 
-      // Dynamically stretch & aim EasyRig suspension cable cleanly from boom tip to moving ring hook!
       ringRig.updateMatrixWorld(true);
       hookClamp.getWorldPosition(_hookW);
       root.worldToLocal(_hookW);
@@ -793,12 +818,12 @@ export function createGyroGimbalCineCamera(mats) {
       suspCable.position.copy(_topPt).addScaledVector(dir, 0.5);
       suspCable.quaternion.setFromUnitVectors(_up, dir.normalize());
 
-      // Exact inverse brushless counter-rotation holds cinema camera rock-steady!
       yawMotor.rotation.y = -ringYaw + panRad;
       rollMotor.rotation.z = -ringRoll;
       pitchMotor.rotation.x = -ringPitch - tiltRad;
 
       lens.setOptics(iris01, focus01);
+      miniShield.setState(0, 0.15);
       tally.material = recording ? mats.tallyRec : mats.tallyOff;
 
       if (recording) frameCounter += dt * 24;
@@ -812,13 +837,12 @@ export function createGyroGimbalCineCamera(mats) {
 }
 
 // =========================================================================================================================================
-// 05 — TITAN-CRANE 30 (TELESCOPING STUDIO TECHNOCRANE & 3-AXIS ROBOTIC REMOTE HEAD — 100% SOLIDLY CONNECTED!)
+// 05 — TITAN-CRANE 30 (TELESCOPING STUDIO TECHNOCRANE & 3-AXIS ROBOTIC REMOTE HEAD!)
 // =========================================================================================================================================
 export function createTechnocraneCamera(mats) {
   const root = new THREE.Group();
   root.name = "CinemaCam_TitanCrane30";
 
-  // ── 1. Heavy 4-Wheel Studio Technocrane Chassis Base with Solid Steel Axles & Forks (Y = 0!) ──
   const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.18, 1.62), mats.castIron);
   chassis.position.y = 0.34;
   root.add(chassis);
@@ -846,7 +870,6 @@ export function createTechnocraneCamera(mats) {
     }
   }
 
-  // Heavy Central Rotating Crane Post + Twin-Cheek Trunnion Pivot Yoke!
   const craneYaw = new THREE.Group();
   craneYaw.position.set(0, 0.42, -0.15);
   root.add(craneYaw);
@@ -858,7 +881,6 @@ export function createTechnocraneCamera(mats) {
   turretPost.position.y = 0.56;
   craneYaw.add(turretPost);
 
-  // Twin Trunnion Yoke Cheeks cradling the boom pivot pin!
   const yokeBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.09, 0.34), mats.gunmetalAccent);
   yokeBase.position.y = 1.12;
   craneYaw.add(yokeBase);
@@ -872,7 +894,6 @@ export function createTechnocraneCamera(mats) {
   pivotPin.position.y = 1.32;
   craneYaw.add(pivotPin);
 
-  // Pivoting Telescoping Crane Boom Arm seated squarely inside the Trunnion Yoke!
   const boomPitch = new THREE.Group();
   boomPitch.position.set(0, 1.32, 0);
   craneYaw.add(boomPitch);
@@ -885,7 +906,6 @@ export function createTechnocraneCamera(mats) {
   stripe.position.set(0, 0.08, 0.28);
   boomPitch.add(stripe);
 
-  // Solid Rear Counterweight Carrier Rail + 6 Stacked Cast-Iron Counterweight Plates!
   const weightRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.85), mats.gunmetalAccent);
   weightRail.position.set(0, 0, -1.18);
   boomPitch.add(weightRail);
@@ -895,12 +915,10 @@ export function createTechnocraneCamera(mats) {
     boomPitch.add(plate);
   }
 
-  // Front Telescoping Guide Collar on outer boom nose
   const frontCollar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.3, 0.12), mats.gunmetalAccent);
   frontCollar.position.set(0, 0, 1.68);
   boomPitch.add(frontCollar);
 
-  // Telescoping Inner Boom Stage 2 (slides cleanly inside outerBoom with permanent overlap!)
   const innerBoomGroup = new THREE.Group();
   innerBoomGroup.position.set(0, 0, 1.15);
   boomPitch.add(innerBoomGroup);
@@ -909,7 +927,6 @@ export function createTechnocraneCamera(mats) {
   innerTube.position.set(0, 0, 0.1);
   innerBoomGroup.add(innerTube);
 
-  // Solid Nose Leveling Clevis & Pivot Pin connecting innerTube directly to levelHead!
   const noseClevis = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.18), mats.anodizedBlack);
   noseClevis.position.set(0, 0, 1.16);
   innerBoomGroup.add(noseClevis);
@@ -922,7 +939,6 @@ export function createTechnocraneCamera(mats) {
   noseBracket.position.y = -0.12;
   levelHead.add(noseBracket);
 
-  // ── 2. Underslung 3-Axis Robotic Remote Stabilized Head + Cinema Body + Long Telephoto Zoom! ──
   const remotePan = new THREE.Group();
   remotePan.position.y = -0.25;
   levelHead.add(remotePan);
@@ -933,7 +949,6 @@ export function createTechnocraneCamera(mats) {
     const side = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.44, 0.09), mats.anodizedBlack);
     side.position.set(sx * 0.22, -0.22, 0);
     remotePan.add(side);
-    // Solid tilt-axis spindle shafts connecting remote yoke directly into cinema body!
     const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.16, 12), mats.polishedChrome);
     axle.rotation.z = Math.PI * 0.5;
     axle.position.set(sx * 0.15, -0.34, 0);
@@ -951,7 +966,7 @@ export function createTechnocraneCamera(mats) {
   tally.position.set(0, 0.11, 0.21);
   remoteTilt.add(tally);
 
-  // Long 24-290mm T2.8 Cinema Telephoto Zoom Lens + Clamped FIZ Motor!
+  // Long 24-290mm T2.8 Cinema Telephoto Zoom + Axial Gold FIZ Spur Gear + Clip-On Flared Matte Shield!
   const zoomLens = buildCinemaLens(mats, {
     length: 0.62,
     frontR: 0.135,
@@ -963,6 +978,18 @@ export function createTechnocraneCamera(mats) {
   zoomLens.group.position.set(0, 0, 0.2);
   remoteTilt.add(zoomLens.group);
 
+  const zoomShield = buildSwingAwayMatteBox(mats, {
+    wBack: 0.31,
+    hBack: 0.23,
+    wFront: 0.44,
+    hFront: 0.29,
+    hoodDepth: 0.15,
+    lensR: 0.135,
+    clipOn: true,
+  });
+  zoomShield.root.position.set(0, 0, 0.85);
+  remoteTilt.add(zoomShield.root);
+
   let craneSweeping = true;
   let sweepAmt = 1;
   let elapsed = 0;
@@ -970,11 +997,11 @@ export function createTechnocraneCamera(mats) {
   return {
     id: "cam-technocrane",
     name: "TITAN-CRANE 30 — Telescoping Technocrane Rig",
-    subtitle: "Multi-Stage Telescoping Carbon Boom • Underslung 3-Axis Robotic Remote Head • 24–290mm T2.8 Cine Telephoto Zoom",
+    subtitle: "Multi-Stage Telescoping Carbon Boom • Underslung 3-Axis Robotic Remote Head • 24–290mm Zoom + Flared Carbon Matte Shield",
     specs: [
       ["Crane Boom", "Telescoping Carbon Truss + Auto-Leveling"],
       ["Remote Head", "Underslung 3-Axis Robotic Pan/Tilt/Roll"],
-      ["Optics", "24–290mm T2.8 Cine Zoom + 9-Blade Iris"],
+      ["Optics", "24–290mm T2.8 Zoom + Gold FIZ + Shield"],
       ["Balance", "6× Cast-Iron Counterweight Plates + Dolly"],
     ],
     specialLabel: "Toggle Telescoping Crane Sweep",
@@ -1001,6 +1028,9 @@ export function createTechnocraneCamera(mats) {
       remoteTilt.rotation.x = -tiltRad;
 
       zoomLens.setOptics(iris01, focus01);
+      // Track front zoom barrel travel cleanly with clip-on matte box!
+      zoomShield.root.position.z = 0.84 + focus01 * 0.12;
+      zoomShield.setState(0, 0.25);
       tally.material = recording ? mats.tallyRec : mats.tallyOff;
     },
   };
