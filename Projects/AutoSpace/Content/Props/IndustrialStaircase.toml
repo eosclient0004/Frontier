@@ -1,0 +1,61 @@
+AssetFormat = 'Frontier.SolidArc.ParametricProp'
+FormatVersion = 1
+Title = 'Industrial Staircase'
+Generator = 'AutoSpace.StudioProceduralSurface'
+Preview = 'IndustrialStaircasePreview.html'
+
+[[Parameters]]
+Name = 'OverallHeightMeters'
+Value = 3.2
+Low = 1.2
+High = 6.0
+Unit = 'm'
+Description = 'Vertical rise from lower to upper landing.'
+
+[[Parameters]]
+Name = 'WidthMeters'
+Value = 1.45
+Low = 0.75
+High = 2.8
+Unit = 'm'
+Description = 'Clear width of each repeated tread module.'
+
+[[Parameters]]
+Name = 'StepCount'
+Value = 18.0
+Low = 6.0
+High = 28.0
+Unit = 'steps'
+Description = 'One shared count drives the full repeated tread array.'
+
+[[Parameters]]
+Name = 'TreadDepthMeters'
+Value = 0.27
+Low = 0.18
+High = 0.36
+Unit = 'm'
+Description = 'Horizontal going for every tread in the array.'
+
+[[Parameters]]
+Name = 'TreadThicknessMeters'
+Value = 0.055
+Low = 0.035
+High = 0.1
+Unit = 'm'
+Description = 'Steel tread plate thickness.'
+
+[[Parameters]]
+Name = 'RailHeightMeters'
+Value = 0.95
+Low = 0.65
+High = 1.25
+Unit = 'm'
+Description = 'Handrail height above the stair pitch line.'
+
+[[Parameters]]
+Name = 'RailingsEnabled'
+Value = 1.0
+Low = 0.0
+High = 1.0
+Unit = 'bool'
+Description = 'Include mirrored industrial guardrails.'

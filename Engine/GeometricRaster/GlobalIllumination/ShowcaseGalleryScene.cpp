@@ -1553,7 +1553,9 @@ void RegisterShowcaseGalleryInOutliner(
             Entry->Title                       = Obj.Title;
             Entry->CategoryLabel               = "Geometry · " + Obj.MaterialTitle;
             Entry->Subtitle                    = Obj.Subtitle;
-            Entry->DomainTag                   = Obj.SphericalPrimitive ? "geom:primitive" : "geom:native";
+            Entry->DomainTag                   = Obj.DomainTag.empty()
+                ? (Obj.SphericalPrimitive ? "geom:primitive" : "geom:native")
+                : Obj.DomainTag;
             Entry->AuthorNotes                 = Obj.AuthorNotes;
             Entry->PositionX                   = Obj.CenterWorld.X;
             Entry->PositionY                   = Obj.CenterWorld.Y;
@@ -2925,6 +2927,7 @@ bool SynchronizeShowcaseGallerySceneLive(
                 NewObj.StableIdentifier     = "constructed-" + std::to_string(Entry.Token.Identifier);
                 NewObj.MaterialTitle        = SpawnMat.MaterialName;
                 NewObj.Subtitle             = Entry.Subtitle;
+                NewObj.DomainTag            = Entry.DomainTag;
                 NewObj.AuthorNotes          = Entry.AuthorNotes;
                 NewObj.CenterWorld          = SpawnCenter;
                 NewObj.DimensionsMeters     = Dims;

@@ -1047,6 +1047,140 @@ StudioBuiltMesh BuildCeilingTrussSurface(
     return B.Finish();
 }
 
+StudioBuiltMesh BuildIndustrialStaircaseSurface(
+    const IndustrialStaircaseParams& InputParams,
+    const StudioMaterialPalette&     Palette,
+    const StudioMeshBakeTransform&   Transform)
+{
+    IndustrialStaircaseParams Params = InputParams;
+    Params.ClampToSafeBounds();
+
+    const float    Rise       = Params.OverallHeightMeters / static_cast<float>(Params.StepCount);
+    const float    Going      = Params.TreadDepthMeters;
+    const float    Run        = Going * static_cast<float>(Params.StepCount);
+    const float    HalfRun    = Run * 0.5f;
+    const float    BaseY      = -Params.OverallHeightMeters * 0.5f;
+    const float    TopY       =  Params.OverallHeightMeters * 0.5f;
+    const float    SlopeRad   = std::atan2(Params.OverallHeightMeters, Run);
+    const float    BeamLength = std::sqrt(Run * Run + Params.OverallHeightMeters * Params.OverallHeightMeters);
+    const float    HalfWidth  = Params.WidthMeters * 0.5f;
+    const float    TreadHalfT = Params.TreadThicknessMeters * 0.5f;
+    const uint32_t StepCount  = Params.StepCount;
+
+    HtmlStudioMeshBuilder B("IndustrialStaircase", Palette, Transform);
+
+    // Paired rolled-steel stringers follow the stair pitch beneath a centred, repeated tread array.
+    for (const float Side : { -1.0f, 1.0f })
+    {
+        const float StringerX = Side * (HalfWidth - 0.105f);
+        B.AddBox(
+            { StringerX, 0.0f, 0.0f },
+            { 0.082f, 0.105f, BeamLength * 0.5f },
+            StudioMaterialCode::DarkMetal,
+            -SlopeRad);
+
+        // Foot plates and upper landing shoes anchor each stringer to the floor/deck.
+        B.AddBox(
+            { StringerX, BaseY + 0.035f, -HalfRun + 0.035f },
+            { 0.15f, 0.035f, 0.18f },
+            StudioMaterialCode::FanHousing);
+        B.AddBox(
+            { StringerX, TopY - 0.035f, HalfRun - 0.035f },
+            { 0.15f, 0.035f, 0.18f },
+            StudioMaterialCode::FanHousing);
+    }
+
+    // The tread array is a single parameter-driven run: count, rise, depth and width feed every repeated module.
+    for (uint32_t Step = 0u; Step < StepCount; ++Step)
+    {
+        const float StepStartZ = -HalfRun + static_cast<float>(Step) * Going;
+        const float StepTopY   = BaseY + static_cast<float>(Step + 1u) * Rise;
+        const float StepMidZ   = StepStartZ + Going * 0.5f;
+        const float TreadHalfW = std::max(0.20f, HalfWidth);
+        const float TreadHalfD = std::max(0.075f, Going * 0.47f);
+
+        B.AddBox(
+            { 0.0f, StepTopY - TreadHalfT, StepMidZ },
+            { TreadHalfW, TreadHalfT, TreadHalfD },
+            StudioMaterialCode::FanHousing);
+
+        // Yellow anti-slip nosing and three shallow pressed-steel grip bars repeat with every tread.
+        B.AddBox(
+            { 0.0f, StepTopY + 0.003f, StepStartZ + Going * 0.075f },
+            { TreadHalfW * 0.98f, 0.006f, std::min(0.022f, Going * 0.08f) },
+            StudioMaterialCode::SafetyYellow);
+        for (uint32_t Grip = 0u; Grip < 3u; ++Grip)
+        {
+            const float GripZ = StepStartZ + Going * (0.30f + 0.25f * static_cast<float>(Grip));
+            B.AddBox(
+                { 0.0f, StepTopY + 0.002f, GripZ },
+                { TreadHalfW * 0.94f, 0.004f, 0.008f },
+                StudioMaterialCode::DarkMetal);
+        }
+
+        // Discrete side brackets keep the stair visibly modular instead of reading as a solid ramp.
+        for (const float Side : { -1.0f, 1.0f })
+        {
+            const float BracketX = Side * (HalfWidth - 0.10f);
+            B.AddBox(
+                { BracketX, StepTopY - Params.TreadThicknessMeters - 0.055f, StepMidZ },
+                { 0.045f, 0.040f, Going * 0.30f },
+                StudioMaterialCode::DarkMetal);
+        }
+    }
+
+    if (Params.RailingsEnabled)
+    {
+        const float RailRadius = std::clamp(Params.WidthMeters * 0.018f, 0.022f, 0.034f);
+        const float RailX = HalfWidth + RailRadius;
+        const uint32_t PostStride = std::max(1u, StepCount / 6u);
+
+        for (const float Side : { -1.0f, 1.0f })
+        {
+            const float X = Side * RailX;
+            const Axis3D HandStart{ X, BaseY + Params.RailHeightMeters, -HalfRun - 0.055f };
+            const Axis3D HandEnd  { X, TopY  + Params.RailHeightMeters,  HalfRun + 0.055f };
+            B.AddTube(HandStart, HandEnd, RailRadius, RailRadius, 12u, StudioMaterialCode::ChromeMetal);
+
+            const float MidRailOffset = Params.RailHeightMeters * 0.53f;
+            B.AddTube(
+                { X, BaseY + MidRailOffset, -HalfRun - 0.035f },
+                { X, TopY + MidRailOffset, HalfRun + 0.035f },
+                RailRadius * 0.62f,
+                RailRadius * 0.62f,
+                10u,
+                StudioMaterialCode::DarkMetal);
+
+            for (uint32_t Step = 0u; Step <= StepCount; Step += PostStride)
+            {
+                const float Fraction = static_cast<float>(Step) / static_cast<float>(StepCount);
+                const float PostZ    = -HalfRun + Fraction * Run;
+                const float DeckY    = BaseY + Fraction * Params.OverallHeightMeters;
+                const float TopRailY = DeckY + Params.RailHeightMeters;
+                B.AddTube(
+                    { X, DeckY + 0.035f, PostZ },
+                    { X, TopRailY - 0.045f, PostZ },
+                    RailRadius * 0.58f,
+                    RailRadius * 0.58f,
+                    8u,
+                    StudioMaterialCode::ChromeMetal);
+            }
+            if (StepCount % PostStride != 0u)
+            {
+                B.AddTube(
+                    { X, TopY + 0.035f, HalfRun },
+                    { X, TopY + Params.RailHeightMeters - 0.045f, HalfRun },
+                    RailRadius * 0.58f,
+                    RailRadius * 0.58f,
+                    8u,
+                    StudioMaterialCode::ChromeMetal);
+            }
+        }
+    }
+
+    return B.Finish();
+}
+
 StudioBuiltMesh BuildTripodSurface(
     const TripodParams&            Params,
     const StudioMaterialPalette&   Palette,

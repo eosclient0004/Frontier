@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AutoSpace · Industrial Staircase</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101316; --panel: #171b20; --panel-2: #1c2228; --line: #2a323a;
+      --ink: #e8edf1; --muted: #909ba5; --quiet: #65717b; --accent: #cba96b;
+      --green: #72c49a;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); }
+    body { min-height: 100vh; background-image: radial-gradient(ellipse at 64% 25%, #222a3018, transparent 48%); }
+    button, input { font: inherit; }
+    .topbar { height: 64px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; border-bottom:1px solid #ffffff10; background:#111518; }
+    .brand { display:flex; align-items:center; gap:12px; font-size:13px; font-weight:650; }
+    .brand-mark { width:28px; height:28px; display:grid; place-items:center; border-radius:8px; border:1px solid #cba96b50; color:var(--accent); background:#cba96b12; font-size:10px; letter-spacing:.13em; }
+    .brand-path { color:var(--quiet); font-weight:450; }
+    .top-meta { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:10px; letter-spacing:.08em; }
+    .live-dot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 12px #72c49a70; }
+    .layout { display:grid; grid-template-columns:320px minmax(0,1fr); min-height:calc(100vh - 64px); }
+    .controls { padding:30px 26px 28px; border-right:1px solid #ffffff10; background:linear-gradient(180deg,#171b20 0%,#14181c 100%); }
+    .eyebrow { color:var(--accent); font-size:9px; font-weight:750; letter-spacing:.19em; text-transform:uppercase; }
+    h1 { margin:14px 0 10px; font-size:28px; line-height:1.05; letter-spacing:-.045em; font-weight:590; }
+    .intro { max-width:250px; margin:0 0 25px; color:var(--muted); font-size:11px; line-height:1.65; }
+    .rule { height:1px; margin:21px 0 20px; background:#ffffff12; }
+    .group-title { display:flex; align-items:center; justify-content:space-between; margin:0 0 16px; color:#c3cbd2; font-size:10px; font-weight:700; letter-spacing:.11em; text-transform:uppercase; }
+    .group-title span:last-child { color:var(--quiet); font-size:9px; font-weight:500; letter-spacing:.06em; }
+    .control { margin:0 0 18px; }
+    .control-top { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:9px; }
+    .control label { color:#b8c1c8; font-size:11px; }
+    .value { min-width:73px; color:#eef2f5; text-align:right; font-size:11px; font-variant-numeric:tabular-nums; }
+    .value small { margin-left:4px; color:var(--quiet); font-size:9px; }
+    input[type="range"] { appearance:none; display:block; width:100%; height:4px; margin:0; border-radius:99px; background:linear-gradient(90deg,var(--accent) var(--fill,50%),#353d44 var(--fill,50%)); outline:none; }
+    input[type="range"]::-webkit-slider-thumb { appearance:none; width:14px; height:14px; border:2px solid #171b20; border-radius:50%; background:#e9edf0; box-shadow:0 0 0 1px #aeb9c1; cursor:ew-resize; }
+    input[type="range"]::-moz-range-thumb { width:11px; height:11px; border:2px solid #171b20; border-radius:50%; background:#e9edf0; box-shadow:0 0 0 1px #aeb9c1; cursor:ew-resize; }
+    .control-hint { display:flex; justify-content:space-between; margin-top:6px; color:#65717b; font-size:8px; }
+    .toggle-row { display:flex; align-items:center; justify-content:space-between; padding:13px 0 4px; border-top:1px solid #ffffff0d; margin-top:3px; }
+    .toggle-copy strong { display:block; color:#c4ccd2; font-size:11px; font-weight:550; }
+    .toggle-copy small { display:block; margin-top:4px; color:var(--quiet); font-size:9px; }
+    .switch { position:relative; width:38px; height:21px; flex:0 0 auto; }
+    .switch input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+    .switch-track { position:absolute; inset:0; border-radius:99px; background:#363e45; transition:background .16s ease; pointer-events:none; }
+    .switch-track::after { content:""; position:absolute; width:15px; height:15px; top:3px; left:3px; border-radius:50%; background:#d9dfe4; transition:transform .16s ease; }
+    .switch input:checked + .switch-track { background:#426d56; }
+    .switch input:checked + .switch-track::after { transform:translateX(17px); background:#eff7f1; }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:22px; }
+    .button { min-height:34px; padding:0 10px; border-radius:8px; border:1px solid #ffffff18; color:#c9d0d6; background:#22282e; cursor:pointer; font-size:10px; font-weight:570; transition:border-color .15s ease,background .15s ease,transform .15s ease; }
+    .button:hover { border-color:#cba96b65; background:#292f35; }
+    .button:active { transform:translateY(1px); }
+    .button.primary { color:#eeddb8; border-color:#cba96b50; background:#453a27; }
+    .button.primary:hover { background:#55452d; }
+    .file-input { display:none; }
+    .source-note { margin:15px 0 0; color:#707b84; font-size:9px; line-height:1.5; }
+    .source-note code { color:#aeb9c1; font-size:9px; }
+    .workbench { min-width:0; padding:29px 34px 30px; }
+    .workbench-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:0 0 18px; }
+    .workbench-head h2 { margin:5px 0 0; font-size:17px; font-weight:540; letter-spacing:-.02em; }
+    .workbench-head .overline { color:#717d86; font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+    .view-badge { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border:1px solid #ffffff12; border-radius:7px; color:#9ca7af; font-size:9px; white-space:nowrap; }
+    .view-badge b { color:#d5dbe0; font-weight:600; }
+    .stage { position:relative; min-height:400px; height:min(62vh,600px); overflow:hidden; border:1px solid #303840; border-radius:13px; background:radial-gradient(ellipse at 50% 43%,#53606b20 0%,transparent 55%),linear-gradient(180deg,#171d22 0%,#12171b 100%); box-shadow:0 20px 65px #00000020,inset 0 1px #ffffff08; }
+    .stage::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.19; background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px); background-size:36px 36px; mask-image:linear-gradient(transparent 0%,#000 20%,#000 85%,transparent 100%); }
+    .stage canvas { position:relative; z-index:1; display:block; width:100%; height:100%; outline:none; touch-action:none; cursor:grab; }
+    .stage canvas:active { cursor:grabbing; }
+    .stage-caption { position:absolute; z-index:2; left:19px; top:17px; color:#89969f; font-size:8px; font-weight:750; letter-spacing:.15em; pointer-events:none; }
+    .stage-tools { position:absolute; z-index:3; top:12px; right:13px; display:flex; gap:7px; }
+    .stage-tools .button { min-height:28px; padding:0 9px; background:#171d22d9; backdrop-filter:blur(8px); font-size:9px; }
+    .stage-axis { position:absolute; z-index:2; left:50%; bottom:14px; transform:translateX(-50%); padding:6px 9px; border:1px solid #ffffff14; border-radius:6px; color:#aab4bb; background:#11171bbb; font-size:9px; pointer-events:none; white-space:nowrap; }
+    .webgl-error { position:absolute; z-index:4; inset:0; display:grid; place-items:center; padding:30px; color:#e2c6a4; background:#101316e8; text-align:center; font-size:12px; line-height:1.6; }
+    .webgl-error[hidden] { display:none; }
+    .metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:12px; }
+    .metric { min-height:70px; padding:14px 16px; border:1px solid #ffffff12; border-radius:9px; background:#171c20; }
+    .metric-label { color:#79858e; font-size:8px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .metric-reading { margin-top:7px; color:#e0e5e9; font-size:17px; line-height:1; font-variant-numeric:tabular-nums; }
+    .metric-reading small { margin-left:5px; color:#7d8992; font-size:9px; }
+    .footer { display:flex; justify-content:space-between; gap:16px; margin-top:19px; color:#65717b; font-size:9px; }
+    .footer strong { color:#9ca7ae; font-weight:550; }
+    @media (max-width:920px) { .layout { grid-template-columns:285px minmax(0,1fr); } .controls { padding-inline:20px; } .workbench { padding-inline:22px; } .stage { height:52vh; } }
+    @media (max-width:700px) { .topbar { height:56px; padding:0 16px; } .top-meta { font-size:0; gap:0; } .layout { display:flex; flex-direction:column; } .controls { border-right:0; border-bottom:1px solid #ffffff10; padding:24px 20px; } .intro { max-width:440px; } .workbench { padding:23px 15px 25px; } .stage { min-height:340px; height:52vh; } .metrics { grid-template-columns:1fr; } .metric { min-height:60px; } .footer { flex-direction:column; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">AS</span><span>AutoSpace <span class="brand-path">/ Studio Props</span></span></div>
+    <div class="top-meta"><span class="live-dot"></span><span>REAL-TIME WEBGL VIEW</span></div>
+  </header>
+
+  <div class="layout">
+    <aside class="controls" aria-label="Staircase parameters">
+      <div class="eyebrow">SOLIDARC · PARAMETRIC PROP S-01</div>
+      <h1>Industrial<br>staircase</h1>
+      <p class="intro">A modular steel access stair for Lobby 1. This is a real 3D WebGL model: drag to orbit, use the wheel to zoom, and change the shared tread array live.</p>
+
+      <div class="rule"></div>
+      <div class="group-title"><span>Primary dimensions</span><span>METERS</span></div>
+
+      <div class="control">
+        <div class="control-top"><label for="height">Overall rise</label><output class="value" id="heightValue">3.20<small>m</small></output></div>
+        <input id="height" type="range" min="1.2" max="6" step="0.05" value="3.2" aria-label="Overall rise">
+        <div class="control-hint"><span>1.20 m</span><span>6.00 m</span></div>
+      </div>
+      <div class="control">
+        <div class="control-top"><label for="width">Clear width</label><output class="value" id="widthValue">1.45<small>m</small></output></div>
+        <input id="width" type="range" min="0.75" max="2.8" step="0.05" value="1.45" aria-label="Clear width">
+        <div class="control-hint"><span>0.75 m</span><span>2.80 m</span></div>
+      </div>
+
+      <div class="rule"></div>
+      <div class="group-title"><span>Shared tread array</span><span>REPEATED MODULE</span></div>
+
+      <div class="control">
+        <div class="control-top"><label for="steps">Tread count</label><output class="value" id="stepsValue">18<small>steps</small></output></div>
+        <input id="steps" type="range" min="6" max="28" step="1" value="18" aria-label="Shared tread count">
+        <div class="control-hint"><span>6 steps</span><span>28 steps</span></div>
+      </div>
+      <div class="control">
+        <div class="control-top"><label for="depth">Tread going</label><output class="value" id="depthValue">0.27<small>m</small></output></div>
+        <input id="depth" type="range" min="0.18" max="0.36" step="0.01" value="0.27" aria-label="Tread depth">
+        <div class="control-hint"><span>0.18 m</span><span>0.36 m</span></div>
+      </div>
+      <div class="control">
+        <div class="control-top"><label for="thickness">Plate thickness</label><output class="value" id="thicknessValue">0.055<small>m</small></output></div>
+        <input id="thickness" type="range" min="0.035" max="0.1" step="0.005" value="0.055" aria-label="Tread thickness">
+        <div class="control-hint"><span>0.035 m</span><span>0.100 m</span></div>
+      </div>
+      <div class="control">
+        <div class="control-top"><label for="railHeight">Handrail height</label><output class="value" id="railHeightValue">0.95<small>m</small></output></div>
+        <input id="railHeight" type="range" min="0.65" max="1.25" step="0.01" value="0.95" aria-label="Handrail height">
+        <div class="control-hint"><span>0.65 m</span><span>1.25 m</span></div>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-copy"><strong>Mirrored guardrails</strong><small>Handrail, midrail and posts</small></div>
+        <label class="switch"><input id="railings" type="checkbox" checked aria-label="Enable mirrored guardrails"><span class="switch-track"></span></label>
+      </div>
+
+      <div class="actions">
+        <button class="button" id="reset" type="button">Reset defaults</button>
+        <button class="button primary" id="download" type="button">Download TOML</button>
+        <label class="button" for="loadFile" style="display:grid;place-items:center;cursor:pointer">Load TOML</label>
+        <input class="file-input" id="loadFile" type="file" accept=".toml,text/plain">
+        <button class="button" id="copySummary" type="button">Copy summary</button>
+      </div>
+      <p class="source-note">Matches <code>Content/Props/IndustrialStaircase.toml</code>. This preview is self-contained and uses no external 3D library.</p>
+    </aside>
+
+    <main class="workbench">
+      <div class="workbench-head">
+        <div><div class="overline">LOBBY 01 · STUDIO ARCHITECTURE</div><h2>Modular steel access stair</h2></div>
+        <div class="view-badge"><span class="live-dot"></span><b id="renderMode">WebGL 3D</b><span>· <span id="projectionLabel">Perspective</span></span></div>
+      </div>
+      <div class="stage" aria-label="Interactive 3D staircase viewport">
+        <canvas id="stairCanvas" tabindex="0" aria-label="3D staircase. Drag to orbit, scroll to zoom, use arrow keys to rotate."></canvas>
+        <span class="stage-caption">REAL-TIME 3D · Z-UP · DRAG TO ORBIT</span>
+        <div class="stage-tools">
+          <button class="button" id="projectionButton" type="button">Orthographic</button>
+          <button class="button" id="resetView" type="button">Reset view</button>
+        </div>
+        <span class="stage-axis">Drag: orbit · Shift/right-drag: pan · wheel: zoom · double-click: reset</span>
+        <div class="webgl-error" id="webglError" hidden></div>
+      </div>
+
+      <div class="metrics" aria-live="polite">
+        <div class="metric"><div class="metric-label">Shared tread array</div><div class="metric-reading" id="metricSteps">18<small>modules</small></div></div>
+        <div class="metric"><div class="metric-label">Total stair run</div><div class="metric-reading" id="metricRun">4.86<small>m</small></div></div>
+        <div class="metric"><div class="metric-label">Rise per module</div><div class="metric-reading" id="metricRise">0.178<small>m</small></div></div>
+      </div>
+      <div class="footer"><span><strong>Parametric rule:</strong> one shared count and going regenerate every tread module.</span><span>AutoSpace · Industrial Staircase</span></div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DEFAULTS = { height: 3.20, width: 1.45, steps: 18, depth: 0.27, thickness: 0.055, railHeight: 0.95, railings: true };
+      const LIMITS = {
+        OverallHeightMeters: [1.20, 6.00], WidthMeters: [0.75, 2.80], StepCount: [6, 28],
+        TreadDepthMeters: [0.18, 0.36], TreadThicknessMeters: [0.035, 0.100], RailHeightMeters: [0.65, 1.25]
+      };
+      const controls = {
+        height: document.getElementById('height'), width: document.getElementById('width'), steps: document.getElementById('steps'),
+        depth: document.getElementById('depth'), thickness: document.getElementById('thickness'), railHeight: document.getElementById('railHeight'),
+        railings: document.getElementById('railings')
+      };
+      const canvas = document.getElementById('stairCanvas');
+      const errorPanel = document.getElementById('webglError');
+      const state = { ...DEFAULTS };
+      const camera = { yaw: 0.72, pitch: 0.38, distance: 0, target: [0, 0, 0], orthographic: false, userAdjusted: false };
+      let gl = null, program = null, meshBuffers = null, lineBuffers = null, meshVertexCount = 0, lineVertexCount = 0;
+      let canvasWidth = 1, canvasHeight = 1, pointerMode = null, lastPointer = null;
+      let locations = null;
+
+      const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+      const fmt = (value, digits = 2) => Number(value).toFixed(digits);
+      const vec3 = (x, y, z) => [x, y, z];
+      const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+      const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+      const mul = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+      const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+      const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+      const length = (a) => Math.hypot(a[0], a[1], a[2]);
+      const normalize = (a) => { const n = length(a) || 1; return [a[0]/n, a[1]/n, a[2]/n]; };
+      const rgb = (hex) => {
+        const h = hex.replace('#', '');
+        return [parseInt(h.slice(0,2),16)/255, parseInt(h.slice(2,4),16)/255, parseInt(h.slice(4,6),16)/255];
+      };
+
+      function createShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const message = gl.getShaderInfoLog(shader) || 'Unknown shader compile error';
+          gl.deleteShader(shader);
+          throw new Error(message);
+        }
+        return shader;
+      }
+
+      function createProgram() {
+        const vertexSource = `
+          attribute vec3 aPosition;
+          attribute vec3 aNormal;
+          attribute vec3 aColor;
+          uniform mat4 uViewProjection;
+          varying vec3 vNormal;
+          varying vec3 vColor;
+          void main() {
+            gl_Position = uViewProjection * vec4(aPosition, 1.0);
+            vNormal = aNormal;
+            vColor = aColor;
+          }
+        `;
+        const fragmentSource = `
+          precision mediump float;
+          uniform vec3 uLightDirection;
+          varying vec3 vNormal;
+          varying vec3 vColor;
+          void main() {
+            float diffuse = max(dot(normalize(vNormal), normalize(uLightDirection)), 0.0);
+            float lighting = 0.43 + 0.73 * diffuse;
+            gl_FragColor = vec4(vColor * lighting, 1.0);
+          }
+        `;
+        const vertex = createShader(gl.VERTEX_SHADER, vertexSource);
+        const fragment = createShader(gl.FRAGMENT_SHADER, fragmentSource);
+        const result = gl.createProgram();
+        gl.attachShader(result, vertex);
+        gl.attachShader(result, fragment);
+        gl.linkProgram(result);
+        gl.deleteShader(vertex);
+        gl.deleteShader(fragment);
+        if (!gl.getProgramParameter(result, gl.LINK_STATUS)) {
+          const message = gl.getProgramInfoLog(result) || 'Unknown shader link error';
+          gl.deleteProgram(result);
+          throw new Error(message);
+        }
+        return result;
+      }
+
+      function makeBuffer() { return gl.createBuffer(); }
+      function uploadBuffer(buffer, data) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+      }
+      function bindAttribute(buffer, location, size) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
+      }
+
+      function createGeometry() {
+        const positions = [], normals = [], colors = [];
+        const linePositions = [], lineNormals = [], lineColors = [];
+        const steelTop = rgb('#9eacb6'), steelSide = rgb('#53616b'), steelDark = rgb('#303a42');
+        const chrome = rgb('#c6d0d7'), railDark = rgb('#87959f'), yellow = rgb('#e7b84e');
+        const gridColor = rgb('#30383f');
+
+        const pushTriangle = (a, b, c, color) => {
+          const n = normalize(cross(sub(b, a), sub(c, a)));
+          for (const p of [a, b, c]) {
+            positions.push(p[0], p[1], p[2]);
+            normals.push(n[0], n[1], n[2]);
+            colors.push(color[0], color[1], color[2]);
+          }
+        };
+        const pushQuad = (a, b, c, d, color) => {
+          pushTriangle(a, b, c, color);
+          pushTriangle(a, c, d, color);
+        };
+        const pushLine = (a, b, color) => {
+          for (const p of [a, b]) {
+            linePositions.push(p[0], p[1], p[2]);
+            lineNormals.push(0, 0, 1);
+            lineColors.push(color[0], color[1], color[2]);
+          }
+        };
+
+        function addBox(cx, cy, cz, sx, sy, sz, top = steelTop, front = steelSide, side = steelDark, rotationX = 0) {
+          const c = Math.cos(rotationX), s = Math.sin(rotationX);
+          const transform = (x, y, z) => [cx+x, cy+y*c-z*s, cz+y*s+z*c];
+          const x0=-sx/2, x1=sx/2, y0=-sy/2, y1=sy/2, z0=-sz/2, z1=sz/2;
+          const v = [
+            transform(x0,y0,z0), transform(x1,y0,z0), transform(x1,y1,z0), transform(x0,y1,z0),
+            transform(x0,y0,z1), transform(x1,y0,z1), transform(x1,y1,z1), transform(x0,y1,z1)
+          ];
+          pushQuad(v[0],v[3],v[2],v[1],steelDark);
+          pushQuad(v[4],v[5],v[6],v[7],top);
+          pushQuad(v[0],v[1],v[5],v[4],front);
+          pushQuad(v[3],v[7],v[6],v[2],front);
+          pushQuad(v[0],v[4],v[7],v[3],side);
+          pushQuad(v[1],v[2],v[6],v[5],side);
+        }
+
+        function addCylinderBetween(a, b, radius, segments, color) {
+          const axis = normalize(sub(b, a));
+          const helper = Math.abs(axis[2]) < 0.92 ? vec3(0,0,1) : vec3(0,1,0);
+          const u = normalize(cross(axis, helper));
+          const v = normalize(cross(axis, u));
+          const ringA = [], ringB = [];
+          for (let i=0; i<segments; i++) {
+            const angle = (i/segments) * Math.PI * 2;
+            const radial = add(mul(u, Math.cos(angle)*radius), mul(v, Math.sin(angle)*radius));
+            ringA.push(add(a, radial));
+            ringB.push(add(b, radial));
+          }
+          for (let i=0; i<segments; i++) {
+            const j=(i+1)%segments;
+            pushQuad(ringA[i], ringA[j], ringB[j], ringB[i], color);
+            pushTriangle(a, ringA[j], ringA[i], color);
+            pushTriangle(b, ringB[i], ringB[j], color);
+          }
+        }
+
+        function addRailSide(side) {
+          const halfWidth=state.width/2;
+          const radius=clamp(state.width*0.018,0.022,0.034);
+          const x=side*(halfWidth+radius);
+          const startY=-run/2-0.055, endY=run/2+0.055;
+          const baseZ=-state.height/2;
+          addCylinderBetween(vec3(x,startY,baseZ+state.railHeight), vec3(x,endY,baseZ+state.height+state.railHeight), radius, 12, chrome);
+          const mid=state.railHeight*0.53;
+          addCylinderBetween(vec3(x,startY+0.02,baseZ+mid), vec3(x,endY-0.02,baseZ+state.height+mid), radius*0.62, 10, railDark);
+          const stride=Math.max(1,Math.floor(state.steps/6));
+          const postIndices=[];
+          for (let i=0;i<=state.steps;i+=stride) postIndices.push(i);
+          if (postIndices[postIndices.length-1]!==state.steps) postIndices.push(state.steps);
+          for (const i of postIndices) {
+            const t=i/state.steps, y=-run/2+t*run, z=baseZ+t*state.height;
+            addCylinderBetween(vec3(x,y,z+0.035), vec3(x,y,z+state.railHeight-0.045), radius*0.58, 8, chrome);
+          }
+        }
+
+        const run=state.depth*state.steps;
+        const rise=state.height/state.steps;
+        const baseZ=-state.height/2;
+        const beamLength=Math.hypot(run,state.height);
+        const slope=Math.atan2(state.height,run);
+        const halfWidth=state.width/2;
+
+        // Ground deck and subdued one-metre construction grid.
+        const floorHalf=Math.max(4.5,run/2+1.8);
+        const floorZ=baseZ-0.045;
+        pushQuad(vec3(-floorHalf,-floorHalf,floorZ),vec3(floorHalf,-floorHalf,floorZ),vec3(floorHalf,floorHalf,floorZ),vec3(-floorHalf,floorHalf,floorZ),rgb('#20272d'));
+        for(let i=-Math.floor(floorHalf);i<=Math.floor(floorHalf);i++) {
+          const z=floorZ+0.002;
+          pushLine(vec3(i,-floorHalf,z),vec3(i,floorHalf,z),gridColor);
+          pushLine(vec3(-floorHalf,i,z),vec3(floorHalf,i,z),gridColor);
+        }
+        pushLine(vec3(-floorHalf,0,floorZ+0.004),vec3(floorHalf,0,floorZ+0.004),rgb('#47525b'));
+
+        // Paired sloped stringers, anchors, then the repeated tread modules.
+        for(const side of [-1,1]) {
+          const x=side*(halfWidth-0.105);
+          addBox(x,0,0,0.082,beamLength,0.105,steelSide,steelDark,steelDark,slope);
+          addBox(x,-run/2+0.035,baseZ+0.035,0.15,0.18,0.035,steelTop,steelSide,steelDark);
+          addBox(x, run/2-0.035,state.height/2-0.035,0.15,0.18,0.035,steelTop,steelSide,steelDark);
+        }
+        if(state.railings) addRailSide(1);
+
+        for(let step=state.steps-1;step>=0;step--) {
+          const y=-run/2+step*state.depth;
+          const z=baseZ+(step+1)*rise;
+          const treadHalfDepth=Math.max(0.075,state.depth*0.47);
+          const treadHalfWidth=Math.max(0.20,halfWidth);
+          addBox(0,y+state.depth/2,z-state.thickness/2,state.width,state.depth*0.94,state.thickness,steelTop,steelSide,steelDark);
+          const noseDepth=Math.min(0.022,state.depth*0.08);
+          addBox(0,y+state.depth*0.075,z+0.006,state.width*0.98,noseDepth,0.006,yellow,rgb('#bd8f32'),rgb('#d3a340'));
+          for(let grip=0;grip<3;grip++) {
+            const gy=y+state.depth*(0.30+0.25*grip);
+            addBox(0,gy,z+0.004,state.width*0.94,0.008,0.004,steelSide,steelDark,steelSide);
+          }
+          for(const side of [-1,1]) {
+            const bx=side*(halfWidth-0.10);
+            addBox(bx,y+state.depth/2,z-state.thickness-0.055,0.045,state.depth*0.30,0.040,steelDark,steelDark,steelDark);
+          }
+        }
+        if(state.railings) addRailSide(-1);
+
+        // Full-width lower and upper landing shoes.
+        addBox(0,-run/2+0.02,baseZ+0.025,state.width,0.20,0.05,steelTop,steelSide,steelDark);
+        addBox(0, run/2+0.10,state.height/2-0.025,state.width,0.26,0.05,steelTop,steelSide,steelDark);
+        return { positions,normals,colors,linePositions,lineNormals,lineColors };
+      }
+
+      function perspective(fovy, aspect, near, far) {
+        const f=1/Math.tan(fovy/2), nf=1/(near-far);
+        return new Float32Array([
+          f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,(2*far*near)*nf,0
+        ]);
+      }
+      function orthographic(left,right,bottom,top,near,far) {
+        const lr=1/(left-right), bt=1/(bottom-top), nf=1/(near-far);
+        return new Float32Array([
+          -2*lr,0,0,0, 0,-2*bt,0,0, 0,0,2*nf,0,
+          (left+right)*lr,(top+bottom)*bt,(far+near)*nf,1
+        ]);
+      }
+      function lookAt(eye, center, up) {
+        const z=normalize(sub(eye,center));
+        const x=normalize(cross(up,z));
+        const y=cross(z,x);
+        return new Float32Array([
+          x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+          -dot(x,eye),-dot(y,eye),-dot(z,eye),1
+        ]);
+      }
+      function multiply(a,b) {
+        const out=new Float32Array(16);
+        for(let c=0;c<4;c++) for(let r=0;r<4;r++) {
+          out[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+        }
+        return out;
+      }
+
+      function fitDistance() {
+        const run=state.depth*state.steps;
+        return Math.max(6.5,Math.hypot(run+state.width,state.height+state.railHeight)*1.18);
+      }
+      function resetCamera() {
+        camera.yaw=0.72; camera.pitch=0.38; camera.distance=fitDistance();
+        camera.target=[0,0,state.railHeight/2]; camera.userAdjusted=false;
+        drawScene();
+      }
+      function resizeCanvas() {
+        if(!gl) return;
+        const rect=canvas.getBoundingClientRect();
+        const dpr=Math.min(window.devicePixelRatio||1,2);
+        const w=Math.max(1,Math.round(rect.width*dpr)), h=Math.max(1,Math.round(rect.height*dpr));
+        if(canvas.width!==w||canvas.height!==h) { canvas.width=w; canvas.height=h; }
+        canvasWidth=w; canvasHeight=h; gl.viewport(0,0,w,h); drawScene();
+      }
+      function drawScene() {
+        if(!gl||!program||!locations||!meshBuffers) return;
+        gl.viewport(0,0,canvasWidth,canvasHeight);
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        const cp=Math.cos(camera.pitch), sp=Math.sin(camera.pitch), cy=Math.cos(camera.yaw), sy=Math.sin(camera.yaw);
+        const eye=[camera.target[0]+camera.distance*cp*cy,camera.target[1]+camera.distance*cp*sy,camera.target[2]+camera.distance*sp];
+        const view=lookAt(eye,camera.target,[0,0,1]);
+        const aspect=canvasWidth/Math.max(1,canvasHeight);
+        const projection=camera.orthographic
+          ? orthographic(-camera.distance*0.55*aspect,camera.distance*0.55*aspect,-camera.distance*0.55,camera.distance*0.55,0.05,100)
+          : perspective(44*Math.PI/180,aspect,0.05,100);
+        const vp=multiply(projection,view);
+        gl.useProgram(program);
+        gl.uniformMatrix4fv(locations.viewProjection,false,vp);
+        gl.uniform3f(locations.lightDirection,0.42,0.56,0.72);
+        bindAttribute(meshBuffers.position,locations.position,3);
+        bindAttribute(meshBuffers.normal,locations.normal,3);
+        bindAttribute(meshBuffers.color,locations.color,3);
+        gl.drawArrays(gl.TRIANGLES,0,meshVertexCount);
+        if(lineBuffers&&lineVertexCount>0) {
+          bindAttribute(lineBuffers.position,locations.position,3);
+          bindAttribute(lineBuffers.normal,locations.normal,3);
+          bindAttribute(lineBuffers.color,locations.color,3);
+          gl.drawArrays(gl.LINES,0,lineVertexCount);
+        }
+      }
+
+      function uploadScene() {
+        if(!gl) return;
+        const g=createGeometry();
+        uploadBuffer(meshBuffers.position,g.positions);
+        uploadBuffer(meshBuffers.normal,g.normals);
+        uploadBuffer(meshBuffers.color,g.colors);
+        meshVertexCount=g.positions.length/3;
+        uploadBuffer(lineBuffers.position,g.linePositions);
+        uploadBuffer(lineBuffers.normal,g.lineNormals);
+        uploadBuffer(lineBuffers.color,g.lineColors);
+        lineVertexCount=g.linePositions.length/3;
+        camera.target=[0,0,state.railHeight/2];
+        if(!camera.userAdjusted) camera.distance=fitDistance();
+        drawScene();
+      }
+
+      function renderUI() {
+        state.height=Number(controls.height.value);
+        state.width=Number(controls.width.value);
+        state.steps=Number(controls.steps.value);
+        state.depth=Number(controls.depth.value);
+        state.thickness=Number(controls.thickness.value);
+        state.railHeight=Number(controls.railHeight.value);
+        state.railings=controls.railings.checked;
+        const values=[
+          ['heightValue',fmt(state.height),'m',2],['widthValue',fmt(state.width),'m',2],
+          ['stepsValue',String(state.steps),'steps',0],['depthValue',fmt(state.depth),'m',2],
+          ['thicknessValue',fmt(state.thickness,3),'m',3],['railHeightValue',fmt(state.railHeight),'m',2]
+        ];
+        for(const [id,text,unit] of values) document.getElementById(id).innerHTML=`${text}<small>${unit}</small>`;
+        for(const input of Object.values(controls)) if(input.type==='range') {
+          const min=Number(input.min),max=Number(input.max),value=Number(input.value);
+          input.style.setProperty('--fill',`${((value-min)/(max-min))*100}%`);
+        }
+        const run=state.depth*state.steps;
+        document.getElementById('metricSteps').innerHTML=`${state.steps}<small>modules</small>`;
+        document.getElementById('metricRun').innerHTML=`${fmt(run,2)}<small>m</small>`;
+        document.getElementById('metricRise').innerHTML=`${fmt(state.height/state.steps,3)}<small>m</small>`;
+        uploadScene();
+      }
+
+      function initializeWebGL() {
+        try {
+          gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false}) || canvas.getContext('experimental-webgl');
+          if(!gl) throw new Error('This browser did not provide a WebGL context. Enable browser graphics acceleration and reload.');
+          program=createProgram();
+          gl.useProgram(program);
+          locations={
+            position:gl.getAttribLocation(program,'aPosition'), normal:gl.getAttribLocation(program,'aNormal'),
+            color:gl.getAttribLocation(program,'aColor'), viewProjection:gl.getUniformLocation(program,'uViewProjection'),
+            lightDirection:gl.getUniformLocation(program,'uLightDirection')
+          };
+          meshBuffers={position:makeBuffer(),normal:makeBuffer(),color:makeBuffer()};
+          lineBuffers={position:makeBuffer(),normal:makeBuffer(),color:makeBuffer()};
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthFunc(gl.LEQUAL);
+          gl.disable(gl.CULL_FACE);
+          gl.clearColor(0.075,0.088,0.10,1);
+          camera.distance=fitDistance();
+          camera.target=[0,0,state.railHeight/2];
+          new ResizeObserver(resizeCanvas).observe(canvas);
+          window.addEventListener('resize',resizeCanvas);
+          document.getElementById('renderMode').textContent='WebGL 3D';
+          resizeCanvas();
+        } catch(error) {
+          errorPanel.hidden=false;
+          errorPanel.textContent=`WebGL 3D could not start: ${error.message}`;
+          document.getElementById('renderMode').textContent='WebGL unavailable';
+        }
+      }
+
+      let dragStart=null;
+      canvas.addEventListener('pointerdown',event=>{
+        event.preventDefault();
+        canvas.focus();
+        canvas.setPointerCapture(event.pointerId);
+        pointerMode=(event.button===2||event.shiftKey)?'pan':'orbit';
+        dragStart={x:event.clientX,y:event.clientY};
+      });
+      canvas.addEventListener('pointermove',event=>{
+        if(!dragStart||!gl) return;
+        const dx=event.clientX-dragStart.x,dy=event.clientY-dragStart.y;
+        dragStart={x:event.clientX,y:event.clientY};
+        if(pointerMode==='orbit') {
+          camera.yaw-=dx*0.008;
+          camera.pitch=clamp(camera.pitch+dy*0.008,-1.43,1.43);
+        } else {
+          const units=camera.distance/Math.max(1,canvas.getBoundingClientRect().height)*1.1;
+          const right=[-Math.sin(camera.yaw),Math.cos(camera.yaw),0];
+          const up=[-Math.sin(camera.pitch)*Math.cos(camera.yaw),-Math.sin(camera.pitch)*Math.sin(camera.yaw),Math.cos(camera.pitch)];
+          camera.target=add(camera.target,add(mul(right,-dx*units),mul(up,dy*units)));
+        }
+        camera.userAdjusted=true;
+        drawScene();
+      });
+      const endDrag=()=>{dragStart=null;pointerMode=null;};
+      canvas.addEventListener('pointerup',endDrag);
+      canvas.addEventListener('pointercancel',endDrag);
+      canvas.addEventListener('contextmenu',event=>event.preventDefault());
+      canvas.addEventListener('wheel',event=>{
+        if(!gl) return;
+        event.preventDefault();
+        camera.distance=clamp(camera.distance*Math.exp(event.deltaY*0.001),3,45);
+        camera.userAdjusted=true;
+        drawScene();
+      },{passive:false});
+      canvas.addEventListener('dblclick',resetCamera);
+      canvas.addEventListener('keydown',event=>{
+        const step=0.08;
+        if(event.key==='ArrowLeft') camera.yaw+=step;
+        else if(event.key==='ArrowRight') camera.yaw-=step;
+        else if(event.key==='ArrowUp') camera.pitch=clamp(camera.pitch+step,-1.43,1.43);
+        else if(event.key==='ArrowDown') camera.pitch=clamp(camera.pitch-step,-1.43,1.43);
+        else if(event.key==='+'||event.key==='=') camera.distance=clamp(camera.distance*0.9,3,45);
+        else if(event.key==='-') camera.distance=clamp(camera.distance*1.1,3,45);
+        else return;
+        event.preventDefault(); camera.userAdjusted=true; drawScene();
+      });
+
+      const setValues=source=>{
+        controls.height.value=String(source.height); controls.width.value=String(source.width);
+        controls.steps.value=String(Math.round(source.steps)); controls.depth.value=String(source.depth);
+        controls.thickness.value=String(source.thickness); controls.railHeight.value=String(source.railHeight);
+        controls.railings.checked=Boolean(source.railings); renderUI();
+      };
+      Object.values(controls).forEach(input=>input.addEventListener(input.type==='checkbox'?'change':'input',renderUI));
+      document.getElementById('reset').addEventListener('click',()=>setValues(DEFAULTS));
+      document.getElementById('resetView').addEventListener('click',resetCamera);
+      document.getElementById('projectionButton').addEventListener('click',event=>{
+        camera.orthographic=!camera.orthographic;
+        event.currentTarget.textContent=camera.orthographic?'Perspective':'Orthographic';
+        document.getElementById('projectionLabel').textContent=camera.orthographic?'Orthographic':'Perspective';
+        drawScene();
+      });
+      document.getElementById('download').addEventListener('click',()=>{
+        const p={...state};
+        const sections=[
+          ['OverallHeightMeters',p.height,1.2,6.0,'m','Vertical rise from lower to upper landing.'],
+          ['WidthMeters',p.width,0.75,2.8,'m','Clear width of each repeated tread module.'],
+          ['StepCount',p.steps,6,28,'steps','One shared count drives the full repeated tread array.'],
+          ['TreadDepthMeters',p.depth,0.18,0.36,'m','Horizontal going for every tread in the array.'],
+          ['TreadThicknessMeters',p.thickness,0.035,0.1,'m','Steel tread plate thickness.'],
+          ['RailHeightMeters',p.railHeight,0.65,1.25,'m','Handrail height above the stair pitch line.'],
+          ['RailingsEnabled',p.railings?1:0,0,1,'bool','Include mirrored industrial guardrails.']
+        ];
+        const toml=["AssetFormat = 'Frontier.SolidArc.ParametricProp'",'FormatVersion = 1',"Title = 'Industrial Staircase'","Generator = 'AutoSpace.StudioProceduralSurface'","Preview = 'IndustrialStaircasePreview.html'",''];
+        for(const [name,value,low,high,unit,description] of sections) {
+          toml.push('[[Parameters]]',`Name = '${name}'`,`Value = ${Number(value).toFixed(name==='TreadThicknessMeters'?3:4)}`,
+            `Low = ${Number(low).toFixed(4)}`,`High = ${Number(high).toFixed(4)}`,`Unit = '${unit}'`,`Description = '${description}'`,'');
+        }
+        const blob=new Blob([toml.join('\n')],{type:'text/plain;charset=utf-8'});
+        const url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download='IndustrialStaircase.toml';link.click();URL.revokeObjectURL(url);
+      });
+      document.getElementById('loadFile').addEventListener('change',async event=>{
+        const file=event.target.files&&event.target.files[0];if(!file)return;
+        try {
+          const text=await file.text(),values={};
+          for(const section of text.split(/\[\[Parameters\]\]/).slice(1)) {
+            const name=section.match(/Name\s*=\s*['"]([^'"]+)['"]/),value=section.match(/Value\s*=\s*([^\r\n#]+)/);
+            if(name&&value) values[name[1]]=value[1].trim().replace(/^['"]|['"]$/g,'');
+          }
+          const read=(key,fallback)=>{const n=Number(values[key]);return Number.isFinite(n)?n:fallback;};
+          const railText=String(values.RailingsEnabled||'').toLowerCase();
+          const loaded={
+            height:read('OverallHeightMeters',DEFAULTS.height),width:read('WidthMeters',DEFAULTS.width),
+            steps:read('StepCount',DEFAULTS.steps),depth:read('TreadDepthMeters',DEFAULTS.depth),
+            thickness:read('TreadThicknessMeters',DEFAULTS.thickness),railHeight:read('RailHeightMeters',DEFAULTS.railHeight),
+            railings:railText==='true'?true:railText==='false'?false:read('RailingsEnabled',DEFAULTS.railings?1:0)>=0.5
+          };
+          loaded.height=clamp(loaded.height,...LIMITS.OverallHeightMeters);
+          loaded.width=clamp(loaded.width,...LIMITS.WidthMeters);
+          loaded.steps=clamp(Math.round(loaded.steps),...LIMITS.StepCount);
+          loaded.depth=clamp(loaded.depth,...LIMITS.TreadDepthMeters);
+          loaded.thickness=clamp(loaded.thickness,...LIMITS.TreadThicknessMeters);
+          loaded.railHeight=clamp(loaded.railHeight,...LIMITS.RailHeightMeters);
+          setValues(loaded);
+        } catch(error) { window.alert(`Unable to read TOML: ${error.message}`); }
+        event.target.value='';
+      });
+      document.getElementById('copySummary').addEventListener('click',async()=>{
+        const text=`Industrial Staircase — ${state.steps} shared treads, ${fmt(state.height,2)} m rise, ${fmt(state.width,2)} m width, ${fmt(state.depth*state.steps,2)} m run, guardrails ${state.railings?'on':'off'}.`;
+        try { await navigator.clipboard.writeText(text); document.getElementById('copySummary').textContent='Copied'; setTimeout(()=>document.getElementById('copySummary').textContent='Copy summary',1200); }
+        catch { window.prompt('Copy staircase summary:',text); }
+      });
+      document.getElementById('projectionButton').textContent='Orthographic';
+      initializeWebGL();
+      renderUI();
+    })();
+  </script>
+</body>
+</html>

@@ -1103,6 +1103,31 @@ void EditorLifecycle::PopulateWorldSceneSession(uint32_t RenderWidthPx, uint32_t
             {
                 return TopY;
             }
+            if (ActiveProjectSceneAdapter != nullptr && ActiveProjectSceneAdapter->RenderCustomInspectorSection)
+            {
+                bool ProjectGeometryMutated = false;
+                const float ProjectSectionHeight = ActiveProjectSceneAdapter->RenderCustomInspectorSection(
+                    Surface,
+                    ScrollViewport,
+                    LeftX,
+                    TopY,
+                    InnerWidth,
+                    Entry,
+                    Input,
+                    *ShowcaseBundle,
+                    ProjectGeometryMutated);
+                if (ProjectSectionHeight > 0.0f)
+                {
+                    if (ProjectGeometryMutated)
+                    {
+                        SynchronizeShowcaseRendererAfterEdit(true);
+                        Inspectors.NotifyExternalMutation();
+                        PendingInteractionWorldRefresh = true;
+                        PendingInteractionSceneSync    = true;
+                    }
+                    return ProjectSectionHeight;
+                }
+            }
             const bool IsCamera = (Entry.Token == ShowcaseBundle->EditorCameraToken) ||
                                   (Entry.Category == ConstructSlotCategory::OpticsCamera);
             if (!IsCamera)

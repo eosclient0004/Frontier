@@ -150,6 +150,8 @@ public:
     [[nodiscard]] const Frontier::World::WorldInstanceRegister&               InspectWorldRegister() const noexcept { return WorldRegister; }
     [[nodiscard]] const std::vector<StudioCameraPresetView>&                  InspectCameraPresets() const noexcept { return CameraPresets; }
     [[nodiscard]] const std::vector<std::unique_ptr<LobbyGeometryAsset>>&     InspectGeometryAssets() const noexcept { return GeometryAssets; }
+    [[nodiscard]] const StudioMaterialPalette&                                  InspectStudioMaterialPalette() const noexcept { return MaterialPalette; }
+    [[nodiscard]] const IndustrialStaircaseParams&                              InspectIndustrialStaircaseParams() const noexcept override { return StaircaseParameters; }
     [[nodiscard]] const std::vector<Frontier::ParticleSpace::ParticleCloudNode>& InspectParticleClouds() const noexcept { return ParticleClouds; }
     [[nodiscard]] const Frontier::ParticleSpace::ParticleGpuSimulation&         InspectParticleSimulation() const noexcept { return ParticleSimulation; }
     [[nodiscard]] const Frontier::ParticleSpace::ParticleSimulationRegion&      InspectParticleRegion() const noexcept { return ParticleRegion; }
@@ -238,6 +240,7 @@ private:
     // Live single-level world & simulation state
     LobbyPolicy                                                          ActivePolicy           {};
     StudioMaterialPalette                                                MaterialPalette        {};
+    IndustrialStaircaseParams                                            StaircaseParameters    {};
     Frontier::World::WorldInstanceRegister                               WorldRegister          {};
     Frontier::World::WorldSceneSyncBridge                                SceneSyncBridge        {};
     Frontier::GeometricRaster::WorldSceneSpecification                   WorldScene             {};

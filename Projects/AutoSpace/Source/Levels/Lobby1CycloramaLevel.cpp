@@ -98,6 +98,17 @@ void BuildLobby1CycloramaLevel(IStudioLobbySceneBuilderContext& Ctx, const Lobby
             BuildCeilingTrussSurface({ 34.0f, 28.0f, 7.25f, 16u, true }, Palette),
             ConvertHtmlPositionToWorldZUp(0.0f, 0.0f, -0.5f),
             Palette.Resolve(StudioMaterialCode::CeilingRib), ArchFolder, false);
+
+        const IndustrialStaircaseParams& StairParams = Ctx.InspectIndustrialStaircaseParams();
+        const std::string StairSubtitle =
+            "SolidArc-style TOML prop · " + std::to_string(StairParams.StepCount) + " repeated treads · " +
+            (StairParams.RailingsEnabled ? "guardrails on" : "guardrails off");
+        (void)Ctx.AppendSurfaceEntity(
+            "prop-industrial-staircase", "Industrial Staircase · Modular",
+            StairSubtitle,
+            BuildIndustrialStaircaseSurface(StairParams, Palette),
+            { -7.5f, 3.0f, StairParams.OverallHeightMeters * 0.5f },
+            Palette.Resolve(StudioMaterialCode::DarkMetal), ArchFolder, true);
     }
 
     // 3. Lighting Rigs Folder (5 physical SolidArc B-rep rigs + 3 Area + 2 IES luminaires)

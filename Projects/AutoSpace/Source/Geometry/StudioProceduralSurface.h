@@ -15,6 +15,7 @@
 #include "Engine/MaterialSpace/SurfaceMaterial.h"
 #include "Engine/Mathematics/AxisCoordinates.h"
 #include "Engine/SpatialAcceleration/ClusterPyramid.h"
+#include "Source/Props/IndustrialStaircase.h"
 
 #include <array>
 #include <cstdint>
@@ -278,6 +279,12 @@ void RegisterStudioBaseMaterials(
     const CeilingTrussParams&    Params,
     const StudioMaterialPalette& Palette,
     const StudioMeshBakeTransform& Transform = {});
+
+// SolidArc-friendly parametric industrial stair: each tread is rebuilt from the shared TOML count/spacing parameters.
+[[nodiscard]] StudioBuiltMesh BuildIndustrialStaircaseSurface(
+    const IndustrialStaircaseParams& Params,
+    const StudioMaterialPalette&     Palette,
+    const StudioMeshBakeTransform&   Transform = {});
 
 [[nodiscard]] StudioBuiltMesh BuildTripodSurface(
     const TripodParams&          Params,

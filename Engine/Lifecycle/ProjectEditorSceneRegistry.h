@@ -31,6 +31,17 @@ struct ProjectSceneCameraEntry
     GeometricRaster::PerspectiveCameraBasis Camera   {}; // [-] - Optical camera basis in world coordinates
 };
 
+using ProjectCustomInspectorSectionCallback = std::function<float(
+    PixelSpace&,
+    Rectangle2D,
+    float,
+    float,
+    float,
+    OutlinerRecordEntry&,
+    const PaneInputReading&,
+    GeometricRaster::ShowcaseWorldSceneBundle&,
+    bool&)>;
+
 struct ProjectBrowserDisplayDescriptor
 {
     std::string                        SummaryCaption     {}; // [-] - ProjectBrowser card summary line
@@ -81,6 +92,10 @@ struct ProjectEditorSceneAdapter
         double                                     ElapsedSeconds,
         GeometricRaster::ShowcaseWorldSceneBundle& InOutBundle,
         bool&                                      OutMaterialsMutated)> TickEditorScene {};
+
+    // Optional project-specific controls appended to the selected Outliner entry's Inspector.
+    // Set OutGeometryMutated when the callback rebuilt geometry/acceleration data.
+    ProjectCustomInspectorSectionCallback RenderCustomInspectorSection {};
 };
 
 //------------------------------------------------------------------------------------------------------------------------

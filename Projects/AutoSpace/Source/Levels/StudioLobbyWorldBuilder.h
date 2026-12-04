@@ -98,6 +98,7 @@ public:
 
     [[nodiscard]] virtual const Frontier::Codecs::AssembledControlVehicle& InspectControlVehicle() const noexcept = 0;
     [[nodiscard]] virtual const StudioMaterialPalette&                   InspectMaterialPalette() const noexcept = 0;
+    [[nodiscard]] virtual const IndustrialStaircaseParams&               InspectIndustrialStaircaseParams() const noexcept = 0;
     [[nodiscard]] virtual Frontier::GeometricRaster::WorldSceneSpecification& AccessWorldScene() noexcept = 0;
     [[nodiscard]] virtual Frontier::World::WorldInstanceRegister&             AccessWorldRegister() noexcept = 0;
 

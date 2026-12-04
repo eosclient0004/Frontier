@@ -6,6 +6,7 @@
 add_library(AutoSpaceProject STATIC
     Source/Policies/LobbyPolicy.cpp
     Source/Policies/AutoSpacePolicies.cpp
+    Source/Props/IndustrialStaircase.cpp
     Source/Geometry/StudioProceduralSurface.cpp
     Source/Levels/StudioLobbyWorldBuilder.cpp
     Source/Levels/Lobby1CycloramaLevel.cpp

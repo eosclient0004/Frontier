@@ -67,6 +67,7 @@ struct ShowcaseWorldAssetEntry
     std::string            Title                  {};                        // [-]   - Outliner & scene entry title
     std::string            StableIdentifier       {};                        // [-]   - Stable scene outliner row identifier
     std::string            ParentStableIdentifier {};                        // [-]   - Optional parent StableIdentifier for hierarchy
+    std::string            DomainTag              {};                        // [-]   - Optional project/inspector domain extension
     std::string            MaterialTitle          {};                        // [-]   - Assigned OpenPBR material identifier
     std::string            Subtitle             {};                          // [-]   - Outliner secondary summary caption
     std::string            AuthorNotes          {};                          // [-]   - Authored inspector documentation

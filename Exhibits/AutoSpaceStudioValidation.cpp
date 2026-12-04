@@ -18,7 +18,11 @@
 #include "Engine/ParticleSpace/ParticleGpuRenderer.h"
 #include "Engine/ParticleSpace/ParticleGpuSimulation.h"
 #include "Engine/SpatialAcceleration/WideBoundingTree.h"
+#include "Engine/Lifecycle/ProjectEditorSceneRegistry.h"
+#include "Projects/AutoSpace/Source/Editor/AutoSpaceEditorSceneAdapter.h"
 #include "Projects/AutoSpace/Source/Gameplay/AutoSpaceLifecycle.h"
+#include "Projects/AutoSpace/Source/Props/IndustrialStaircase.h"
+#include "Projects/AutoSpace/Source/Serialization/AutoSpaceSpaceResourceArchive.h"
 
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic push
@@ -39,6 +43,7 @@
 #include <cstring>
 #include <filesystem>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -570,6 +575,141 @@ int main(int Argc, char** Argv)
 
     ValidationTracker Tracker {};
 
+    //--------------------------------------------------------------------------------------------------------------------
+    // Lobby 1 disk-load preflight: validate the existing archive before any bake/regeneration path can mask broken links.
+    //--------------------------------------------------------------------------------------------------------------------
+    {
+        ShowcaseWorldSceneBundle             DiskBundle {};
+        std::vector<AutoSpace::LobbyLoadedCameraPreset> DiskCameras {};
+        AutoSpace::LobbyArchiveSummary                  DiskSummary {};
+        std::string                                     DiskDiagnostic {};
+        const bool DiskLoadOk = AutoSpace::AutoSpaceSpaceResourceArchive::LoadLobbyFromDisk(
+            ProjectRoot,
+            AutoSpace::StudioLobbyId::StudioLobby1Cyclorama,
+            320u,
+            180u,
+            DiskBundle,
+            DiskCameras,
+            DiskSummary,
+            DiskDiagnostic);
+        Tracker.Check(
+            DiskLoadOk && DiskSummary.LoadedFromDisk,
+            "Existing Lobby 1 .WorldSpace and all linked .GeometrySpace/.MaterialSpace/.PhotometrySpace files load before regeneration");
+
+        uint32_t BrokenDiskGeometryCount = 0u;
+        if (DiskLoadOk)
+        {
+            for (const auto& Object : DiskBundle.Objects)
+            {
+                if (Object.ClusterInstanceIndex >= DiskBundle.Scene.ClusterInstances.size())
+                {
+                    ++BrokenDiskGeometryCount;
+                    continue;
+                }
+                const auto* Pyramid = DiskBundle.Scene.ClusterInstances[Object.ClusterInstanceIndex].PyramidAsset;
+                if (Pyramid == nullptr || Pyramid->Positions.empty() || Pyramid->Clusters.empty())
+                {
+                    ++BrokenDiskGeometryCount;
+                }
+            }
+        }
+        Tracker.Check(
+            DiskLoadOk && DiskSummary.PlacementEntriesCount == DiskBundle.Objects.size() && BrokenDiskGeometryCount == 0u,
+            "Lobby 1 disk placements resolve to non-empty cluster geometry (placements=" +
+                std::to_string(DiskSummary.PlacementEntriesCount) + ", broken=" + std::to_string(BrokenDiskGeometryCount) + ")");
+    }
+
+    //--------------------------------------------------------------------------------------------------------------------
+    // Exercise the actual ProjectEditorSceneAdapter disk path and confirm the parametric prop survives loading.
+    //--------------------------------------------------------------------------------------------------------------------
+    {
+        AutoSpace::RegisterAutoSpaceEditorSceneAdapter();
+        const auto* Adapter = Frontier::Lifecycle::ProjectEditorSceneRegistry::FindMatchingAdapter(
+            ProjectRoot / "AutoSpace.projectspace");
+        Tracker.Check(Adapter != nullptr && static_cast<bool>(Adapter->RenderCustomInspectorSection),
+            "AutoSpace editor adapter registered with a project-specific staircase Inspector");
+
+        if (Adapter != nullptr && Adapter->ConstructEditorScene)
+        {
+            Frontier::Lifecycle::ProjectEditorSceneRequest Request {};
+            Request.ProjectSpacePath = ProjectRoot / "AutoSpace.projectspace";
+            Request.RepositoryRoot = RepoRoot;
+            Request.ViewportWidthPx = 320u;
+            Request.ViewportHeightPx = 180u;
+            Request.SceneVariantIndex = 0u;
+
+            ShowcaseWorldSceneBundle EditorBundle {};
+            Frontier::Lifecycle::ProjectEditorSceneResult EditorResult {};
+            std::string EditorDiagnostic {};
+            const bool AdapterLoaded = Adapter->ConstructEditorScene(
+                Request, EditorBundle, EditorResult, EditorDiagnostic);
+            Tracker.Check(
+                AdapterLoaded && EditorResult.SceneFolderSubtitle.find("Disk-backed") != std::string::npos,
+                "AutoSpace ProjectEditorSceneAdapter opens the existing Lobby 1 disk archive");
+
+            const auto Staircase = std::find_if(
+                EditorBundle.Objects.begin(),
+                EditorBundle.Objects.end(),
+                [](const ShowcaseWorldAssetEntry& Object) { return Object.StableIdentifier == "prop-industrial-staircase"; });
+            const bool StaircaseReady = AdapterLoaded && Staircase != EditorBundle.Objects.end() &&
+                Staircase->DomainTag == "autospace:industrial-staircase" &&
+                Staircase->ClusterInstanceIndex < EditorBundle.Scene.ClusterInstances.size() &&
+                EditorBundle.Scene.ClusterInstances[Staircase->ClusterInstanceIndex].PyramidAsset != nullptr &&
+                !EditorBundle.Scene.ClusterInstances[Staircase->ClusterInstanceIndex].PyramidAsset->Clusters.empty();
+            Tracker.Check(
+                StaircaseReady,
+                "Disk-backed Lobby 1 adds a live SolidArc staircase with editable domain metadata and valid mesh clusters");
+        }
+    }
+
+    AutoSpace::IndustrialStaircaseParams SidecarParams {};
+    std::string SidecarDiagnostic {};
+    const bool SidecarLoaded = AutoSpace::LoadIndustrialStaircaseParamsFromToml(
+        ProjectRoot / "Content" / "Props" / "IndustrialStaircase.toml",
+        SidecarParams,
+        SidecarDiagnostic);
+    Tracker.Check(
+        SidecarLoaded && SidecarParams.StepCount == 18u && SidecarParams.OverallHeightMeters == 3.20f &&
+            SidecarParams.WidthMeters == 1.45f && SidecarParams.RailingsEnabled,
+        "SolidArc-style staircase TOML restores the shared tread-array defaults");
+
+    {
+        const std::filesystem::path RoundTripPath =
+            std::filesystem::temp_directory_path() / "FrontierIndustrialStaircaseRoundTrip.toml";
+        std::error_code TempFileEc {};
+        (void)std::filesystem::remove(RoundTripPath, TempFileEc);
+
+        AutoSpace::IndustrialStaircaseParams Unbounded {};
+        Unbounded.OverallHeightMeters = 99.0f;
+        Unbounded.WidthMeters = 0.1f;
+        Unbounded.StepCount = 100u;
+        Unbounded.TreadDepthMeters = 0.5f;
+        Unbounded.TreadThicknessMeters = 0.2f;
+        Unbounded.RailHeightMeters = 0.1f;
+        Unbounded.RailingsEnabled = false;
+        std::string SaveDiagnostic {};
+        const bool Saved = AutoSpace::SaveIndustrialStaircaseParamsToToml(RoundTripPath, Unbounded, SaveDiagnostic);
+
+        AutoSpace::IndustrialStaircaseParams ClampedRoundTrip {};
+        std::string LoadDiagnostic {};
+        const bool Reloaded = Saved && AutoSpace::LoadIndustrialStaircaseParamsFromToml(
+            RoundTripPath, ClampedRoundTrip, LoadDiagnostic);
+        Tracker.Check(
+            Reloaded && ClampedRoundTrip.OverallHeightMeters == 6.0f && ClampedRoundTrip.WidthMeters == 0.75f &&
+                ClampedRoundTrip.StepCount == 28u && ClampedRoundTrip.TreadDepthMeters == 0.36f &&
+                ClampedRoundTrip.TreadThicknessMeters == 0.10f && ClampedRoundTrip.RailHeightMeters == 0.65f &&
+                !ClampedRoundTrip.RailingsEnabled,
+            "TOML save/load round-trip clamps unsafe values and persists the guardrail toggle");
+        (void)std::filesystem::remove(RoundTripPath, TempFileEc);
+
+        AutoSpace::IndustrialStaircaseParams NonFinite {};
+        NonFinite.OverallHeightMeters = std::numeric_limits<float>::quiet_NaN();
+        NonFinite.ClampToSafeBounds();
+        Tracker.Check(
+            NonFinite.OverallHeightMeters == 3.20f,
+            "Staircase parameter bounds sanitize non-finite numeric inputs");
+    }
+
     AutoSpace::AutoSpaceLifecycle Lifecycle {};
     std::string Diagnostic {};
     const bool BootOk = Lifecycle.Initialize(
@@ -627,9 +767,19 @@ int main(int Argc, char** Argv)
             "Lobby 1 counts: 3 vehicles, 3 area lights, 2 IES lights");
         Tracker.Check(Tel.CameraRigCount == 3u && Tel.ParticleCloudCount == 0u && Tel.TotalMeshTriangles >= 85000u,
             "Lobby 1 rigs & mesh budget verified (3 camera rigs, 0 particles, >= 85k tris)");
+        const auto& LobbyGeometry = Lifecycle.InspectLobbyLifecycle().InspectGeometryAssets();
+        const auto StaircaseGeometry = std::find_if(
+            LobbyGeometry.begin(),
+            LobbyGeometry.end(),
+            [](const auto& Asset) { return Asset && Asset->StableId == "prop-industrial-staircase"; });
+        const auto& LiveStaircaseParams = Lifecycle.InspectLobbyLifecycle().InspectIndustrialStaircaseParams();
+        Tracker.Check(
+            StaircaseGeometry != LobbyGeometry.end() && !(*StaircaseGeometry)->Network.Faces.empty() &&
+                LiveStaircaseParams.StepCount == 18u && LiveStaircaseParams.RailingsEnabled,
+            "Lobby 1 contains the generated SolidArc staircase driven by 18 shared treads and named parameters");
 #if FRONTIER_PROFILE_EDITOR
-        Tracker.Check(Tel.OutlinerRowCount == 53u,
-            "Lobby 1 Editor Outliner populated cleanly via WorldInstanceEditorBridge (rows=" + std::to_string(Tel.OutlinerRowCount) + ")");
+        Tracker.Check(Tel.OutlinerRowCount == 54u,
+            "Lobby 1 Editor Outliner includes the new staircase and binds cleanly (rows=" + std::to_string(Tel.OutlinerRowCount) + ")");
 #else
         Tracker.Check(Tel.OutlinerRowCount == 0u, "Lobby 1 Shipping build carries 0 Editor Outliner rows");
 #endif

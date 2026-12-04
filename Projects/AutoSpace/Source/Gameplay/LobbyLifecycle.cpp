@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <utility>
 
 namespace AutoSpace
@@ -192,6 +193,21 @@ bool LobbyLifecycle::InitializeAndBuild(
 {
     ActivePolicy = Policy;
     LobbyPolicyEngine::ClampToSafeBounds(ActivePolicy);
+    StaircaseParameters = {};
+    if (ActivePolicy.SelectedLobby == StudioLobbyId::StudioLobby1Cyclorama)
+    {
+        const std::filesystem::path StaircaseToml =
+            RepoRoot / "Projects" / "AutoSpace" / "Content" / "Props" / "IndustrialStaircase.toml";
+        std::error_code StaircasePathEc {};
+        if (std::filesystem::exists(StaircaseToml, StaircasePathEc) && !StaircasePathEc)
+        {
+            std::string StaircaseDiagnostic {};
+            if (!LoadIndustrialStaircaseParamsFromToml(StaircaseToml, StaircaseParameters, StaircaseDiagnostic))
+            {
+                std::fprintf(stderr, "[LobbyLifecycle] Using default industrial staircase values: %s\n", StaircaseDiagnostic.c_str());
+            }
+        }
+    }
 
     if (!EnsureSharedAssetsLoaded(RepoRoot, OutDiagnostic))
     {
@@ -441,7 +457,10 @@ InstanceToken LobbyLifecycle::AppendSurfaceEntity(
         WorldRotationDegrees.Y,
         WorldRotationDegrees.Z);
     SceneSyncBridge.BindSurfaceToClusterInstance(Tok, ClusterIdx);
-    SyncOutlinerEntryMetadata(Tok, Subtitle, "geom:studio", WorldTranslation, WorldRotationDegrees);
+    const std::string_view GeometryDomain = (StableId == "prop-industrial-staircase")
+        ? std::string_view("autospace:industrial-staircase")
+        : std::string_view("geom:studio");
+    SyncOutlinerEntryMetadata(Tok, Subtitle, GeometryDomain, WorldTranslation, WorldRotationDegrees);
 #if FRONTIER_PROFILE_EDITOR
     if (BoundOutliner != nullptr && EditorBridge != nullptr)
     {

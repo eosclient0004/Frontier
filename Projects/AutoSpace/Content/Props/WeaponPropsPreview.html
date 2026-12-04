@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AutoSpace · Game Weapon Props</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d1114;
+      --panel: #151a1e;
+      --panel-soft: #1a2126;
+      --line: #2b353c;
+      --ink: #edf1f3;
+      --muted: #9ba6ad;
+      --quiet: #69767e;
+      --accent: #d0aa68;
+      --accent-soft: #d0aa6818;
+      --green: #75c79d;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; background: var(--bg); color: var(--ink); }
+    body { min-height: 100vh; background-image: radial-gradient(ellipse at 68% 18%, #29343b24, transparent 49%); }
+    button { font: inherit; }
+    .topbar { height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0 30px; border-bottom: 1px solid #ffffff12; background: #101518; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 650; letter-spacing: .015em; }
+    .brand-mark { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #d0aa6855; border-radius: 8px; color: var(--accent); background: var(--accent-soft); font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+    .brand-path { color: var(--quiet); font-weight: 450; }
+    .top-meta { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 9px; font-weight: 650; letter-spacing: .12em; }
+    .live-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px #75c79d70; }
+    .layout { display: grid; grid-template-columns: 316px minmax(0, 1fr); min-height: calc(100vh - 62px); }
+    .controls { padding: 27px 23px 24px; border-right: 1px solid #ffffff12; background: linear-gradient(180deg, #171c20 0%, #12171a 100%); }
+    .eyebrow { color: var(--accent); font-size: 8px; font-weight: 800; letter-spacing: .19em; text-transform: uppercase; }
+    h1 { margin: 12px 0 9px; font-size: 27px; line-height: 1.02; letter-spacing: -.045em; font-weight: 580; }
+    .intro { margin: 0 0 21px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .rule { height: 1px; margin: 18px 0 17px; background: #ffffff12; }
+    .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 11px; color: #c5cdd2; font-size: 9px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .section-title small { color: var(--quiet); font-size: 8px; font-weight: 550; letter-spacing: .07em; }
+    .design-list { display: grid; gap: 7px; }
+    .design-choice { position: relative; width: 100%; min-height: 58px; display: flex; align-items: center; gap: 11px; padding: 9px 10px; border: 1px solid #ffffff12; border-radius: 9px; color: var(--ink); background: #1a2024; text-align: left; cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+    .design-choice:hover { border-color: #d0aa6860; background: #20272b; }
+    .design-choice:active { transform: translateY(1px); }
+    .design-choice[aria-pressed="true"] { border-color: #d0aa6890; background: linear-gradient(100deg, #d0aa681b, #242a2e 68%); box-shadow: inset 2px 0 var(--accent); }
+    .design-mark { width: 32px; height: 32px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid #ffffff18; border-radius: 8px; color: #dfc28f; background: #ffffff06; font-size: 8px; font-weight: 800; letter-spacing: .04em; }
+    .design-copy { min-width: 0; }
+    .design-copy strong { display: block; overflow: hidden; color: #e5e9ec; font-size: 10px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .design-copy small { display: block; margin-top: 4px; color: #84919a; font-size: 8px; letter-spacing: .035em; }
+    .prop-summary { padding: 13px 13px 12px; border: 1px solid #ffffff12; border-radius: 9px; background: #111619; }
+    .prop-category { color: var(--accent); font-size: 8px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .prop-name { margin: 6px 0 6px; color: #f0f2f3; font-size: 17px; font-weight: 570; letter-spacing: -.025em; }
+    .prop-description { margin: 0; color: #a4afb6; font-size: 9px; line-height: 1.55; }
+    .prop-facts { display: grid; gap: 7px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #ffffff10; }
+    .prop-fact { display: flex; align-items: baseline; justify-content: space-between; gap: 9px; font-size: 8px; }
+    .prop-fact dt { color: #77848c; }
+    .prop-fact dd { margin: 0; color: #c5cdd2; text-align: right; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .mode-button, .finish-button { min-height: 31px; padding: 0 8px; border: 1px solid #ffffff14; border-radius: 7px; color: #aeb8be; background: #1b2226; cursor: pointer; font-size: 8px; font-weight: 600; transition: border-color .16s ease, color .16s ease, background .16s ease; }
+    .mode-button:hover, .finish-button:hover { border-color: #d0aa6860; color: #e1e5e8; }
+    .mode-button[aria-pressed="true"], .finish-button[aria-pressed="true"] { border-color: #d0aa687a; color: #f0d6a7; background: #453a291f; }
+    .finish-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .finish-button { min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .finish-swatch { width: 9px; height: 9px; border: 1px solid #ffffff55; border-radius: 50%; background: var(--swatch); }
+    .safety-note { margin: 15px 0 0; padding: 10px 11px; border-left: 2px solid #d0aa6870; color: #8e999f; background: #d0aa6809; font-size: 8px; line-height: 1.55; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 14px; }
+    .button { min-height: 32px; padding: 0 9px; border: 1px solid #ffffff18; border-radius: 7px; color: #c3cbd0; background: #21282d; cursor: pointer; font-size: 8px; font-weight: 620; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+    .button:hover { border-color: #d0aa6870; background: #2a3035; }
+    .button:active { transform: translateY(1px); }
+    .button.primary { border-color: #d0aa6865; color: #f1dab1; background: #453a27; }
+    .button.primary:hover { background: #55472e; }
+    .workbench { min-width: 0; padding: 27px 31px 28px; }
+    .workbench-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin: 0 0 15px; }
+    .workbench-head h2 { margin: 5px 0 0; font-size: 16px; font-weight: 550; letter-spacing: -.02em; }
+    .overline { color: #77838a; font-size: 8px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    .view-status { display: inline-flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid #ffffff14; border-radius: 7px; color: #9ea9b0; background: #141a1e; font-size: 8px; white-space: nowrap; }
+    .view-status strong { color: #dce2e6; font-weight: 650; }
+    .viewport { position: relative; height: min(66vh, 650px); min-height: 390px; overflow: hidden; border: 1px solid #303a42; border-radius: 12px; background: radial-gradient(ellipse at 52% 38%, #4f5c641c, transparent 53%), linear-gradient(180deg, #1a2126 0%, #11171b 100%); box-shadow: 0 20px 65px #00000025, inset 0 1px #ffffff08; }
+    .viewport::before { position: absolute; z-index: 0; inset: 0; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 38px 38px; content: ""; opacity: .3; pointer-events: none; mask-image: linear-gradient(transparent 0%, #000 18%, #000 88%, transparent 100%); }
+    .viewport canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; outline: none; cursor: grab; touch-action: none; }
+    .viewport canvas:active { cursor: grabbing; }
+    .viewport-caption { position: absolute; z-index: 2; top: 16px; left: 17px; color: #9aa6ad; font-size: 8px; font-weight: 750; letter-spacing: .14em; pointer-events: none; }
+    .viewport-tools { position: absolute; z-index: 3; top: 11px; right: 11px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .viewport-tools .button { min-height: 28px; padding: 0 8px; background: #161d22df; backdrop-filter: blur(7px); }
+    .viewport-hint { position: absolute; z-index: 2; bottom: 12px; left: 50%; max-width: calc(100% - 24px); transform: translateX(-50%); padding: 6px 9px; border: 1px solid #ffffff15; border-radius: 6px; color: #a7b1b7; background: #10161acb; font-size: 8px; text-align: center; pointer-events: none; white-space: nowrap; }
+    .webgl-error { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; padding: 28px; color: #e8cda1; background: #0d1114ed; font-size: 11px; line-height: 1.6; text-align: center; }
+    .webgl-error[hidden] { display: none; }
+    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 11px; }
+    .metric { min-height: 61px; padding: 12px 14px; border: 1px solid #ffffff12; border-radius: 8px; background: #171d21; }
+    .metric-label { color: #7c8991; font-size: 8px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+    .metric-reading { margin-top: 7px; color: #e0e5e8; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .metric-reading small { margin-left: 5px; color: #87939a; font-size: 8px; }
+    .footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 15px; color: #6f7a82; font-size: 8px; line-height: 1.5; }
+    .footer strong { color: #aab4ba; font-weight: 560; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 285px minmax(0, 1fr); } .controls { padding-inline: 18px; } .workbench { padding-inline: 20px; } .viewport { height: 58vh; } }
+    @media (max-width: 720px) { .topbar { height: 55px; padding-inline: 15px; } .top-meta { font-size: 0; } .layout { display: flex; flex-direction: column; } .controls { border-right: 0; border-bottom: 1px solid #ffffff12; padding: 22px 17px; } .intro { max-width: 520px; } .workbench { padding: 20px 13px 23px; } .workbench-head { align-items: flex-start; flex-direction: column; } .viewport { height: 54vh; min-height: 330px; } .metrics { grid-template-columns: 1fr; } .metric { min-height: 54px; } .footer { flex-direction: column; } .viewport-hint { white-space: normal; width: max-content; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">AS</span><span>AutoSpace <span class="brand-path">/ Game Props</span></span></div>
+    <div class="top-meta"><span class="live-dot"></span><span>WEBGL 3D · EXTERIOR AUTHORING</span></div>
+  </header>
+
+  <div class="layout">
+    <aside class="controls" aria-label="Game prop design controls">
+      <div class="eyebrow">AUTOSPACE · PROP SERIES 01</div>
+      <h1>Industrial<br>weapon props</h1>
+      <p class="intro">Three fictional, high-detail exterior designs for new levels. Select a prop, inspect its finish, and preview one shared game hardpoint on a wall, fixture, or vehicle deck.</p>
+
+      <div class="rule"></div>
+      <div class="section-title"><span>Design set</span><small>3 PROPS</small></div>
+      <div class="design-list" role="group" aria-label="Select a design">
+        <button class="design-choice" id="design-rotary" type="button" aria-pressed="true">
+          <span class="design-mark">R-06</span><span class="design-copy"><strong>Cyclone rotary support</strong><small>Six-tube exterior cluster</small></span>
+        </button>
+        <button class="design-choice" id="design-support" type="button" aria-pressed="false">
+          <span class="design-mark">M-48</span><span class="design-copy"><strong>Sentry heavy support</strong><small>Enclosed receiver and shroud</small></span>
+        </button>
+        <button class="design-choice" id="design-cannon" type="button" aria-pressed="false">
+          <span class="design-mark">HX-90</span><span class="design-copy"><strong>Foundry turret cannon</strong><small>Armored mantle and sleeve</small></span>
+        </button>
+      </div>
+
+      <div class="rule"></div>
+      <section class="prop-summary" aria-live="polite">
+        <div class="prop-category" id="propCategory">ROTARY SUPPORT · FICTIONAL</div>
+        <h2 class="prop-name" id="propName">R-06 Cyclone</h2>
+        <p class="prop-description" id="propDescription">A compact rotary support silhouette with a layered forward housing, exposed outer tubes, and sealed service panels.</p>
+        <dl class="prop-facts">
+          <div class="prop-fact"><dt>Game scale</dt><dd>Unscaled</dd></div>
+          <div class="prop-fact"><dt>Mount interface</dt><dd>Shared snap plate</dd></div>
+          <div class="prop-fact"><dt>Construction</dt><dd id="propConstruction">External surfaces only</dd></div>
+        </dl>
+      </section>
+
+      <div class="rule"></div>
+      <div class="section-title"><span>Mount preview</span><small>GAME HARDPOINT</small></div>
+      <div class="mode-grid" role="group" aria-label="Choose an abstract mount preview">
+        <button class="mode-button" id="mount-isolate" type="button" aria-pressed="false">Isolated</button>
+        <button class="mode-button" id="mount-wall" type="button" aria-pressed="false">Wall</button>
+        <button class="mode-button" id="mount-fixture" type="button" aria-pressed="true">Fixture</button>
+        <button class="mode-button" id="mount-vehicle" type="button" aria-pressed="false">Vehicle deck</button>
+      </div>
+
+      <div class="rule"></div>
+      <div class="section-title"><span>Surface finish</span><small>LIVE PREVIEW</small></div>
+      <div class="finish-grid" role="group" aria-label="Choose a surface finish">
+        <button class="finish-button" id="finish-carbon" type="button" aria-pressed="true"><span class="finish-swatch" style="--swatch:#47535b"></span>Carbon</button>
+        <button class="finish-button" id="finish-sand" type="button" aria-pressed="false"><span class="finish-swatch" style="--swatch:#877657"></span>Sand</button>
+        <button class="finish-button" id="finish-arctic" type="button" aria-pressed="false"><span class="finish-swatch" style="--swatch:#738b9b"></span>Arctic</button>
+      </div>
+
+      <p class="safety-note">Display-only game props. No real firing cycle, ammunition feed, working internals, or real-world mounting dimensions are represented. Mount modes are abstract level-design hardpoints.</p>
+      <div class="actions">
+        <button class="button" id="resetView" type="button">Reset view</button>
+        <button class="button primary" id="exportObj" type="button">Export OBJ</button>
+      </div>
+    </aside>
+
+    <main class="workbench">
+      <div class="workbench-head">
+        <div><div class="overline">AUTOSPACE · NEW LEVEL PROP AUTHORING</div><h2 id="viewportTitle">R-06 Cyclone · Fixture mount</h2></div>
+        <div class="view-status"><span class="live-dot"></span><strong id="renderMode">WebGL 3D</strong><span>· <span id="projectionLabel">Perspective</span></span></div>
+      </div>
+      <div class="viewport" aria-label="Interactive three-dimensional game prop preview">
+        <canvas id="viewportCanvas" tabindex="0" aria-label="Three-dimensional prop view. Drag to orbit, right-drag or Shift-drag to pan, and use the mouse wheel to zoom."></canvas>
+        <span class="viewport-caption">REAL-TIME 3D · Z-UP · DRAG TO ORBIT</span>
+        <div class="viewport-tools">
+          <button class="button" id="projectionToggle" type="button">Orthographic</button>
+          <button class="button" id="cameraReset" type="button">Reset camera</button>
+        </div>
+        <span class="viewport-hint">Drag: orbit · Shift/right-drag: pan · wheel: zoom · double-click: reset</span>
+        <div class="webgl-error" id="webglError" hidden></div>
+      </div>
+
+      <div class="metrics" aria-live="polite">
+        <div class="metric"><div class="metric-label">Surface triangles</div><div class="metric-reading" id="triangleReading">0<small>triangles</small></div></div>
+        <div class="metric"><div class="metric-label">Visible parts</div><div class="metric-reading" id="partReading">0<small>pieces</small></div></div>
+        <div class="metric"><div class="metric-label">Mount preview</div><div class="metric-reading" id="mountReading">Fixture<small>game hardpoint</small></div></div>
+      </div>
+      <div class="footer"><span><strong>Scope:</strong> exterior game-prop geometry with cosmetic surface detail; no operational mechanism simulation.</span><span>AutoSpace · Weapon Props 01</span></div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const WeaponDefinitions = [
+        {
+          Name: 'R-06 Cyclone',
+          Category: 'ROTARY SUPPORT · FICTIONAL',
+          Description: 'A compact rotary support silhouette with a layered forward housing, exposed outer tubes, and sealed service panels.',
+          GeometryCategory: 'rotary',
+          ViewDistance: 6.45
+        },
+        {
+          Name: 'M-48 Sentry',
+          Category: 'HEAVY SUPPORT · FICTIONAL',
+          Description: 'A heavy support prop with a closed receiver, long shrouded barrel, side service pod, and reinforced exterior rails.',
+          GeometryCategory: 'support',
+          ViewDistance: 6.05
+        },
+        {
+          Name: 'HX-90 Foundry',
+          Category: 'TURRET CANNON · FICTIONAL',
+          Description: 'A vehicle-scale cannon prop with a broad armored mantle, stepped outer sleeve, cooling panels, and a blank hardpoint plate.',
+          GeometryCategory: 'cannon',
+          ViewDistance: 7.25
+        }
+      ];
+
+      const FinishDefinitions = {
+        carbon: { Main: '#465159', Secondary: '#303940', Edge: '#687780', Dark: '#1e2529', Metal: '#a0adb4', Rubber: '#202427', Accent: '#d3a758', Light: '#efcf8e' },
+        sand: { Main: '#817153', Secondary: '#5d523e', Edge: '#a28d67', Dark: '#29271f', Metal: '#b7a98d', Rubber: '#29261f', Accent: '#d1a850', Light: '#edd392' },
+        arctic: { Main: '#6d8594', Secondary: '#42545f', Edge: '#9aabb4', Dark: '#202a30', Metal: '#c1cbd0', Rubber: '#20262b', Accent: '#d1b477', Light: '#dbe4e6' }
+      };
+
+      const ViewportCanvas = document.getElementById('viewportCanvas');
+      const ErrorPanel = document.getElementById('webglError');
+      const GeometryStreams = { Positions: [], Normals: [], Colors: [], Roughness: [], Metalness: [], LinePositions: [], LineColors: [] };
+      const Camera = { Yaw: 0.76, Pitch: 0.25, Distance: 6.45, Target: [0, 0, 0.35], Orthographic: false, UserAdjusted: false };
+      let SelectedWeaponIndex = 0;
+      let SelectedMountMode = 'fixture';
+      let SelectedFinish = 'carbon';
+      let WebGlContext = null;
+      let WebGlProgram = null;
+      let SurfaceBuffers = null;
+      let LineBuffers = null;
+      let SurfaceVertexCount = 0;
+      let LineVertexCount = 0;
+      let ViewportWidth = 1;
+      let ViewportHeight = 1;
+      let AttributeLocations = null;
+      let UniformLocations = null;
+      let DragMode = null;
+      let DragPosition = null;
+      let PartCount = 0;
+      let TriangleCount = 0;
+
+      const Clamp = (Scalar, Minimum, Maximum) => Math.min(Maximum, Math.max(Minimum, Scalar));
+      const Add = (A, B) => [A[0] + B[0], A[1] + B[1], A[2] + B[2]];
+      const Subtract = (A, B) => [A[0] - B[0], A[1] - B[1], A[2] - B[2]];
+      const Multiply = (A, Scalar) => [A[0] * Scalar, A[1] * Scalar, A[2] * Scalar];
+      const Dot = (A, B) => A[0] * B[0] + A[1] * B[1] + A[2] * B[2];
+      const Cross = (A, B) => [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]];
+      const Length = (Vector) => Math.hypot(Vector[0], Vector[1], Vector[2]);
+      const Normalize = (Vector) => { const Magnitude = Length(Vector) || 1; return [Vector[0] / Magnitude, Vector[1] / Magnitude, Vector[2] / Magnitude]; };
+      const ScaleColor = (SurfaceFinish, Scale) => ({
+        Color: [Clamp(SurfaceFinish.Color[0] * Scale, 0, 1), Clamp(SurfaceFinish.Color[1] * Scale, 0, 1), Clamp(SurfaceFinish.Color[2] * Scale, 0, 1)],
+        Roughness: SurfaceFinish.Roughness,
+        Metalness: SurfaceFinish.Metalness
+      });
+      const ColorFromHex = (Hex) => {
+        const Digits = Hex.replace('#', '');
+        return [parseInt(Digits.slice(0, 2), 16) / 255, parseInt(Digits.slice(2, 4), 16) / 255, parseInt(Digits.slice(4, 6), 16) / 255];
+      };
+      const ConstructFinish = (Hex, Roughness = 0.52, Metalness = 0.38) => ({ Color: ColorFromHex(Hex), Roughness, Metalness });
+
+      function ResetGeometryStreams() {
+        for (const Stream of [GeometryStreams.Positions, GeometryStreams.Normals, GeometryStreams.Colors, GeometryStreams.Roughness, GeometryStreams.Metalness, GeometryStreams.LinePositions, GeometryStreams.LineColors]) Stream.length = 0;
+        PartCount = 0;
+        TriangleCount = 0;
+      }
+
+      function AppendVertex(Position, Normal, SurfaceFinish) {
+        GeometryStreams.Positions.push(Position[0], Position[1], Position[2]);
+        GeometryStreams.Normals.push(Normal[0], Normal[1], Normal[2]);
+        GeometryStreams.Colors.push(SurfaceFinish.Color[0], SurfaceFinish.Color[1], SurfaceFinish.Color[2]);
+        GeometryStreams.Roughness.push(SurfaceFinish.Roughness);
+        GeometryStreams.Metalness.push(SurfaceFinish.Metalness);
+      }
+
+      function AppendTriangle(A, B, C, SurfaceFinish, NormalInput = null) {
+        const Normal = NormalInput || Normalize(Cross(Subtract(B, A), Subtract(C, A)));
+        AppendVertex(A, Normal, SurfaceFinish);
+        AppendVertex(B, Normal, SurfaceFinish);
+        AppendVertex(C, Normal, SurfaceFinish);
+        TriangleCount += 1;
+      }
+
+      function AppendQuad(A, B, C, D, SurfaceFinish, NormalInput = null) {
+        AppendTriangle(A, B, C, SurfaceFinish, NormalInput);
+        AppendTriangle(A, C, D, SurfaceFinish, NormalInput);
+      }
+
+      function AddBox(CenterX, CenterY, CenterZ, SizeX, SizeY, SizeZ, SurfaceFinish) {
+        const HalfX = SizeX * 0.5, HalfY = SizeY * 0.5, HalfZ = SizeZ * 0.5;
+        const Bevel = Math.min(SizeX, SizeY, SizeZ) * 0.08;
+        const Center = [CenterX, CenterY, CenterZ];
+        const FaceFinish = ScaleColor(SurfaceFinish, 1.0);
+        const EdgeFinish = ScaleColor(SurfaceFinish, 1.16);
+        const Position = (X, Y, Z) => [CenterX + X, CenterY + Y, CenterZ + Z];
+        AppendQuad(
+          Position(-HalfX + Bevel, -HalfY + Bevel, HalfZ), Position(HalfX - Bevel, -HalfY + Bevel, HalfZ),
+          Position(HalfX - Bevel, HalfY - Bevel, HalfZ), Position(-HalfX + Bevel, HalfY - Bevel, HalfZ), FaceFinish, [0, 0, 1]
+        );
+        AppendQuad(
+          Position(-HalfX + Bevel, HalfY - Bevel, -HalfZ), Position(HalfX - Bevel, HalfY - Bevel, -HalfZ),
+          Position(HalfX - Bevel, -HalfY + Bevel, -HalfZ), Position(-HalfX + Bevel, -HalfY + Bevel, -HalfZ),
+          ScaleColor(SurfaceFinish, 0.56), [0, 0, -1]
+        );
+        AppendQuad(
+          Position(-HalfX + Bevel, HalfY, -HalfZ + Bevel), Position(-HalfX + Bevel, HalfY, HalfZ - Bevel),
+          Position(HalfX - Bevel, HalfY, HalfZ - Bevel), Position(HalfX - Bevel, HalfY, -HalfZ + Bevel),
+          ScaleColor(SurfaceFinish, 0.94), [0, 1, 0]
+        );
+        AppendQuad(
+          Position(HalfX - Bevel, -HalfY, -HalfZ + Bevel), Position(HalfX - Bevel, -HalfY, HalfZ - Bevel),
+          Position(-HalfX + Bevel, -HalfY, HalfZ - Bevel), Position(-HalfX + Bevel, -HalfY, -HalfZ + Bevel),
+          ScaleColor(SurfaceFinish, 0.76), [0, -1, 0]
+        );
+        AppendQuad(
+          Position(HalfX, -HalfY + Bevel, -HalfZ + Bevel), Position(HalfX, HalfY - Bevel, -HalfZ + Bevel),
+          Position(HalfX, HalfY - Bevel, HalfZ - Bevel), Position(HalfX, -HalfY + Bevel, HalfZ - Bevel),
+          ScaleColor(SurfaceFinish, 0.83), [1, 0, 0]
+        );
+        AppendQuad(
+          Position(-HalfX, HalfY - Bevel, -HalfZ + Bevel), Position(-HalfX, -HalfY + Bevel, -HalfZ + Bevel),
+          Position(-HalfX, -HalfY + Bevel, HalfZ - Bevel), Position(-HalfX, HalfY - Bevel, HalfZ - Bevel),
+          ScaleColor(SurfaceFinish, 0.68), [-1, 0, 0]
+        );
+        for (const SignY of [-1, 1]) {
+          for (const SignZ of [-1, 1]) {
+            const A = Position(-HalfX + Bevel, SignY * (HalfY - Bevel), SignZ * HalfZ);
+            const B = Position(HalfX - Bevel, SignY * (HalfY - Bevel), SignZ * HalfZ);
+            const C = Position(HalfX - Bevel, SignY * HalfY, SignZ * (HalfZ - Bevel));
+            const D = Position(-HalfX + Bevel, SignY * HalfY, SignZ * (HalfZ - Bevel));
+            AppendQuad(A, B, C, D, EdgeFinish, Normalize([0, SignY, SignZ]));
+          }
+        }
+        for (const SignX of [-1, 1]) {
+          for (const SignZ of [-1, 1]) {
+            const A = Position(SignX * (HalfX - Bevel), -HalfY + Bevel, SignZ * HalfZ);
+            const B = Position(SignX * (HalfX - Bevel), HalfY - Bevel, SignZ * HalfZ);
+            const C = Position(SignX * HalfX, HalfY - Bevel, SignZ * (HalfZ - Bevel));
+            const D = Position(SignX * HalfX, -HalfY + Bevel, SignZ * (HalfZ - Bevel));
+            AppendQuad(A, B, C, D, EdgeFinish, Normalize([SignX, 0, SignZ]));
+          }
+        }
+        for (const SignX of [-1, 1]) {
+          for (const SignY of [-1, 1]) {
+            const A = Position(SignX * HalfX, SignY * (HalfY - Bevel), -HalfZ + Bevel);
+            const B = Position(SignX * HalfX, SignY * (HalfY - Bevel), HalfZ - Bevel);
+            const C = Position(SignX * (HalfX - Bevel), SignY * HalfY, HalfZ - Bevel);
+            const D = Position(SignX * (HalfX - Bevel), SignY * HalfY, -HalfZ + Bevel);
+            AppendQuad(A, B, C, D, EdgeFinish, Normalize([SignX, SignY, 0]));
+          }
+        }
+        for (const SignX of [-1, 1]) {
+          for (const SignY of [-1, 1]) {
+            for (const SignZ of [-1, 1]) {
+              const A = Position(SignX * (HalfX - Bevel), SignY * (HalfY - Bevel), SignZ * HalfZ);
+              const B = Position(SignX * (HalfX - Bevel), SignY * HalfY, SignZ * (HalfZ - Bevel));
+              const C = Position(SignX * HalfX, SignY * (HalfY - Bevel), SignZ * (HalfZ - Bevel));
+              AppendTriangle(A, B, C, EdgeFinish, Normalize([SignX, SignY, SignZ]));
+            }
+          }
+        }
+        PartCount += 1;
+      }
+
+      function AddFrustumBetween(A, B, RadiusA, RadiusB, SegmentCount, SurfaceFinish, EndCapAEnabled = true, EndCapBEnabled = true) {
+        const Axis = Normalize(Subtract(B, A));
+        const Helper = Math.abs(Axis[2]) < 0.91 ? [0, 0, 1] : [0, 1, 0];
+        const U = Normalize(Cross(Axis, Helper));
+        const V = Normalize(Cross(Axis, U));
+        const RingA = [], RingB = [];
+        for (let Segment = 0; Segment < SegmentCount; Segment += 1) {
+          const Angle = Segment / SegmentCount * Math.PI * 2;
+          const Radial = Add(Multiply(U, Math.cos(Angle)), Multiply(V, Math.sin(Angle)));
+          RingA.push(Add(A, Multiply(Radial, RadiusA)));
+          RingB.push(Add(B, Multiply(Radial, RadiusB)));
+        }
+        for (let Segment = 0; Segment < SegmentCount; Segment += 1) {
+          const Next = (Segment + 1) % SegmentCount;
+          AppendQuad(RingA[Segment], RingA[Next], RingB[Next], RingB[Segment], SurfaceFinish);
+          if (EndCapAEnabled) AppendTriangle(A, RingA[Next], RingA[Segment], SurfaceFinish);
+          if (EndCapBEnabled) AppendTriangle(B, RingB[Segment], RingB[Next], SurfaceFinish);
+        }
+        PartCount += 1;
+      }
+
+      function AddCylinderBetween(A, B, Radius, SegmentCount, SurfaceFinish, EndCapAEnabled = true, EndCapBEnabled = true) {
+        AddFrustumBetween(A, B, Radius, Radius, SegmentCount, SurfaceFinish, EndCapAEnabled, EndCapBEnabled);
+      }
+
+      function AddTorus(Center, AxisInput, MajorRadius, MinorRadius, MajorSegments, MinorSegments, SurfaceFinish) {
+        const Axis = Normalize(AxisInput);
+        const Helper = Math.abs(Axis[2]) < 0.91 ? [0, 0, 1] : [0, 1, 0];
+        const U = Normalize(Cross(Axis, Helper));
+        const V = Normalize(Cross(Axis, U));
+        const Rings = [];
+        for (let Major = 0; Major < MajorSegments; Major += 1) {
+          const MajorAngle = Major / MajorSegments * Math.PI * 2;
+          const Radial = Add(Multiply(U, Math.cos(MajorAngle)), Multiply(V, Math.sin(MajorAngle)));
+          const Ring = [];
+          for (let Minor = 0; Minor < MinorSegments; Minor += 1) {
+            const MinorAngle = Minor / MinorSegments * Math.PI * 2;
+            const RadialOffset = MajorRadius + MinorRadius * Math.cos(MinorAngle);
+            Ring.push(Add(Center, Add(Multiply(Radial, RadialOffset), Multiply(Axis, MinorRadius * Math.sin(MinorAngle)))));
+          }
+          Rings.push(Ring);
+        }
+        for (let Major = 0; Major < MajorSegments; Major += 1) {
+          const NextMajor = (Major + 1) % MajorSegments;
+          for (let Minor = 0; Minor < MinorSegments; Minor += 1) {
+            const NextMinor = (Minor + 1) % MinorSegments;
+            AppendQuad(Rings[Major][Minor], Rings[NextMajor][Minor], Rings[NextMajor][NextMinor], Rings[Major][NextMinor], SurfaceFinish);
+          }
+        }
+        PartCount += 1;
+      }
+
+      function AddSphere(Center, RadiusX, RadiusY, RadiusZ, LatitudeCount, LongitudeCount, SurfaceFinish) {
+        const Rings = [];
+        for (let Latitude = 0; Latitude <= LatitudeCount; Latitude += 1) {
+          const Phi = -Math.PI * 0.5 + Math.PI * Latitude / LatitudeCount;
+          const Ring = [];
+          for (let Longitude = 0; Longitude <= LongitudeCount; Longitude += 1) {
+            const Theta = Math.PI * 2 * Longitude / LongitudeCount;
+            Ring.push([
+              Center[0] + RadiusX * Math.cos(Phi) * Math.cos(Theta),
+              Center[1] + RadiusY * Math.cos(Phi) * Math.sin(Theta),
+              Center[2] + RadiusZ * Math.sin(Phi)
+            ]);
+          }
+          Rings.push(Ring);
+        }
+        for (let Latitude = 0; Latitude < LatitudeCount; Latitude += 1) {
+          for (let Longitude = 0; Longitude < LongitudeCount; Longitude += 1) {
+            const A = Rings[Latitude][Longitude], B = Rings[Latitude][Longitude + 1];
+            const C = Rings[Latitude + 1][Longitude + 1], D = Rings[Latitude + 1][Longitude];
+            if (Latitude > 0) AppendTriangle(A, B, C, SurfaceFinish);
+            if (Latitude < LatitudeCount - 1) AppendTriangle(A, C, D, SurfaceFinish);
+          }
+        }
+        PartCount += 1;
+      }
+
+      function AddLine(A, B, Hex) {
+        const Color = ColorFromHex(Hex);
+        GeometryStreams.LinePositions.push(A[0], A[1], A[2], B[0], B[1], B[2]);
+        GeometryStreams.LineColors.push(Color[0], Color[1], Color[2], Color[0], Color[1], Color[2]);
+      }
+
+      function AddUniversalHardpoint(Finishes) {
+        AddCylinderBetween([0, -0.12, -0.18], [0, -0.12, -0.035], 0.225, 32, Finishes.Dark);
+        AddCylinderBetween([0, -0.12, -0.04], [0, -0.12, 0.10], 0.17, 32, Finishes.Edge);
+        AddBox(0, -0.14, 0.055, 0.82, 0.63, 0.15, Finishes.Main);
+        AddBox(0, -0.12, 0.165, 0.43, 0.42, 0.16, Finishes.Secondary);
+        for (const X of [-0.30, 0.30]) {
+          for (const Y of [-0.36, 0.08]) {
+            AddCylinderBetween([X, Y, 0.132], [X, Y, 0.148], 0.036, 12, Finishes.Metal);
+          }
+        }
+        AddBox(0, -0.12, 0.245, 0.28, 0.22, 0.10, Finishes.Edge);
+      }
+
+      function AddMountFixture(Finishes) {
+        AddBox(0, -0.12, -0.91, 1.34, 1.20, 0.18, Finishes.Dark);
+        AddBox(0, -0.12, -0.79, 1.02, 0.88, 0.08, Finishes.Edge);
+        AddBox(0, -0.12, -0.47, 0.38, 0.40, 0.62, Finishes.Secondary);
+        AddBox(0, -0.12, -0.105, 0.72, 0.72, 0.13, Finishes.Main);
+        AddCylinderBetween([0, -0.12, -0.16], [0, -0.12, -0.055], 0.23, 28, Finishes.Metal);
+        for (const X of [-0.34, 0.34]) {
+          AddBox(X, -0.12, -0.43, 0.10, 0.45, 0.47, Finishes.Edge);
+        }
+      }
+
+      function AddMountVehicle(Finishes) {
+        AddBox(0, -0.22, -0.69, 2.72, 1.92, 0.58, Finishes.Secondary);
+        AddBox(0, -0.22, -0.385, 2.48, 1.70, 0.08, Finishes.Main);
+        AddTorus([0, -0.12, -0.34], [0, 0, 1], 0.54, 0.075, 36, 10, Finishes.Edge);
+        AddCylinderBetween([0, -0.12, -0.36], [0, -0.12, -0.18], 0.37, 32, Finishes.Dark);
+        AddBox(0, -0.12, -0.105, 0.82, 0.72, 0.14, Finishes.Main);
+        for (const X of [-0.88, -0.48, 0.48, 0.88]) {
+          AddBox(X, -0.22, -0.335, 0.14, 1.10, 0.055, Finishes.Edge);
+        }
+        for (const Y of [-0.84, -0.48, 0.04, 0.40]) {
+          AddBox(1.12, Y, -0.33, 0.045, 0.20, 0.045, Finishes.Dark);
+          AddBox(-1.12, Y, -0.33, 0.045, 0.20, 0.045, Finishes.Dark);
+        }
+      }
+
+      function AddMountWall(Finishes) {
+        AddBox(0, -1.16, 0.28, 3.00, 0.28, 2.54, Finishes.Secondary);
+        AddBox(0, -0.995, 0.28, 2.72, 0.055, 2.26, Finishes.Main);
+        for (const X of [-1.18, 1.18]) {
+          AddBox(X, -0.955, 0.28, 0.065, 0.05, 2.10, Finishes.Edge);
+        }
+        for (const Z of [-0.55, 0.28, 1.08]) {
+          AddBox(0, -0.952, Z, 2.45, 0.045, 0.055, Finishes.Dark);
+        }
+        AddBox(0, -0.71, -0.02, 0.48, 0.82, 0.46, Finishes.Dark);
+        AddBox(0, -0.29, -0.015, 0.78, 0.36, 0.48, Finishes.Main);
+        AddCylinderBetween([0, -0.68, 0.03], [0, -0.16, 0.03], 0.17, 24, Finishes.Edge);
+        AddBox(0, -0.17, 0.055, 0.82, 0.46, 0.15, Finishes.Secondary);
+      }
+
+      function AddGroundPlane(GroundHeight) {
+        const Ground = ConstructFinish('#20272c', 0.95, 0.08);
+        AddBox(0, 0, GroundHeight - 0.075, 14, 14, 0.15, Ground);
+        const LineHeight = GroundHeight + 0.004;
+        for (let Grid = -6; Grid <= 6; Grid += 1) {
+          const Major = Grid % 3 === 0;
+          const Color = Major ? '#48545c' : '#323c43';
+          AddLine([Grid, -6.5, LineHeight], [Grid, 6.5, LineHeight], Color);
+          AddLine([-6.5, Grid, LineHeight], [6.5, Grid, LineHeight], Color);
+        }
+        AddLine([-6.5, 0, LineHeight + 0.003], [6.5, 0, LineHeight + 0.003], '#6a4f2d');
+      }
+
+      function ConstructFinishSet() {
+        const Profile = FinishDefinitions[SelectedFinish];
+        return {
+          Main: ConstructFinish(Profile.Main, 0.58, 0.42),
+          Secondary: ConstructFinish(Profile.Secondary, 0.63, 0.48),
+          Edge: ConstructFinish(Profile.Edge, 0.36, 0.72),
+          Dark: ConstructFinish(Profile.Dark, 0.84, 0.18),
+          Metal: ConstructFinish(Profile.Metal, 0.24, 0.88),
+          Rubber: ConstructFinish(Profile.Rubber, 0.88, 0.06),
+          Accent: ConstructFinish(Profile.Accent, 0.38, 0.58),
+          Light: ConstructFinish(Profile.Light, 0.28, 0.32),
+          Black: ConstructFinish('#11171a', 0.72, 0.12)
+        };
+      }
+
+      function AddRotarySupport(Finishes) {
+        AddUniversalHardpoint(Finishes);
+        AddBox(0, -0.28, 0.59, 1.02, 0.90, 0.67, Finishes.Main);
+        AddBox(0, -0.24, 0.99, 0.79, 0.52, 0.12, Finishes.Secondary);
+        AddBox(0, -0.72, 0.61, 0.78, 0.20, 0.50, Finishes.Edge);
+        AddBox(0, -0.80, 0.62, 0.54, 0.12, 0.38, Finishes.Dark);
+        AddBox(-0.60, -0.20, 0.53, 0.25, 0.67, 0.39, Finishes.Secondary);
+        AddBox(-0.75, -0.18, 0.53, 0.055, 0.50, 0.28, Finishes.Dark);
+        for (let Vent = 0; Vent < 5; Vent += 1) {
+          AddBox(-0.783, -0.39 + Vent * 0.105, 0.53, 0.018, 0.042, 0.20, Finishes.Edge);
+        }
+        AddCylinderBetween([0, 0.08, 0.61], [0, 0.45, 0.61], 0.38, 32, Finishes.Dark);
+        AddTorus([0, 0.42, 0.61], [0, 1, 0], 0.43, 0.048, 40, 12, Finishes.Edge);
+        AddTorus([0, 0.50, 0.61], [0, 1, 0], 0.35, 0.021, 36, 10, Finishes.Metal);
+        for (let Tube = 0; Tube < 6; Tube += 1) {
+          const Angle = Tube / 6 * Math.PI * 2 + Math.PI / 6;
+          const X = Math.cos(Angle) * 0.255;
+          const Z = 0.61 + Math.sin(Angle) * 0.255;
+          AddCylinderBetween([X, 0.32, Z], [X, 2.06, Z], 0.073, 24, Finishes.Edge);
+          AddCylinderBetween([X, 0.56, Z], [X, 0.70, Z], 0.091, 24, Finishes.Metal);
+          AddCylinderBetween([X, 1.76, Z], [X, 1.84, Z], 0.086, 24, Finishes.Accent);
+          AddTorus([X, 2.065, Z], [0, 1, 0], 0.077, 0.014, 22, 8, Finishes.Light);
+          AddCylinderBetween([X, 2.055, Z], [X, 2.075, Z], 0.049, 20, Finishes.Black);
+        }
+        AddTorus([0, 0.78, 0.61], [0, 1, 0], 0.43, 0.035, 40, 10, Finishes.Metal);
+        AddBox(0, -0.20, 1.19, 0.38, 0.38, 0.18, Finishes.Dark);
+        AddBox(0, -0.20, 1.30, 0.22, 0.18, 0.055, Finishes.Accent);
+        AddBox(-0.25, -0.22, 1.17, 0.06, 0.36, 0.05, Finishes.Metal);
+        AddBox(0.25, -0.22, 1.17, 0.06, 0.36, 0.05, Finishes.Metal);
+        AddCylinderBetween([-0.28, -0.25, 1.10], [-0.28, 0.08, 1.10], 0.035, 12, Finishes.Metal);
+        AddCylinderBetween([0.28, -0.25, 1.10], [0.28, 0.08, 1.10], 0.035, 12, Finishes.Metal);
+        AddCylinderBetween([-0.28, 0.08, 1.10], [0.28, 0.08, 1.10], 0.035, 12, Finishes.Metal);
+        for (const X of [-0.40, 0.40]) {
+          for (const Y of [-0.55, -0.15, 0.12]) {
+            AddCylinderBetween([X, Y, 0.93], [X, Y, 0.96], 0.032, 12, Finishes.Metal);
+          }
+        }
+        AddSphere([0.52, -0.22, 0.63], 0.055, 0.055, 0.055, 8, 12, Finishes.Light);
+        AddSphere([-0.52, -0.22, 0.63], 0.055, 0.055, 0.055, 8, 12, Finishes.Accent);
+      }
+
+      function AddHeavySupport(Finishes) {
+        AddUniversalHardpoint(Finishes);
+        AddBox(0, -0.24, 0.57, 1.10, 0.94, 0.64, Finishes.Main);
+        AddBox(0, -0.20, 0.95, 0.86, 0.60, 0.12, Finishes.Secondary);
+        AddBox(0, -0.70, 0.57, 0.80, 0.20, 0.45, Finishes.Edge);
+        AddBox(0, -0.78, 0.58, 0.57, 0.11, 0.34, Finishes.Dark);
+        AddBox(0, -0.19, 1.08, 0.56, 0.42, 0.12, Finishes.Dark);
+        AddBox(0, -0.19, 1.15, 0.28, 0.28, 0.06, Finishes.Accent);
+        AddFrustumBetween([0, 0.16, 0.61], [0, 1.76, 0.61], 0.165, 0.112, 32, Finishes.Edge);
+        AddCylinderBetween([0, 0.26, 0.61], [0, 1.55, 0.61], 0.105, 28, Finishes.Dark);
+        AddTorus([0, 0.42, 0.61], [0, 1, 0], 0.177, 0.035, 32, 10, Finishes.Metal);
+        AddTorus([0, 1.34, 0.61], [0, 1, 0], 0.131, 0.026, 32, 10, Finishes.Accent);
+        AddTorus([0, 1.78, 0.61], [0, 1, 0], 0.118, 0.018, 28, 8, Finishes.Light);
+        AddCylinderBetween([0, 1.765, 0.61], [0, 1.79, 0.61], 0.074, 24, Finishes.Black);
+        AddBox(-0.70, -0.18, 0.54, 0.30, 0.62, 0.42, Finishes.Secondary);
+        AddBox(-0.87, -0.18, 0.54, 0.055, 0.42, 0.26, Finishes.Dark);
+        AddBox(-0.73, -0.18, 0.78, 0.20, 0.38, 0.035, Finishes.Edge);
+        for (let Vent = 0; Vent < 4; Vent += 1) {
+          AddBox(-0.892, -0.32 + Vent * 0.095, 0.54, 0.018, 0.035, 0.18, Finishes.Metal);
+        }
+        AddBox(0.65, -0.15, 0.57, 0.20, 0.56, 0.34, Finishes.Dark);
+        AddBox(0.765, -0.15, 0.57, 0.045, 0.38, 0.20, Finishes.Edge);
+        for (let Rib = 0; Rib < 5; Rib += 1) {
+          AddBox(0.795, -0.31 + Rib * 0.08, 0.57, 0.018, 0.027, 0.15, Finishes.Metal);
+        }
+        AddBox(0, 0.42, 0.26, 0.34, 0.26, 0.34, Finishes.Rubber);
+        AddBox(0, 0.43, 0.06, 0.25, 0.29, 0.08, Finishes.Dark);
+        AddBox(0, -0.50, 0.26, 0.27, 0.30, 0.32, Finishes.Rubber);
+        AddBox(0, 0.10, 1.07, 0.56, 0.56, 0.12, Finishes.Edge);
+        AddBox(0, 0.10, 1.18, 0.36, 0.36, 0.11, Finishes.Dark);
+        AddSphere([0, 0.286, 1.18], 0.105, 0.035, 0.075, 10, 16, Finishes.Light);
+        for (const X of [-0.42, 0.42]) {
+          for (const Y of [-0.54, -0.18, 0.18]) {
+            AddCylinderBetween([X, Y, 0.91], [X, Y, 0.94], 0.032, 12, Finishes.Metal);
+          }
+        }
+        AddBox(-0.82, -0.49, 0.84, 0.12, 0.12, 0.045, Finishes.Accent);
+        AddBox(0.82, -0.49, 0.84, 0.12, 0.12, 0.045, Finishes.Accent);
+      }
+
+      function AddTurretCannon(Finishes) {
+        AddUniversalHardpoint(Finishes);
+        AddBox(0, -0.26, 0.65, 1.48, 0.94, 0.95, Finishes.Main);
+        AddBox(0, -0.77, 0.66, 1.14, 0.18, 0.67, Finishes.Secondary);
+        AddBox(0, -0.82, 0.66, 0.84, 0.12, 0.45, Finishes.Dark);
+        AddBox(0, 0.08, 0.69, 1.14, 0.44, 0.72, Finishes.Edge);
+        AddBox(0, 0.18, 0.69, 0.85, 0.42, 0.50, Finishes.Secondary);
+        AddFrustumBetween([0, 0.24, 0.73], [0, 2.43, 0.73], 0.285, 0.335, 40, Finishes.Main);
+        AddCylinderBetween([0, 0.42, 0.73], [0, 2.34, 0.73], 0.246, 36, Finishes.Dark);
+        AddCylinderBetween([0, 0.44, 0.73], [0, 0.78, 0.73], 0.317, 36, Finishes.Edge);
+        AddCylinderBetween([0, 0.79, 0.73], [0, 0.91, 0.73], 0.342, 36, Finishes.Metal);
+        AddCylinderBetween([0, 1.42, 0.73], [0, 1.57, 0.73], 0.352, 36, Finishes.Secondary);
+        AddCylinderBetween([0, 1.96, 0.73], [0, 2.08, 0.73], 0.365, 36, Finishes.Edge);
+        AddTorus([0, 2.40, 0.73], [0, 1, 0], 0.365, 0.044, 44, 12, Finishes.Metal);
+        AddTorus([0, 2.44, 0.73], [0, 1, 0], 0.303, 0.024, 40, 10, Finishes.Accent);
+        AddCylinderBetween([0, 2.425, 0.73], [0, 2.45, 0.73], 0.264, 32, Finishes.Black);
+        AddBox(-0.88, -0.12, 0.65, 0.26, 0.73, 0.54, Finishes.Secondary);
+        AddBox(-1.04, -0.12, 0.65, 0.055, 0.54, 0.35, Finishes.Dark);
+        AddBox(0.88, -0.12, 0.65, 0.26, 0.73, 0.54, Finishes.Secondary);
+        AddBox(1.04, -0.12, 0.65, 0.055, 0.54, 0.35, Finishes.Dark);
+        for (const Side of [-1, 1]) {
+          for (let Vent = 0; Vent < 6; Vent += 1) {
+            AddBox(Side * 1.075, -0.38 + Vent * 0.102, 0.65, 0.018, 0.034, 0.34, Finishes.Metal);
+          }
+          for (const Y of [-0.42, -0.12, 0.18]) {
+            AddCylinderBetween([Side * 1.02, Y, 0.90], [Side * 1.02, Y, 0.93], 0.035, 12, Finishes.Edge);
+          }
+        }
+        AddBox(0, -0.24, 1.18, 0.62, 0.48, 0.13, Finishes.Dark);
+        AddBox(0, -0.24, 1.27, 0.38, 0.30, 0.07, Finishes.Accent);
+        AddBox(-0.48, -0.26, 1.11, 0.075, 0.42, 0.08, Finishes.Metal);
+        AddBox(0.48, -0.26, 1.11, 0.075, 0.42, 0.08, Finishes.Metal);
+        AddSphere([0.58, 0.12, 0.95], 0.075, 0.075, 0.075, 10, 14, Finishes.Light);
+        AddSphere([-0.58, 0.12, 0.95], 0.075, 0.075, 0.075, 10, 14, Finishes.Accent);
+        for (const X of [-0.57, 0.57]) {
+          for (const Y of [-0.58, -0.20, 0.18]) {
+            AddCylinderBetween([X, Y, 1.12], [X, Y, 1.15], 0.034, 12, Finishes.Metal);
+          }
+        }
+      }
+
+      function ConstructSceneGeometry() {
+        ResetGeometryStreams();
+        const Finishes = ConstructFinishSet();
+        const GroundHeight = SelectedMountMode === 'isolate' ? -0.18 : -1.0;
+        AddGroundPlane(GroundHeight);
+        if (SelectedMountMode === 'wall') AddMountWall(Finishes);
+        else if (SelectedMountMode === 'fixture') AddMountFixture(Finishes);
+        else if (SelectedMountMode === 'vehicle') AddMountVehicle(Finishes);
+        const Definition = WeaponDefinitions[SelectedWeaponIndex];
+        if (Definition.GeometryCategory === 'rotary') AddRotarySupport(Finishes);
+        else if (Definition.GeometryCategory === 'support') AddHeavySupport(Finishes);
+        else AddTurretCannon(Finishes);
+        UploadGeometryStreams();
+        document.getElementById('triangleReading').innerHTML = `${TriangleCount.toLocaleString()}<small>triangles</small>`;
+        document.getElementById('partReading').innerHTML = `${PartCount}<small>pieces</small>`;
+      }
+
+      function CreateShader(ShaderType, ShaderSource) {
+        const Shader = WebGlContext.createShader(ShaderType);
+        WebGlContext.shaderSource(Shader, ShaderSource);
+        WebGlContext.compileShader(Shader);
+        if (!WebGlContext.getShaderParameter(Shader, WebGlContext.COMPILE_STATUS)) {
+          const Message = WebGlContext.getShaderInfoLog(Shader) || 'Unknown shader compile error';
+          WebGlContext.deleteShader(Shader);
+          throw new Error(Message);
+        }
+        return Shader;
+      }
+
+      function CreateProgram() {
+        const VertexSource = `
+          attribute vec3 aPosition;
+          attribute vec3 aNormal;
+          attribute vec3 aColor;
+          attribute float aRoughness;
+          attribute float aMetalness;
+          uniform mat4 uViewProjection;
+          varying vec3 vPosition;
+          varying vec3 vNormal;
+          varying vec3 vColor;
+          varying float vRoughness;
+          varying float vMetalness;
+          void main() {
+            vPosition = aPosition;
+            vNormal = aNormal;
+            vColor = aColor;
+            vRoughness = aRoughness;
+            vMetalness = aMetalness;
+            gl_Position = uViewProjection * vec4(aPosition, 1.0);
+          }
+        `;
+        const FragmentSource = `
+          precision mediump float;
+          uniform vec3 uCameraPosition;
+          varying vec3 vPosition;
+          varying vec3 vNormal;
+          varying vec3 vColor;
+          varying float vRoughness;
+          varying float vMetalness;
+          void main() {
+            vec3 SurfaceColor = pow(max(vColor, vec3(0.0)), vec3(2.2));
+            vec3 Normal = normalize(vNormal);
+            vec3 ViewDirection = normalize(uCameraPosition - vPosition);
+            vec3 KeyDirection = normalize(vec3(0.42, 0.62, 0.76));
+            vec3 FillDirection = normalize(vec3(-0.66, 0.18, 0.46));
+            float KeyDiffuse = max(dot(Normal, KeyDirection), 0.0);
+            float FillDiffuse = max(dot(Normal, FillDirection), 0.0);
+            vec3 HalfDirection = normalize(KeyDirection + ViewDirection);
+            float SpecularPower = mix(84.0, 7.0, clamp(vRoughness, 0.0, 1.0));
+            float SpecularAmount = pow(max(dot(Normal, HalfDirection), 0.0), SpecularPower);
+            vec3 Reflectance = mix(vec3(0.045), SurfaceColor, clamp(vMetalness, 0.0, 1.0));
+            vec3 Diffuse = SurfaceColor * (0.25 + 0.66 * KeyDiffuse + 0.18 * FillDiffuse) * (1.0 - 0.46 * vMetalness);
+            vec3 Specular = Reflectance * SpecularAmount * (0.25 + 0.85 * (1.0 - vRoughness));
+            float Rim = pow(1.0 - max(dot(Normal, ViewDirection), 0.0), 3.0) * 0.13;
+            vec3 LinearColor = Diffuse + Specular + SurfaceColor * Rim;
+            vec3 ToneMapped = LinearColor / (LinearColor + vec3(1.0));
+            gl_FragColor = vec4(pow(max(ToneMapped, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);
+          }
+        `;
+        const VertexShader = CreateShader(WebGlContext.VERTEX_SHADER, VertexSource);
+        const FragmentShader = CreateShader(WebGlContext.FRAGMENT_SHADER, FragmentSource);
+        const Program = WebGlContext.createProgram();
+        WebGlContext.attachShader(Program, VertexShader);
+        WebGlContext.attachShader(Program, FragmentShader);
+        WebGlContext.linkProgram(Program);
+        WebGlContext.deleteShader(VertexShader);
+        WebGlContext.deleteShader(FragmentShader);
+        if (!WebGlContext.getProgramParameter(Program, WebGlContext.LINK_STATUS)) {
+          const Message = WebGlContext.getProgramInfoLog(Program) || 'Unknown shader link error';
+          WebGlContext.deleteProgram(Program);
+          throw new Error(Message);
+        }
+        return Program;
+      }
+
+      function CreateBuffer() {
+        return WebGlContext.createBuffer();
+      }
+
+      function UploadBuffer(Buffer, FloatSamples) {
+        WebGlContext.bindBuffer(WebGlContext.ARRAY_BUFFER, Buffer);
+        WebGlContext.bufferData(WebGlContext.ARRAY_BUFFER, new Float32Array(FloatSamples), WebGlContext.DYNAMIC_DRAW);
+      }
+
+      function BindAttribute(Buffer, Location, Size) {
+        WebGlContext.bindBuffer(WebGlContext.ARRAY_BUFFER, Buffer);
+        WebGlContext.enableVertexAttribArray(Location);
+        WebGlContext.vertexAttribPointer(Location, Size, WebGlContext.FLOAT, false, 0, 0);
+      }
+
+      function UploadGeometryStreams() {
+        if (!WebGlContext || !SurfaceBuffers || !LineBuffers) return;
+        UploadBuffer(SurfaceBuffers.Position, GeometryStreams.Positions);
+        UploadBuffer(SurfaceBuffers.Normal, GeometryStreams.Normals);
+        UploadBuffer(SurfaceBuffers.Color, GeometryStreams.Colors);
+        UploadBuffer(SurfaceBuffers.Roughness, GeometryStreams.Roughness);
+        UploadBuffer(SurfaceBuffers.Metalness, GeometryStreams.Metalness);
+        SurfaceVertexCount = GeometryStreams.Positions.length / 3;
+        UploadBuffer(LineBuffers.Position, GeometryStreams.LinePositions);
+        UploadBuffer(LineBuffers.Color, GeometryStreams.LineColors);
+        LineVertexCount = GeometryStreams.LinePositions.length / 3;
+        RenderViewport();
+      }
+
+      function PerspectiveProjection(FieldOfView, AspectRatio, NearPlane, FarPlane) {
+        const F = 1 / Math.tan(FieldOfView * 0.5), NF = 1 / (NearPlane - FarPlane);
+        return new Float32Array([
+          F / AspectRatio, 0, 0, 0,
+          0, F, 0, 0,
+          0, 0, (FarPlane + NearPlane) * NF, -1,
+          0, 0, 2 * FarPlane * NearPlane * NF, 0
+        ]);
+      }
+
+      function OrthographicProjection(Left, Right, Bottom, Top, NearPlane, FarPlane) {
+        const LR = 1 / (Left - Right), BT = 1 / (Bottom - Top), NF = 1 / (NearPlane - FarPlane);
+        return new Float32Array([
+          -2 * LR, 0, 0, 0,
+          0, -2 * BT, 0, 0,
+          0, 0, 2 * NF, 0,
+          (Left + Right) * LR, (Top + Bottom) * BT, (FarPlane + NearPlane) * NF, 1
+        ]);
+      }
+
+      function ViewTransform(Eye, Center, Up) {
+        const Z = Normalize(Subtract(Eye, Center));
+        const X = Normalize(Cross(Up, Z));
+        const Y = Cross(Z, X);
+        return new Float32Array([
+          X[0], Y[0], Z[0], 0,
+          X[1], Y[1], Z[1], 0,
+          X[2], Y[2], Z[2], 0,
+          -Dot(X, Eye), -Dot(Y, Eye), -Dot(Z, Eye), 1
+        ]);
+      }
+
+      function MultiplyMat4(A, B) {
+        const Result = new Float32Array(16);
+        for (let Column = 0; Column < 4; Column += 1) {
+          for (let Row = 0; Row < 4; Row += 1) {
+            Result[Column * 4 + Row] = A[Row] * B[Column * 4] + A[4 + Row] * B[Column * 4 + 1] + A[8 + Row] * B[Column * 4 + 2] + A[12 + Row] * B[Column * 4 + 3];
+          }
+        }
+        return Result;
+      }
+
+      function ResetCamera() {
+        Camera.Yaw = 0.76;
+        Camera.Pitch = 0.25;
+        Camera.Distance = WeaponDefinitions[SelectedWeaponIndex].ViewDistance + (SelectedMountMode === 'wall' ? 0.82 : 0);
+        Camera.Target = [0, 0, SelectedMountMode === 'wall' ? 0.38 : 0.32];
+        Camera.UserAdjusted = false;
+        RenderViewport();
+      }
+
+      function ResizeCanvas() {
+        if (!WebGlContext) return;
+        const Bounds = ViewportCanvas.getBoundingClientRect();
+        const PixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        const Width = Math.max(1, Math.round(Bounds.width * PixelRatio));
+        const Height = Math.max(1, Math.round(Bounds.height * PixelRatio));
+        if (ViewportCanvas.width !== Width || ViewportCanvas.height !== Height) {
+          ViewportCanvas.width = Width;
+          ViewportCanvas.height = Height;
+        }
+        ViewportWidth = Width;
+        ViewportHeight = Height;
+        WebGlContext.viewport(0, 0, Width, Height);
+        RenderViewport();
+      }
+
+      function BindSurfaceAttributes(Buffers) {
+        BindAttribute(Buffers.Position, AttributeLocations.Position, 3);
+        BindAttribute(Buffers.Normal, AttributeLocations.Normal, 3);
+        BindAttribute(Buffers.Color, AttributeLocations.Color, 3);
+        BindAttribute(Buffers.Roughness, AttributeLocations.Roughness, 1);
+        BindAttribute(Buffers.Metalness, AttributeLocations.Metalness, 1);
+      }
+
+      function RenderViewport() {
+        if (!WebGlContext || !WebGlProgram || !AttributeLocations || !SurfaceBuffers) return;
+        WebGlContext.viewport(0, 0, ViewportWidth, ViewportHeight);
+        WebGlContext.clear(WebGlContext.COLOR_BUFFER_BIT | WebGlContext.DEPTH_BUFFER_BIT);
+        const CosPitch = Math.cos(Camera.Pitch), SinPitch = Math.sin(Camera.Pitch);
+        const CosYaw = Math.cos(Camera.Yaw), SinYaw = Math.sin(Camera.Yaw);
+        const Eye = [
+          Camera.Target[0] + Camera.Distance * CosPitch * CosYaw,
+          Camera.Target[1] + Camera.Distance * CosPitch * SinYaw,
+          Camera.Target[2] + Camera.Distance * SinPitch
+        ];
+        const View = ViewTransform(Eye, Camera.Target, [0, 0, 1]);
+        const Aspect = ViewportWidth / Math.max(1, ViewportHeight);
+        const Projection = Camera.Orthographic
+          ? OrthographicProjection(-Camera.Distance * 0.54 * Aspect, Camera.Distance * 0.54 * Aspect, -Camera.Distance * 0.54, Camera.Distance * 0.54, 0.05, 100)
+          : PerspectiveProjection(44 * Math.PI / 180, Aspect, 0.05, 100);
+        WebGlContext.useProgram(WebGlProgram);
+        WebGlContext.uniformMatrix4fv(UniformLocations.ViewProjection, false, MultiplyMat4(Projection, View));
+        WebGlContext.uniform3f(UniformLocations.CameraPosition, Eye[0], Eye[1], Eye[2]);
+        BindSurfaceAttributes(SurfaceBuffers);
+        WebGlContext.drawArrays(WebGlContext.TRIANGLES, 0, SurfaceVertexCount);
+        if (LineBuffers && LineVertexCount > 0) {
+          BindAttribute(LineBuffers.Position, AttributeLocations.Position, 3);
+          BindAttribute(LineBuffers.Color, AttributeLocations.Color, 3);
+          WebGlContext.disableVertexAttribArray(AttributeLocations.Normal);
+          WebGlContext.disableVertexAttribArray(AttributeLocations.Roughness);
+          WebGlContext.disableVertexAttribArray(AttributeLocations.Metalness);
+          WebGlContext.vertexAttrib3f(AttributeLocations.Normal, 0, 0, 1);
+          WebGlContext.vertexAttrib1f(AttributeLocations.Roughness, 0.95);
+          WebGlContext.vertexAttrib1f(AttributeLocations.Metalness, 0.05);
+          WebGlContext.drawArrays(WebGlContext.LINES, 0, LineVertexCount);
+          WebGlContext.enableVertexAttribArray(AttributeLocations.Normal);
+          WebGlContext.enableVertexAttribArray(AttributeLocations.Roughness);
+          WebGlContext.enableVertexAttribArray(AttributeLocations.Metalness);
+        }
+      }
+
+      function InitializeWebGl() {
+        try {
+          WebGlContext = ViewportCanvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false }) || ViewportCanvas.getContext('experimental-webgl');
+          if (!WebGlContext) throw new Error('This browser did not provide WebGL. Enable graphics acceleration, then reload this page.');
+          WebGlProgram = CreateProgram();
+          WebGlContext.useProgram(WebGlProgram);
+          AttributeLocations = {
+            Position: WebGlContext.getAttribLocation(WebGlProgram, 'aPosition'),
+            Normal: WebGlContext.getAttribLocation(WebGlProgram, 'aNormal'),
+            Color: WebGlContext.getAttribLocation(WebGlProgram, 'aColor'),
+            Roughness: WebGlContext.getAttribLocation(WebGlProgram, 'aRoughness'),
+            Metalness: WebGlContext.getAttribLocation(WebGlProgram, 'aMetalness')
+          };
+          UniformLocations = {
+            ViewProjection: WebGlContext.getUniformLocation(WebGlProgram, 'uViewProjection'),
+            CameraPosition: WebGlContext.getUniformLocation(WebGlProgram, 'uCameraPosition')
+          };
+          SurfaceBuffers = {
+            Position: CreateBuffer(), Normal: CreateBuffer(), Color: CreateBuffer(),
+            Roughness: CreateBuffer(), Metalness: CreateBuffer()
+          };
+          LineBuffers = { Position: CreateBuffer(), Color: CreateBuffer() };
+          WebGlContext.enable(WebGlContext.DEPTH_TEST);
+          WebGlContext.depthFunc(WebGlContext.LEQUAL);
+          WebGlContext.disable(WebGlContext.CULL_FACE);
+          WebGlContext.clearColor(0.065, 0.078, 0.086, 1);
+          new ResizeObserver(ResizeCanvas).observe(ViewportCanvas);
+          window.addEventListener('resize', ResizeCanvas);
+          document.getElementById('renderMode').textContent = 'WebGL 3D';
+          ResizeCanvas();
+        } catch (ErrorDetails) {
+          ErrorPanel.hidden = false;
+          ErrorPanel.textContent = `WebGL could not start: ${ErrorDetails.message}`;
+          document.getElementById('renderMode').textContent = 'WebGL unavailable';
+        }
+      }
+
+      function RenderControls() {
+        const Definition = WeaponDefinitions[SelectedWeaponIndex];
+        document.getElementById('propCategory').textContent = Definition.Category;
+        document.getElementById('propName').textContent = Definition.Name;
+        document.getElementById('propDescription').textContent = Definition.Description;
+        const MountLabel = SelectedMountMode === 'vehicle' ? 'Vehicle deck' : SelectedMountMode.charAt(0).toUpperCase() + SelectedMountMode.slice(1);
+        document.getElementById('viewportTitle').textContent = `${Definition.Name} · ${MountLabel} mount`;
+        document.getElementById('mountReading').innerHTML = `${MountLabel}<small>game hardpoint</small>`;
+        for (const [Id, Selected] of [
+          ['design-rotary', SelectedWeaponIndex === 0], ['design-support', SelectedWeaponIndex === 1], ['design-cannon', SelectedWeaponIndex === 2],
+          ['mount-isolate', SelectedMountMode === 'isolate'], ['mount-wall', SelectedMountMode === 'wall'],
+          ['mount-fixture', SelectedMountMode === 'fixture'], ['mount-vehicle', SelectedMountMode === 'vehicle'],
+          ['finish-carbon', SelectedFinish === 'carbon'], ['finish-sand', SelectedFinish === 'sand'], ['finish-arctic', SelectedFinish === 'arctic']
+        ]) document.getElementById(Id).setAttribute('aria-pressed', String(Selected));
+        ConstructSceneGeometry();
+      }
+
+      function SelectWeapon(WeaponOrdinal) {
+        SelectedWeaponIndex = Clamp(WeaponOrdinal, 0, WeaponDefinitions.length - 1);
+        Camera.UserAdjusted = false;
+        RenderControls();
+        ResetCamera();
+      }
+
+      function SelectMountMode(MountMode) {
+        SelectedMountMode = MountMode;
+        Camera.UserAdjusted = false;
+        RenderControls();
+        ResetCamera();
+      }
+
+      function SelectFinish(FinishName) {
+        SelectedFinish = FinishName;
+        RenderControls();
+      }
+
+      function ExportObj() {
+        const Output = ['# Fictional exterior-only game prop; unscaled geometry; no operational internals.'];
+        const Definition = WeaponDefinitions[SelectedWeaponIndex];
+        Output.push(`o ${Definition.Name.replace(/[^A-Za-z0-9_-]+/g, '_')}_${SelectedMountMode}`);
+        for (let Vertex = 0; Vertex < GeometryStreams.Positions.length; Vertex += 3) {
+          const ColorOffset = Vertex;
+          Output.push(`v ${GeometryStreams.Positions[Vertex].toFixed(6)} ${GeometryStreams.Positions[Vertex + 1].toFixed(6)} ${GeometryStreams.Positions[Vertex + 2].toFixed(6)} ${GeometryStreams.Colors[ColorOffset].toFixed(4)} ${GeometryStreams.Colors[ColorOffset + 1].toFixed(4)} ${GeometryStreams.Colors[ColorOffset + 2].toFixed(4)}`);
+        }
+        for (let Vertex = 0; Vertex < GeometryStreams.Normals.length; Vertex += 3) {
+          Output.push(`vn ${GeometryStreams.Normals[Vertex].toFixed(6)} ${GeometryStreams.Normals[Vertex + 1].toFixed(6)} ${GeometryStreams.Normals[Vertex + 2].toFixed(6)}`);
+        }
+        const VertexCount = GeometryStreams.Positions.length / 3;
+        for (let Vertex = 1; Vertex <= VertexCount; Vertex += 3) {
+          Output.push(`f ${Vertex}//${Vertex} ${Vertex + 1}//${Vertex + 1} ${Vertex + 2}//${Vertex + 2}`);
+        }
+        const File = new Blob([Output.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const Url = URL.createObjectURL(File);
+        const Link = document.createElement('a');
+        Link.href = Url;
+        Link.download = `${Definition.Name.replace(/[^A-Za-z0-9_-]+/g, '_')}_${SelectedMountMode}.obj`;
+        Link.click();
+        URL.revokeObjectURL(Url);
+      }
+
+      document.getElementById('design-rotary').addEventListener('click', () => SelectWeapon(0));
+      document.getElementById('design-support').addEventListener('click', () => SelectWeapon(1));
+      document.getElementById('design-cannon').addEventListener('click', () => SelectWeapon(2));
+      document.getElementById('mount-isolate').addEventListener('click', () => SelectMountMode('isolate'));
+      document.getElementById('mount-wall').addEventListener('click', () => SelectMountMode('wall'));
+      document.getElementById('mount-fixture').addEventListener('click', () => SelectMountMode('fixture'));
+      document.getElementById('mount-vehicle').addEventListener('click', () => SelectMountMode('vehicle'));
+      document.getElementById('finish-carbon').addEventListener('click', () => SelectFinish('carbon'));
+      document.getElementById('finish-sand').addEventListener('click', () => SelectFinish('sand'));
+      document.getElementById('finish-arctic').addEventListener('click', () => SelectFinish('arctic'));
+      document.getElementById('resetView').addEventListener('click', ResetCamera);
+      document.getElementById('cameraReset').addEventListener('click', ResetCamera);
+      document.getElementById('exportObj').addEventListener('click', ExportObj);
+      document.getElementById('projectionToggle').addEventListener('click', (ButtonEvent) => {
+        Camera.Orthographic = !Camera.Orthographic;
+        ButtonEvent.currentTarget.textContent = Camera.Orthographic ? 'Perspective' : 'Orthographic';
+        document.getElementById('projectionLabel').textContent = Camera.Orthographic ? 'Orthographic' : 'Perspective';
+        RenderViewport();
+      });
+
+      let DragOrigin = null;
+      ViewportCanvas.addEventListener('pointerdown', (PointerInput) => {
+        PointerInput.preventDefault();
+        ViewportCanvas.focus();
+        ViewportCanvas.setPointerCapture(PointerInput.pointerId);
+        DragMode = PointerInput.button === 2 || PointerInput.shiftKey ? 'pan' : 'orbit';
+        DragOrigin = { X: PointerInput.clientX, Y: PointerInput.clientY };
+      });
+      ViewportCanvas.addEventListener('pointermove', (PointerInput) => {
+        if (!DragOrigin || !WebGlContext) return;
+        const DeltaX = PointerInput.clientX - DragOrigin.X;
+        const DeltaY = PointerInput.clientY - DragOrigin.Y;
+        DragOrigin = { X: PointerInput.clientX, Y: PointerInput.clientY };
+        if (DragMode === 'orbit') {
+          Camera.Yaw -= DeltaX * 0.008;
+          Camera.Pitch = Clamp(Camera.Pitch + DeltaY * 0.008, -1.43, 1.43);
+        } else {
+          const UnitsPerPixel = Camera.Distance / Math.max(1, ViewportCanvas.getBoundingClientRect().height) * 1.1;
+          const Right = [-Math.sin(Camera.Yaw), Math.cos(Camera.Yaw), 0];
+          const Up = [-Math.sin(Camera.Pitch) * Math.cos(Camera.Yaw), -Math.sin(Camera.Pitch) * Math.sin(Camera.Yaw), Math.cos(Camera.Pitch)];
+          Camera.Target = Add(Camera.Target, Add(Multiply(Right, -DeltaX * UnitsPerPixel), Multiply(Up, DeltaY * UnitsPerPixel)));
+        }
+        Camera.UserAdjusted = true;
+        RenderViewport();
+      });
+      const EndPointerDrag = () => { DragOrigin = null; DragMode = null; };
+      ViewportCanvas.addEventListener('pointerup', EndPointerDrag);
+      ViewportCanvas.addEventListener('pointercancel', EndPointerDrag);
+      ViewportCanvas.addEventListener('contextmenu', (MenuEvent) => MenuEvent.preventDefault());
+      ViewportCanvas.addEventListener('wheel', (WheelInput) => {
+        if (!WebGlContext) return;
+        WheelInput.preventDefault();
+        Camera.Distance = Clamp(Camera.Distance * Math.exp(WheelInput.deltaY * 0.001), 2.8, 22);
+        Camera.UserAdjusted = true;
+        RenderViewport();
+      }, { passive: false });
+      ViewportCanvas.addEventListener('dblclick', ResetCamera);
+      ViewportCanvas.addEventListener('keydown', (KeyInput) => {
+        const RotationStep = 0.08;
+        if (KeyInput.key === 'ArrowLeft') Camera.Yaw += RotationStep;
+        else if (KeyInput.key === 'ArrowRight') Camera.Yaw -= RotationStep;
+        else if (KeyInput.key === 'ArrowUp') Camera.Pitch = Clamp(Camera.Pitch + RotationStep, -1.43, 1.43);
+        else if (KeyInput.key === 'ArrowDown') Camera.Pitch = Clamp(Camera.Pitch - RotationStep, -1.43, 1.43);
+        else if (KeyInput.key === '+' || KeyInput.key === '=') Camera.Distance = Clamp(Camera.Distance * 0.9, 2.8, 22);
+        else if (KeyInput.key === '-') Camera.Distance = Clamp(Camera.Distance * 1.1, 2.8, 22);
+        else return;
+        KeyInput.preventDefault();
+        Camera.UserAdjusted = true;
+        RenderViewport();
+      });
+
+      document.getElementById('projectionToggle').textContent = 'Orthographic';
+      InitializeWebGl();
+      RenderControls();
+      ResetCamera();
+    })();
+  </script>
+</body>
+</html>
