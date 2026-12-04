@@ -61,43 +61,43 @@ function createIndustrialSkylightPMREM(renderer, isNight) {
 const BOOKMARKS = {
   hero: {
     label: "Hero Assembly Bay (Frank Hong)",
-    pos: [-26, 13.5, 118],
-    look: [2, 16.0, -75],
+    pos: [-28, 13.0, -54],
+    look: [-2, 15.5, -140],
   },
   elysium: {
     label: "Elysium 45° Bridge Canyon",
-    pos: [52, 54, 150],
-    look: [-6, 26, -70],
+    pos: [44, 46, 86],
+    look: [-6, 26, -15],
   },
   robots: {
-    label: "Crimson KUKA Welding Line",
-    pos: [-28, 8.8, 36],
-    look: [-10, 12.0, -32],
+    label: "KUKA IK Seam Welding Close-Up",
+    pos: [-27, 11.5, -108],
+    look: [-11.5, 15.0, -135],
   },
   elevator45: {
-    label: "45° Inclined Yellow Elevator",
-    pos: [-18, 22, 12],
-    look: [-64, 24, -48],
+    label: "45° Inclined Yellow Cargo Lift",
+    pos: [-24, 16, 10],
+    look: [-62, 12, -28],
   },
   clamps: {
-    label: "Overhead Yellow Bridge '40'",
-    pos: [-42, 49, 28],
-    look: [6, 38, -68],
+    label: "Bridge Crane '40A' Cargo Transfer",
+    pos: [-42, 34, 46],
+    look: [0, 22, 0],
   },
   forge: {
-    label: "Heavy Titanium Forge Press",
-    pos: [-20, 11, -76],
-    look: [-46, 9.5, -120],
+    label: "Automated Forge Press & Robot Cell",
+    pos: [-22, 10.5, -122],
+    look: [-43, 6.5, -152],
   },
   floor: {
-    label: "Reflective Deck & AGV Lanes",
-    pos: [35, 3.2, 138],
-    look: [8, 13.5, -110],
+    label: "Reflective Deck & AGV Highway",
+    pos: [29.5, 4.2, 85],
+    look: [29.5, 11.0, -130],
   },
   overview: {
-    label: "Full 680m Mega-Plant Vista",
-    pos: [0, 62, 275],
-    look: [0, 18, -160],
+    label: "Full 560m Mega-Plant Vista",
+    pos: [0, 58, 240],
+    look: [0, 18, -120],
   },
 };
 
@@ -393,9 +393,9 @@ export function bootMegaPlantViewer() {
     if (camState.keys.has("q")) camera.position.y -= stepDist;
 
     // Keep camera inside the Mega-Plant bounds smoothly
-    camera.position.x = Math.max(-72, Math.min(72, camera.position.x));
+    camera.position.x = Math.max(-74, Math.min(74, camera.position.x));
     camera.position.y = Math.max(1.8, Math.min(68, camera.position.y));
-    camera.position.z = Math.max(-330, Math.min(330, camera.position.z));
+    camera.position.z = Math.max(-272, Math.min(272, camera.position.z));
 
     const out = sim.update(dt, elapsed);
 

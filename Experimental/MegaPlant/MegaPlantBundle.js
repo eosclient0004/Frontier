@@ -12151,7 +12151,7 @@ var Mesh = class extends Object3D {
    * @param {Raycaster} raycaster - The raycaster.
    * @param {Array<Object>} intersects - The target array that holds the intersection points.
    */
-  raycast(raycaster, intersects) {
+  raycast(raycaster, intersects2) {
     const geometry = this.geometry;
     const material = this.material;
     const matrixWorld = this.matrixWorld;
@@ -12169,9 +12169,9 @@ var Mesh = class extends Object3D {
     if (geometry.boundingBox !== null) {
       if (_ray$3.intersectsBox(geometry.boundingBox) === false) return;
     }
-    this._computeIntersections(raycaster, intersects, _ray$3);
+    this._computeIntersections(raycaster, intersects2, _ray$3);
   }
-  _computeIntersections(raycaster, intersects, rayLocalSpace) {
+  _computeIntersections(raycaster, intersects2, rayLocalSpace) {
     let intersection;
     const geometry = this.geometry;
     const material = this.material;
@@ -12197,7 +12197,7 @@ var Mesh = class extends Object3D {
             if (intersection) {
               intersection.faceIndex = Math.floor(j / 3);
               intersection.face.materialIndex = group.materialIndex;
-              intersects.push(intersection);
+              intersects2.push(intersection);
             }
           }
         }
@@ -12211,7 +12211,7 @@ var Mesh = class extends Object3D {
           intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
           if (intersection) {
             intersection.faceIndex = Math.floor(i / 3);
-            intersects.push(intersection);
+            intersects2.push(intersection);
           }
         }
       }
@@ -12230,7 +12230,7 @@ var Mesh = class extends Object3D {
             if (intersection) {
               intersection.faceIndex = Math.floor(j / 3);
               intersection.face.materialIndex = group.materialIndex;
-              intersects.push(intersection);
+              intersects2.push(intersection);
             }
           }
         }
@@ -12244,7 +12244,7 @@ var Mesh = class extends Object3D {
           intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
           if (intersection) {
             intersection.faceIndex = Math.floor(i / 3);
-            intersects.push(intersection);
+            intersects2.push(intersection);
           }
         }
       }
@@ -12739,7 +12739,7 @@ var Points = class extends Object3D {
    * @param {Raycaster} raycaster - The raycaster.
    * @param {Array<Object>} intersects - The target array that holds the intersection points.
    */
-  raycast(raycaster, intersects) {
+  raycast(raycaster, intersects2) {
     const geometry = this.geometry;
     const matrixWorld = this.matrixWorld;
     const threshold = raycaster.params.Points.threshold;
@@ -12762,14 +12762,14 @@ var Points = class extends Object3D {
       for (let i = start, il = end; i < il; i++) {
         const a = index.getX(i);
         _position$3.fromBufferAttribute(positionAttribute, a);
-        testPoint(_position$3, a, localThresholdSq, matrixWorld, raycaster, intersects, this);
+        testPoint(_position$3, a, localThresholdSq, matrixWorld, raycaster, intersects2, this);
       }
     } else {
       const start = Math.max(0, drawRange.start);
       const end = Math.min(positionAttribute.count, drawRange.start + drawRange.count);
       for (let i = start, l = end; i < l; i++) {
         _position$3.fromBufferAttribute(positionAttribute, i);
-        testPoint(_position$3, i, localThresholdSq, matrixWorld, raycaster, intersects, this);
+        testPoint(_position$3, i, localThresholdSq, matrixWorld, raycaster, intersects2, this);
       }
     }
   }
@@ -12795,7 +12795,7 @@ var Points = class extends Object3D {
     }
   }
 };
-function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, intersects, object) {
+function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, intersects2, object) {
   const rayPointDistanceSq = _ray.distanceSqToPoint(point);
   if (rayPointDistanceSq < localThresholdSq) {
     const intersectPoint = new Vector3();
@@ -12803,7 +12803,7 @@ function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, inter
     intersectPoint.applyMatrix4(matrixWorld);
     const distance = raycaster.ray.origin.distanceTo(intersectPoint);
     if (distance < raycaster.near || distance > raycaster.far) return;
-    intersects.push({
+    intersects2.push({
       distance,
       distanceToRay: Math.sqrt(rayPointDistanceSq),
       point: intersectPoint,
@@ -13156,10 +13156,10 @@ var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
       const vertex2 = new Vector3();
       let groupCount = 0;
       const radius = top === true ? radiusTop : radiusBottom;
-      const sign = top === true ? 1 : -1;
+      const sign2 = top === true ? 1 : -1;
       for (let x = 1; x <= radialSegments; x++) {
-        vertices.push(0, halfHeight * sign, 0);
-        normals.push(0, sign, 0);
+        vertices.push(0, halfHeight * sign2, 0);
+        normals.push(0, sign2, 0);
         uvs.push(0.5, 0.5);
         index++;
       }
@@ -13170,12 +13170,12 @@ var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
         const cosTheta = Math.cos(theta);
         const sinTheta = Math.sin(theta);
         vertex2.x = radius * sinTheta;
-        vertex2.y = halfHeight * sign;
+        vertex2.y = halfHeight * sign2;
         vertex2.z = radius * cosTheta;
         vertices.push(vertex2.x, vertex2.y, vertex2.z);
-        normals.push(0, sign, 0);
+        normals.push(0, sign2, 0);
         uv.x = cosTheta * 0.5 + 0.5;
-        uv.y = sinTheta * 0.5 * sign + 0.5;
+        uv.y = sinTheta * 0.5 * sign2 + 0.5;
         uvs.push(uv.x, uv.y);
         index++;
       }
@@ -13207,6 +13207,43 @@ var CylinderGeometry = class _CylinderGeometry extends BufferGeometry {
    */
   static fromJSON(data) {
     return new _CylinderGeometry(data.radiusTop, data.radiusBottom, data.height, data.radialSegments, data.heightSegments, data.openEnded, data.thetaStart, data.thetaLength);
+  }
+};
+var ConeGeometry = class _ConeGeometry extends CylinderGeometry {
+  /**
+   * Constructs a new cone geometry.
+   *
+   * @param {number} [radius=1] - Radius of the cone base.
+   * @param {number} [height=1] - Height of the cone.
+   * @param {number} [radialSegments=32] - Number of segmented faces around the circumference of the cone.
+   * @param {number} [heightSegments=1] - Number of rows of faces along the height of the cone.
+   * @param {boolean} [openEnded=false] - Whether the base of the cone is open or capped.
+   * @param {number} [thetaStart=0] - Start angle for first segment, in radians.
+   * @param {number} [thetaLength=Math.PI*2] - The central angle, often called theta, of the circular sector, in radians.
+   * The default value results in a complete cone.
+   */
+  constructor(radius = 1, height = 1, radialSegments = 32, heightSegments = 1, openEnded = false, thetaStart = 0, thetaLength = Math.PI * 2) {
+    super(0, radius, height, radialSegments, heightSegments, openEnded, thetaStart, thetaLength);
+    this.type = "ConeGeometry";
+    this.parameters = {
+      radius,
+      height,
+      radialSegments,
+      heightSegments,
+      openEnded,
+      thetaStart,
+      thetaLength
+    };
+  }
+  /**
+   * Factory method for creating an instance of this class from the given
+   * JSON object.
+   *
+   * @param {Object} data - A JSON object representing the serialized geometry.
+   * @return {ConeGeometry} A new instance.
+   */
+  static fromJSON(data) {
+    return new _ConeGeometry(data.radius, data.height, data.radialSegments, data.heightSegments, data.openEnded, data.thetaStart, data.thetaLength);
   }
 };
 var Curve = class {
@@ -14236,6 +14273,1369 @@ var Curves = /* @__PURE__ */ Object.freeze({
   QuadraticBezierCurve3,
   SplineCurve
 });
+var CurvePath = class extends Curve {
+  /**
+   * Constructs a new curve path.
+   */
+  constructor() {
+    super();
+    this.type = "CurvePath";
+    this.curves = [];
+    this.autoClose = false;
+    this.cacheLengths = null;
+  }
+  /**
+   * Adds a curve to this curve path.
+   *
+   * @param {Curve} curve - The curve to add.
+   */
+  add(curve) {
+    this.curves.push(curve);
+  }
+  /**
+   * Adds a line curve to close the path.
+   *
+   * @return {CurvePath} A reference to this curve path.
+   */
+  closePath() {
+    const startPoint = this.curves[0].getPoint(0);
+    const endPoint = this.curves[this.curves.length - 1].getPoint(1);
+    if (!startPoint.equals(endPoint)) {
+      const lineType = startPoint.isVector2 === true ? "LineCurve" : "LineCurve3";
+      this.curves.push(new Curves[lineType](endPoint, startPoint));
+    }
+    return this;
+  }
+  /**
+   * This method returns a vector in 2D or 3D space (depending on the curve definitions)
+   * for the given interpolation factor.
+   *
+   * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+   * @return {?(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
+   */
+  getPoint(t, optionalTarget) {
+    const d = t * this.getLength();
+    const curveLengths = this.getCurveLengths();
+    let i = 0;
+    while (i < curveLengths.length) {
+      if (curveLengths[i] >= d) {
+        const diff = curveLengths[i] - d;
+        const curve = this.curves[i];
+        const segmentLength = curve.getLength();
+        const u = segmentLength === 0 ? 0 : 1 - diff / segmentLength;
+        return curve.getPointAt(u, optionalTarget);
+      }
+      i++;
+    }
+    return null;
+  }
+  getLength() {
+    const lens = this.getCurveLengths();
+    return lens[lens.length - 1];
+  }
+  updateArcLengths() {
+    this.needsUpdate = true;
+    this.cacheLengths = null;
+    this.getCurveLengths();
+  }
+  /**
+   * Returns list of cumulative curve lengths of the defined curves.
+   *
+   * @return {Array<number>} The curve lengths.
+   */
+  getCurveLengths() {
+    if (this.cacheLengths && this.cacheLengths.length === this.curves.length) {
+      return this.cacheLengths;
+    }
+    const lengths = [];
+    let sums = 0;
+    for (let i = 0, l = this.curves.length; i < l; i++) {
+      sums += this.curves[i].getLength();
+      lengths.push(sums);
+    }
+    this.cacheLengths = lengths;
+    return lengths;
+  }
+  getSpacedPoints(divisions = 40) {
+    const points = [];
+    for (let i = 0; i <= divisions; i++) {
+      points.push(this.getPoint(i / divisions));
+    }
+    if (this.autoClose) {
+      points.push(points[0]);
+    }
+    return points;
+  }
+  getPoints(divisions = 12) {
+    const points = [];
+    let last;
+    for (let i = 0, curves = this.curves; i < curves.length; i++) {
+      const curve = curves[i];
+      const resolution = curve.isEllipseCurve ? divisions * 2 : curve.isLineCurve || curve.isLineCurve3 ? 1 : curve.isSplineCurve ? divisions * curve.points.length : divisions;
+      const pts = curve.getPoints(resolution);
+      for (let j = 0; j < pts.length; j++) {
+        const point = pts[j];
+        if (last && last.equals(point)) continue;
+        points.push(point);
+        last = point;
+      }
+    }
+    if (this.autoClose && points.length > 1 && !points[points.length - 1].equals(points[0])) {
+      points.push(points[0]);
+    }
+    return points;
+  }
+  copy(source) {
+    super.copy(source);
+    this.curves = [];
+    for (let i = 0, l = source.curves.length; i < l; i++) {
+      const curve = source.curves[i];
+      this.curves.push(curve.clone());
+    }
+    this.autoClose = source.autoClose;
+    this.cacheLengths = null;
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.autoClose = this.autoClose;
+    data.curves = [];
+    for (let i = 0, l = this.curves.length; i < l; i++) {
+      const curve = this.curves[i];
+      data.curves.push(curve.toJSON());
+    }
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.autoClose = json.autoClose;
+    this.curves = [];
+    for (let i = 0, l = json.curves.length; i < l; i++) {
+      const curve = json.curves[i];
+      this.curves.push(new Curves[curve.type]().fromJSON(curve));
+    }
+    this.cacheLengths = null;
+    return this;
+  }
+};
+var Path = class extends CurvePath {
+  /**
+   * Constructs a new path.
+   *
+   * @param {Array<Vector2>} [points] - An array of 2D points defining the path.
+   */
+  constructor(points) {
+    super();
+    this.type = "Path";
+    this.currentPoint = new Vector2();
+    if (points) {
+      this.setFromPoints(points);
+    }
+  }
+  /**
+   * Creates a path from the given list of points. The points are added
+   * to the path as instances of {@link LineCurve}.
+   *
+   * @param {Array<Vector2>} points - An array of 2D points.
+   * @return {Path} A reference to this path.
+   */
+  setFromPoints(points) {
+    this.moveTo(points[0].x, points[0].y);
+    for (let i = 1, l = points.length; i < l; i++) {
+      this.lineTo(points[i].x, points[i].y);
+    }
+    return this;
+  }
+  /**
+   * Moves {@link Path#currentPoint} to the given point.
+   *
+   * @param {number} x - The x coordinate.
+   * @param {number} y - The y coordinate.
+   * @return {Path} A reference to this path.
+   */
+  moveTo(x, y) {
+    this.currentPoint.set(x, y);
+    return this;
+  }
+  /**
+   * Adds an instance of {@link LineCurve} to the path by connecting
+   * the current point with the given one.
+   *
+   * @param {number} x - The x coordinate of the end point.
+   * @param {number} y - The y coordinate of the end point.
+   * @return {Path} A reference to this path.
+   */
+  lineTo(x, y) {
+    const curve = new LineCurve(this.currentPoint.clone(), new Vector2(x, y));
+    this.curves.push(curve);
+    this.currentPoint.set(x, y);
+    return this;
+  }
+  /**
+   * Adds an instance of {@link QuadraticBezierCurve} to the path by connecting
+   * the current point with the given one.
+   *
+   * @param {number} aCPx - The x coordinate of the control point.
+   * @param {number} aCPy - The y coordinate of the control point.
+   * @param {number} aX - The x coordinate of the end point.
+   * @param {number} aY - The y coordinate of the end point.
+   * @return {Path} A reference to this path.
+   */
+  quadraticCurveTo(aCPx, aCPy, aX, aY) {
+    const curve = new QuadraticBezierCurve(
+      this.currentPoint.clone(),
+      new Vector2(aCPx, aCPy),
+      new Vector2(aX, aY)
+    );
+    this.curves.push(curve);
+    this.currentPoint.set(aX, aY);
+    return this;
+  }
+  /**
+   * Adds an instance of {@link CubicBezierCurve} to the path by connecting
+   * the current point with the given one.
+   *
+   * @param {number} aCP1x - The x coordinate of the first control point.
+   * @param {number} aCP1y - The y coordinate of the first control point.
+   * @param {number} aCP2x - The x coordinate of the second control point.
+   * @param {number} aCP2y - The y coordinate of the second control point.
+   * @param {number} aX - The x coordinate of the end point.
+   * @param {number} aY - The y coordinate of the end point.
+   * @return {Path} A reference to this path.
+   */
+  bezierCurveTo(aCP1x, aCP1y, aCP2x, aCP2y, aX, aY) {
+    const curve = new CubicBezierCurve(
+      this.currentPoint.clone(),
+      new Vector2(aCP1x, aCP1y),
+      new Vector2(aCP2x, aCP2y),
+      new Vector2(aX, aY)
+    );
+    this.curves.push(curve);
+    this.currentPoint.set(aX, aY);
+    return this;
+  }
+  /**
+   * Adds an instance of {@link SplineCurve} to the path by connecting
+   * the current point with the given list of points.
+   *
+   * @param {Array<Vector2>} pts - An array of points in 2D space.
+   * @return {Path} A reference to this path.
+   */
+  splineThru(pts) {
+    const npts = [this.currentPoint.clone()].concat(pts);
+    const curve = new SplineCurve(npts);
+    this.curves.push(curve);
+    this.currentPoint.copy(pts[pts.length - 1]);
+    return this;
+  }
+  /**
+   * Adds an arc as an instance of {@link EllipseCurve} to the path, positioned relative
+   * to the current point.
+   *
+   * @param {number} [aX=0] - The x coordinate of the center of the arc offsetted from the previous curve.
+   * @param {number} [aY=0] - The y coordinate of the center of the arc offsetted from the previous curve.
+   * @param {number} [aRadius=1] - The radius of the arc.
+   * @param {number} [aStartAngle=0] - The start angle in radians.
+   * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+   * @param {boolean} [aClockwise=false] - Whether to sweep the arc clockwise or not.
+   * @return {Path} A reference to this path.
+   */
+  arc(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+    const x0 = this.currentPoint.x;
+    const y0 = this.currentPoint.y;
+    this.absarc(
+      aX + x0,
+      aY + y0,
+      aRadius,
+      aStartAngle,
+      aEndAngle,
+      aClockwise
+    );
+    return this;
+  }
+  /**
+   * Adds an absolutely positioned arc as an instance of {@link EllipseCurve} to the path.
+   *
+   * @param {number} [aX=0] - The x coordinate of the center of the arc.
+   * @param {number} [aY=0] - The y coordinate of the center of the arc.
+   * @param {number} [aRadius=1] - The radius of the arc.
+   * @param {number} [aStartAngle=0] - The start angle in radians.
+   * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+   * @param {boolean} [aClockwise=false] - Whether to sweep the arc clockwise or not.
+   * @return {Path} A reference to this path.
+   */
+  absarc(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+    this.absellipse(aX, aY, aRadius, aRadius, aStartAngle, aEndAngle, aClockwise);
+    return this;
+  }
+  /**
+   * Adds an ellipse as an instance of {@link EllipseCurve} to the path, positioned relative
+   * to the current point
+   *
+   * @param {number} [aX=0] - The x coordinate of the center of the ellipse offsetted from the previous curve.
+   * @param {number} [aY=0] - The y coordinate of the center of the ellipse offsetted from the previous curve.
+   * @param {number} [xRadius=1] - The radius of the ellipse in the x axis.
+   * @param {number} [yRadius=1] - The radius of the ellipse in the y axis.
+   * @param {number} [aStartAngle=0] - The start angle in radians.
+   * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+   * @param {boolean} [aClockwise=false] - Whether to sweep the ellipse clockwise or not.
+   * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+   * @return {Path} A reference to this path.
+   */
+  ellipse(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation) {
+    const x0 = this.currentPoint.x;
+    const y0 = this.currentPoint.y;
+    this.absellipse(aX + x0, aY + y0, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation);
+    return this;
+  }
+  /**
+   * Adds an absolutely positioned ellipse as an instance of {@link EllipseCurve} to the path.
+   *
+   * @param {number} [aX=0] - The x coordinate of the absolute center of the ellipse.
+   * @param {number} [aY=0] - The y coordinate of the absolute center of the ellipse.
+   * @param {number} [xRadius=1] - The radius of the ellipse in the x axis.
+   * @param {number} [yRadius=1] - The radius of the ellipse in the y axis.
+   * @param {number} [aStartAngle=0] - The start angle in radians.
+   * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+   * @param {boolean} [aClockwise=false] - Whether to sweep the ellipse clockwise or not.
+   * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+   * @return {Path} A reference to this path.
+   */
+  absellipse(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation) {
+    const curve = new EllipseCurve(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation);
+    if (this.curves.length > 0) {
+      const firstPoint = curve.getPoint(0);
+      if (!firstPoint.equals(this.currentPoint)) {
+        this.lineTo(firstPoint.x, firstPoint.y);
+      }
+    }
+    this.curves.push(curve);
+    const lastPoint = curve.getPoint(1);
+    this.currentPoint.copy(lastPoint);
+    return this;
+  }
+  copy(source) {
+    super.copy(source);
+    this.currentPoint.copy(source.currentPoint);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.currentPoint = this.currentPoint.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.currentPoint.fromArray(json.currentPoint);
+    return this;
+  }
+};
+var Shape = class extends Path {
+  /**
+   * Constructs a new shape.
+   *
+   * @param {Array<Vector2>} [points] - An array of 2D points defining the shape.
+   */
+  constructor(points) {
+    super(points);
+    this.uuid = generateUUID();
+    this.type = "Shape";
+    this.holes = [];
+  }
+  /**
+   * Returns an array representing each contour of the holes
+   * as a list of 2D points.
+   *
+   * @param {number} divisions - The fineness of the result.
+   * @return {Array<Array<Vector2>>} The holes as a series of 2D points.
+   */
+  getPointsHoles(divisions) {
+    const holesPts = [];
+    for (let i = 0, l = this.holes.length; i < l; i++) {
+      holesPts[i] = this.holes[i].getPoints(divisions);
+    }
+    return holesPts;
+  }
+  // get points of shape and holes (keypoints based on segments parameter)
+  /**
+   * Returns an object that holds contour data for the shape and its holes as
+   * arrays of 2D points.
+   *
+   * @param {number} divisions - The fineness of the result.
+   * @return {{shape:Array<Vector2>,holes:Array<Array<Vector2>>}} An object with contour data.
+   */
+  extractPoints(divisions) {
+    return {
+      shape: this.getPoints(divisions),
+      holes: this.getPointsHoles(divisions)
+    };
+  }
+  copy(source) {
+    super.copy(source);
+    this.holes = [];
+    for (let i = 0, l = source.holes.length; i < l; i++) {
+      const hole = source.holes[i];
+      this.holes.push(hole.clone());
+    }
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.uuid = this.uuid;
+    data.holes = [];
+    for (let i = 0, l = this.holes.length; i < l; i++) {
+      const hole = this.holes[i];
+      data.holes.push(hole.toJSON());
+    }
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.uuid = json.uuid;
+    this.holes = [];
+    for (let i = 0, l = json.holes.length; i < l; i++) {
+      const hole = json.holes[i];
+      this.holes.push(new Path().fromJSON(hole));
+    }
+    return this;
+  }
+};
+function earcut(data, holeIndices, dim = 2) {
+  const hasHoles = holeIndices && holeIndices.length;
+  const outerLen = hasHoles ? holeIndices[0] * dim : data.length;
+  let outerNode = linkedList(data, 0, outerLen, dim, true);
+  const triangles = [];
+  if (!outerNode || outerNode.next === outerNode.prev) return triangles;
+  let minX, minY, invSize;
+  if (hasHoles) outerNode = eliminateHoles(data, holeIndices, outerNode, dim);
+  if (data.length > 80 * dim) {
+    minX = data[0];
+    minY = data[1];
+    let maxX = minX;
+    let maxY = minY;
+    for (let i = dim; i < outerLen; i += dim) {
+      const x = data[i];
+      const y = data[i + 1];
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+    invSize = Math.max(maxX - minX, maxY - minY);
+    invSize = invSize !== 0 ? 32767 / invSize : 0;
+  }
+  earcutLinked(outerNode, triangles, dim, minX, minY, invSize, 0);
+  return triangles;
+}
+function linkedList(data, start, end, dim, clockwise) {
+  let last;
+  if (clockwise === signedArea(data, start, end, dim) > 0) {
+    for (let i = start; i < end; i += dim) last = insertNode(i / dim | 0, data[i], data[i + 1], last);
+  } else {
+    for (let i = end - dim; i >= start; i -= dim) last = insertNode(i / dim | 0, data[i], data[i + 1], last);
+  }
+  if (last && equals(last, last.next)) {
+    removeNode(last);
+    last = last.next;
+  }
+  return last;
+}
+function filterPoints(start, end) {
+  if (!start) return start;
+  if (!end) end = start;
+  let p = start, again;
+  do {
+    again = false;
+    if (!p.steiner && (equals(p, p.next) || area(p.prev, p, p.next) === 0)) {
+      removeNode(p);
+      p = end = p.prev;
+      if (p === p.next) break;
+      again = true;
+    } else {
+      p = p.next;
+    }
+  } while (again || p !== end);
+  return end;
+}
+function earcutLinked(ear, triangles, dim, minX, minY, invSize, pass) {
+  if (!ear) return;
+  if (!pass && invSize) indexCurve(ear, minX, minY, invSize);
+  let stop = ear;
+  while (ear.prev !== ear.next) {
+    const prev = ear.prev;
+    const next = ear.next;
+    if (invSize ? isEarHashed(ear, minX, minY, invSize) : isEar(ear)) {
+      triangles.push(prev.i, ear.i, next.i);
+      removeNode(ear);
+      ear = next.next;
+      stop = next.next;
+      continue;
+    }
+    ear = next;
+    if (ear === stop) {
+      if (!pass) {
+        earcutLinked(filterPoints(ear), triangles, dim, minX, minY, invSize, 1);
+      } else if (pass === 1) {
+        ear = cureLocalIntersections(filterPoints(ear), triangles);
+        earcutLinked(ear, triangles, dim, minX, minY, invSize, 2);
+      } else if (pass === 2) {
+        splitEarcut(ear, triangles, dim, minX, minY, invSize);
+      }
+      break;
+    }
+  }
+}
+function isEar(ear) {
+  const a = ear.prev, b = ear, c = ear.next;
+  if (area(a, b, c) >= 0) return false;
+  const ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
+  const x0 = Math.min(ax, bx, cx), y0 = Math.min(ay, by, cy), x1 = Math.max(ax, bx, cx), y1 = Math.max(ay, by, cy);
+  let p = c.next;
+  while (p !== a) {
+    if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+    p = p.next;
+  }
+  return true;
+}
+function isEarHashed(ear, minX, minY, invSize) {
+  const a = ear.prev, b = ear, c = ear.next;
+  if (area(a, b, c) >= 0) return false;
+  const ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
+  const x0 = Math.min(ax, bx, cx), y0 = Math.min(ay, by, cy), x1 = Math.max(ax, bx, cx), y1 = Math.max(ay, by, cy);
+  const minZ = zOrder(x0, y0, minX, minY, invSize), maxZ = zOrder(x1, y1, minX, minY, invSize);
+  let p = ear.prevZ, n = ear.nextZ;
+  while (p && p.z >= minZ && n && n.z <= maxZ) {
+    if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+    p = p.prevZ;
+    if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+    n = n.nextZ;
+  }
+  while (p && p.z >= minZ) {
+    if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+    p = p.prevZ;
+  }
+  while (n && n.z <= maxZ) {
+    if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+    n = n.nextZ;
+  }
+  return true;
+}
+function cureLocalIntersections(start, triangles) {
+  let p = start;
+  do {
+    const a = p.prev, b = p.next.next;
+    if (!equals(a, b) && intersects(a, p, p.next, b) && locallyInside(a, b) && locallyInside(b, a)) {
+      triangles.push(a.i, p.i, b.i);
+      removeNode(p);
+      removeNode(p.next);
+      p = start = b;
+    }
+    p = p.next;
+  } while (p !== start);
+  return filterPoints(p);
+}
+function splitEarcut(start, triangles, dim, minX, minY, invSize) {
+  let a = start;
+  do {
+    let b = a.next.next;
+    while (b !== a.prev) {
+      if (a.i !== b.i && isValidDiagonal(a, b)) {
+        let c = splitPolygon(a, b);
+        a = filterPoints(a, a.next);
+        c = filterPoints(c, c.next);
+        earcutLinked(a, triangles, dim, minX, minY, invSize, 0);
+        earcutLinked(c, triangles, dim, minX, minY, invSize, 0);
+        return;
+      }
+      b = b.next;
+    }
+    a = a.next;
+  } while (a !== start);
+}
+function eliminateHoles(data, holeIndices, outerNode, dim) {
+  const queue = [];
+  for (let i = 0, len = holeIndices.length; i < len; i++) {
+    const start = holeIndices[i] * dim;
+    const end = i < len - 1 ? holeIndices[i + 1] * dim : data.length;
+    const list = linkedList(data, start, end, dim, false);
+    if (list === list.next) list.steiner = true;
+    queue.push(getLeftmost(list));
+  }
+  queue.sort(compareXYSlope);
+  for (let i = 0; i < queue.length; i++) {
+    outerNode = eliminateHole(queue[i], outerNode);
+  }
+  return outerNode;
+}
+function compareXYSlope(a, b) {
+  let result = a.x - b.x;
+  if (result === 0) {
+    result = a.y - b.y;
+    if (result === 0) {
+      const aSlope = (a.next.y - a.y) / (a.next.x - a.x);
+      const bSlope = (b.next.y - b.y) / (b.next.x - b.x);
+      result = aSlope - bSlope;
+    }
+  }
+  return result;
+}
+function eliminateHole(hole, outerNode) {
+  const bridge = findHoleBridge(hole, outerNode);
+  if (!bridge) {
+    return outerNode;
+  }
+  const bridgeReverse = splitPolygon(bridge, hole);
+  filterPoints(bridgeReverse, bridgeReverse.next);
+  return filterPoints(bridge, bridge.next);
+}
+function findHoleBridge(hole, outerNode) {
+  let p = outerNode;
+  const hx = hole.x;
+  const hy = hole.y;
+  let qx = -Infinity;
+  let m;
+  if (equals(hole, p)) return p;
+  do {
+    if (equals(hole, p.next)) return p.next;
+    else if (hy <= p.y && hy >= p.next.y && p.next.y !== p.y) {
+      const x = p.x + (hy - p.y) * (p.next.x - p.x) / (p.next.y - p.y);
+      if (x <= hx && x > qx) {
+        qx = x;
+        m = p.x < p.next.x ? p : p.next;
+        if (x === hx) return m;
+      }
+    }
+    p = p.next;
+  } while (p !== outerNode);
+  if (!m) return null;
+  const stop = m;
+  const mx = m.x;
+  const my = m.y;
+  let tanMin = Infinity;
+  p = m;
+  do {
+    if (hx >= p.x && p.x >= mx && hx !== p.x && pointInTriangle(hy < my ? hx : qx, hy, mx, my, hy < my ? qx : hx, hy, p.x, p.y)) {
+      const tan = Math.abs(hy - p.y) / (hx - p.x);
+      if (locallyInside(p, hole) && (tan < tanMin || tan === tanMin && (p.x > m.x || p.x === m.x && sectorContainsSector(m, p)))) {
+        m = p;
+        tanMin = tan;
+      }
+    }
+    p = p.next;
+  } while (p !== stop);
+  return m;
+}
+function sectorContainsSector(m, p) {
+  return area(m.prev, m, p.prev) < 0 && area(p.next, m, m.next) < 0;
+}
+function indexCurve(start, minX, minY, invSize) {
+  let p = start;
+  do {
+    if (p.z === 0) p.z = zOrder(p.x, p.y, minX, minY, invSize);
+    p.prevZ = p.prev;
+    p.nextZ = p.next;
+    p = p.next;
+  } while (p !== start);
+  p.prevZ.nextZ = null;
+  p.prevZ = null;
+  sortLinked(p);
+}
+function sortLinked(list) {
+  let numMerges;
+  let inSize = 1;
+  do {
+    let p = list;
+    let e;
+    list = null;
+    let tail = null;
+    numMerges = 0;
+    while (p) {
+      numMerges++;
+      let q = p;
+      let pSize = 0;
+      for (let i = 0; i < inSize; i++) {
+        pSize++;
+        q = q.nextZ;
+        if (!q) break;
+      }
+      let qSize = inSize;
+      while (pSize > 0 || qSize > 0 && q) {
+        if (pSize !== 0 && (qSize === 0 || !q || p.z <= q.z)) {
+          e = p;
+          p = p.nextZ;
+          pSize--;
+        } else {
+          e = q;
+          q = q.nextZ;
+          qSize--;
+        }
+        if (tail) tail.nextZ = e;
+        else list = e;
+        e.prevZ = tail;
+        tail = e;
+      }
+      p = q;
+    }
+    tail.nextZ = null;
+    inSize *= 2;
+  } while (numMerges > 1);
+  return list;
+}
+function zOrder(x, y, minX, minY, invSize) {
+  x = (x - minX) * invSize | 0;
+  y = (y - minY) * invSize | 0;
+  x = (x | x << 8) & 16711935;
+  x = (x | x << 4) & 252645135;
+  x = (x | x << 2) & 858993459;
+  x = (x | x << 1) & 1431655765;
+  y = (y | y << 8) & 16711935;
+  y = (y | y << 4) & 252645135;
+  y = (y | y << 2) & 858993459;
+  y = (y | y << 1) & 1431655765;
+  return x | y << 1;
+}
+function getLeftmost(start) {
+  let p = start, leftmost = start;
+  do {
+    if (p.x < leftmost.x || p.x === leftmost.x && p.y < leftmost.y) leftmost = p;
+    p = p.next;
+  } while (p !== start);
+  return leftmost;
+}
+function pointInTriangle(ax, ay, bx, by, cx, cy, px2, py2) {
+  return (cx - px2) * (ay - py2) >= (ax - px2) * (cy - py2) && (ax - px2) * (by - py2) >= (bx - px2) * (ay - py2) && (bx - px2) * (cy - py2) >= (cx - px2) * (by - py2);
+}
+function pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, px2, py2) {
+  return !(ax === px2 && ay === py2) && pointInTriangle(ax, ay, bx, by, cx, cy, px2, py2);
+}
+function isValidDiagonal(a, b) {
+  return a.next.i !== b.i && a.prev.i !== b.i && !intersectsPolygon(a, b) && // doesn't intersect other edges
+  (locallyInside(a, b) && locallyInside(b, a) && middleInside(a, b) && // locally visible
+  (area(a.prev, a, b.prev) || area(a, b.prev, b)) || // does not create opposite-facing sectors
+  equals(a, b) && area(a.prev, a, a.next) > 0 && area(b.prev, b, b.next) > 0);
+}
+function area(p, q, r) {
+  return (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y);
+}
+function equals(p1, p2) {
+  return p1.x === p2.x && p1.y === p2.y;
+}
+function intersects(p1, q1, p2, q2) {
+  const o1 = sign(area(p1, q1, p2));
+  const o2 = sign(area(p1, q1, q2));
+  const o3 = sign(area(p2, q2, p1));
+  const o4 = sign(area(p2, q2, q1));
+  if (o1 !== o2 && o3 !== o4) return true;
+  if (o1 === 0 && onSegment(p1, p2, q1)) return true;
+  if (o2 === 0 && onSegment(p1, q2, q1)) return true;
+  if (o3 === 0 && onSegment(p2, p1, q2)) return true;
+  if (o4 === 0 && onSegment(p2, q1, q2)) return true;
+  return false;
+}
+function onSegment(p, q, r) {
+  return q.x <= Math.max(p.x, r.x) && q.x >= Math.min(p.x, r.x) && q.y <= Math.max(p.y, r.y) && q.y >= Math.min(p.y, r.y);
+}
+function sign(num) {
+  return num > 0 ? 1 : num < 0 ? -1 : 0;
+}
+function intersectsPolygon(a, b) {
+  let p = a;
+  do {
+    if (p.i !== a.i && p.next.i !== a.i && p.i !== b.i && p.next.i !== b.i && intersects(p, p.next, a, b)) return true;
+    p = p.next;
+  } while (p !== a);
+  return false;
+}
+function locallyInside(a, b) {
+  return area(a.prev, a, a.next) < 0 ? area(a, b, a.next) >= 0 && area(a, a.prev, b) >= 0 : area(a, b, a.prev) < 0 || area(a, a.next, b) < 0;
+}
+function middleInside(a, b) {
+  let p = a;
+  let inside = false;
+  const px2 = (a.x + b.x) / 2;
+  const py2 = (a.y + b.y) / 2;
+  do {
+    if (p.y > py2 !== p.next.y > py2 && p.next.y !== p.y && px2 < (p.next.x - p.x) * (py2 - p.y) / (p.next.y - p.y) + p.x)
+      inside = !inside;
+    p = p.next;
+  } while (p !== a);
+  return inside;
+}
+function splitPolygon(a, b) {
+  const a2 = createNode(a.i, a.x, a.y), b2 = createNode(b.i, b.x, b.y), an = a.next, bp = b.prev;
+  a.next = b;
+  b.prev = a;
+  a2.next = an;
+  an.prev = a2;
+  b2.next = a2;
+  a2.prev = b2;
+  bp.next = b2;
+  b2.prev = bp;
+  return b2;
+}
+function insertNode(i, x, y, last) {
+  const p = createNode(i, x, y);
+  if (!last) {
+    p.prev = p;
+    p.next = p;
+  } else {
+    p.next = last.next;
+    p.prev = last;
+    last.next.prev = p;
+    last.next = p;
+  }
+  return p;
+}
+function removeNode(p) {
+  p.next.prev = p.prev;
+  p.prev.next = p.next;
+  if (p.prevZ) p.prevZ.nextZ = p.nextZ;
+  if (p.nextZ) p.nextZ.prevZ = p.prevZ;
+}
+function createNode(i, x, y) {
+  return {
+    i,
+    // vertex index in coordinates array
+    x,
+    y,
+    // vertex coordinates
+    prev: null,
+    // previous and next vertex nodes in a polygon ring
+    next: null,
+    z: 0,
+    // z-order curve value
+    prevZ: null,
+    // previous and next nodes in z-order
+    nextZ: null,
+    steiner: false
+    // indicates whether this is a steiner point
+  };
+}
+function signedArea(data, start, end, dim) {
+  let sum = 0;
+  for (let i = start, j = end - dim; i < end; i += dim) {
+    sum += (data[j] - data[i]) * (data[i + 1] + data[j + 1]);
+    j = i;
+  }
+  return sum;
+}
+var Earcut = class {
+  /**
+   * Triangulates the given shape definition by returning an array of triangles.
+   *
+   * @param {Array<number>} data - An array with 2D points.
+   * @param {Array<number>} holeIndices - An array with indices defining holes.
+   * @param {number} [dim=2] - The number of coordinates per vertex in the input array.
+   * @return {Array<number>} An array representing the triangulated faces. Each face is defined by three consecutive numbers
+   * representing vertex indices.
+   */
+  static triangulate(data, holeIndices, dim = 2) {
+    return earcut(data, holeIndices, dim);
+  }
+};
+var ShapeUtils = class _ShapeUtils {
+  /**
+   * Calculate area of a ( 2D ) contour polygon.
+   *
+   * @param {Array<Vector2>} contour - An array of 2D points.
+   * @return {number} The area.
+   */
+  static area(contour) {
+    const n = contour.length;
+    let a = 0;
+    for (let p = n - 1, q = 0; q < n; p = q++) {
+      a += contour[p].x * contour[q].y - contour[q].x * contour[p].y;
+    }
+    return a * 0.5;
+  }
+  /**
+   * Returns `true` if the given contour uses a clockwise winding order.
+   *
+   * @param {Array<Vector2>} pts - An array of 2D points defining a polygon.
+   * @return {boolean} Whether the given contour uses a clockwise winding order or not.
+   */
+  static isClockWise(pts) {
+    return _ShapeUtils.area(pts) < 0;
+  }
+  /**
+   * Triangulates the given shape definition.
+   *
+   * @param {Array<Vector2>} contour - An array of 2D points defining the contour.
+   * @param {Array<Array<Vector2>>} holes - An array that holds arrays of 2D points defining the holes.
+   * @return {Array<Array<number>>} An array that holds for each face definition an array with three indices.
+   */
+  static triangulateShape(contour, holes) {
+    const vertices = [];
+    const holeIndices = [];
+    const faces = [];
+    removeDupEndPts(contour);
+    addContour(vertices, contour);
+    let holeIndex = contour.length;
+    holes.forEach(removeDupEndPts);
+    for (let i = 0; i < holes.length; i++) {
+      holeIndices.push(holeIndex);
+      holeIndex += holes[i].length;
+      addContour(vertices, holes[i]);
+    }
+    const triangles = Earcut.triangulate(vertices, holeIndices);
+    for (let i = 0; i < triangles.length; i += 3) {
+      faces.push(triangles.slice(i, i + 3));
+    }
+    return faces;
+  }
+};
+function removeDupEndPts(points) {
+  const l = points.length;
+  if (l > 2 && points[l - 1].equals(points[0])) {
+    points.pop();
+  }
+}
+function addContour(vertices, contour) {
+  for (let i = 0; i < contour.length; i++) {
+    vertices.push(contour[i].x);
+    vertices.push(contour[i].y);
+  }
+}
+var ExtrudeGeometry = class _ExtrudeGeometry extends BufferGeometry {
+  /**
+   * Constructs a new extrude geometry.
+   *
+   * @param {Shape|Array<Shape>} [shapes] - A shape or an array of shapes.
+   * @param {ExtrudeGeometry~Options} [options] - The extrude settings.
+   */
+  constructor(shapes = new Shape([new Vector2(0.5, 0.5), new Vector2(-0.5, 0.5), new Vector2(-0.5, -0.5), new Vector2(0.5, -0.5)]), options = {}) {
+    super();
+    this.type = "ExtrudeGeometry";
+    this.parameters = {
+      shapes,
+      options
+    };
+    shapes = Array.isArray(shapes) ? shapes : [shapes];
+    const scope = this;
+    const verticesArray = [];
+    const uvArray = [];
+    for (let i = 0, l = shapes.length; i < l; i++) {
+      const shape = shapes[i];
+      addShape(shape);
+    }
+    this.setAttribute("position", new Float32BufferAttribute(verticesArray, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvArray, 2));
+    this.computeVertexNormals();
+    function addShape(shape) {
+      const placeholder = [];
+      const curveSegments = options.curveSegments !== void 0 ? options.curveSegments : 12;
+      const steps = options.steps !== void 0 ? options.steps : 1;
+      const depth = options.depth !== void 0 ? options.depth : 1;
+      let bevelEnabled = options.bevelEnabled !== void 0 ? options.bevelEnabled : true;
+      let bevelThickness = options.bevelThickness !== void 0 ? options.bevelThickness : 0.2;
+      let bevelSize = options.bevelSize !== void 0 ? options.bevelSize : bevelThickness - 0.1;
+      let bevelOffset = options.bevelOffset !== void 0 ? options.bevelOffset : 0;
+      let bevelSegments = options.bevelSegments !== void 0 ? options.bevelSegments : 3;
+      const extrudePath = options.extrudePath;
+      const uvgen = options.UVGenerator !== void 0 ? options.UVGenerator : WorldUVGenerator;
+      let extrudePts, extrudeByPath = false;
+      let splineTube, binormal, normal, position2;
+      if (extrudePath) {
+        extrudePts = extrudePath.getSpacedPoints(steps);
+        extrudeByPath = true;
+        bevelEnabled = false;
+        const isClosed = extrudePath.isCatmullRomCurve3 ? extrudePath.closed : false;
+        splineTube = extrudePath.computeFrenetFrames(steps, isClosed);
+        binormal = new Vector3();
+        normal = new Vector3();
+        position2 = new Vector3();
+      }
+      if (!bevelEnabled) {
+        bevelSegments = 0;
+        bevelThickness = 0;
+        bevelSize = 0;
+        bevelOffset = 0;
+      }
+      const shapePoints = shape.extractPoints(curveSegments);
+      let vertices = shapePoints.shape;
+      const holes = shapePoints.holes;
+      const reverse = !ShapeUtils.isClockWise(vertices);
+      if (reverse) {
+        vertices = vertices.reverse();
+        for (let h = 0, hl = holes.length; h < hl; h++) {
+          const ahole = holes[h];
+          if (ShapeUtils.isClockWise(ahole)) {
+            holes[h] = ahole.reverse();
+          }
+        }
+      }
+      function mergeOverlappingPoints(points) {
+        const THRESHOLD = 1e-10;
+        const THRESHOLD_SQ = THRESHOLD * THRESHOLD;
+        let prevPos = points[0];
+        for (let i = 1; i <= points.length; i++) {
+          const currentIndex = i % points.length;
+          const currentPos = points[currentIndex];
+          const dx = currentPos.x - prevPos.x;
+          const dy = currentPos.y - prevPos.y;
+          const distSq = dx * dx + dy * dy;
+          const scalingFactorSqrt = Math.max(
+            Math.abs(currentPos.x),
+            Math.abs(currentPos.y),
+            Math.abs(prevPos.x),
+            Math.abs(prevPos.y)
+          );
+          const thresholdSqScaled = THRESHOLD_SQ * scalingFactorSqrt * scalingFactorSqrt;
+          if (distSq <= thresholdSqScaled) {
+            points.splice(currentIndex, 1);
+            i--;
+            continue;
+          }
+          prevPos = currentPos;
+        }
+      }
+      mergeOverlappingPoints(vertices);
+      holes.forEach(mergeOverlappingPoints);
+      const numHoles = holes.length;
+      const contour = vertices;
+      for (let h = 0; h < numHoles; h++) {
+        const ahole = holes[h];
+        vertices = vertices.concat(ahole);
+      }
+      function scalePt2(pt, vec, size) {
+        if (!vec) error("ExtrudeGeometry: vec does not exist");
+        return pt.clone().addScaledVector(vec, size);
+      }
+      const vlen = vertices.length;
+      function getBevelVec(inPt, inPrev, inNext) {
+        let v_trans_x, v_trans_y, shrink_by;
+        const v_prev_x = inPt.x - inPrev.x, v_prev_y = inPt.y - inPrev.y;
+        const v_next_x = inNext.x - inPt.x, v_next_y = inNext.y - inPt.y;
+        const v_prev_lensq = v_prev_x * v_prev_x + v_prev_y * v_prev_y;
+        const collinear0 = v_prev_x * v_next_y - v_prev_y * v_next_x;
+        if (Math.abs(collinear0) > Number.EPSILON) {
+          const v_prev_len = Math.sqrt(v_prev_lensq);
+          const v_next_len = Math.sqrt(v_next_x * v_next_x + v_next_y * v_next_y);
+          const ptPrevShift_x = inPrev.x - v_prev_y / v_prev_len;
+          const ptPrevShift_y = inPrev.y + v_prev_x / v_prev_len;
+          const ptNextShift_x = inNext.x - v_next_y / v_next_len;
+          const ptNextShift_y = inNext.y + v_next_x / v_next_len;
+          const sf = ((ptNextShift_x - ptPrevShift_x) * v_next_y - (ptNextShift_y - ptPrevShift_y) * v_next_x) / (v_prev_x * v_next_y - v_prev_y * v_next_x);
+          v_trans_x = ptPrevShift_x + v_prev_x * sf - inPt.x;
+          v_trans_y = ptPrevShift_y + v_prev_y * sf - inPt.y;
+          const v_trans_lensq = v_trans_x * v_trans_x + v_trans_y * v_trans_y;
+          if (v_trans_lensq <= 2) {
+            return new Vector2(v_trans_x, v_trans_y);
+          } else {
+            shrink_by = Math.sqrt(v_trans_lensq / 2);
+          }
+        } else {
+          let direction_eq = false;
+          if (v_prev_x > Number.EPSILON) {
+            if (v_next_x > Number.EPSILON) {
+              direction_eq = true;
+            }
+          } else {
+            if (v_prev_x < -Number.EPSILON) {
+              if (v_next_x < -Number.EPSILON) {
+                direction_eq = true;
+              }
+            } else {
+              if (Math.sign(v_prev_y) === Math.sign(v_next_y)) {
+                direction_eq = true;
+              }
+            }
+          }
+          if (direction_eq) {
+            v_trans_x = -v_prev_y;
+            v_trans_y = v_prev_x;
+            shrink_by = Math.sqrt(v_prev_lensq);
+          } else {
+            v_trans_x = v_prev_x;
+            v_trans_y = v_prev_y;
+            shrink_by = Math.sqrt(v_prev_lensq / 2);
+          }
+        }
+        return new Vector2(v_trans_x / shrink_by, v_trans_y / shrink_by);
+      }
+      const contourMovements = [];
+      for (let i = 0, il = contour.length, j = il - 1, k = i + 1; i < il; i++, j++, k++) {
+        if (j === il) j = 0;
+        if (k === il) k = 0;
+        contourMovements[i] = getBevelVec(contour[i], contour[j], contour[k]);
+      }
+      const holesMovements = [];
+      let oneHoleMovements, verticesMovements = contourMovements.concat();
+      for (let h = 0, hl = numHoles; h < hl; h++) {
+        const ahole = holes[h];
+        oneHoleMovements = [];
+        for (let i = 0, il = ahole.length, j = il - 1, k = i + 1; i < il; i++, j++, k++) {
+          if (j === il) j = 0;
+          if (k === il) k = 0;
+          oneHoleMovements[i] = getBevelVec(ahole[i], ahole[j], ahole[k]);
+        }
+        holesMovements.push(oneHoleMovements);
+        verticesMovements = verticesMovements.concat(oneHoleMovements);
+      }
+      let faces;
+      if (bevelSegments === 0) {
+        faces = ShapeUtils.triangulateShape(contour, holes);
+      } else {
+        const contractedContourVertices = [];
+        const expandedHoleVertices = [];
+        for (let b = 0; b < bevelSegments; b++) {
+          const t = b / bevelSegments;
+          const z = bevelThickness * Math.cos(t * Math.PI / 2);
+          const bs2 = bevelSize * Math.sin(t * Math.PI / 2) + bevelOffset;
+          for (let i = 0, il = contour.length; i < il; i++) {
+            const vert = scalePt2(contour[i], contourMovements[i], bs2);
+            v(vert.x, vert.y, -z);
+            if (t === 0) contractedContourVertices.push(vert);
+          }
+          for (let h = 0, hl = numHoles; h < hl; h++) {
+            const ahole = holes[h];
+            oneHoleMovements = holesMovements[h];
+            const oneHoleVertices = [];
+            for (let i = 0, il = ahole.length; i < il; i++) {
+              const vert = scalePt2(ahole[i], oneHoleMovements[i], bs2);
+              v(vert.x, vert.y, -z);
+              if (t === 0) oneHoleVertices.push(vert);
+            }
+            if (t === 0) expandedHoleVertices.push(oneHoleVertices);
+          }
+        }
+        faces = ShapeUtils.triangulateShape(contractedContourVertices, expandedHoleVertices);
+      }
+      const flen = faces.length;
+      const bs = bevelSize + bevelOffset;
+      for (let i = 0; i < vlen; i++) {
+        const vert = bevelEnabled ? scalePt2(vertices[i], verticesMovements[i], bs) : vertices[i];
+        if (!extrudeByPath) {
+          v(vert.x, vert.y, 0);
+        } else {
+          normal.copy(splineTube.normals[0]).multiplyScalar(vert.x);
+          binormal.copy(splineTube.binormals[0]).multiplyScalar(vert.y);
+          position2.copy(extrudePts[0]).add(normal).add(binormal);
+          v(position2.x, position2.y, position2.z);
+        }
+      }
+      for (let s = 1; s <= steps; s++) {
+        for (let i = 0; i < vlen; i++) {
+          const vert = bevelEnabled ? scalePt2(vertices[i], verticesMovements[i], bs) : vertices[i];
+          if (!extrudeByPath) {
+            v(vert.x, vert.y, depth / steps * s);
+          } else {
+            normal.copy(splineTube.normals[s]).multiplyScalar(vert.x);
+            binormal.copy(splineTube.binormals[s]).multiplyScalar(vert.y);
+            position2.copy(extrudePts[s]).add(normal).add(binormal);
+            v(position2.x, position2.y, position2.z);
+          }
+        }
+      }
+      for (let b = bevelSegments - 1; b >= 0; b--) {
+        const t = b / bevelSegments;
+        const z = bevelThickness * Math.cos(t * Math.PI / 2);
+        const bs2 = bevelSize * Math.sin(t * Math.PI / 2) + bevelOffset;
+        for (let i = 0, il = contour.length; i < il; i++) {
+          const vert = scalePt2(contour[i], contourMovements[i], bs2);
+          v(vert.x, vert.y, depth + z);
+        }
+        for (let h = 0, hl = holes.length; h < hl; h++) {
+          const ahole = holes[h];
+          oneHoleMovements = holesMovements[h];
+          for (let i = 0, il = ahole.length; i < il; i++) {
+            const vert = scalePt2(ahole[i], oneHoleMovements[i], bs2);
+            if (!extrudeByPath) {
+              v(vert.x, vert.y, depth + z);
+            } else {
+              v(vert.x, vert.y + extrudePts[steps - 1].y, extrudePts[steps - 1].x + z);
+            }
+          }
+        }
+      }
+      buildLidFaces();
+      buildSideFaces();
+      function buildLidFaces() {
+        const start = verticesArray.length / 3;
+        if (bevelEnabled) {
+          let layer = 0;
+          let offset = vlen * layer;
+          for (let i = 0; i < flen; i++) {
+            const face = faces[i];
+            f3(face[2] + offset, face[1] + offset, face[0] + offset);
+          }
+          layer = steps + bevelSegments * 2;
+          offset = vlen * layer;
+          for (let i = 0; i < flen; i++) {
+            const face = faces[i];
+            f3(face[0] + offset, face[1] + offset, face[2] + offset);
+          }
+        } else {
+          for (let i = 0; i < flen; i++) {
+            const face = faces[i];
+            f3(face[2], face[1], face[0]);
+          }
+          for (let i = 0; i < flen; i++) {
+            const face = faces[i];
+            f3(face[0] + vlen * steps, face[1] + vlen * steps, face[2] + vlen * steps);
+          }
+        }
+        scope.addGroup(start, verticesArray.length / 3 - start, 0);
+      }
+      function buildSideFaces() {
+        const start = verticesArray.length / 3;
+        let layeroffset = 0;
+        sidewalls(contour, layeroffset);
+        layeroffset += contour.length;
+        for (let h = 0, hl = holes.length; h < hl; h++) {
+          const ahole = holes[h];
+          sidewalls(ahole, layeroffset);
+          layeroffset += ahole.length;
+        }
+        scope.addGroup(start, verticesArray.length / 3 - start, 1);
+      }
+      function sidewalls(contour2, layeroffset) {
+        let i = contour2.length;
+        while (--i >= 0) {
+          const j = i;
+          let k = i - 1;
+          if (k < 0) k = contour2.length - 1;
+          for (let s = 0, sl = steps + bevelSegments * 2; s < sl; s++) {
+            const slen1 = vlen * s;
+            const slen2 = vlen * (s + 1);
+            const a = layeroffset + j + slen1, b = layeroffset + k + slen1, c = layeroffset + k + slen2, d = layeroffset + j + slen2;
+            f4(a, b, c, d);
+          }
+        }
+      }
+      function v(x, y, z) {
+        placeholder.push(x);
+        placeholder.push(y);
+        placeholder.push(z);
+      }
+      function f3(a, b, c) {
+        addVertex(a);
+        addVertex(b);
+        addVertex(c);
+        const nextIndex = verticesArray.length / 3;
+        const uvs = uvgen.generateTopUV(scope, verticesArray, nextIndex - 3, nextIndex - 2, nextIndex - 1);
+        addUV(uvs[0]);
+        addUV(uvs[1]);
+        addUV(uvs[2]);
+      }
+      function f4(a, b, c, d) {
+        addVertex(a);
+        addVertex(b);
+        addVertex(d);
+        addVertex(b);
+        addVertex(c);
+        addVertex(d);
+        const nextIndex = verticesArray.length / 3;
+        const uvs = uvgen.generateSideWallUV(scope, verticesArray, nextIndex - 6, nextIndex - 3, nextIndex - 2, nextIndex - 1);
+        addUV(uvs[0]);
+        addUV(uvs[1]);
+        addUV(uvs[3]);
+        addUV(uvs[1]);
+        addUV(uvs[2]);
+        addUV(uvs[3]);
+      }
+      function addVertex(index) {
+        verticesArray.push(placeholder[index * 3 + 0]);
+        verticesArray.push(placeholder[index * 3 + 1]);
+        verticesArray.push(placeholder[index * 3 + 2]);
+      }
+      function addUV(vector2) {
+        uvArray.push(vector2.x);
+        uvArray.push(vector2.y);
+      }
+    }
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    const shapes = this.parameters.shapes;
+    const options = this.parameters.options;
+    return toJSON$1(shapes, options, data);
+  }
+  /**
+   * Factory method for creating an instance of this class from the given
+   * JSON object.
+   *
+   * @param {Object} data - A JSON object representing the serialized geometry.
+   * @param {Array<Shape>} shapes - An array of shapes.
+   * @return {ExtrudeGeometry} A new instance.
+   */
+  static fromJSON(data, shapes) {
+    const geometryShapes = [];
+    for (let j = 0, jl = data.shapes.length; j < jl; j++) {
+      const shape = shapes[data.shapes[j]];
+      geometryShapes.push(shape);
+    }
+    const extrudePath = data.options.extrudePath;
+    if (extrudePath !== void 0) {
+      data.options.extrudePath = new Curves[extrudePath.type]().fromJSON(extrudePath);
+    }
+    return new _ExtrudeGeometry(geometryShapes, data.options);
+  }
+};
+var WorldUVGenerator = {
+  generateTopUV: function(geometry, vertices, indexA, indexB, indexC) {
+    const a_x = vertices[indexA * 3];
+    const a_y = vertices[indexA * 3 + 1];
+    const b_x = vertices[indexB * 3];
+    const b_y = vertices[indexB * 3 + 1];
+    const c_x = vertices[indexC * 3];
+    const c_y = vertices[indexC * 3 + 1];
+    return [
+      new Vector2(a_x, a_y),
+      new Vector2(b_x, b_y),
+      new Vector2(c_x, c_y)
+    ];
+  },
+  generateSideWallUV: function(geometry, vertices, indexA, indexB, indexC, indexD) {
+    const a_x = vertices[indexA * 3];
+    const a_y = vertices[indexA * 3 + 1];
+    const a_z = vertices[indexA * 3 + 2];
+    const b_x = vertices[indexB * 3];
+    const b_y = vertices[indexB * 3 + 1];
+    const b_z = vertices[indexB * 3 + 2];
+    const c_x = vertices[indexC * 3];
+    const c_y = vertices[indexC * 3 + 1];
+    const c_z = vertices[indexC * 3 + 2];
+    const d_x = vertices[indexD * 3];
+    const d_y = vertices[indexD * 3 + 1];
+    const d_z = vertices[indexD * 3 + 2];
+    if (Math.abs(a_y - b_y) < Math.abs(a_x - b_x)) {
+      return [
+        new Vector2(a_x, 1 - a_z),
+        new Vector2(b_x, 1 - b_z),
+        new Vector2(c_x, 1 - c_z),
+        new Vector2(d_x, 1 - d_z)
+      ];
+    } else {
+      return [
+        new Vector2(a_y, 1 - a_z),
+        new Vector2(b_y, 1 - b_z),
+        new Vector2(c_y, 1 - c_z),
+        new Vector2(d_y, 1 - d_z)
+      ];
+    }
+  }
+};
+function toJSON$1(shapes, options, data) {
+  data.shapes = [];
+  if (Array.isArray(shapes)) {
+    for (let i = 0, l = shapes.length; i < l; i++) {
+      const shape = shapes[i];
+      data.shapes.push(shape.uuid);
+    }
+  } else {
+    data.shapes.push(shapes.uuid);
+  }
+  data.options = Object.assign({}, options);
+  if (options.extrudePath !== void 0) data.options.extrudePath = options.extrudePath.toJSON();
+  return data;
+}
 var PlaneGeometry = class _PlaneGeometry extends BufferGeometry {
   /**
    * Constructs a new plane geometry.
@@ -17503,10 +18903,10 @@ var Raycaster = class {
    * @param {Array<Raycaster~Intersection>} [intersects=[]] The target array that holds the result of the method.
    * @return {Array<Raycaster~Intersection>} An array holding the intersection points.
    */
-  intersectObject(object, recursive = true, intersects = []) {
-    intersect(object, this, intersects, recursive);
-    intersects.sort(ascSort);
-    return intersects;
+  intersectObject(object, recursive = true, intersects2 = []) {
+    intersect(object, this, intersects2, recursive);
+    intersects2.sort(ascSort);
+    return intersects2;
   }
   /**
    * Checks all intersection between the ray and the objects with or without
@@ -17518,27 +18918,27 @@ var Raycaster = class {
    * @param {Array<Raycaster~Intersection>} [intersects=[]] The target array that holds the result of the method.
    * @return {Array<Raycaster~Intersection>} An array holding the intersection points.
    */
-  intersectObjects(objects, recursive = true, intersects = []) {
+  intersectObjects(objects, recursive = true, intersects2 = []) {
     for (let i = 0, l = objects.length; i < l; i++) {
-      intersect(objects[i], this, intersects, recursive);
+      intersect(objects[i], this, intersects2, recursive);
     }
-    intersects.sort(ascSort);
-    return intersects;
+    intersects2.sort(ascSort);
+    return intersects2;
   }
 };
 function ascSort(a, b) {
   return a.distance - b.distance;
 }
-function intersect(object, raycaster, intersects, recursive) {
+function intersect(object, raycaster, intersects2, recursive) {
   let propagate = true;
   if (object.layers.test(raycaster.layers)) {
-    const result = object.raycast(raycaster, intersects);
+    const result = object.raycast(raycaster, intersects2);
     if (result === false) propagate = false;
   }
   if (propagate === true && recursive === true) {
     const children = object.children;
     for (let i = 0, l = children.length; i < l; i++) {
-      intersect(children[i], raycaster, intersects, true);
+      intersect(children[i], raycaster, intersects2, true);
     }
   }
 }
@@ -29167,27 +30567,27 @@ function createReflectiveDeckFloorSet() {
   cr.width = W;
   cr.height = H;
   const rctx = cr.getContext("2d");
-  ctx.fillStyle = "#4c5662";
+  ctx.fillStyle = "#3f4954";
   ctx.fillRect(0, 0, W, H);
   bctx.fillStyle = "#808080";
   bctx.fillRect(0, 0, W, H);
-  rctx.fillStyle = "#343434";
+  rctx.fillStyle = "#2e2e2e";
   rctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < 650; i++) {
     const x = rng() * W;
     const y = rng() * H;
-    const w = 14 + rng() * 68;
-    const h = 4 + rng() * 24;
-    ctx.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.055)";
+    const w = 16 + rng() * 72;
+    const h = 4 + rng() * 22;
+    ctx.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.032)" : "rgba(0,0,0,0.055)";
     ctx.fillRect(x, y, w, h);
-    rctx.fillStyle = rng() > 0.6 ? "rgba(130,130,130,0.22)" : "rgba(20,20,20,0.25)";
+    rctx.fillStyle = rng() > 0.62 ? "rgba(125,125,125,0.22)" : "rgba(18,18,18,0.26)";
     rctx.fillRect(x, y, w, h);
   }
-  ctx.strokeStyle = "#252c35";
+  ctx.strokeStyle = "#202730";
   ctx.lineWidth = 3;
-  bctx.strokeStyle = "#202020";
+  bctx.strokeStyle = "#1a1a1a";
   bctx.lineWidth = 5;
-  rctx.strokeStyle = "#b0b0b0";
+  rctx.strokeStyle = "#b8b8b8";
   rctx.lineWidth = 5;
   for (let i = 0; i <= W; i += 128) {
     ctx.beginPath();
@@ -29211,19 +30611,23 @@ function createReflectiveDeckFloorSet() {
     rctx.lineTo(i, H);
     rctx.stroke();
   }
-  ctx.fillStyle = "rgba(234, 179, 8, 0.52)";
-  ctx.fillRect(0, 14, W, 6);
-  ctx.fillRect(0, H - 20, W, 6);
+  ctx.fillStyle = "#1b212a";
+  for (let gx = 16; gx < W; gx += 128) {
+    for (let gy = 16; gy < H; gy += 128) {
+      ctx.fillRect(gx, gy, 8, 8);
+      ctx.fillRect(gx + 88, gy + 88, 8, 8);
+    }
+  }
   const map = new CanvasTexture(c);
   map.wrapS = map.wrapT = RepeatWrapping;
-  map.repeat.set(14, 48);
+  map.repeat.set(14, 42);
   map.colorSpace = SRGBColorSpace;
   const bumpMap = new CanvasTexture(cb);
   bumpMap.wrapS = bumpMap.wrapT = RepeatWrapping;
-  bumpMap.repeat.set(14, 48);
+  bumpMap.repeat.set(14, 42);
   const roughnessMap = new CanvasTexture(cr);
   roughnessMap.wrapS = roughnessMap.wrapT = RepeatWrapping;
-  roughnessMap.repeat.set(14, 48);
+  roughnessMap.repeat.set(14, 42);
   return { map, bumpMap, roughnessMap };
 }
 function createMegaHullArmorSet() {
@@ -29238,9 +30642,9 @@ function createMegaHullArmorSet() {
   cb.width = W;
   cb.height = H;
   const bctx = cb.getContext("2d");
-  ctx.fillStyle = "#6e7c8b";
+  ctx.fillStyle = "#677685";
   ctx.fillRect(0, 0, W, H);
-  bctx.fillStyle = "#808080";
+  bctx.fillStyle = "#7c7c7c";
   bctx.fillRect(0, 0, W, H);
   const rows = 4;
   const cols = 4;
@@ -29248,62 +30652,73 @@ function createMegaHullArmorSet() {
   const ph = H / rows;
   for (let r = 0; r < rows; r++) {
     for (let k = 0; k < cols; k++) {
-      const shade = 92 + Math.floor(rng() * 38);
+      const shade = 88 + Math.floor(rng() * 44);
       const x = k * pw + 3;
       const y = r * ph + 3;
       const w = pw - 6;
       const h = ph - 6;
       const grad = ctx.createLinearGradient(x, y, x + w, y + h);
-      grad.addColorStop(0, `rgb(${shade + 14},${shade + 22},${shade + 32})`);
-      grad.addColorStop(1, `rgb(${shade - 10},${shade - 4},${shade + 6})`);
+      grad.addColorStop(0, `rgb(${shade + 18},${shade + 25},${shade + 35})`);
+      grad.addColorStop(1, `rgb(${shade - 12},${shade - 6},${shade + 4})`);
       ctx.fillStyle = grad;
       ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = "rgba(18,24,32,0.72)";
+      ctx.strokeStyle = "rgba(16,22,30,0.78)";
       ctx.lineWidth = 2.5;
       ctx.strokeRect(x, y, w, h);
-      bctx.fillStyle = "#c4c4c4";
+      bctx.fillStyle = "#c8c8c8";
       bctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-      bctx.strokeStyle = "#181818";
+      bctx.strokeStyle = "#161616";
       bctx.lineWidth = 4;
       bctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = "rgba(24,30,38,0.55)";
+      for (let rx = x + 10; rx <= x + w - 10; rx += 18) {
+        ctx.fillRect(rx, y + 6, 3, 3);
+        ctx.fillRect(rx, y + h - 9, 3, 3);
+      }
       if ((r + k) % 3 === 0) {
-        ctx.fillStyle = "rgba(30,38,48,0.45)";
-        ctx.fillRect(x + 18, y + 18, w - 36, 20);
+        ctx.fillStyle = "rgba(26,34,44,0.52)";
+        ctx.fillRect(x + 16, y + 18, w - 32, 22);
+        ctx.strokeStyle = "rgba(234,179,8,0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 16, y + 18, w - 32, 22);
+      } else if ((r + k) % 4 === 1) {
+        ctx.fillStyle = "rgba(234,179,8,0.68)";
+        ctx.fillRect(x + 14, y + h - 22, 28, 6);
       }
     }
   }
-  for (let i = 0; i < 420; i++) {
-    ctx.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.045)" : "rgba(15,20,28,0.06)";
-    ctx.fillRect(rng() * W, rng() * H, 28 + rng() * 95, 1.5);
+  for (let i = 0; i < 480; i++) {
+    ctx.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.048)" : "rgba(12,18,26,0.065)";
+    ctx.fillRect(rng() * W, rng() * H, 28 + rng() * 98, 1.5);
   }
   const map = new CanvasTexture(c);
   map.wrapS = map.wrapT = RepeatWrapping;
-  map.repeat.set(4, 2);
+  map.repeat.set(3, 2);
   map.colorSpace = SRGBColorSpace;
   const bumpMap = new CanvasTexture(cb);
   bumpMap.wrapS = bumpMap.wrapT = RepeatWrapping;
-  bumpMap.repeat.set(4, 2);
+  bumpMap.repeat.set(3, 2);
   return { map, bumpMap };
 }
 function createElysiumButtressTexture(stencil = "CN8") {
   const W = 512;
   const H = 512;
-  const rng = seededRandom(1128);
+  const rng = seededRandom(1128 + stencil.charCodeAt(0));
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
   const ctx = c.getContext("2d");
   const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, "#75808b");
-  grad.addColorStop(0.5, "#59636e");
-  grad.addColorStop(1, "#3a424c");
+  grad.addColorStop(0, "#7c8792");
+  grad.addColorStop(0.5, "#5e6873");
+  grad.addColorStop(1, "#3d4650");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 550; i++) {
-    ctx.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.06)";
-    ctx.fillRect(rng() * W, rng() * H, 12 + rng() * 80, 3 + rng() * 14);
+    ctx.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.032)" : "rgba(0,0,0,0.065)";
+    ctx.fillRect(rng() * W, rng() * H, 12 + rng() * 82, 3 + rng() * 14);
   }
-  ctx.strokeStyle = "rgba(18,22,28,0.65)";
+  ctx.strokeStyle = "rgba(18,22,28,0.68)";
   ctx.lineWidth = 4;
   for (let y = 0; y <= H; y += 128) {
     ctx.beginPath();
@@ -29312,11 +30727,15 @@ function createElysiumButtressTexture(stencil = "CN8") {
     ctx.stroke();
   }
   ctx.strokeRect(10, 10, W - 20, H - 20);
-  ctx.fillStyle = "rgba(220, 230, 240, 0.34)";
+  ctx.fillStyle = "#1c232c";
+  for (let vy = 42; vy < 112; vy += 12) {
+    ctx.fillRect(44, vy, 180, 6);
+  }
+  ctx.fillStyle = "rgba(225, 236, 246, 0.38)";
   ctx.font = "bold 124px monospace";
   ctx.textAlign = "left";
   ctx.fillText(stencil, 34, 445);
-  ctx.strokeStyle = "rgba(220, 230, 240, 0.36)";
+  ctx.strokeStyle = "rgba(225, 236, 246, 0.42)";
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.moveTo(40, 310);
@@ -29341,27 +30760,75 @@ function createYellowIndustrialTexture(code = "40") {
   const ctx = c.getContext("2d");
   const rng = seededRandom(5901);
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#e5b024");
+  g.addColorStop(0, "#e6b225");
   g.addColorStop(0.55, "#c99214");
   g.addColorStop(1, "#94680c");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 200; i++) {
-    ctx.fillStyle = rng() > 0.5 ? "rgba(18,22,28,0.16)" : "rgba(255,245,200,0.12)";
+  for (let i = 0; i < 220; i++) {
+    ctx.fillStyle = rng() > 0.5 ? "rgba(18,22,28,0.16)" : "rgba(255,245,200,0.13)";
     ctx.fillRect(rng() * W, rng() * H, 12 + rng() * 55, 2);
   }
-  ctx.strokeStyle = "rgba(18,22,28,0.68)";
+  ctx.strokeStyle = "rgba(18,22,28,0.72)";
   ctx.lineWidth = 5;
   ctx.strokeRect(8, 8, W - 16, H - 16);
   drawHazardStripe(ctx, 8, H - 38, W - 16, 30, "#f0b418", "#151920", 18);
   ctx.fillStyle = "#161a20";
-  ctx.font = "bold 86px monospace";
+  ctx.font = "bold 88px monospace";
   ctx.textAlign = "left";
-  ctx.fillText(code, 28, 118);
-  ctx.font = "bold 26px monospace";
+  ctx.fillText(code, 28, 120);
+  ctx.font = "bold 24px monospace";
   ctx.fillText("AUTOMATED HEAVY GANTRY", 172, 74);
-  ctx.fillText("KEEP CLEAR \xB7 NO PERSONNEL", 172, 118);
+  ctx.fillText("UNMANNED SECTOR \xB7 KEEP CLEAR", 172, 116);
   const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+function createHazardCurbTexture() {
+  const W = 256;
+  const H = 64;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+  drawHazardStripe(ctx, 0, 0, W, H, "#eab308", "#181d25", 22);
+  const tex = new CanvasTexture(c);
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.repeat.set(8, 1);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+function createSteelGrateTexture() {
+  const S = 128;
+  const c = document.createElement("canvas");
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#1c222b";
+  ctx.fillRect(0, 0, S, S);
+  ctx.strokeStyle = "#4c5868";
+  ctx.lineWidth = 3;
+  for (let i = 0; i <= S; i += 16) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, S);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(S, i);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#6c7a8c";
+  ctx.lineWidth = 1.5;
+  for (let i = -S; i <= S * 2; i += 24) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + S, S);
+    ctx.stroke();
+  }
+  const tex = new CanvasTexture(c);
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.repeat.set(6, 6);
   tex.colorSpace = SRGBColorSpace;
   return tex;
 }
@@ -29374,16 +30841,16 @@ function createKukaRedTexture() {
   const ctx = c.getContext("2d");
   const rng = seededRandom(2044);
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#d43326");
+  g.addColorStop(0, "#d83628");
   g.addColorStop(0.55, "#b3241a");
   g.addColorStop(1, "#7d1710");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 160; i++) {
-    ctx.fillStyle = rng() > 0.5 ? "rgba(0,0,0,0.15)" : "rgba(255,220,210,0.08)";
+    ctx.fillStyle = rng() > 0.5 ? "rgba(0,0,0,0.16)" : "rgba(255,220,210,0.09)";
     ctx.fillRect(rng() * W, rng() * H, 8 + rng() * 44, 2);
   }
-  ctx.strokeStyle = "rgba(18,20,24,0.65)";
+  ctx.strokeStyle = "rgba(18,20,24,0.68)";
   ctx.lineWidth = 4;
   ctx.strokeRect(6, 6, W - 12, H - 12);
   drawHazardStripe(ctx, 10, H - 34, W - 20, 22, "#f0b418", "#161920", 12);
@@ -29403,7 +30870,7 @@ function createMoltenMetalTexture() {
   const ctx = c.getContext("2d");
   const rng = seededRandom(9081);
   const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, "#fff5be");
+  g.addColorStop(0, "#fff6c2");
   g.addColorStop(0.35, "#ff8b1c");
   g.addColorStop(0.75, "#dc340c");
   g.addColorStop(1, "#ffae24");
@@ -29452,106 +30919,184 @@ function createGlowSprite(kind) {
 // Experimental/MegaPlant/MegaPlantMachines.js
 function createCableHose(points, radius, mat) {
   const curve = new CatmullRomCurve3(points.map((p) => new Vector3(p[0], p[1], p[2])));
-  return new Mesh(new TubeGeometry(curve, 12, radius, 7, false), mat);
+  return new Mesh(new TubeGeometry(curve, 14, radius, 8, false), mat);
 }
 function tagInteractive(obj, meta) {
   obj.traverse((child) => {
     if (child.isMesh) child.userData.interactive = meta;
   });
 }
-function createKukaWeldingRobot(mats, id) {
+function extrudeCentered(pts, depth, bevel = 0.25) {
+  const shape = new Shape();
+  shape.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
+  shape.closePath();
+  const geo = new ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2
+  });
+  geo.translate(0, 0, -depth * 0.5);
+  return geo;
+}
+function createKukaWeldingRobot(mats, id, opts = {}) {
+  const railMounted = opts.railMounted !== false;
+  const scale = opts.scale || 1;
+  const L1 = 6.2;
+  const L2 = 7.4;
+  const baseY = 2.1;
+  const shoulderLocalY = 1.35;
+  const shoulderLocalZ = 0.45;
   const root = new Group();
+  root.scale.setScalar(scale);
   const carriage = new Group();
   root.add(carriage);
-  const railSled = new Mesh(new BoxGeometry(4.4, 1.35, 5.2), mats.kukaRed);
-  railSled.position.set(0, 0.68, 0);
-  carriage.add(railSled);
-  const pedestal = new Mesh(new CylinderGeometry(1.75, 2.05, 1.8, 16), mats.charcoal);
-  pedestal.position.set(0, 2.1, 0);
+  if (railMounted) {
+    for (const sx of [-1.65, 1.65]) {
+      for (const sz of [-1.1, 1.1]) {
+        const shoe = new Mesh(new BoxGeometry(0.95, 0.52, 0.72), mats.charcoal);
+        shoe.position.set(sx, 0.26, sz);
+        carriage.add(shoe);
+      }
+    }
+    const sledPlate = new Mesh(new BoxGeometry(4.4, 0.58, 3.3), mats.kukaRed);
+    sledPlate.position.set(0, 0.78, 0);
+    carriage.add(sledPlate);
+    for (const sx of [-2.28, 2.28]) {
+      const bumper = new Mesh(new BoxGeometry(0.24, 0.52, 3.1), mats.hazard);
+      bumper.position.set(sx, 0.78, 0);
+      carriage.add(bumper);
+    }
+    const servoDrive = new Mesh(new CylinderGeometry(0.42, 0.42, 1.25, 12), mats.gunmetal);
+    servoDrive.rotation.z = Math.PI * 0.5;
+    servoDrive.position.set(1.4, 1.15, -1.35);
+    carriage.add(servoDrive);
+  } else {
+    const plinth = new Mesh(new CylinderGeometry(1.85, 2.15, 1.05, 8), mats.charcoal);
+    plinth.position.set(0, 0.525, 0);
+    carriage.add(plinth);
+    const flange = new Mesh(new CylinderGeometry(1.65, 1.65, 0.16, 16), mats.gunmetal);
+    flange.position.set(0, 1.08, 0);
+    carriage.add(flange);
+  }
+  const pedestal = new Mesh(new CylinderGeometry(1.38, 1.58, 1.08, 16), mats.charcoal);
+  pedestal.position.set(0, 1.56, 0);
   carriage.add(pedestal);
+  const modeRingMat = new MeshStandardMaterial({
+    color: "#22c55e",
+    emissive: "#22c55e",
+    emissiveIntensity: 3.4
+  });
+  const modeRing = new Mesh(new TorusGeometry(1.52, 0.09, 8, 24), modeRingMat);
+  modeRing.rotation.x = Math.PI * 0.5;
+  modeRing.position.set(0, 1.98, 0);
+  carriage.add(modeRing);
   const baseYaw = new Group();
-  baseYaw.position.set(0, 3, 0);
+  baseYaw.position.set(0, baseY, 0);
   carriage.add(baseYaw);
-  const turretHousing = new Mesh(new BoxGeometry(2.8, 2.2, 3.1), mats.kukaRed);
-  turretHousing.position.set(0, 1.1, 0.25);
-  baseYaw.add(turretHousing);
-  const counterweight = new Mesh(new CylinderGeometry(1.15, 1.15, 2.6, 14), mats.charcoal);
+  const turretCore = new Mesh(new BoxGeometry(2.1, 1.55, 2.35), mats.kukaRed);
+  turretCore.position.set(0, 0.78, 0.15);
+  baseYaw.add(turretCore);
+  const counterweight = new Mesh(new CylinderGeometry(0.76, 0.76, 2.15, 14), mats.charcoal);
   counterweight.rotation.z = Math.PI * 0.5;
-  counterweight.position.set(0, 1.3, -1.45);
+  counterweight.position.set(0, 0.92, -1.25);
   baseYaw.add(counterweight);
   const shoulderPitch = new Group();
-  shoulderPitch.position.set(0, 1.85, 0.7);
+  shoulderPitch.position.set(0, shoulderLocalY, shoulderLocalZ);
   baseYaw.add(shoulderPitch);
-  const shoulderDrum = new Mesh(new CylinderGeometry(1.25, 1.25, 3.4, 16), mats.charcoal);
+  const shoulderDrum = new Mesh(new CylinderGeometry(0.95, 0.95, 2.65, 16), mats.charcoal);
   shoulderDrum.rotation.z = Math.PI * 0.5;
   shoulderPitch.add(shoulderDrum);
-  const lowerBoomLen = 7.4;
   for (const s of [-1, 1]) {
-    const cheek = new Mesh(new BoxGeometry(0.62, lowerBoomLen, 1.75), mats.kukaRed);
-    cheek.position.set(s * 0.92, lowerBoomLen * 0.5, 0);
+    const cheek = new Mesh(new BoxGeometry(0.46, L1, 1.28), mats.kukaRed);
+    cheek.position.set(s * 0.72, L1 * 0.5, 0);
     shoulderPitch.add(cheek);
-    const hydro = new Mesh(new CylinderGeometry(0.22, 0.22, 4.4, 10), mats.chrome);
-    hydro.position.set(s * 1.42, 2.4, -0.75);
-    hydro.rotation.x = 0.24;
-    shoulderPitch.add(hydro);
+    const cylBarrel = new Mesh(new CylinderGeometry(0.24, 0.24, 2.4, 10), mats.gunmetal);
+    cylBarrel.position.set(s * 1.1, 1.4, -0.62);
+    cylBarrel.rotation.x = 0.14;
+    shoulderPitch.add(cylBarrel);
+    const cylRod = new Mesh(new CylinderGeometry(0.14, 0.14, 2.5, 10), mats.chrome);
+    cylRod.position.set(s * 1.1, 3.1, -0.35);
+    cylRod.rotation.x = 0.14;
+    shoulderPitch.add(cylRod);
   }
-  const web = new Mesh(new BoxGeometry(1.4, lowerBoomLen * 0.85, 1.15), mats.charcoal);
-  web.position.set(0, lowerBoomLen * 0.5, 0);
-  shoulderPitch.add(web);
+  const boomWeb = new Mesh(new BoxGeometry(0.98, L1 * 0.84, 0.72), mats.charcoal);
+  boomWeb.position.set(0, L1 * 0.5, 0);
+  shoulderPitch.add(boomWeb);
   shoulderPitch.add(
     createCableHose(
       [
-        [1.1, 0.5, -1],
-        [1.9, 3.8, -1.8],
-        [1.1, 7.2, -0.6]
+        [0.85, 0.35, -0.82],
+        [1.45, 3.1, -1.45],
+        [0.85, L1 - 0.3, -0.55]
       ],
-      0.16,
+      0.13,
       mats.hoseBlack
     )
   );
   const elbowPitch = new Group();
-  elbowPitch.position.set(0, lowerBoomLen, 0);
+  elbowPitch.position.set(0, L1, 0);
   shoulderPitch.add(elbowPitch);
-  const elbowDrum = new Mesh(new CylinderGeometry(1.1, 1.1, 2.8, 16), mats.charcoal);
+  const elbowDrum = new Mesh(new CylinderGeometry(0.84, 0.84, 2.25, 16), mats.charcoal);
   elbowDrum.rotation.z = Math.PI * 0.5;
   elbowPitch.add(elbowDrum);
-  const rearServo = new Mesh(new BoxGeometry(1.75, 1.75, 2.6), mats.kukaRed);
-  rearServo.position.set(0, 0.25, -1.6);
-  elbowPitch.add(rearServo);
-  const forearmLen = 6.8;
-  const forearm = new Mesh(new CylinderGeometry(0.48, 0.88, forearmLen, 12), mats.kukaRed);
-  forearm.rotation.x = Math.PI * 0.5;
-  forearm.position.set(0, 0.2, forearmLen * 0.5);
+  const rearServoBox = new Mesh(new BoxGeometry(1.38, 1.48, 1.42), mats.kukaRed);
+  rearServoBox.position.set(0, -1.05, -0.25);
+  elbowPitch.add(rearServoBox);
+  const forearmLen = 5.2;
+  const forearm = new Mesh(new CylinderGeometry(0.36, 0.68, forearmLen, 12), mats.kukaRed);
+  forearm.position.set(0, forearmLen * 0.5, 0);
   elbowPitch.add(forearm);
+  const collar = new Mesh(new CylinderGeometry(0.56, 0.6, 0.65, 12), mats.gunmetal);
+  collar.position.set(0, 1.8, 0);
+  elbowPitch.add(collar);
+  elbowPitch.add(
+    createCableHose(
+      [
+        [-0.55, 0.2, -0.55],
+        [-0.78, 2.7, -0.5],
+        [-0.32, forearmLen, -0.18]
+      ],
+      0.09,
+      mats.hoseBlack
+    )
+  );
   const wrist = new Group();
-  wrist.position.set(0, 0.2, forearmLen);
+  wrist.position.set(0, forearmLen, 0);
   elbowPitch.add(wrist);
-  const wristBall = new Mesh(new SphereGeometry(0.62, 12, 10), mats.charcoal);
+  const wristBall = new Mesh(new SphereGeometry(0.48, 12, 10), mats.charcoal);
   wrist.add(wristBall);
-  const torchBody = new Mesh(new BoxGeometry(0.75, 0.85, 2.2), mats.gunmetal);
-  torchBody.position.set(0, -0.1, 1.25);
-  wrist.add(torchBody);
-  const nozzle = new Mesh(new CylinderGeometry(0.12, 0.26, 1.2, 8), mats.chrome);
-  nozzle.rotation.x = Math.PI * 0.5;
-  nozzle.position.set(0, -0.2, 2.65);
-  wrist.add(nozzle);
-  const arcSphere = new Mesh(new SphereGeometry(0.55, 10, 8), mats.arcGlow);
-  arcSphere.position.set(0, -0.2, 3.35);
+  const torchHead = new Mesh(new BoxGeometry(0.62, 1.25, 0.68), mats.gunmetal);
+  torchHead.position.set(0, 0.72, 0);
+  wrist.add(torchHead);
+  const copperNozzle = new Mesh(new CylinderGeometry(0.09, 0.22, 0.92, 10), mats.chrome);
+  copperNozzle.position.set(0, 1.74, 0);
+  wrist.add(copperNozzle);
+  const tipMarker = new Object3D();
+  tipMarker.position.set(0, 2.2, 0);
+  wrist.add(tipMarker);
+  const arcSphere = new Mesh(new SphereGeometry(0.42, 10, 8), mats.arcGlow);
+  arcSphere.position.set(0, 2.22, 0);
   arcSphere.visible = false;
   wrist.add(arcSphere);
-  const arcLight = new PointLight(7397631, 0, 44, 1.5);
-  arcLight.position.set(0, -0.2, 3.6);
+  const arcLight = new PointLight(7397631, 0, 38, 1.5);
+  arcLight.position.set(0, 2.35, 0);
   wrist.add(arcLight);
-  const modeRingMat = new MeshStandardMaterial({
-    color: "#38bdf8",
-    emissive: "#38bdf8",
-    emissiveIntensity: 3.5
+  const laserMat = new MeshBasicMaterial({
+    color: 2293640,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+    side: DoubleSide
   });
-  const modeRing = new Mesh(new TorusGeometry(2.15, 0.12, 8, 24), modeRingMat);
-  modeRing.rotation.x = Math.PI * 0.5;
-  modeRing.position.set(0, 1.45, 0);
-  carriage.add(modeRing);
-  tagInteractive(root, { type: "robot", id });
+  const laserCone = new Mesh(new ConeGeometry(1.6, 5.5, 16, 1, true), laserMat);
+  laserCone.rotation.x = Math.PI;
+  laserCone.position.set(0, 2.2 + 2.75, 0);
+  laserCone.visible = false;
+  wrist.add(laserCone);
+  tagInteractive(root, { type: "robot", id, label: `KUKA Robot ${id} (Cycle Mode)` });
   return {
     id,
     root,
@@ -29560,275 +31105,622 @@ function createKukaWeldingRobot(mats, id) {
     shoulderPitch,
     elbowPitch,
     wrist,
+    tipMarker,
     arcSphere,
     arcLight,
+    laserCone,
     modeRingMat,
+    dims: {
+      scale,
+      baseY,
+      shoulderY: baseY + shoulderLocalY,
+      shoulderForward: shoulderLocalZ,
+      L1,
+      L2
+    },
     mode: "auto"
-    // "auto" | "overdrive" | "inspect" | "overload"
+    // "auto" | "overdrive" | "inspect" | "overload" | "estop"
   };
 }
-function createElysiumBridgeCrane(mats, spanWidth = 132, id = "bridge-40") {
-  const root = new Group();
-  for (const sz of [-3.2, 3.2]) {
-    const girder = new Mesh(new BoxGeometry(spanWidth, 4.4, 1.8), mats.yellowInd);
-    girder.position.set(0, 0, sz);
-    root.add(girder);
+function createMegaHullAssemblyUnit(mats, bayCode = "BAY-01") {
+  const g = new Group();
+  g.name = `StarshipBay_${bayCode}`;
+  const dockDeck = new Mesh(new BoxGeometry(26, 0.36, 118), mats.charcoal);
+  dockDeck.position.set(0, 0.18, 0);
+  g.add(dockDeck);
+  for (const sx of [-13.1, 13.1]) {
+    const curb = new Mesh(new BoxGeometry(0.45, 0.22, 118), mats.hazard);
+    curb.position.set(sx, 0.11, 0);
+    g.add(curb);
   }
-  const deck = new Mesh(new BoxGeometry(spanWidth - 4, 0.65, 5.4), mats.charcoal);
-  deck.position.set(0, 2.3, 0);
-  root.add(deck);
-  for (let x = -spanWidth * 0.45; x <= spanWidth * 0.45; x += 12) {
-    const brace = new Mesh(new BoxGeometry(0.9, 3.8, 6.2), mats.gunmetal);
-    brace.position.set(x, 0, 0);
-    root.add(brace);
+  for (const pz2 of [-46, -28, -10, 10, 28, 46]) {
+    const pierBase = new Mesh(new BoxGeometry(16.5, 2.4, 3.8), mats.charcoal);
+    pierBase.position.set(0, 1.56, pz2);
+    g.add(pierBase);
+    for (const sx of [-1, 1]) {
+      const stanchion = new Mesh(new BoxGeometry(2.4, 6.2, 3), mats.gunmetal);
+      stanchion.position.set(sx * 5.6, 5.2, pz2);
+      stanchion.rotation.z = sx * 0.22;
+      g.add(stanchion);
+      const pad = new Mesh(new BoxGeometry(3.2, 0.85, 3.4), mats.yellowInd);
+      pad.position.set(sx * 5, 8.2, pz2);
+      pad.rotation.z = sx * 0.28;
+      g.add(pad);
+    }
   }
   for (const sx of [-1, 1]) {
-    const truck = new Mesh(new BoxGeometry(6.5, 6.2, 14.5), mats.charcoal);
-    truck.position.set(sx * (spanWidth * 0.5 - 1.5), -0.5, 0);
+    const railX = sx * 17.5;
+    for (let z = -56; z <= 56; z += 14) {
+      const foot = new Mesh(new BoxGeometry(3.8, 0.35, 2.2), mats.charcoal);
+      foot.position.set(railX, 0.175, z);
+      g.add(foot);
+      const post = new Mesh(new BoxGeometry(2.6, 2.1, 1.4), mats.gunmetal);
+      post.position.set(railX, 1.4, z);
+      g.add(post);
+    }
+    const redBeam = new Mesh(new BoxGeometry(3.2, 0.92, 114), mats.kukaRed);
+    redBeam.position.set(railX, 2.88, 0);
+    g.add(redBeam);
+    for (const rx of [-1.1, 1.1]) {
+      const steelRail = new Mesh(new BoxGeometry(0.24, 0.22, 113), mats.chrome);
+      steelRail.position.set(railX + rx, 3.45, 0);
+      g.add(steelRail);
+    }
+    for (const ez of [-56.8, 56.8]) {
+      const stop = new Mesh(new BoxGeometry(3.3, 0.9, 0.65), mats.hazard);
+      stop.position.set(railX, 3.65, ez);
+      g.add(stop);
+    }
+  }
+  const hullGroup = new Group();
+  g.add(hullGroup);
+  const aftProfile = [
+    [-7.4, 8.2],
+    [7.4, 8.2],
+    [11.6, 12.2],
+    [11.6, 18.6],
+    [7.8, 23.6],
+    [-7.8, 23.6],
+    [-11.6, 18.6],
+    [-11.6, 12.2]
+  ];
+  const aftHull = new Mesh(extrudeCentered(aftProfile, 34, 0.4), mats.hullMetal);
+  aftHull.position.set(0, 0, -39);
+  hullGroup.add(aftHull);
+  const dorsalSpine = new Mesh(new BoxGeometry(8.8, 2.2, 32), mats.gunmetal);
+  dorsalSpine.position.set(0, 24.4, -38);
+  hullGroup.add(dorsalSpine);
+  for (const sx of [-5.2, 5.2]) {
+    const nacelle = new Mesh(new CylinderGeometry(3.3, 4.1, 8.5, 12), mats.charcoal);
+    nacelle.rotation.x = Math.PI * 0.5;
+    nacelle.position.set(sx, 15.2, -56.5);
+    hullGroup.add(nacelle);
+    const innerRing = new Mesh(new TorusGeometry(2.6, 0.35, 8, 18), mats.gunmetal);
+    innerRing.position.set(sx, 15.2, -60.5);
+    hullGroup.add(innerRing);
+  }
+  const coreSpine = new Mesh(new BoxGeometry(10.8, 7.6, 44), mats.charcoal);
+  coreSpine.position.set(0, 15.4, 0);
+  hullGroup.add(coreSpine);
+  const ventralKeel = new Mesh(new BoxGeometry(14.8, 2, 44.5), mats.hullMetal);
+  ventralKeel.position.set(0, 9.1, 0);
+  hullGroup.add(ventralKeel);
+  const dorsalKeel = new Mesh(new BoxGeometry(10.4, 1.8, 44.5), mats.hullMetal);
+  dorsalKeel.position.set(0, 22.8, 0);
+  hullGroup.add(dorsalKeel);
+  for (let z = -20; z <= 20; z += 5) {
+    for (const sx of [-1, 1]) {
+      const lowerDiag = new Mesh(new BoxGeometry(1.1, 5.6, 1.15), mats.gunmetal);
+      lowerDiag.position.set(sx * 9.3, 10.9, z);
+      lowerDiag.rotation.z = sx * -0.68;
+      hullGroup.add(lowerDiag);
+      const vertRib = new Mesh(new BoxGeometry(1.15, 7.2, 1.2), mats.gunmetal);
+      vertRib.position.set(sx * 11.1, 15.5, z);
+      hullGroup.add(vertRib);
+      const upperDiag = new Mesh(new BoxGeometry(1.1, 6.2, 1.15), mats.gunmetal);
+      upperDiag.position.set(sx * 8.6, 20.6, z);
+      upperDiag.rotation.z = sx * 0.68;
+      hullGroup.add(upperDiag);
+    }
+  }
+  for (const sx of [-1, 1]) {
+    for (const sy of [12.4, 18.6]) {
+      const stringer = new Mesh(new BoxGeometry(0.65, 0.72, 44), mats.chrome);
+      stringer.position.set(sx * 11.45, sy, 0);
+      hullGroup.add(stringer);
+    }
+    for (const pz2 of [-15, 5]) {
+      const plate = new Mesh(new BoxGeometry(0.62, 6.4, 9.6), mats.hullMetal);
+      plate.position.set(sx * 11.8, 15.5, pz2);
+      hullGroup.add(plate);
+    }
+  }
+  for (const lz of [-12, 0, 12]) {
+    const strip = new Mesh(new BoxGeometry(8.6, 0.35, 0.65), mats.whiteGlow);
+    strip.position.set(0, 21.6, lz);
+    hullGroup.add(strip);
+  }
+  const fwdMidProfile = [
+    [-7, 8.4],
+    [7, 8.4],
+    [11.2, 12.2],
+    [10.8, 18.2],
+    [6.6, 22.8],
+    [-6.6, 22.8],
+    [-10.8, 18.2],
+    [-11.2, 12.2]
+  ];
+  const fwdMid = new Mesh(extrudeCentered(fwdMidProfile, 18, 0.35), mats.hullMetal);
+  fwdMid.position.set(0, 0, 31);
+  hullGroup.add(fwdMid);
+  const prowProfile = [
+    [-4.8, 9.2],
+    [4.8, 9.2],
+    [8.2, 12.6],
+    [7.4, 17.2],
+    [4.2, 20.6],
+    [-4.2, 20.6],
+    [-7.4, 17.2],
+    [-8.2, 12.6]
+  ];
+  const prow = new Mesh(extrudeCentered(prowProfile, 16, 0.35), mats.hullMetal);
+  prow.position.set(0, 0, 48);
+  hullGroup.add(prow);
+  const canopyFrame = new Mesh(new BoxGeometry(6.8, 2.2, 7.6), mats.charcoal);
+  canopyFrame.position.set(0, 21.8, 37.5);
+  canopyFrame.rotation.x = 0.24;
+  hullGroup.add(canopyFrame);
+  for (const cz of [-46, -16, 16, 46]) {
+    for (const sx of [-1, 1]) {
+      const colFoot = new Mesh(new BoxGeometry(2.4, 0.5, 2.6), mats.charcoal);
+      colFoot.position.set(sx * 20.8, 0.25, cz);
+      g.add(colFoot);
+      const col = new Mesh(new BoxGeometry(1.5, 39.2, 1.8), mats.charcoal);
+      col.position.set(sx * 20.8, 20.1, cz);
+      g.add(col);
+      const clampArm = new Mesh(new BoxGeometry(1.4, 13.5, 1.9), mats.yellowInd);
+      clampArm.position.set(sx * 12.8, 29.2, cz);
+      clampArm.rotation.z = sx * -0.42;
+      g.add(clampArm);
+      const clampPad = new Mesh(new BoxGeometry(3, 1.1, 2.6), mats.charcoal);
+      clampPad.position.set(sx * 9.8, 23.8, cz);
+      clampPad.rotation.z = sx * -0.58;
+      g.add(clampPad);
+    }
+    const crossBeam = new Mesh(new BoxGeometry(43.2, 2.2, 2), mats.gunmetal);
+    crossBeam.position.set(0, 39.8, cz);
+    g.add(crossBeam);
+    const yellowAccent = new Mesh(new BoxGeometry(30, 0.65, 2.25), mats.yellowInd);
+    yellowAccent.position.set(0, 38.7, cz);
+    g.add(yellowAccent);
+  }
+  return g;
+}
+function createElysiumBridgeCrane(mats, spanWidth = 132, id = "BRIDGE-40A") {
+  const root = new Group();
+  for (const sx of [-1, 1]) {
+    const ex = sx * (spanWidth * 0.5);
+    const truck = new Mesh(new BoxGeometry(4.4, 2.6, 15.5), mats.charcoal);
+    truck.position.set(ex, 2.2, 0);
     root.add(truck);
-    const yellowCap = new Mesh(new BoxGeometry(6.9, 2.2, 14.8), mats.yellowInd);
-    yellowCap.position.set(sx * (spanWidth * 0.5 - 1.5), 2.4, 0);
-    root.add(yellowCap);
+    const truckYellow = new Mesh(new BoxGeometry(4.8, 1.4, 15.8), mats.yellowInd);
+    truckYellow.position.set(ex, 3.8, 0);
+    root.add(truckYellow);
+    for (const wz of [-5.8, -2, 2, 5.8]) {
+      const wheel = new Mesh(new CylinderGeometry(0.85, 0.85, 0.72, 16), mats.chrome);
+      wheel.rotation.z = Math.PI * 0.5;
+      wheel.position.set(ex, 0.85, wz);
+      root.add(wheel);
+    }
+  }
+  for (const sz of [-3.4, 3.4]) {
+    const girder = new Mesh(new BoxGeometry(spanWidth - 2, 4.2, 1.75), mats.yellowInd);
+    girder.position.set(0, 3.8, sz);
+    root.add(girder);
+    const trolleyRail = new Mesh(new BoxGeometry(spanWidth - 10, 0.35, 0.35), mats.chrome);
+    trolleyRail.position.set(0, 6.05, sz * 0.78);
+    root.add(trolleyRail);
+  }
+  const deck = new Mesh(new BoxGeometry(spanWidth - 10, 0.45, 5.2), mats.grate);
+  deck.position.set(0, 5.95, 0);
+  root.add(deck);
+  for (const sz of [-4.4, 4.4]) {
+    for (const ry of [6.9, 7.65]) {
+      const hRail = new Mesh(new BoxGeometry(spanWidth - 12, 0.12, 0.12), mats.yellowRail);
+      hRail.position.set(0, ry, sz);
+      root.add(hRail);
+    }
+  }
+  for (let x = -spanWidth * 0.44; x <= spanWidth * 0.44; x += 12) {
+    const brace = new Mesh(new BoxGeometry(0.85, 3.6, 5.6), mats.gunmetal);
+    brace.position.set(x, 3.8, 0);
+    root.add(brace);
   }
   const trolleyGroup = new Group();
+  trolleyGroup.position.set(0, 3.8, 0);
   root.add(trolleyGroup);
-  const collar = new Mesh(new BoxGeometry(11.5, 11.5, 11.5), mats.yellowInd);
+  const collar = new Mesh(new BoxGeometry(11.6, 8.8, 10.6), mats.yellowInd);
   trolleyGroup.add(collar);
-  const upperTower = new Mesh(new BoxGeometry(7.2, 15, 7.2), mats.charcoal);
-  upperTower.position.set(0, 10.5, 0);
-  trolleyGroup.add(upperTower);
-  const hoistColumn = new Group();
-  hoistColumn.position.set(0, -10.5, 0);
-  trolleyGroup.add(hoistColumn);
-  const shaft = new Mesh(new BoxGeometry(6.2, 19, 6.2), mats.gunmetal);
-  hoistColumn.add(shaft);
-  for (const sx of [-2.4, 2.4]) {
-    const ram = new Mesh(new CylinderGeometry(0.45, 0.45, 20, 10), mats.chrome);
-    ram.position.set(sx, 0, 3.25);
-    hoistColumn.add(ram);
-  }
-  const headClamp = new Mesh(new BoxGeometry(9.6, 2.6, 8.8), mats.yellowInd);
-  headClamp.position.set(0, -9.8, 0);
-  hoistColumn.add(headClamp);
-  for (const sx of [-4.2, 4.2]) {
-    const lamp = new Mesh(new BoxGeometry(1.1, 0.5, 1.1), mats.amberGlow);
-    lamp.position.set(sx, -5.9, 4.6);
+  const upperGearTower = new Mesh(new BoxGeometry(7.2, 10.5, 7.2), mats.charcoal);
+  upperGearTower.position.set(0, 9.2, 0);
+  trolleyGroup.add(upperGearTower);
+  for (const sx of [-4.4, 4.4]) {
+    const lamp = new Mesh(new BoxGeometry(1.1, 0.45, 1.1), mats.amberGlow);
+    lamp.position.set(sx, -4.55, 4);
     trolleyGroup.add(lamp);
   }
-  tagInteractive(root, { type: "bridge", id });
-  return { root, trolleyGroup, hoistColumn, id };
-}
-function createInclined45Elevator(mats, sideSign = -1, id = "elev-1") {
-  const root = new Group();
-  const trackLen = 64;
-  const trackGroup = new Group();
-  trackGroup.rotation.z = sideSign * (Math.PI * 0.25);
-  root.add(trackGroup);
-  for (const sz of [-5.8, 5.8]) {
-    const rail = new Mesh(new BoxGeometry(2.2, trackLen, 1.8), mats.charcoal);
-    rail.position.set(0, trackLen * 0.5, sz);
-    trackGroup.add(rail);
+  const hoistColumn = new Group();
+  hoistColumn.position.set(0, 4.2, 0);
+  trolleyGroup.add(hoistColumn);
+  const innerMast = new Mesh(new BoxGeometry(5.8, 15, 5.8), mats.gunmetal);
+  innerMast.position.set(0, -3.5, 0);
+  hoistColumn.add(innerMast);
+  for (const sx of [-2.3, 2.3]) {
+    const guideRod = new Mesh(new CylinderGeometry(0.38, 0.38, 16, 10), mats.chrome);
+    guideRod.position.set(sx, -3.5, 3.05);
+    hoistColumn.add(guideRod);
   }
-  for (let y = 4; y < trackLen; y += 6.5) {
-    const tie = new Mesh(new BoxGeometry(1.4, 1.2, 13), mats.gunmetal);
-    tie.position.set(0, y, 0);
+  const spreader = new Mesh(new BoxGeometry(14.6, 1.9, 7.8), mats.yellowInd);
+  spreader.position.set(0, -11.6, 0);
+  hoistColumn.add(spreader);
+  for (const sx of [-6.6, 6.6]) {
+    const jaw = new Mesh(new BoxGeometry(1.1, 2.2, 6.8), mats.charcoal);
+    jaw.position.set(sx, -13.2, 0);
+    hoistColumn.add(jaw);
+  }
+  const magLockMat = new MeshStandardMaterial({
+    color: "#f59e0b",
+    emissive: "#f59e0b",
+    emissiveIntensity: 3.5
+  });
+  const magBeacon = new Mesh(new BoxGeometry(3.2, 0.55, 8), magLockMat);
+  magBeacon.position.set(0, -11.6, 0);
+  hoistColumn.add(magBeacon);
+  const cargoAttach = new Object3D();
+  cargoAttach.position.set(0, -14.8, 0);
+  hoistColumn.add(cargoAttach);
+  tagInteractive(root, { type: "bridge", id, label: `Bridge Crane ${id} (Toggle Auto/Manual)` });
+  return { root, trolleyGroup, hoistColumn, magLockMat, cargoAttach, id };
+}
+function createInclined45Elevator(mats, sideSign = -1, id = "ELEV-W1") {
+  const root = new Group();
+  const rise = 22;
+  const trackLen = rise * Math.SQRT2;
+  const lowerDock = new Mesh(new BoxGeometry(5.5, 1.35, 15), mats.charcoal);
+  lowerDock.position.set(-sideSign * 3.8, 0.675, 0);
+  root.add(lowerDock);
+  const lowerCurb = new Mesh(new BoxGeometry(5.7, 0.25, 15.2), mats.hazard);
+  lowerCurb.position.set(-sideSign * 3.8, 1.38, 0);
+  root.add(lowerCurb);
+  const upperDock = new Mesh(new BoxGeometry(7, 1.5, 16), mats.charcoal);
+  upperDock.position.set(sideSign * 24.5, rise - 0.75, 0);
+  root.add(upperDock);
+  const upperCurb = new Mesh(new BoxGeometry(7.2, 0.25, 16.2), mats.hazard);
+  upperCurb.position.set(sideSign * 24.5, rise + 0.05, 0);
+  root.add(upperCurb);
+  const trackGroup = new Group();
+  trackGroup.rotation.z = -sideSign * (Math.PI * 0.25);
+  root.add(trackGroup);
+  for (const sz of [-5.4, 5.4]) {
+    const mainRail = new Mesh(new BoxGeometry(1.4, trackLen + 2.5, 1.25), mats.charcoal);
+    mainRail.position.set(0, trackLen * 0.5, sz);
+    trackGroup.add(mainRail);
+    const runningFace = new Mesh(new BoxGeometry(0.28, trackLen + 2.5, 0.55), mats.chrome);
+    runningFace.position.set(-sideSign * 0.78, trackLen * 0.5, sz);
+    trackGroup.add(runningFace);
+  }
+  const rackBeam = new Mesh(new BoxGeometry(0.9, trackLen + 2, 1.4), mats.gunmetal);
+  rackBeam.position.set(0, trackLen * 0.5, 0);
+  trackGroup.add(rackBeam);
+  for (let d = 2.5; d < trackLen; d += 4.5) {
+    const tie = new Mesh(new BoxGeometry(1.1, 0.9, 12.2), mats.gunmetal);
+    tie.position.set(0, d, 0);
     trackGroup.add(tie);
+  }
+  for (const frac of [0.35, 0.72]) {
+    const sx = sideSign * rise * frac;
+    const sy = rise * frac;
+    for (const sz of [-5.4, 5.4]) {
+      const strut = new Mesh(new BoxGeometry(1.5, sy, 1.5), mats.charcoal);
+      strut.position.set(sx + sideSign * 0.6, sy * 0.5, sz);
+      root.add(strut);
+    }
   }
   const platformGroup = new Group();
   root.add(platformGroup);
-  const deck = new Mesh(new BoxGeometry(18.5, 2.2, 14.5), mats.charcoal);
+  const bogieFrame = new Mesh(new BoxGeometry(6.8, 3.6, 11.4), mats.gunmetal);
+  bogieFrame.position.set(sideSign * 1.4, -1.6, 0);
+  bogieFrame.rotation.z = -sideSign * (Math.PI * 0.25);
+  platformGroup.add(bogieFrame);
+  const deckX = -sideSign * 5.2;
+  const deck = new Mesh(new BoxGeometry(13, 1.4, 13.6), mats.grate);
+  deck.position.set(deckX, 0.85, 0);
   platformGroup.add(deck);
-  for (const sz of [-7.4, 7.4]) {
-    const rim = new Mesh(new BoxGeometry(19.2, 2.8, 1.1), mats.yellowInd);
-    rim.position.set(0, 0.4, sz);
+  for (const sz of [-7, 7]) {
+    const rim = new Mesh(new BoxGeometry(13.6, 1.9, 0.85), mats.yellowInd);
+    rim.position.set(deckX, 1.05, sz);
     platformGroup.add(rim);
   }
-  for (const sx of [-9.4, 9.4]) {
-    const rim = new Mesh(new BoxGeometry(1.1, 2.8, 15.6), mats.yellowInd);
-    rim.position.set(sx, 0.4, 0);
+  for (const sx of [-6.7, 6.7]) {
+    const rim = new Mesh(new BoxGeometry(0.85, 1.9, 14.8), mats.yellowInd);
+    rim.position.set(deckX + sx, 1.05, 0);
     platformGroup.add(rim);
   }
-  for (const mx of [-4.2, 4.2]) {
-    const mod = new Mesh(new BoxGeometry(6.4, 4.8, 9.2), mats.hullMetal);
-    mod.position.set(mx, 3.5, 0);
+  for (const mz of [-3.4, 3.4]) {
+    const mod = new Mesh(new BoxGeometry(8.6, 3.6, 4.6), mats.hullMetal);
+    mod.position.set(deckX, 3.35, mz);
     platformGroup.add(mod);
-    const clamp2 = new Mesh(new BoxGeometry(6.8, 0.9, 1.6), mats.yellowInd);
-    clamp2.position.set(mx, 5.9, 0);
-    platformGroup.add(clamp2);
+    const strap = new Mesh(new BoxGeometry(8.9, 0.55, 1), mats.yellowInd);
+    strap.position.set(deckX, 5.15, mz);
+    platformGroup.add(strap);
   }
-  for (const sx of [-8.8, 8.8]) {
-    for (const sz of [-6.8, 6.8]) {
-      const lamp = new Mesh(new CylinderGeometry(0.32, 0.32, 0.7, 8), mats.amberGlow);
-      lamp.position.set(sx, 2.1, sz);
+  for (const sx of [-6.2, 6.2]) {
+    for (const sz of [-6.4, 6.4]) {
+      const lamp = new Mesh(new CylinderGeometry(0.24, 0.24, 0.55, 8), mats.amberGlow);
+      lamp.position.set(deckX + sx, 2.25, sz);
       platformGroup.add(lamp);
     }
   }
-  tagInteractive(root, { type: "elevator", id });
+  tagInteractive(root, { type: "elevator", id, label: `45\xB0 Cargo Lift ${id} (Dispatch)` });
   return {
     id,
     root,
     platformGroup,
     sideSign,
-    progress: 0.35,
-    // 0..1 along the 45° track
-    targetProgress: 0.85,
+    rise,
+    progress: 0.25,
+    targetProgress: 0.88,
     autoCycle: true
   };
 }
-function createMegaHullAssemblyUnit(mats) {
-  const g = new Group();
-  const cradleBase = new Mesh(new BoxGeometry(34, 2.2, 112), mats.charcoal);
-  cradleBase.position.set(0, 1.1, 0);
-  g.add(cradleBase);
-  for (const sx of [-1, 1]) {
-    const redRail = new Mesh(new BoxGeometry(2.8, 2.6, 112), mats.kukaRed);
-    redRail.position.set(sx * 16.5, 3.4, 0);
-    g.add(redRail);
-    for (let z = -46; z <= 46; z += 18.4) {
-      const prop = new Mesh(new BoxGeometry(3.2, 11.5, 2.8), mats.gunmetal);
-      prop.position.set(sx * 11.5, 6.5, z);
-      prop.rotation.z = sx * 0.24;
-      g.add(prop);
+function createHeavyForgePressCell(mats, id = "PRESS-W1", sideSign = -1) {
+  const root = new Group();
+  const h = 21.5;
+  const foundation = new Mesh(new BoxGeometry(13.4, 0.45, 30), mats.charcoal);
+  foundation.position.set(0, 0.225, 0);
+  root.add(foundation);
+  for (const sx of [-6.8, 6.8]) {
+    const curb = new Mesh(new BoxGeometry(0.35, 0.25, 30.2), mats.hazard);
+    curb.position.set(sx, 0.14, 0);
+    root.add(curb);
+  }
+  const anvil = new Mesh(new BoxGeometry(11.6, 3, 9.6), mats.charcoal);
+  anvil.position.set(0, 1.95, 0);
+  root.add(anvil);
+  for (const sx of [-4.6, 4.6]) {
+    for (const sz of [-3.5, 3.5]) {
+      const col = new Mesh(new CylinderGeometry(0.62, 0.68, h, 14), mats.chrome);
+      col.position.set(sx, h * 0.5 + 0.45, sz);
+      root.add(col);
+      const nut = new Mesh(new CylinderGeometry(0.95, 0.95, 0.75, 6), mats.gunmetal);
+      nut.position.set(sx, 3.65, sz);
+      root.add(nut);
     }
   }
-  const hullGroup = new Group();
-  hullGroup.position.set(0, 16.5, 0);
-  g.add(hullGroup);
-  const aftHull = new Mesh(new CylinderGeometry(11.5, 13.8, 42, 8), mats.hullMetal);
-  aftHull.rotation.x = Math.PI * 0.5;
-  aftHull.rotation.z = Math.PI / 8;
-  aftHull.scale.set(1.18, 1, 0.72);
-  aftHull.position.set(0, 1.2, -32);
-  hullGroup.add(aftHull);
-  const fwdHull = new Mesh(new CylinderGeometry(7.2, 11.8, 38, 8), mats.hullMetal);
-  fwdHull.rotation.x = Math.PI * 0.5;
-  fwdHull.rotation.z = Math.PI / 8;
-  fwdHull.scale.set(1.15, 1, 0.72);
-  fwdHull.position.set(0, 0.8, 34);
-  hullGroup.add(fwdHull);
-  const spineCore = new Mesh(new BoxGeometry(10.5, 7.5, 32), mats.charcoal);
-  spineCore.position.set(0, 0.5, 1);
-  hullGroup.add(spineCore);
-  for (let z = -12; z <= 14; z += 5.2) {
-    const ribFrame = new Mesh(new TorusGeometry(10.6, 0.85, 8, 8), mats.gunmetal);
-    ribFrame.scale.set(1.15, 0.75, 1);
-    ribFrame.position.set(0, 1, z);
-    hullGroup.add(ribFrame);
-  }
-  for (const lz of [-8, 8]) {
-    const workStrip = new Mesh(new BoxGeometry(8.2, 0.45, 0.8), mats.whiteGlow);
-    workStrip.position.set(0, 5.2, lz);
-    hullGroup.add(workStrip);
-  }
-  for (const cz of [-28, 12, 36]) {
-    for (const sx of [-1, 1]) {
-      const hanger = new Mesh(new BoxGeometry(2.2, 32, 3.2), mats.charcoal);
-      hanger.position.set(sx * 16.5, 29, cz);
-      hullGroup.add(hanger);
-      const clampArm = new Mesh(new BoxGeometry(2, 14.5, 2.4), mats.yellowInd);
-      clampArm.position.set(sx * 12.2, 11.5, cz);
-      clampArm.rotation.z = sx * -0.46;
-      hullGroup.add(clampArm);
+  const crown = new Mesh(new BoxGeometry(12.6, 4.2, 10.2), mats.charcoal);
+  crown.position.set(0, h - 1.2, 0);
+  root.add(crown);
+  const trim = new Mesh(new BoxGeometry(12.9, 1, 10.5), mats.yellowInd);
+  trim.position.set(0, h - 3.4, 0);
+  root.add(trim);
+  const oilTank = new Mesh(new CylinderGeometry(1.85, 1.85, 5.2, 14), mats.gunmetal);
+  oilTank.rotation.z = Math.PI * 0.5;
+  oilTank.position.set(0, h + 2.1, -1.8);
+  root.add(oilTank);
+  const ramGroup = new Group();
+  ramGroup.position.set(0, 12.8, 0);
+  root.add(ramGroup);
+  const ramHead = new Mesh(new BoxGeometry(9.2, 3.4, 7.2), mats.gunmetal);
+  ramGroup.add(ramHead);
+  const ramSkirt = new Mesh(new BoxGeometry(9.5, 0.85, 7.5), mats.yellowInd);
+  ramSkirt.position.set(0, -1.35, 0);
+  ramGroup.add(ramSkirt);
+  const drivePiston = new Mesh(new CylinderGeometry(1.28, 1.28, 12.5, 14), mats.chrome);
+  drivePiston.position.set(0, 6.8, 0);
+  ramGroup.add(drivePiston);
+  const hotSlab = new Mesh(new BoxGeometry(6.8, 0.58, 4.8), mats.moltenMetal);
+  hotSlab.position.set(0, 3.74, 0);
+  root.add(hotSlab);
+  const forgeLight = new PointLight(16739864, 90, 38, 1.5);
+  forgeLight.position.set(0, 5.2, 0);
+  root.add(forgeLight);
+  const rollers = [];
+  for (const dir of [-1, 1]) {
+    for (const sx of [-3.4, 3.4]) {
+      const sideRail = new Mesh(new BoxGeometry(0.45, 0.72, 9.6), mats.yellowInd);
+      sideRail.position.set(sx, 3.05, dir * 9.8);
+      root.add(sideRail);
+      for (const lz of [6, 13.6]) {
+        const leg = new Mesh(new BoxGeometry(0.48, 2.7, 0.48), mats.charcoal);
+        leg.position.set(sx, 1.55, dir * lz);
+        root.add(leg);
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const rz = dir * (5.8 + i * 1.32);
+      const roller = new Mesh(new CylinderGeometry(0.24, 0.24, 6.5, 10), mats.chrome);
+      roller.rotation.z = Math.PI * 0.5;
+      roller.position.set(0, 3.22, rz);
+      root.add(roller);
+      rollers.push(roller);
     }
   }
-  return g;
+  const inBillet = new Mesh(new BoxGeometry(5.2, 0.48, 4), mats.moltenMetal);
+  inBillet.position.set(0, 3.7, -10);
+  root.add(inBillet);
+  const outPlate = new Mesh(new BoxGeometry(5.6, 0.46, 4.4), mats.hullMetal);
+  outPlate.position.set(0, 3.68, 10);
+  root.add(outPlate);
+  tagInteractive(root, { type: "press", id, label: `Hydraulic Forge Press ${id} (Trigger Slam)` });
+  return {
+    id,
+    root,
+    ramGroup,
+    forgeLight,
+    rollers,
+    outPlate,
+    sideSign,
+    phase: 0,
+    wasDown: false,
+    forcedSlam: 0
+  };
 }
-function createYellowStairTower(mats, levels = 5) {
+function createYellowStairTowerWithBridge(mats, sideSign = -1) {
   const g = new Group();
-  const levelH = 7.2;
-  const totalH = levels * levelH;
-  for (const sx of [-3.6, 3.6]) {
-    for (const sz of [-4.2, 4.2]) {
-      const post = new Mesh(new BoxGeometry(0.55, totalH, 0.55), mats.charcoal);
-      post.position.set(sx, totalH * 0.5, sz);
+  const levels = 3;
+  const totalH = 22;
+  const levelH = totalH / levels;
+  for (const sx of [-3.5, 3.5]) {
+    for (const sz of [-4.4, 4.4]) {
+      const foot = new Mesh(new BoxGeometry(0.95, 0.35, 0.95), mats.charcoal);
+      foot.position.set(sx, 0.175, sz);
+      g.add(foot);
+      const post = new Mesh(new BoxGeometry(0.48, totalH + 1.4, 0.48), mats.charcoal);
+      post.position.set(sx, (totalH + 1.4) * 0.5, sz);
       g.add(post);
     }
   }
   for (let i = 1; i <= levels; i++) {
     const y = i * levelH;
-    const landing = new Mesh(new BoxGeometry(7.8, 0.42, 9), mats.gunmetal);
+    const prevY = (i - 1) * levelH;
+    const landing = new Mesh(new BoxGeometry(7.5, 0.36, 9.2), mats.grate);
     landing.position.set(0, y, 0);
     g.add(landing);
-    for (const railY of [y + 0.9, y + 1.7]) {
-      const frontRail = new Mesh(new BoxGeometry(7.9, 0.14, 0.14), mats.yellowRail);
-      frontRail.position.set(0, railY, 4.4);
-      g.add(frontRail);
-      const backRail = new Mesh(new BoxGeometry(7.9, 0.14, 0.14), mats.yellowRail);
-      backRail.position.set(0, railY, -4.4);
-      g.add(backRail);
-      const sideRail = new Mesh(new BoxGeometry(0.14, 0.14, 8.9), mats.yellowRail);
-      sideRail.position.set(-3.9, railY, 0);
-      g.add(sideRail);
+    for (const railOff of [0.18, 0.72, 1.25]) {
+      const h = railOff === 0.18 ? 0.24 : 0.1;
+      const frontR = new Mesh(new BoxGeometry(7.6, h, 0.1), mats.yellowRail);
+      frontR.position.set(0, y + railOff, 4.55);
+      g.add(frontR);
+      const backR = new Mesh(new BoxGeometry(7.6, h, 0.1), mats.yellowRail);
+      backR.position.set(0, y + railOff, -4.55);
+      g.add(backR);
+      const innerR = new Mesh(new BoxGeometry(0.1, h, 9.2), mats.yellowRail);
+      innerR.position.set(-sideSign * 3.75, y + railOff, 0);
+      g.add(innerR);
     }
-    const flight = new Mesh(new BoxGeometry(2.2, 0.35, 9.8), mats.yellowRail);
-    flight.position.set(i % 2 === 0 ? -1.4 : 1.4, y - levelH * 0.5, 0);
-    flight.rotation.x = i % 2 === 0 ? 0.68 : -0.68;
-    g.add(flight);
+    const flightX = i % 2 === 1 ? -1.4 : 1.4;
+    const zStart = i % 2 === 1 ? -3.4 : 3.4;
+    const zEnd = -zStart;
+    const steps = 11;
+    for (let s = 1; s <= steps; s++) {
+      const t = s / (steps + 1);
+      const tread = new Mesh(new BoxGeometry(2.3, 0.12, 0.58), mats.grate);
+      tread.position.set(flightX, prevY + levelH * t, zStart + (zEnd - zStart) * t);
+      g.add(tread);
+    }
+    const spanZ = Math.abs(zEnd - zStart);
+    const stringerLen = Math.hypot(spanZ, levelH);
+    const stringerAngle = Math.atan2(levelH, spanZ) * (zEnd > zStart ? -1 : 1);
+    for (const sx of [-1.22, 1.22]) {
+      const str = new Mesh(new BoxGeometry(0.14, 0.38, stringerLen), mats.yellowRail);
+      str.position.set(flightX + sx, prevY + levelH * 0.5, 0);
+      str.rotation.x = stringerAngle;
+      g.add(str);
+    }
+  }
+  const bridgeLen = 24;
+  const bridgeX = sideSign * (3.75 + bridgeLen * 0.5);
+  const bridgeDeck = new Mesh(new BoxGeometry(bridgeLen, 0.45, 4.4), mats.grate);
+  bridgeDeck.position.set(bridgeX, totalH, 0);
+  g.add(bridgeDeck);
+  const trussChord = new Mesh(new BoxGeometry(bridgeLen, 0.85, 3.8), mats.charcoal);
+  trussChord.position.set(bridgeX, totalH - 0.65, 0);
+  g.add(trussChord);
+  for (const sz of [-2.15, 2.15]) {
+    for (const ry of [totalH + 0.68, totalH + 1.25]) {
+      const rail = new Mesh(new BoxGeometry(bridgeLen, 0.11, 0.11), mats.yellowRail);
+      rail.position.set(bridgeX, ry, sz);
+      g.add(rail);
+    }
   }
   return g;
 }
-function createHeavyForgePress(mats, id = "press-1") {
-  const root = new Group();
-  const h = 24;
-  const anvil = new Mesh(new BoxGeometry(16, 3.2, 12), mats.charcoal);
-  anvil.position.set(0, 1.6, 0);
-  root.add(anvil);
-  for (const sx of [-6.4, 6.4]) {
-    for (const sz of [-4.2, 4.2]) {
-      const col = new Mesh(new CylinderGeometry(0.75, 0.82, h, 14), mats.chrome);
-      col.position.set(sx, h * 0.5, sz);
-      root.add(col);
-    }
-  }
-  const crown = new Mesh(new BoxGeometry(17.5, 4.6, 12.6), mats.charcoal);
-  crown.position.set(0, h - 1.2, 0);
-  root.add(crown);
-  const trim = new Mesh(new BoxGeometry(17.8, 1.2, 12.9), mats.yellowInd);
-  trim.position.set(0, h - 3.6, 0);
-  root.add(trim);
-  const ramGroup = new Group();
-  ramGroup.position.set(0, 14, 0);
-  root.add(ramGroup);
-  const ramHead = new Mesh(new BoxGeometry(12.2, 3.8, 8.6), mats.gunmetal);
-  ramGroup.add(ramHead);
-  const ramSkirt = new Mesh(new BoxGeometry(12.5, 1, 8.9), mats.yellowInd);
-  ramSkirt.position.set(0, -1.5, 0);
-  ramGroup.add(ramSkirt);
-  const drivePiston = new Mesh(new CylinderGeometry(1.5, 1.5, 14, 14), mats.chrome);
-  drivePiston.position.set(0, 7.5, 0);
-  ramGroup.add(drivePiston);
-  const hotSlab = new Mesh(new BoxGeometry(8.8, 0.65, 5.4), mats.moltenMetal);
-  hotSlab.position.set(0, 3.45, 0);
-  root.add(hotSlab);
-  const forgeLight = new PointLight(16739864, 90, 42, 1.5);
-  forgeLight.position.set(0, 5.5, 0);
-  root.add(forgeLight);
-  tagInteractive(root, { type: "press", id });
-  return { id, root, ramGroup, forgeLight, phase: 0, wasDown: false, forcedSlam: 0 };
-}
 function createAutomatedCargoAGV(mats) {
   const g = new Group();
-  const chassis = new Mesh(new BoxGeometry(4.4, 0.95, 8.8), mats.charcoal);
-  chassis.position.set(0, 0.72, 0);
+  for (const sx of [-1.95, 1.95]) {
+    for (const sz of [-3.2, -1.1, 1.1, 3.2]) {
+      const wheel = new Mesh(new CylinderGeometry(0.46, 0.46, 0.42, 12), mats.hoseBlack);
+      wheel.rotation.z = Math.PI * 0.5;
+      wheel.position.set(sx, 0.46, sz);
+      g.add(wheel);
+      const hub = new Mesh(new CylinderGeometry(0.22, 0.22, 0.46, 8), mats.yellowInd);
+      hub.rotation.z = Math.PI * 0.5;
+      hub.position.set(sx, 0.46, sz);
+      g.add(hub);
+    }
+  }
+  const chassis = new Mesh(new BoxGeometry(4.1, 0.72, 8.6), mats.charcoal);
+  chassis.position.set(0, 0.92, 0);
   g.add(chassis);
-  const bumper = new Mesh(new BoxGeometry(4.6, 0.35, 9), mats.yellowInd);
-  bumper.position.set(0, 0.48, 0);
+  const bumper = new Mesh(new BoxGeometry(4.3, 0.28, 8.8), mats.hazard);
+  bumper.position.set(0, 0.64, 0);
   g.add(bumper);
-  const cargo = new Mesh(new BoxGeometry(3.6, 2.2, 6.4), mats.hullMetal);
-  cargo.position.set(0, 2.25, 0);
-  g.add(cargo);
-  for (const sz of [-4.52, 4.52]) {
-    const lidar = new Mesh(new BoxGeometry(2.6, 0.22, 0.14), mats.whiteGlow);
-    lidar.position.set(0, 0.82, sz);
+  for (let i = 0; i < 2; i++) {
+    const plate = new Mesh(new BoxGeometry(3.5, 0.85, 6.2), mats.hullMetal);
+    plate.position.set(0, 1.72 + i * 0.92, 0);
+    g.add(plate);
+  }
+  for (const sz of [-2, 2]) {
+    const tie = new Mesh(new BoxGeometry(3.75, 1.95, 0.28), mats.yellowInd);
+    tie.position.set(0, 2.15, sz);
+    g.add(tie);
+  }
+  for (const sz of [-4.42, 4.42]) {
+    const lidar = new Mesh(new BoxGeometry(2.5, 0.2, 0.12), mats.whiteGlow);
+    lidar.position.set(0, 0.98, sz);
     g.add(lidar);
   }
-  const beacon = new Mesh(new CylinderGeometry(0.24, 0.24, 0.45, 8), mats.amberGlow);
-  beacon.position.set(0, 3.55, 2.6);
+  const beacon = new Mesh(new CylinderGeometry(0.2, 0.2, 0.36, 8), mats.amberGlow);
+  beacon.position.set(0, 3.28, 2.6);
   g.add(beacon);
+  return g;
+}
+function createMovableCoreModule(mats) {
+  const g = new Group();
+  const body = new Mesh(new BoxGeometry(13.2, 4.2, 6.8), mats.hullMetal);
+  g.add(body);
+  for (const sx of [-5.8, 5.8]) {
+    const rib = new Mesh(new BoxGeometry(1.2, 4.5, 7.2), mats.gunmetal);
+    rib.position.set(sx, 0, 0);
+    g.add(rib);
+    const lug = new Mesh(new BoxGeometry(1.1, 0.85, 2.2), mats.yellowInd);
+    lug.position.set(sx, 2.4, 0);
+    g.add(lug);
+  }
+  const trim = new Mesh(new BoxGeometry(13.4, 0.55, 7), mats.hazard);
+  trim.position.set(0, -1.7, 0);
+  g.add(trim);
   return g;
 }
 
 // Experimental/MegaPlant/MegaPlantWorld.js
+function createButtressGeometry(sideSign, thickness = 14) {
+  const rawPts = [
+    [54, 0],
+    [84, 0],
+    [84, 74],
+    [74, 74],
+    [74, 50],
+    [64, 50],
+    [64, 48],
+    [76, 42],
+    [76, 22]
+  ];
+  const pts = sideSign > 0 ? rawPts : rawPts.map(([x, y]) => [-x, y]).reverse();
+  const shape = new Shape();
+  shape.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
+  shape.closePath();
+  const geo = new ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: true,
+    bevelThickness: 0.35,
+    bevelSize: 0.35,
+    bevelSegments: 2
+  });
+  geo.translate(0, 0, -thickness * 0.5);
+  return geo;
+}
 function generateGiantMegaPlant() {
   const root = new Group();
   root.name = "GiantMegaPlantRoot";
@@ -29838,186 +31730,339 @@ function generateGiantMegaPlant() {
   const buttressTexB04 = createElysiumButtressTexture("B04");
   const yellowTex = createYellowIndustrialTexture("40");
   const kukaTex = createKukaRedTexture();
+  const hazardTex = createHazardCurbTexture();
+  const grateTex = createSteelGrateTexture();
   const moltenTex = createMoltenMetalTexture();
   const mats = {
     floor: new MeshStandardMaterial({
       map: floorTex.map,
       bumpMap: floorTex.bumpMap,
-      bumpScale: 0.25,
+      bumpScale: 0.22,
       roughnessMap: floorTex.roughnessMap,
-      roughness: 0.22,
-      // Glossy reflective Frank Hong assembly floor!
-      metalness: 0.58
+      roughness: 0.2,
+      // Glossy reflective Frank Hong epoxy-steel assembly deck
+      metalness: 0.56
     }),
     hullMetal: new MeshStandardMaterial({
       map: hullTex.map,
       bumpMap: hullTex.bumpMap,
-      bumpScale: 0.35,
-      roughness: 0.34,
-      metalness: 0.82
+      bumpScale: 0.32,
+      roughness: 0.32,
+      metalness: 0.84
     }),
-    buttressA: new MeshStandardMaterial({ map: buttressTexCN8, roughness: 0.62, metalness: 0.38 }),
-    buttressB: new MeshStandardMaterial({ map: buttressTexB04, roughness: 0.62, metalness: 0.38 }),
-    charcoal: new MeshStandardMaterial({ color: "#1d232b", roughness: 0.52, metalness: 0.72 }),
-    gunmetal: new MeshStandardMaterial({ color: "#434f5e", roughness: 0.42, metalness: 0.8 }),
-    chrome: new MeshStandardMaterial({ color: "#dce4ee", roughness: 0.14, metalness: 0.96 }),
-    hoseBlack: new MeshStandardMaterial({ color: "#12151a", roughness: 0.85, metalness: 0.15 }),
-    yellowInd: new MeshStandardMaterial({ map: yellowTex, roughness: 0.42, metalness: 0.45 }),
-    yellowRail: new MeshStandardMaterial({ color: "#eab308", roughness: 0.38, metalness: 0.35 }),
-    kukaRed: new MeshStandardMaterial({ map: kukaTex, roughness: 0.36, metalness: 0.48 }),
+    buttressA: new MeshStandardMaterial({ map: buttressTexCN8, roughness: 0.62, metalness: 0.36 }),
+    buttressB: new MeshStandardMaterial({ map: buttressTexB04, roughness: 0.62, metalness: 0.36 }),
+    charcoal: new MeshStandardMaterial({ color: "#1c232c", roughness: 0.5, metalness: 0.72 }),
+    gunmetal: new MeshStandardMaterial({ color: "#435060", roughness: 0.4, metalness: 0.8 }),
+    chrome: new MeshStandardMaterial({ color: "#dce5f0", roughness: 0.14, metalness: 0.96 }),
+    hoseBlack: new MeshStandardMaterial({ color: "#11151a", roughness: 0.86, metalness: 0.14 }),
+    yellowInd: new MeshStandardMaterial({ map: yellowTex, roughness: 0.4, metalness: 0.46 }),
+    yellowRail: new MeshStandardMaterial({ color: "#eab308", roughness: 0.36, metalness: 0.38 }),
+    hazard: new MeshStandardMaterial({ map: hazardTex, roughness: 0.5, metalness: 0.25 }),
+    grate: new MeshStandardMaterial({ map: grateTex, roughness: 0.52, metalness: 0.75 }),
+    kukaRed: new MeshStandardMaterial({ map: kukaTex, roughness: 0.34, metalness: 0.5 }),
     moltenMetal: new MeshStandardMaterial({
       map: moltenTex,
       emissiveMap: moltenTex,
       emissive: new Color("#ff7a14"),
-      emissiveIntensity: 3.2,
+      emissiveIntensity: 3.4,
       roughness: 0.25
     }),
-    whiteGlow: new MeshStandardMaterial({ color: "#ffffff", emissive: "#eef8ff", emissiveIntensity: 4.5 }),
-    skylightGlow: new MeshBasicMaterial({ color: "#dcecf8" }),
+    whiteGlow: new MeshStandardMaterial({ color: "#ffffff", emissive: "#eef8ff", emissiveIntensity: 4.2 }),
+    skylightGlow: new MeshStandardMaterial({
+      color: "#e6f2fc",
+      emissive: "#d8ecff",
+      emissiveIntensity: 1.85,
+      roughness: 0.1
+    }),
     amberGlow: new MeshStandardMaterial({ color: "#fde08d", emissive: "#f59e0b", emissiveIntensity: 4.2 }),
-    arcGlow: new MeshStandardMaterial({ color: "#ffffff", emissive: "#5de2ff", emissiveIntensity: 10 })
+    arcGlow: new MeshStandardMaterial({ color: "#ffffff", emissive: "#5de2ff", emissiveIntensity: 10 }),
+    weldHotspot: new MeshStandardMaterial({
+      color: "#fff4cc",
+      emissive: "#ff8c1a",
+      emissiveIntensity: 7.5,
+      roughness: 0.2
+    })
   };
-  const L = 680;
-  const W = 156;
+  const L = 560;
+  const W = 168;
   const H = 74;
   const floor = new Mesh(new BoxGeometry(W, 1.4, L), mats.floor);
   floor.position.set(0, -0.7, 0);
-  floor.receiveShadow = true;
   root.add(floor);
-  for (const lx of [-42, -37, -23.5, 23.5, 37, 42]) {
-    const strip = new Mesh(new BoxGeometry(0.55, 0.08, L - 30), mats.whiteGlow);
-    strip.position.set(lx, 0.05, 0);
+  for (const lx of [-33.5, -25.5, 25.5, 33.5]) {
+    const strip = new Mesh(new BoxGeometry(0.45, 0.04, L - 24), mats.whiteGlow);
+    strip.position.set(lx, 0.02, 0);
     root.add(strip);
   }
-  for (const tx of [-28.5, 28.5]) {
-    const trench = new Mesh(new BoxGeometry(4.2, 0.12, L - 30), mats.charcoal);
-    trench.position.set(tx, 0.04, 0);
+  for (const tx of [-23, 23]) {
+    const trench = new Mesh(new BoxGeometry(2.2, 0.05, L - 24), mats.grate);
+    trench.position.set(tx, 0.025, 0);
     root.add(trench);
   }
+  const buttressMeshes = [];
+  const buttressGeoEast = createButtressGeometry(1, 14);
+  const buttressGeoWest = createButtressGeometry(-1, 14);
+  const buttressZs = [-240, -180, -120, -60, 0, 60, 120, 180, 240];
   for (const s of [-1, 1]) {
-    const outerWall = new Mesh(new BoxGeometry(3, H, L), mats.charcoal);
-    outerWall.position.set(s * (W * 0.5 + 1.5), H * 0.5, 0);
+    const outerWall = new Mesh(new BoxGeometry(2, H, L), mats.charcoal);
+    outerWall.position.set(s * 85, H * 0.5, 0);
     root.add(outerWall);
-    const craneLedge = new Mesh(new BoxGeometry(9, 4.5, L), mats.gunmetal);
-    craneLedge.position.set(s * 68, 48, 0);
-    root.add(craneLedge);
-    let bIdx = 0;
-    for (let z = -L * 0.5 + 34; z <= L * 0.5 - 34; z += 54) {
-      const buttress = new Mesh(
-        new BoxGeometry(18, 72, 22),
-        bIdx % 2 === 0 ? mats.buttressA : mats.buttressB
+    const wallSlopeLen = 22 * Math.SQRT2;
+    const slopedBacking = new Mesh(new BoxGeometry(1.4, wallSlopeLen, L), mats.gunmetal);
+    slopedBacking.position.set(s * 66.5, 11, 0);
+    slopedBacking.rotation.z = -s * (Math.PI * 0.25);
+    root.add(slopedBacking);
+    buttressZs.forEach((bz, idx) => {
+      const pier = new Mesh(
+        s > 0 ? buttressGeoEast : buttressGeoWest,
+        idx % 2 === 0 ? mats.buttressA : mats.buttressB
       );
-      buttress.position.set(s * 65, 25, z);
-      buttress.rotation.z = s * -0.48;
-      root.add(buttress);
-      bIdx++;
+      pier.position.set(0, 0, bz);
+      root.add(pier);
+      buttressMeshes.push(pier);
+      const plaque = new Mesh(
+        new PlaneGeometry(12.2, 24),
+        idx % 2 === 0 ? mats.buttressA : mats.buttressB
+      );
+      plaque.position.set(s * 64.6, 11, bz);
+      plaque.rotation.y = s > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+      plaque.rotation.x = -Math.PI * 0.25;
+      root.add(plaque);
+    });
+    const craneGirder = new Mesh(new BoxGeometry(5.2, 1.3, L), mats.gunmetal);
+    craneGirder.position.set(s * 66, 50.65, 0);
+    root.add(craneGirder);
+    const craneRail = new Mesh(new BoxGeometry(0.65, 0.3, L), mats.chrome);
+    craneRail.position.set(s * 66, 51.45, 0);
+    root.add(craneRail);
+    const mezzSegments = [
+      { z0: -270, z1: -37 },
+      { z0: -19, z1: 19 },
+      { z0: 37, z1: 270 }
+    ];
+    for (const seg of mezzSegments) {
+      const segLen = seg.z1 - seg.z0;
+      const segZ = (seg.z0 + seg.z1) * 0.5;
+      const mezzDeck = new Mesh(new BoxGeometry(5.4, 0.45, segLen), mats.grate);
+      mezzDeck.position.set(s * 76.2, 22, segZ);
+      root.add(mezzDeck);
+      for (const ry of [22.68, 23.25]) {
+        const rail = new Mesh(new BoxGeometry(0.11, 0.11, segLen), mats.yellowRail);
+        rail.position.set(s * 73.6, ry, segZ);
+        root.add(rail);
+      }
     }
   }
-  const roofShell = new Mesh(new BoxGeometry(W + 10, 2.5, L), mats.charcoal);
-  roofShell.position.set(0, H + 1.2, 0);
+  const roofShell = new Mesh(new BoxGeometry(W + 4, 2.2, L), mats.charcoal);
+  roofShell.position.set(0, H + 1.1, 0);
   root.add(roofShell);
   const skylightPanels = [];
-  for (let z = -L * 0.5 + 32; z <= L * 0.5 - 32; z += 56) {
-    const roofTruss = new Mesh(new BoxGeometry(W, 4.8, 3.8), mats.charcoal);
-    roofTruss.position.set(0, H - 2.6, z);
+  for (let z = -240; z <= 240; z += 60) {
+    const roofTruss = new Mesh(new BoxGeometry(W - 14, 4.4, 3.6), mats.charcoal);
+    roofTruss.position.set(0, H - 2.2, z);
     root.add(roofTruss);
-    for (const sx of [-36, 0, 36]) {
-      const sky = new Mesh(new PlaneGeometry(26, 36), mats.skylightGlow);
-      sky.rotation.x = Math.PI * 0.5;
-      sky.position.set(sx, H - 0.6, z + 26);
-      root.add(sky);
-      skylightPanels.push(sky);
+    if (z < 240) {
+      for (const sx of [-38, 0, 38]) {
+        const sky = new Mesh(new PlaneGeometry(26, 44), mats.skylightGlow);
+        sky.rotation.x = Math.PI * 0.5;
+        sky.position.set(sx, H - 0.3, z + 30);
+        root.add(sky);
+        skylightPanels.push(sky);
+      }
     }
   }
-  const farAperture = new Mesh(new PlaneGeometry(118, 56), mats.skylightGlow);
-  farAperture.position.set(0, 34, L * 0.5 - 2);
-  farAperture.rotation.y = Math.PI;
-  root.add(farAperture);
-  for (const sz of [-225, -45, 135]) {
-    const eastTower = createYellowStairTower(mats, 5);
-    eastTower.position.set(53, 0, sz);
-    root.add(eastTower);
-    const westTower = createYellowStairTower(mats, 5);
-    westTower.position.set(-53, 0, sz + 65);
-    westTower.rotation.y = Math.PI;
-    root.add(westTower);
+  for (const ez of [-1, 1]) {
+    const endWall = new Mesh(new BoxGeometry(W + 4, H, 2.4), mats.charcoal);
+    endWall.position.set(0, H * 0.5, ez * (L * 0.5 + 1.2));
+    root.add(endWall);
+    const endGlass = new Mesh(new PlaneGeometry(108, 48), mats.skylightGlow);
+    endGlass.position.set(0, 38, ez * (L * 0.5 - 0.4));
+    endGlass.rotation.y = ez > 0 ? Math.PI : 0;
+    root.add(endGlass);
+    skylightPanels.push(endGlass);
   }
-  for (const hz of [-175, 0, 175]) {
-    const unit = createMegaHullAssemblyUnit(mats);
-    unit.position.set(0, 0, hz);
-    root.add(unit);
+  const megaHulls = [];
+  const hullCentersZ = [-135, 135];
+  hullCentersZ.forEach((hz, idx) => {
+    const bay = createMegaHullAssemblyUnit(mats, `BAY-0${idx + 1}`);
+    bay.position.set(0, 0, hz);
+    root.add(bay);
+    megaHulls.push(bay);
+  });
+  const plazaCradles = {};
+  for (const [key, cx] of [
+    ["west", -16],
+    ["east", 16]
+  ]) {
+    const cradle = new Group();
+    cradle.position.set(cx, 0, 0);
+    const pad = new Mesh(new BoxGeometry(16, 0.5, 10), mats.charcoal);
+    pad.position.set(0, 0.25, 0);
+    cradle.add(pad);
+    const curb = new Mesh(new BoxGeometry(16.4, 0.28, 10.4), mats.hazard);
+    curb.position.set(0, 0.14, 0);
+    cradle.add(curb);
+    for (const sx of [-5.8, 5.8]) {
+      const saddle = new Mesh(new BoxGeometry(1.6, 1.35, 7.6), mats.yellowInd);
+      saddle.position.set(sx, 1.15, 0);
+      cradle.add(saddle);
+    }
+    root.add(cradle);
+    plazaCradles[key] = { x: cx, z: 0, restY: 1.8 + 2.3 };
   }
+  const coreModule = createMovableCoreModule(mats);
+  coreModule.position.set(plazaCradles.west.x, plazaCradles.west.restY, 0);
+  root.add(coreModule);
   const robots = [];
-  const robotZs = [-210, -165, -135, -35, 0, 35, 140, 185];
   let rIdx = 1;
-  for (const rz of robotZs) {
-    for (const side of [-1, 1]) {
-      const id = `KR-${String(rIdx).padStart(2, "0")}`;
-      const bot = createKukaWeldingRobot(mats, id);
-      bot.root.position.set(side * 16.5, 4.7, rz);
-      bot.root.rotation.y = side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
-      root.add(bot.root);
-      robots.push({ ...bot, side, baseZ: rz, phase: rIdx * 0.95 });
-      rIdx++;
+  for (const bayZ of hullCentersZ) {
+    const slotOffsets = [-32, 0, 32];
+    for (const slotDz of slotOffsets) {
+      for (const side of [-1, 1]) {
+        const id = `KR-${String(rIdx).padStart(2, "0")}`;
+        const bot = createKukaWeldingRobot(mats, id, { railMounted: true, scale: 1 });
+        const railX = side * 17.5;
+        const railY = 3.55;
+        const baseZ = bayZ + slotDz;
+        bot.root.position.set(railX, railY, baseZ);
+        bot.root.rotation.y = side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        root.add(bot.root);
+        const weldHotspot = new Mesh(new SphereGeometry(0.32, 10, 8), mats.weldHotspot);
+        weldHotspot.visible = false;
+        root.add(weldHotspot);
+        const isRibBay = slotDz === 0;
+        const seamTarget = {
+          kind: isRibBay ? "hull-rib" : "hull-panel",
+          surfaceX: side * (isRibBay ? 11.55 : 11.75),
+          normalX: side,
+          // Outward surface normal for spark deflection!
+          zCenter: baseZ,
+          zSpan: 9,
+          yMin: isRibBay ? 12.2 : 13,
+          yMax: isRibBay ? 18.2 : 17.6
+        };
+        robots.push({
+          ...bot,
+          role: "hull-weld",
+          side,
+          railX,
+          railY,
+          baseZ,
+          seamTarget,
+          weldHotspot,
+          phase: rIdx * 0.87
+        });
+        rIdx++;
+      }
     }
-  }
-  const bridgeCranes = [];
-  const bridgeSpecs = [
-    { id: "BRIDGE-40A", baseZ: -65, phase: 0 },
-    { id: "BRIDGE-40B", baseZ: 130, phase: 2.3 }
-  ];
-  for (const bs of bridgeSpecs) {
-    const bc = createElysiumBridgeCrane(mats, 134, bs.id);
-    bc.root.position.set(0, 50.5, bs.baseZ);
-    root.add(bc.root);
-    bridgeCranes.push({ ...bc, baseZ: bs.baseZ, phase: bs.phase });
-  }
-  const elevators = [];
-  const elevSpecs = [
-    { id: "ELEV-W1", x: -64, z: -105, side: -1, initP: 0.35 },
-    { id: "ELEV-E1", x: 64, z: -30, side: 1, initP: 0.72 },
-    { id: "ELEV-W2", x: -64, z: 95, side: -1, initP: 0.55 },
-    { id: "ELEV-E2", x: 64, z: 185, side: 1, initP: 0.2 }
-  ];
-  for (const es of elevSpecs) {
-    const ev = createInclined45Elevator(mats, es.side, es.id);
-    ev.root.position.set(es.x, 2.5, es.z);
-    ev.progress = es.initP;
-    ev.targetProgress = es.initP > 0.5 ? 0.12 : 0.88;
-    root.add(ev.root);
-    elevators.push(ev);
   }
   const presses = [];
   const pressSpecs = [
-    { id: "PRESS-W1", x: -46, z: -120, phase: 0 },
-    { id: "PRESS-E1", x: 46, z: -90, phase: 1.5 },
-    { id: "PRESS-W2", x: -46, z: 75, phase: 2.7 },
-    { id: "PRESS-E2", x: 46, z: 95, phase: 0.8 }
+    { id: "PRESS-W1", x: -44.5, z: -155, side: -1, phase: 0 },
+    { id: "PRESS-E1", x: 44.5, z: -155, side: 1, phase: 1.4 },
+    { id: "PRESS-W2", x: -44.5, z: 155, side: -1, phase: 2.6 },
+    { id: "PRESS-E2", x: 44.5, z: 155, side: 1, phase: 0.8 }
   ];
   for (const ps of pressSpecs) {
-    const pr = createHeavyForgePress(mats, ps.id);
+    const pr = createHeavyForgePressCell(mats, ps.id, ps.side);
     pr.root.position.set(ps.x, 0, ps.z);
     pr.phase = ps.phase;
     root.add(pr.root);
     presses.push({ ...pr, x: ps.x, z: ps.z });
+    const id = `KR-${String(rIdx).padStart(2, "0")}`;
+    const finBot = createKukaWeldingRobot(mats, id, { railMounted: false, scale: 0.72 });
+    const botX = ps.side * 38.2;
+    const plateZ = ps.z + 10;
+    finBot.root.position.set(botX, 0, plateZ);
+    finBot.root.rotation.y = ps.side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    root.add(finBot.root);
+    const weldHotspot = new Mesh(new SphereGeometry(0.24, 10, 8), mats.weldHotspot);
+    weldHotspot.visible = false;
+    root.add(weldHotspot);
+    robots.push({
+      ...finBot,
+      role: "press-finish",
+      side: ps.side,
+      railX: botX,
+      railY: 0,
+      baseZ: plateZ,
+      seamTarget: {
+        kind: "stamped-plate",
+        surfaceX: ps.x - ps.side * 1.4,
+        // Near edge of stamped armor plate on out-feed conveyor
+        normalX: -ps.side,
+        zCenter: plateZ,
+        zSpan: 1.8,
+        yMin: 3.95,
+        yMax: 4.15
+      },
+      weldHotspot,
+      phase: rIdx * 1.15
+    });
+    rIdx++;
+  }
+  const stairTowers = [];
+  for (const sz of [-85, 85]) {
+    for (const s of [-1, 1]) {
+      const tower = createYellowStairTowerWithBridge(mats, s);
+      tower.position.set(s * 47, 0, sz);
+      root.add(tower);
+      stairTowers.push(tower);
+    }
+  }
+  const elevators = [];
+  const elevSpecs = [
+    { id: "ELEV-W1", x: -54, z: -28, side: -1, initP: 0.25 },
+    { id: "ELEV-E1", x: 54, z: -28, side: 1, initP: 0.78 },
+    { id: "ELEV-W2", x: -54, z: 28, side: -1, initP: 0.65 },
+    { id: "ELEV-E2", x: 54, z: 28, side: 1, initP: 0.18 }
+  ];
+  for (const es of elevSpecs) {
+    const ev = createInclined45Elevator(mats, es.side, es.id);
+    ev.root.position.set(es.x, 0, es.z);
+    ev.progress = es.initP;
+    ev.targetProgress = es.initP > 0.5 ? 0.06 : 0.94;
+    root.add(ev.root);
+    elevators.push(ev);
+  }
+  const bridgeCranes = [];
+  const bridgeSpecs = [
+    { id: "BRIDGE-40A", baseZ: 0, mode: "plaza-transfer", phase: 0 },
+    { id: "BRIDGE-40B", baseZ: 135, mode: "bay-patrol", phase: 1.8 }
+  ];
+  for (const bs of bridgeSpecs) {
+    const bc = createElysiumBridgeCrane(mats, 132, bs.id);
+    bc.root.position.set(0, 51.6, bs.baseZ);
+    root.add(bc.root);
+    bridgeCranes.push({ ...bc, baseZ: bs.baseZ, jobMode: bs.mode, phase: bs.phase });
   }
   const agvs = [];
-  const agvLanes = [-39.5, -31.5, 31.5, 39.5];
-  for (let i = 0; i < 8; i++) {
-    const laneX = agvLanes[i % agvLanes.length];
-    const dir = i % 2 === 0 ? 1 : -1;
+  const agvSpecs = [
+    { x: -29.5, z: -200, dir: 1, speed: 12 },
+    { x: -29.5, z: -20, dir: 1, speed: 12 },
+    { x: -29.5, z: 160, dir: 1, speed: 12 },
+    { x: 29.5, z: 200, dir: -1, speed: 12 },
+    { x: 29.5, z: 20, dir: -1, speed: 12 },
+    { x: 29.5, z: -160, dir: -1, speed: 12 }
+  ];
+  for (const spec of agvSpecs) {
     const mesh = createAutomatedCargoAGV(mats);
-    const z = -290 + i * 82;
-    mesh.position.set(laneX, 0, z);
-    mesh.rotation.y = dir > 0 ? 0 : Math.PI;
+    mesh.position.set(spec.x, 0, spec.z);
+    mesh.rotation.y = spec.dir > 0 ? 0 : Math.PI;
     root.add(mesh);
-    agvs.push({ mesh, x: laneX, z, dir, speed: 12 + i % 3 * 4 });
+    agvs.push({ mesh, ...spec });
   }
   return {
     root,
     mats,
     moltenTex,
     skylightPanels,
+    megaHulls,
+    stairTowers,
+    buttressMeshes,
+    plazaCradles,
+    coreModule,
     robots,
     bridgeCranes,
     elevators,
@@ -30026,7 +32071,7 @@ function generateGiantMegaPlant() {
     stats: {
       lengthM: L,
       widthM: W,
-      megaHulls: 3,
+      megaHulls: megaHulls.length,
       kukaRobots: robots.length,
       bridgeCranes: bridgeCranes.length,
       inclinedElevators: elevators.length,
@@ -30038,6 +32083,42 @@ function generateGiantMegaPlant() {
 }
 
 // Experimental/MegaPlant/MegaPlantSim.js
+function solveAndApplyRobotIK(bot, worldX, worldY, worldZ, slideCarriage = true) {
+  const s = bot.dims.scale;
+  const ry = bot.root.rotation.y;
+  const cosR = Math.cos(ry);
+  const sinR = Math.sin(ry);
+  const wx = worldX - bot.root.position.x;
+  const wy = worldY - bot.root.position.y;
+  const wz = worldZ - bot.root.position.z;
+  const rootLocalX = (wx * cosR - wz * sinR) / s;
+  const rootLocalZ = (wx * sinR + wz * cosR) / s;
+  const rootLocalY = wy / s;
+  if (slideCarriage) {
+    bot.carriage.position.x = Math.max(-9.5, Math.min(9.5, rootLocalX));
+  }
+  const lx = rootLocalX - bot.carriage.position.x;
+  const lz = rootLocalZ;
+  const ly = rootLocalY;
+  const yaw = Math.atan2(lx, lz);
+  const horiz = Math.hypot(lx, lz);
+  const tz = horiz - bot.dims.shoulderForward;
+  const ty = ly - bot.dims.shoulderY;
+  const L1 = bot.dims.L1;
+  const L2 = bot.dims.L2;
+  const minR = Math.abs(L1 - L2) + 0.35;
+  const maxR = L1 + L2 - 0.08;
+  const r = Math.max(minR, Math.min(maxR, Math.hypot(tz, ty)));
+  const cosBeta = Math.max(-1, Math.min(1, (r * r - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
+  const beta = Math.acos(cosBeta);
+  const gamma = Math.atan2(tz, ty);
+  const delta = Math.atan2(L2 * Math.sin(beta), L1 + L2 * Math.cos(beta));
+  const alpha = gamma - delta;
+  bot.baseYaw.rotation.y = yaw;
+  bot.shoulderPitch.rotation.x = alpha;
+  bot.elbowPitch.rotation.x = beta;
+  bot.wrist.rotation.set(0, 0, 0);
+}
 function createMegaPlantSim(plant) {
   const simRoot = new Group();
   simRoot.name = "MegaPlantParticlesAndFX";
@@ -30045,14 +32126,14 @@ function createMegaPlantSim(plant) {
   const sparkTex = createGlowSprite("spark");
   const arcTex = createGlowSprite("arc");
   const steamTex = createGlowSprite("steam");
-  const sparkCount = 900;
+  const sparkCount = 960;
   const sparkPos = new Float32Array(sparkCount * 3);
   const sparkVel = Array.from({ length: sparkCount }, () => ({ vx: 0, vy: 0, vz: 0, life: 0 }));
   const sparkGeo = new BufferGeometry();
   sparkGeo.setAttribute("position", new BufferAttribute(sparkPos, 3));
   const sparkMat = new PointsMaterial({
     map: sparkTex,
-    size: 2.2,
+    size: 1.9,
     transparent: true,
     opacity: 0.96,
     depthWrite: false,
@@ -30068,7 +32149,7 @@ function createMegaPlantSim(plant) {
   arcGeo.setAttribute("position", new BufferAttribute(arcPos, 3));
   const arcMat = new PointsMaterial({
     map: arcTex,
-    size: 4.8,
+    size: 4.2,
     transparent: true,
     opacity: 0.92,
     depthWrite: false,
@@ -30077,43 +32158,43 @@ function createMegaPlantSim(plant) {
   const arcPoints = new Points(arcGeo, arcMat);
   arcPoints.frustumCulled = false;
   simRoot.add(arcPoints);
-  const steamCount = 260;
+  const steamCount = 240;
   const steamPos = new Float32Array(steamCount * 3);
   const steamVel = Array.from({ length: steamCount }, () => ({ vx: 0, vy: 0, vz: 0, life: 0 }));
   const steamGeo = new BufferGeometry();
   steamGeo.setAttribute("position", new BufferAttribute(steamPos, 3));
   const steamMat = new PointsMaterial({
     map: steamTex,
-    size: 16,
+    size: 14,
     transparent: true,
-    opacity: 0.56,
+    opacity: 0.52,
     depthWrite: false
   });
   const steamPoints = new Points(steamGeo, steamMat);
   steamPoints.frustumCulled = false;
   simRoot.add(steamPoints);
   let sparkCursor = 0;
-  function spawnSparks(x, y, z, count = 16, speed = 18, upBias = 8) {
+  function spawnDirectionalSparks(x, y, z, normalX, count = 12, speed = 15, upBias = 5) {
     const arr = sparkGeo.attributes.position.array;
     for (let i = 0; i < count; i++) {
       const idx = sparkCursor % sparkCount;
       sparkCursor++;
-      const a = Math.random() * Math.PI * 2;
+      const spreadA = (Math.random() - 0.5) * Math.PI * 0.9;
       const spd = (0.35 + Math.random() * 0.85) * speed;
-      arr[idx * 3] = x + (Math.random() - 0.5) * 0.8;
-      arr[idx * 3 + 1] = y + (Math.random() - 0.5) * 0.6;
-      arr[idx * 3 + 2] = z + (Math.random() - 0.5) * 0.8;
+      arr[idx * 3] = x + normalX * 0.18 + (Math.random() - 0.5) * 0.25;
+      arr[idx * 3 + 1] = y + (Math.random() - 0.5) * 0.25;
+      arr[idx * 3 + 2] = z + (Math.random() - 0.5) * 0.25;
       sparkVel[idx] = {
-        vx: Math.cos(a) * spd,
-        vy: upBias * (0.1 + Math.random() * 0.9),
-        vz: Math.sin(a) * spd,
-        life: 0.55 + Math.random() * 0.95
+        vx: normalX * Math.cos(spreadA) * spd + (Math.random() - 0.5) * 3,
+        vy: upBias * (Math.random() - 0.35) + (Math.random() - 0.5) * 5,
+        vz: Math.sin(spreadA) * spd,
+        life: 0.5 + Math.random() * 0.95
       };
     }
     sparkGeo.attributes.position.needsUpdate = true;
   }
   let arcCursor = 0;
-  function spawnArcBurst(x, y, z, count = 6) {
+  function spawnArcBurst(x, y, z, count = 5) {
     const arr = arcGeo.attributes.position.array;
     for (let i = 0; i < count; i++) {
       const idx = arcCursor % arcCount;
@@ -30123,29 +32204,29 @@ function createMegaPlantSim(plant) {
       arr[idx * 3 + 1] = y;
       arr[idx * 3 + 2] = z;
       arcVel[idx] = {
-        vx: Math.cos(a) * (4 + Math.random() * 10),
-        vy: (Math.random() - 0.3) * 8,
-        vz: Math.sin(a) * (4 + Math.random() * 10),
-        life: 0.14 + Math.random() * 0.22
+        vx: Math.cos(a) * (3 + Math.random() * 7),
+        vy: (Math.random() - 0.3) * 6,
+        vz: Math.sin(a) * (3 + Math.random() * 7),
+        life: 0.12 + Math.random() * 0.18
       };
     }
     arcGeo.attributes.position.needsUpdate = true;
   }
   let steamCursor = 0;
-  function spawnSteam(x, y, z, count = 18) {
+  function spawnSteam(x, y, z, count = 16) {
     const arr = steamGeo.attributes.position.array;
     for (let i = 0; i < count; i++) {
       const idx = steamCursor % steamCount;
       steamCursor++;
       const a = Math.random() * Math.PI * 2;
-      arr[idx * 3] = x + (Math.random() - 0.5) * 4.5;
-      arr[idx * 3 + 1] = y + Math.random() * 2;
-      arr[idx * 3 + 2] = z + (Math.random() - 0.5) * 4.5;
+      arr[idx * 3] = x + (Math.random() - 0.5) * 3.8;
+      arr[idx * 3 + 1] = y + Math.random() * 1.6;
+      arr[idx * 3 + 2] = z + (Math.random() - 0.5) * 3.8;
       steamVel[idx] = {
-        vx: Math.cos(a) * (3 + Math.random() * 6),
-        vy: 5 + Math.random() * 9,
-        vz: Math.sin(a) * (3 + Math.random() * 6),
-        life: 1.4 + Math.random() * 1.6
+        vx: Math.cos(a) * (2.5 + Math.random() * 5),
+        vy: 4.5 + Math.random() * 7.5,
+        vz: Math.sin(a) * (2.5 + Math.random() * 5),
+        life: 1.3 + Math.random() * 1.4
       };
     }
     steamGeo.attributes.position.needsUpdate = true;
@@ -30154,12 +32235,15 @@ function createMegaPlantSim(plant) {
     fleetMode: "auto",
     // "auto" | "overdrive" | "inspect" | "overload" | "estop"
     manualBridge: false,
-    bridgeZ: -65,
-    trolleyX: 0,
-    hoistDepth: 0.35,
-    // 0..1
+    bridgeZ: 0,
+    trolleyX: -16,
+    hoistDepth: 0.2,
+    // 0..1 (clamped safely when above Starship Hull Bays!)
     cameraShake: 0,
-    lastInteraction: "CLICK ANY ROBOT, BRIDGE CRANE, 45\xB0 ELEVATOR OR PRESS IN 3D TO COMMAND IT"
+    cargoHolding: false,
+    cargoSide: "west",
+    // "west" | "east"
+    lastInteraction: "CLICK ANY ROBOT, BRIDGE CRANE, 45\xB0 ELEVATOR OR FORGE PRESS IN 3D TO COMMAND IT"
   };
   function setRobotFleetMode(mode) {
     state.fleetMode = mode;
@@ -30167,18 +32251,18 @@ function createMegaPlantSim(plant) {
       bot.mode = mode;
     });
     const labels = {
-      auto: "KUKA ROBOT FLEET: AUTOMATED MEGA-HULL WELDING",
-      overdrive: "KUKA ROBOT FLEET: OVERDRIVE PLASMA CUTTING (MAX SPARKS!)",
-      inspect: "KUKA ROBOT FLEET: DIAGNOSTIC INSPECTION POSE",
-      overload: "\u26A0 KUKA ROBOT FLEET: HIGH-VOLTAGE ARC OVERLOAD HAZARD!",
-      estop: "KUKA ROBOT FLEET: EMERGENCY SAFETY STOP ENGAGED"
+      auto: "KUKA FLEET: PRECISION IK SEAM WELDING & STAMPED PLATE FINISHING",
+      overdrive: "KUKA FLEET: OVERDRIVE HIGH-SPEED PLASMA SEAM WELDING",
+      inspect: "KUKA FLEET: LASER-SCAN DIAGNOSTIC HULL INSPECTION",
+      overload: "\u26A0 KUKA FLEET: HIGH-VOLTAGE PLASMA ARC OVERLOAD!",
+      estop: "KUKA FLEET: EMERGENCY SAFETY STOP ENGAGED"
     };
     state.lastInteraction = labels[mode] || state.lastInteraction;
   }
   function cycleAllElevators() {
     plant.elevators.forEach((ev) => {
       ev.autoCycle = false;
-      ev.targetProgress = ev.progress > 0.5 ? 0.08 : 0.92;
+      ev.targetProgress = ev.progress > 0.5 ? 0.05 : 0.94;
     });
     state.lastInteraction = "45\xB0 INCLINED AUTOMATED CARGO ELEVATORS DISPATCHED!";
   }
@@ -30186,8 +32270,8 @@ function createMegaPlantSim(plant) {
     plant.presses.forEach((p) => {
       p.forcedSlam = 1;
     });
-    state.cameraShake = Math.max(state.cameraShake, 0.75);
-    state.lastInteraction = "HYDRAULIC DROP-FORGE STAMPING PRESSES \u2014 SYNCHRONIZED TITANIUM SLAM!";
+    state.cameraShake = Math.max(state.cameraShake, 0.72);
+    state.lastInteraction = "HYDRAULIC DROP-FORGE PRESS CELLS \u2014 SYNCHRONIZED TITANIUM SLAM!";
   }
   function handleObjectClick(meta) {
     if (!meta) return;
@@ -30196,13 +32280,13 @@ function createMegaPlantSim(plant) {
       if (!bot) return;
       const order = ["auto", "overdrive", "inspect", "overload"];
       bot.mode = order[(order.indexOf(bot.mode) + 1) % order.length];
-      state.lastInteraction = `ROBOT ${bot.id} SWITCHED TO [${bot.mode.toUpperCase()}] MODE`;
+      state.lastInteraction = `ROBOT ${bot.id} (${bot.role.toUpperCase()}) -> [${bot.mode.toUpperCase()}]`;
     } else if (meta.type === "elevator") {
       const ev = plant.elevators.find((e) => e.id === meta.id);
       if (!ev) return;
       ev.autoCycle = false;
-      ev.targetProgress = ev.progress > 0.5 ? 0.08 : 0.92;
-      state.lastInteraction = `45\xB0 ELEVATOR ${ev.id} DISPATCHED ${ev.targetProgress > 0.5 ? "UPWARD" : "DOWNWARD"}`;
+      ev.targetProgress = ev.progress > 0.5 ? 0.05 : 0.94;
+      state.lastInteraction = `45\xB0 CARGO LIFT ${ev.id} DISPATCHED ${ev.targetProgress > 0.5 ? "TO MEZZANINE (Y=22m)" : "TO FLOOR DOCK"}`;
     } else if (meta.type === "press") {
       const pr = plant.presses.find((p) => p.id === meta.id);
       if (!pr) return;
@@ -30210,105 +32294,209 @@ function createMegaPlantSim(plant) {
       state.lastInteraction = `FORGE PRESS ${pr.id} \u2014 MANUAL HYDRAULIC SLAM FIRED!`;
     } else if (meta.type === "bridge") {
       state.manualBridge = !state.manualBridge;
-      state.lastInteraction = state.manualBridge ? `BRIDGE CRANE ${meta.id}: MANUAL SLIDER CONTROL ACTIVE` : `BRIDGE CRANE ${meta.id}: AUTONOMOUS TRAVERSAL RESUMED`;
+      state.lastInteraction = state.manualBridge ? `BRIDGE CRANE ${meta.id}: MANUAL SLIDER CONTROL ACTIVE` : `BRIDGE CRANE ${meta.id}: AUTONOMOUS PLAZA MODULE TRANSFER RESUMED`;
     }
   }
   const _tipWorld = new Vector3();
+  const _cargoWorld = new Vector3();
+  function updatePlazaTransferCrane(bc, dt, elapsed) {
+    const westX = plant.plazaCradles.west.x;
+    const eastX = plant.plazaCradles.east.x;
+    const restY = plant.plazaCradles.west.restY;
+    if (state.manualBridge) {
+      bc.root.position.z += (state.bridgeZ - bc.root.position.z) * Math.min(1, dt * 4);
+      bc.trolleyGroup.position.x += (state.trolleyX - bc.trolleyGroup.position.x) * Math.min(1, dt * 4);
+      const inPlaza = Math.abs(bc.root.position.z) < 54;
+      const maxExtend = inPlaza ? 40.7 : 2;
+      const targetColY2 = 4.2 - state.hoistDepth * maxExtend;
+      bc.hoistColumn.position.y += (targetColY2 - bc.hoistColumn.position.y) * Math.min(1, dt * 4);
+      bc.magLockMat.color.setHex(16096779);
+      bc.magLockMat.emissive.setHex(16096779);
+      return;
+    }
+    const cycleLen = 28;
+    const cycleIdx = Math.floor(elapsed / cycleLen);
+    const t = elapsed % cycleLen;
+    const forward = cycleIdx % 2 === 0;
+    const srcX = forward ? westX : eastX;
+    const dstX = forward ? eastX : westX;
+    const dockColY = restY - 40.6;
+    const travelColY = -14;
+    const idleColY = -6;
+    let targetX = srcX;
+    let targetColY = idleColY;
+    let holding = false;
+    if (t < 4) {
+      const u = t / 4;
+      targetX = srcX;
+      targetColY = idleColY + (dockColY - idleColY) * (u * u * (3 - 2 * u));
+      holding = u > 0.92;
+    } else if (t < 8) {
+      const u = (t - 4) / 4;
+      targetX = srcX;
+      targetColY = dockColY + (travelColY - dockColY) * (u * u * (3 - 2 * u));
+      holding = true;
+    } else if (t < 15) {
+      const u = (t - 8) / 7;
+      const smooth = u * u * (3 - 2 * u);
+      targetX = srcX + (dstX - srcX) * smooth;
+      targetColY = travelColY;
+      holding = true;
+    } else if (t < 19) {
+      const u = (t - 15) / 4;
+      targetX = dstX;
+      targetColY = travelColY + (dockColY - travelColY) * (u * u * (3 - 2 * u));
+      holding = u < 0.92;
+    } else if (t < 23) {
+      const u = (t - 19) / 4;
+      targetX = dstX;
+      targetColY = dockColY + (idleColY - dockColY) * (u * u * (3 - 2 * u));
+      holding = false;
+    } else {
+      targetX = dstX;
+      targetColY = idleColY;
+      holding = false;
+    }
+    bc.root.position.z += (0 - bc.root.position.z) * Math.min(1, dt * 4);
+    bc.trolleyGroup.position.x = targetX;
+    bc.hoistColumn.position.y = targetColY;
+    state.cargoHolding = holding;
+    const lockHex = holding ? 3718648 : 16096779;
+    bc.magLockMat.color.setHex(lockHex);
+    bc.magLockMat.emissive.setHex(lockHex);
+    if (holding) {
+      bc.root.updateMatrixWorld(true);
+      bc.cargoAttach.getWorldPosition(_cargoWorld);
+      plant.coreModule.position.copy(_cargoWorld);
+    } else {
+      const landedX = t >= 18 ? dstX : srcX;
+      plant.coreModule.position.set(landedX, restY, 0);
+    }
+  }
   function update(dt, elapsed) {
     const step = Math.min(0.05, dt);
-    state.cameraShake = Math.max(0, state.cameraShake - step * 1.1);
-    plant.moltenTex.offset.y -= step * 0.3;
+    state.cameraShake = Math.max(0, state.cameraShake - step * 1.15);
+    plant.moltenTex.offset.y -= step * 0.28;
     for (const bot of plant.robots) {
       const m = bot.mode;
-      const ringColor = m === "overdrive" ? 3718648 : m === "overload" ? 16722456 : m === "inspect" ? 16096779 : m === "estop" ? 6583435 : 2278750;
+      const ringColor = m === "overdrive" ? 3718648 : m === "overload" ? 16722456 : m === "inspect" ? 2293640 : m === "estop" ? 6583435 : 2278750;
       bot.modeRingMat.color.setHex(ringColor);
       bot.modeRingMat.emissive.setHex(ringColor);
       if (m === "estop") {
         bot.arcSphere.visible = false;
         bot.arcLight.intensity = 0;
+        bot.laserCone.visible = false;
+        bot.weldHotspot.visible = false;
         continue;
       }
-      const spd = m === "overload" ? 4.4 : m === "overdrive" ? 2.1 : m === "inspect" ? 0.35 : 1;
-      const railSlide = m === "inspect" ? 0 : Math.sin(elapsed * 0.42 * spd + bot.phase) * 9.5;
-      bot.carriage.position.x = railSlide;
+      const seam = bot.seamTarget;
+      const isHull = bot.role === "hull-weld";
       if (m === "inspect") {
-        bot.baseYaw.rotation.y += (0 - bot.baseYaw.rotation.y) * Math.min(1, step * 3);
-        bot.shoulderPitch.rotation.x += (-0.25 - bot.shoulderPitch.rotation.x) * Math.min(1, step * 3);
-        bot.elbowPitch.rotation.x += (0.55 - bot.elbowPitch.rotation.x) * Math.min(1, step * 3);
+        const scanZ = seam.zCenter + Math.sin(elapsed * 0.55 + bot.phase) * (seam.zSpan * 0.6);
+        const scanY = (seam.yMin + seam.yMax) * 0.5 + Math.cos(elapsed * 0.9 + bot.phase) * 1.2;
+        const standOffX = seam.surfaceX + seam.normalX * (isHull ? 3.2 : 1.6);
+        solveAndApplyRobotIK(bot, standOffX, scanY, scanZ, isHull);
         bot.arcSphere.visible = false;
         bot.arcLight.intensity = 0;
+        bot.weldHotspot.visible = false;
+        bot.laserCone.visible = true;
+        continue;
+      }
+      bot.laserCone.visible = false;
+      const spd = m === "overload" ? 2.6 : m === "overdrive" ? 1.8 : 0.85;
+      let targetX = seam.surfaceX;
+      let targetY = seam.yMin;
+      let targetZ = seam.zCenter;
+      if (seam.kind === "hull-rib") {
+        const ribCycle = elapsed * 0.35 * spd + bot.phase;
+        const ribIdx = Math.floor(ribCycle) % 3;
+        const u = ribCycle % 1;
+        const seamProgress = u < 0.82 ? u / 0.82 : 1;
+        targetZ = seam.zCenter + (ribIdx - 1) * 5;
+        targetY = seam.yMin + (seam.yMax - seam.yMin) * seamProgress;
+      } else if (seam.kind === "hull-panel") {
+        const u = 0.5 + 0.5 * Math.sin(elapsed * 0.42 * spd + bot.phase);
+        targetZ = seam.zCenter + (u - 0.5) * 2 * seam.zSpan;
+        targetY = seam.yMin + (seam.yMax - seam.yMin) * (0.5 + 0.35 * Math.cos(elapsed * 0.85 * spd + bot.phase));
       } else {
-        bot.baseYaw.rotation.y = Math.sin(elapsed * 0.9 * spd + bot.phase) * (m === "overload" ? 1.1 : 0.42);
-        bot.shoulderPitch.rotation.x = 0.25 + Math.sin(elapsed * 1.15 * spd + bot.phase) * 0.28;
-        bot.elbowPitch.rotation.x = -0.35 + Math.cos(elapsed * 1.35 * spd + bot.phase) * 0.34;
-        bot.wrist.rotation.z += step * (m === "overload" ? 8 : 2.2);
-        const activeWeld = m === "overdrive" || m === "overload" || Math.sin(elapsed * 1.8 + bot.phase * 1.7) > 0.15;
-        const flicker = activeWeld && Math.random() > 0.22;
-        bot.arcSphere.visible = flicker;
-        bot.arcLight.intensity = flicker ? m === "overload" ? 260 : m === "overdrive" ? 185 : 120 : 0;
-        if (flicker && Math.random() < (m === "overdrive" || m === "overload" ? 0.85 : 0.45)) {
-          bot.arcSphere.getWorldPosition(_tipWorld);
-          spawnArcBurst(_tipWorld.x, _tipWorld.y, _tipWorld.z, m === "overload" ? 8 : 4);
-          spawnSparks(
-            _tipWorld.x,
-            _tipWorld.y,
-            _tipWorld.z,
-            m === "overdrive" || m === "overload" ? 14 : 7,
-            m === "overload" ? 26 : 16,
-            4
-          );
-        }
+        const u = Math.sin(elapsed * 0.95 * spd + bot.phase);
+        targetZ = seam.zCenter + u * seam.zSpan;
+        targetX = seam.surfaceX + Math.cos(elapsed * 1.4 * spd + bot.phase) * 0.65;
+        targetY = seam.yMin;
+      }
+      if (m === "overload") {
+        targetY += (Math.random() - 0.5) * 0.65;
+        targetZ += (Math.random() - 0.5) * 0.65;
+      }
+      solveAndApplyRobotIK(bot, targetX, targetY, targetZ, isHull);
+      const activeWeld = m === "overdrive" || m === "overload" || Math.sin(elapsed * 2.2 + bot.phase * 1.3) > -0.35;
+      const flicker = activeWeld && Math.random() > 0.16;
+      bot.arcSphere.visible = flicker;
+      bot.arcLight.intensity = flicker ? m === "overload" ? 240 : m === "overdrive" ? 170 : 115 : 0;
+      bot.weldHotspot.visible = activeWeld;
+      bot.weldHotspot.position.set(targetX + seam.normalX * 0.08, targetY, targetZ);
+      if (flicker && Math.random() < (m === "overdrive" || m === "overload" ? 0.9 : 0.55)) {
+        bot.tipMarker.getWorldPosition(_tipWorld);
+        spawnArcBurst(_tipWorld.x, _tipWorld.y, _tipWorld.z, m === "overload" ? 7 : 3);
+        spawnDirectionalSparks(
+          targetX,
+          targetY,
+          targetZ,
+          seam.normalX,
+          m === "overdrive" || m === "overload" ? 13 : 7,
+          m === "overload" ? 22 : 14,
+          4
+        );
       }
     }
-    plant.bridgeCranes.forEach((bc, idx) => {
-      if (idx === 0 && state.manualBridge) {
-        bc.root.position.z += (state.bridgeZ - bc.root.position.z) * Math.min(1, step * 4);
-        bc.trolleyGroup.position.x += (state.trolleyX - bc.trolleyGroup.position.x) * Math.min(1, step * 4);
-        const targetY = -7.5 - state.hoistDepth * 14.5;
-        bc.hoistColumn.position.y += (targetY - bc.hoistColumn.position.y) * Math.min(1, step * 4);
+    plant.bridgeCranes.forEach((bc) => {
+      if (bc.jobMode === "plaza-transfer") {
+        updatePlazaTransferCrane(bc, step, elapsed);
       } else {
-        bc.root.position.z = bc.baseZ + Math.sin(elapsed * 0.18 + bc.phase) * 65;
-        bc.trolleyGroup.position.x = Math.cos(elapsed * 0.26 + bc.phase) * 44;
-        bc.hoistColumn.position.y = -9.5 - (0.5 + 0.5 * Math.sin(elapsed * 0.45 + bc.phase)) * 10.5;
+        bc.root.position.z = 135 + Math.sin(elapsed * 0.16 + bc.phase) * 42;
+        bc.trolleyGroup.position.x = Math.cos(elapsed * 0.24 + bc.phase) * 32;
+        bc.hoistColumn.position.y = 3.8 + (0.5 + 0.5 * Math.sin(elapsed * 0.38 + bc.phase)) * 1.4;
       }
     });
     for (const ev of plant.elevators) {
       if (ev.autoCycle) {
-        ev.targetProgress = 0.5 + 0.42 * Math.sin(elapsed * 0.24 + (ev.sideSign > 0 ? 1.5 : 0));
+        ev.targetProgress = 0.5 + 0.44 * Math.sin(elapsed * 0.22 + (ev.sideSign > 0 ? 1.6 : 0));
       }
       const diff = ev.targetProgress - ev.progress;
-      ev.progress += Math.sign(diff) * Math.min(Math.abs(diff), step * 0.24);
-      const d = ev.progress * 54;
-      const diag = d * Math.SQRT1_2;
-      ev.platformGroup.position.set(-ev.sideSign * diag, diag, 0);
+      ev.progress += Math.sign(diff) * Math.min(Math.abs(diff), step * 0.22);
+      const d = 0.8 + ev.progress * (ev.rise - 1.6);
+      ev.platformGroup.position.set(ev.sideSign * d, d, 0);
     }
     for (const p of plant.presses) {
-      let ramY = 15.5;
+      for (const roller of p.rollers) {
+        roller.rotation.x += step * 2.4;
+      }
+      let ramY = 13.8;
       if (p.forcedSlam > 0) {
-        p.forcedSlam = Math.max(0, p.forcedSlam - step * 1.4);
-        ramY = p.forcedSlam > 0.5 ? 5.6 + (p.forcedSlam - 0.5) * 20 : 5.6;
+        p.forcedSlam = Math.max(0, p.forcedSlam - step * 1.45);
+        ramY = p.forcedSlam > 0.5 ? 5.6 + (p.forcedSlam - 0.5) * 16.4 : 5.6;
         if (p.forcedSlam <= 0.55 && !p.wasDown) {
           p.wasDown = true;
-          spawnSparks(p.x, 4, p.z, 48, 28, 16);
-          spawnSteam(p.x, 4.5, p.z, 22);
-          p.forgeLight.intensity = 280;
+          spawnDirectionalSparks(p.x, 4, p.z, -p.sideSign, 42, 24, 12);
+          spawnSteam(p.x, 4.5, p.z, 20);
+          p.forgeLight.intensity = 260;
           state.cameraShake = Math.max(state.cameraShake, 0.55);
         }
       } else {
-        const cyc = (elapsed * 0.52 + p.phase) % 1;
+        const cyc = (elapsed * 0.48 + p.phase) % 1;
         if (cyc < 0.74) {
-          ramY = 6.2 + cyc / 0.74 * 10.5;
+          ramY = 6 + cyc / 0.74 * 9.2;
           p.wasDown = false;
         } else if (cyc < 0.84) {
           const drop = (cyc - 0.74) / 0.1;
-          ramY = 16.7 - drop * drop * 11.1;
+          ramY = 15.2 - drop * drop * 9.6;
         } else {
           ramY = 5.6;
           if (!p.wasDown) {
             p.wasDown = true;
-            spawnSparks(p.x, 4, p.z, 36, 24, 14);
-            spawnSteam(p.x, 4.5, p.z, 16);
-            p.forgeLight.intensity = 240;
+            spawnDirectionalSparks(p.x, 4, p.z, -p.sideSign, 32, 20, 10);
+            spawnSteam(p.x, 4.5, p.z, 14);
+            p.forgeLight.intensity = 220;
           }
         }
       }
@@ -30317,8 +32505,8 @@ function createMegaPlantSim(plant) {
     }
     for (const agv of plant.agvs) {
       agv.z += agv.dir * agv.speed * step;
-      if (agv.z > 315) agv.z = -315;
-      else if (agv.z < -315) agv.z = 315;
+      if (agv.z > 245) agv.z = -245;
+      else if (agv.z < -245) agv.z = 245;
       agv.mesh.position.z = agv.z;
     }
     const sArr = sparkGeo.attributes.position.array;
@@ -30330,9 +32518,9 @@ function createMegaPlantSim(plant) {
         sArr[i * 3] += sp.vx * step;
         sArr[i * 3 + 1] += sp.vy * step;
         sArr[i * 3 + 2] += sp.vz * step;
-        if (sArr[i * 3 + 1] < 0.25) {
-          sArr[i * 3 + 1] = 0.25;
-          sp.vy = Math.abs(sp.vy) * 0.48;
+        if (sArr[i * 3 + 1] < 0.2) {
+          sArr[i * 3 + 1] = 0.2;
+          sp.vy = Math.abs(sp.vy) * 0.45;
           sp.vx *= 0.82;
           sp.vz *= 0.82;
         }
@@ -30373,7 +32561,7 @@ function createMegaPlantSim(plant) {
       cameraShake: state.cameraShake,
       lastInteraction: state.lastInteraction,
       activeWelders: plant.robots.filter((r) => r.mode !== "estop" && r.mode !== "inspect").length,
-      bridgeMode: state.manualBridge ? "MANUAL" : "AUTO"
+      bridgeMode: state.manualBridge ? "MANUAL" : state.cargoHolding ? "CARRYING" : "AUTO"
     };
   }
   return {
@@ -30434,43 +32622,43 @@ function createIndustrialSkylightPMREM(renderer, isNight) {
 var BOOKMARKS = {
   hero: {
     label: "Hero Assembly Bay (Frank Hong)",
-    pos: [-26, 13.5, 118],
-    look: [2, 16, -75]
+    pos: [-28, 13, -54],
+    look: [-2, 15.5, -140]
   },
   elysium: {
     label: "Elysium 45\xB0 Bridge Canyon",
-    pos: [52, 54, 150],
-    look: [-6, 26, -70]
+    pos: [44, 46, 86],
+    look: [-6, 26, -15]
   },
   robots: {
-    label: "Crimson KUKA Welding Line",
-    pos: [-28, 8.8, 36],
-    look: [-10, 12, -32]
+    label: "KUKA IK Seam Welding Close-Up",
+    pos: [-27, 11.5, -108],
+    look: [-11.5, 15, -135]
   },
   elevator45: {
-    label: "45\xB0 Inclined Yellow Elevator",
-    pos: [-18, 22, 12],
-    look: [-64, 24, -48]
+    label: "45\xB0 Inclined Yellow Cargo Lift",
+    pos: [-24, 16, 10],
+    look: [-62, 12, -28]
   },
   clamps: {
-    label: "Overhead Yellow Bridge '40'",
-    pos: [-42, 49, 28],
-    look: [6, 38, -68]
+    label: "Bridge Crane '40A' Cargo Transfer",
+    pos: [-42, 34, 46],
+    look: [0, 22, 0]
   },
   forge: {
-    label: "Heavy Titanium Forge Press",
-    pos: [-20, 11, -76],
-    look: [-46, 9.5, -120]
+    label: "Automated Forge Press & Robot Cell",
+    pos: [-22, 10.5, -122],
+    look: [-43, 6.5, -152]
   },
   floor: {
-    label: "Reflective Deck & AGV Lanes",
-    pos: [35, 3.2, 138],
-    look: [8, 13.5, -110]
+    label: "Reflective Deck & AGV Highway",
+    pos: [29.5, 4.2, 85],
+    look: [29.5, 11, -130]
   },
   overview: {
-    label: "Full 680m Mega-Plant Vista",
-    pos: [0, 62, 275],
-    look: [0, 18, -160]
+    label: "Full 560m Mega-Plant Vista",
+    pos: [0, 58, 240],
+    look: [0, 18, -120]
   }
 };
 function bootMegaPlantViewer() {
@@ -30715,9 +32903,9 @@ function bootMegaPlantViewer() {
     if (camState.keys.has("a")) camera.position.addScaledVector(right, -stepDist);
     if (camState.keys.has("e")) camera.position.y += stepDist;
     if (camState.keys.has("q")) camera.position.y -= stepDist;
-    camera.position.x = Math.max(-72, Math.min(72, camera.position.x));
+    camera.position.x = Math.max(-74, Math.min(74, camera.position.x));
     camera.position.y = Math.max(1.8, Math.min(68, camera.position.y));
-    camera.position.z = Math.max(-330, Math.min(330, camera.position.z));
+    camera.position.z = Math.max(-272, Math.min(272, camera.position.z));
     const out = sim.update(dt, elapsed);
     const savedPos = camera.position.clone();
     if (out.cameraShake > 0.01) {
