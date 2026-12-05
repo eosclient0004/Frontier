@@ -3533,7 +3533,7 @@ void ConstructEllipsoidalSpotImpl(EquipmentBuildRecorder& Rec)
     {
         const double SignX = (Side == 0 ? -1.0 : +1.0);
         const OrthonormalBasis KnobPlane = ConstructCustomBasis(
-            { SignX * 0.144, +0.170, ZOptic },
+            { SignX * 0.139, +0.170, ZOptic },
             { 0.0, 1.0, 0.0 },
             { SignX, 0.0, 0.0 });
         std::string KnobKey = Rec.RevolveMeridian(
@@ -3616,14 +3616,14 @@ void ConstructRectangularSoftboxImpl(EquipmentBuildRecorder& Rec)
         {},
         "RectSoftbox.CobLedHeadWithSpeedring");
 
-    // Subtract side cooling louver slots from the finned barrel
+    // Subtract side cooling louver slots from the finned barrel (caps clear of the trunnion boss circle by 9 mm)
     for (int SlotIdx = 0; SlotIdx < 4; ++SlotIdx)
     {
         const double SlotY = +0.150 - double(SlotIdx) * 0.036;
         (void)Rec.ExtrudeSlot(
             ConstructBasisYZ({ -0.078, SlotY, ZOptic }),
-            { 0.0, -0.030 },
-            { 0.0, +0.030 },
+            { 0.0, -0.040 },
+            { 0.0, +0.040 },
             0.005,
             0.156,
             FeatureCombination::Difference,
@@ -3715,9 +3715,9 @@ void ConstructRectangularSoftboxImpl(EquipmentBuildRecorder& Rec)
         CombineSketcherBodies(Rec.Document, SkirtKey, { SkirtCavityKey }, FeatureCombination::Difference),
         "RectSoftbox.HollowSkirtDifference");
 
-    // 4. Reinforced Front Velcro Lip frame around the 0.90 x 0.60 aperture
+    // 4. Reinforced Front Velcro Lip frame around the 0.90 x 0.60 aperture (6 mm overlap into the skirt rim)
     (void)Rec.ExtrudeCenteredRect(
-        ConstructBasisXZ({ 0.0, -0.306, ZOptic }),
+        ConstructBasisXZ({ 0.0, -0.300, ZOptic }),
         0.0,
         0.0,
         0.930,
@@ -3729,14 +3729,14 @@ void ConstructRectangularSoftboxImpl(EquipmentBuildRecorder& Rec)
         SkirtKey,
         "RectSoftbox.FrontLipOuter");
     (void)Rec.ExtrudeCenteredRect(
-        ConstructBasisXZ({ 0.0, -0.308, ZOptic }),
+        ConstructBasisXZ({ 0.0, -0.298, ZOptic }),
         0.0,
         0.0,
         0.870,
         0.570,
         0.010,
         SketchCornerShape::Fillet,
-        0.020,
+        0.036,
         FeatureCombination::Difference,
         SkirtKey,
         "RectSoftbox.FrontLipAperture");
@@ -3801,7 +3801,7 @@ void ConstructRectangularSoftboxImpl(EquipmentBuildRecorder& Rec)
         ConstructBasisYZ({ -0.114, +0.150, ZOptic }),
         0.0,
         0.0,
-        0.026,
+        0.024,
         0.228,
         FeatureCombination::Union,
         HeadKey,
@@ -3845,7 +3845,7 @@ void ConstructRectangularSoftboxImpl(EquipmentBuildRecorder& Rec)
     {
         const double SignX = (Side == 0 ? -1.0 : +1.0);
         const OrthonormalBasis KnobPlane = ConstructCustomBasis(
-            { SignX * 0.144, +0.150, ZOptic },
+            { SignX * 0.139, +0.150, ZOptic },
             { 0.0, 1.0, 0.0 },
             { SignX, 0.0, 0.0 });
         std::string KnobKey = Rec.RevolveMeridian(
@@ -4296,9 +4296,9 @@ void ConstructPtzBroadcastCameraImpl(EquipmentBuildRecorder& Rec)
         "PtzCamera.FrontOpticalElement");
     Rec.LabelAndStyleBody(GlassKey, "FrontGlassOptic", "SteelBlue");
 
-    // 5. Front Tally Lamp Strip above the lens
+    // 5. Front Tally Lamp Strip above the lens (1 mm embedded into the head face)
     std::string TallyKey = Rec.ExtrudeCenteredRect(
-        ConstructBasisXZ({ 0.0, -0.131, 0.212 }),
+        ConstructBasisXZ({ 0.0, -0.129, 0.212 }),
         0.0,
         0.0,
         0.044,

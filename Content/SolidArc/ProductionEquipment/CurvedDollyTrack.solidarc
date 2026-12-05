@@ -88,7 +88,7 @@ BodyMatcap = 'GunmetalAnodized'
 AuditSampledPoints = 64
 BezierPatchCount = 0
 BodyCount = 17
-CompileMilliseconds = 133.54801599999999
+CompileMilliseconds = 110.865182
 MeanAbsoluteErrorMeters = 3.8962753023952246e-08
 ParametricCurveCount = 316
 Percentile95ErrorMeters = 1.4901161193847656e-07
@@ -3510,7 +3510,7 @@ Profile = 'Sketch#63'
     [Steps.Extent]
     Literal = 0.0
 # === FRONTIER_BINARY_BOUNDARY ===
-                   # Frontier Two-Tier Hybrid .Space Container (Canonical PascalCase TOML Header)
+                           # Frontier Two-Tier Hybrid .Space Container (Canonical PascalCase TOML Header)
 ['.DocumentHeader']
 AuthoringWorkspace = 'Frontier.Geometry'
 BinaryAlignmentBytes = 64
