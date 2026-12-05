@@ -163,6 +163,28 @@ void MaterialWorkspaceSession::ToggleLayerSolo(std::size_t LayerIndex) noexcept
     DirtyPreviewRequested = true;
 }
 
+void MaterialWorkspaceSession::AssignLayerVisibility(std::size_t LayerIndex, bool Visible) noexcept
+{
+    auto& Recipe = AccessActiveRecipe();
+    if (LayerIndex >= Recipe.LayerStack.Layers.size()) return;
+    if (Recipe.LayerStack.Layers[LayerIndex].VisibilityEnabled == Visible) return;
+    Recipe.LayerStack.Layers[LayerIndex].VisibilityEnabled = Visible;
+    MaterialSpace::Dynamic::SynchronizeRecipeParameters(Recipe);
+    LastCompiledSignatureHash = MaterialSpace::Dynamic::CompileMaterialLayerStack(Recipe).StructuralHash;
+    DirtyPreviewRequested = true;
+}
+
+void MaterialWorkspaceSession::AssignLayerSolo(std::size_t LayerIndex, bool Solo) noexcept
+{
+    auto& Recipe = AccessActiveRecipe();
+    if (LayerIndex >= Recipe.LayerStack.Layers.size()) return;
+    if (Recipe.LayerStack.Layers[LayerIndex].SoloEnabled == Solo) return;
+    Recipe.LayerStack.Layers[LayerIndex].SoloEnabled = Solo;
+    MaterialSpace::Dynamic::SynchronizeRecipeParameters(Recipe);
+    LastCompiledSignatureHash = MaterialSpace::Dynamic::CompileMaterialLayerStack(Recipe).StructuralHash;
+    DirtyPreviewRequested = true;
+}
+
 void MaterialWorkspaceSession::TriggerViewportImpactPulse(Mathematics::Axis3D LocalHitDirection) noexcept
 {
     auto& Recipe = AccessActiveRecipe();

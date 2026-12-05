@@ -57,6 +57,8 @@ public:
     void DismissOverlays() noexcept;
     [[nodiscard]] bool QueryAnyOverlayOpen() const noexcept;
     [[nodiscard]] float QueryLastWellTopY() const noexcept { return LastWellTopY; }
+    [[nodiscard]] bool VerifyToolDeckSupport(const ToolDeckDirective& Directive) const noexcept;
+    void ExecuteToolDeckDirective(const ToolDeckDirective& Directive);
 
     void Render(
         PixelSpace&               Surface,
@@ -70,7 +72,6 @@ public:
 
 private:
     void UploadRgbaTexture(const std::vector<uint8_t>& RgbaPixels, uint32_t WidthPx, uint32_t HeightPx);
-    void ExecuteToolDeckDirective(const ToolDeckDirective& Directive);
 
     FractureViewportRenderer* Renderer          = nullptr;
     FractureViewportRenderer  FallbackRenderer  {};

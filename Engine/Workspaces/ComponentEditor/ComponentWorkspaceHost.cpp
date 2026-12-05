@@ -402,8 +402,8 @@ void ComponentWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& D
         else if (T == "select-origin")   Session.SelectOriginComponent();
         else if (T == "sequence-view")
         {
-            Session.ActiveCenterTab = (Session.ActiveCenterTab == CenterViewTab::ExecutionSequence)
-                ? CenterViewTab::Viewport : CenterViewTab::ExecutionSequence;
+            Session.ActiveCenterTab = Directive.ToggleOn
+                ? CenterViewTab::ExecutionSequence : CenterViewTab::Viewport;
         }
         else if (T == "compile")   Session.CompileActiveDocument();
         else if (T == "new-class") Session.CreateNewClassDocument();
@@ -420,7 +420,7 @@ void ComponentWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& D
     }
     else if (G == "simulate")
     {
-        if (T == "play") Session.ToggleSimulation();
+        if (T == "play" && Session.SimulationActive != Directive.ToggleOn) Session.ToggleSimulation();
         else if (T == "kick")
         {
             if (auto* Doc = Session.AccessActiveDocument())
@@ -432,14 +432,14 @@ void ComponentWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& D
             }
         }
         else if (T == "reset-motion") Session.ResetMotionKinematics();
-        else if (T == "drawer")       Session.DrawerExpanded = !Session.DrawerExpanded;
+        else if (T == "drawer")       Session.DrawerExpanded = Directive.ToggleOn;
     }
     else if (G == "navigate")
     {
         if      (T == "focus")     Session.FocusSelectedOrClass();
-        else if (T == "turntable") Session.RenderOptions.TurntableEnabled = !Session.RenderOptions.TurntableEnabled;
-        else if (T == "dot-floor") Session.RenderOptions.ShowDotFloor = !Session.RenderOptions.ShowDotFloor;
-        else if (T == "helpers")   Session.RenderOptions.ShowDebugHelpers = !Session.RenderOptions.ShowDebugHelpers;
+        else if (T == "turntable") Session.RenderOptions.TurntableEnabled = Directive.ToggleOn;
+        else if (T == "dot-floor") Session.RenderOptions.ShowDotFloor = Directive.ToggleOn;
+        else if (T == "helpers")   Session.RenderOptions.ShowDebugHelpers = Directive.ToggleOn;
     }
 }
 

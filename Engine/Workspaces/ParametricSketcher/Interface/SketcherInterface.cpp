@@ -22499,7 +22499,7 @@ bool ExecuteSketcherCommand(SketcherWorkspaceStatus& State, std::string_view Com
     if (CommandKey == "xray")      { ToggleXRay(State); return true; }
 
     // Navigate & viewport options
-    if (CommandKey == "fit")   { FrameSelection(State); return true; }
+    if (CommandKey == "fit")   { RefreshSketcherScene(State, false); FrameSelection(State); return true; }
     if (CommandKey == "ortho") { State.Camera.OrthographicEnabled = !State.Camera.OrthographicEnabled; Announce(State, State.Camera.OrthographicEnabled ? "Parallel projection" : "Perspective projection"); return true; }
     if (CommandKey == "grid")  { State.Style.GridEnabled = !State.Style.GridEnabled; return true; }
     if (CommandKey == "combs") { State.CombsEnabled = !State.CombsEnabled; return true; }

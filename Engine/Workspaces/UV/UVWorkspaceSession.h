@@ -209,6 +209,7 @@ public:
 
     void                             QueueDirective(UVCommandDirective Directive) noexcept;
     [[nodiscard]] UVCommandDirective ConsumePendingDirective() noexcept;
+    [[nodiscard]] UVCommandDirective QueryPendingDirective() const noexcept { return PendingDirective; }
 
     bool ExecuteDirective(
         UVCommandDirective            Directive,

@@ -235,6 +235,7 @@ struct BakingWorkspaceSession
         const std::filesystem::path&        ShaderDirectory = {});
 
     [[nodiscard]] bool EnsureGpuEngineReady();
+    [[nodiscard]] bool ResyncStudyPairToGpu();
 
     void ResetDefaults() noexcept;
     void ApplyQuickPreset(BakerQuickPreset Preset) noexcept;

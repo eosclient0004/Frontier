@@ -1123,6 +1123,10 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
     const std::string_view Group = Directive.Group->Key;
     const std::string_view Tool  = Directive.Tool->Key;
     auto& Outliner = Panes->Outliner;
+    if (Directive.Tool->Mode == ToolDeckToolMode::Tool)
+    {
+        Panes->Viewport.AccessToolShelf().SelectActiveTool(Group, Tool);
+    }
 
     // Leaving PivotEdit restores the previously chosen gizmo filter (unless the new directive is itself a transform mode).
     if (CanvasToolMode == SceneCanvasToolMode::PivotEdit && Group != "transform")
@@ -1176,6 +1180,7 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
     {
         if (Tool == "grid-snap")
         {
+            if (StickyGridSnapEnabled == Directive.ToggleOn) return;
             StickyGridSnapEnabled = Directive.ToggleOn;
             Panes->Viewport.ConfigureStickyGridSnap(StickyGridSnapEnabled);
             ++SceneToolMutationRevision;
@@ -1183,6 +1188,7 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
         }
         if (Tool == "surface-snap")
         {
+            if (StickySurfaceSnapEnabled == Directive.ToggleOn) return;
             StickySurfaceSnapEnabled = Directive.ToggleOn;
             if (StickySurfaceSnapEnabled)
             {
@@ -1194,7 +1200,9 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
         if (Tool == "world-space")
         {
             auto& Disp = Panes->Viewport.AccessDisplaySettings();
-            Disp.GizmoCoordinateSpaceIndex = Directive.ToggleOn ? 2u : 0u;
+            const uint32_t TargetSpace = Directive.ToggleOn ? 2u : 0u;
+            if (Disp.GizmoCoordinateSpaceIndex == TargetSpace) return;
+            Disp.GizmoCoordinateSpaceIndex = TargetSpace;
             WorldTransformGizmo.ConfigureCoordinateSpace(
                 static_cast<Editor::GizmoCoordinateSpace>(Disp.GizmoCoordinateSpaceIndex));
             SynchronizeShowcaseGizmoAnchor();
@@ -1288,6 +1296,7 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
         }
         else if (Tool == "isolate")
         {
+            const bool IsolateChanged = (Directive.ToggleOn != OutlinerIsolationActive);
             if (Directive.ToggleOn && !OutlinerIsolationActive)
             {
                 PreIsolateHiddenTokens.clear();
@@ -1302,7 +1311,7 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
             {
                 RestoreOutlinerIsolation();
             }
-            Mutated = true;
+            Mutated = IsolateChanged;
         }
         else if (Tool == "hide")
         {

@@ -74,6 +74,8 @@ struct MaterialWorkspaceSession
     void RemoveSelectedLayer();
     void ToggleLayerVisibility(std::size_t LayerIndex) noexcept;
     void ToggleLayerSolo(std::size_t LayerIndex) noexcept;
+    void AssignLayerVisibility(std::size_t LayerIndex, bool Visible) noexcept;
+    void AssignLayerSolo(std::size_t LayerIndex, bool Solo) noexcept;
     void TriggerViewportImpactPulse(Mathematics::Axis3D LocalHitDirection) noexcept;
     void AdvanceSimulationClock(double DeltaSeconds) noexcept;
     void RequestChannelSnapshotBake() noexcept;

@@ -587,7 +587,7 @@ constexpr std::array<ToolDeckToolEntry, 4u> kTools_7_1 = {{
     { "baked", "Baked", "Precomputed partition cells", "", "Box", ToolDeckToolMode::Tool, false },
     { "realtime", "Realtime", "Realtime fracture partition", "", "Sparkles", ToolDeckToolMode::Tool, false },
     { "run-partition", "Run partition", "Execute fracture partition on the active specimen", "Space", "Play", ToolDeckToolMode::Command, false },
-    { "simulate", "Simulate", "Play or pause the Jolt destruction timeline", "Shift+2", "FlaskConical", ToolDeckToolMode::Command, false },
+    { "simulate", "Simulate", "Play or pause the Jolt destruction timeline", "Shift+2", "Play", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckToolEntry, 6u> kTools_7_2 = {{
@@ -603,7 +603,7 @@ constexpr std::array<ToolDeckToolEntry, 4u> kTools_7_3 = {{
     { "reset-view", "Reset view", "Reset turntable camera", "F", "ScanSearch", ToolDeckToolMode::Command, false },
     { "view-top", "Top view", "Align turntable camera from above", "", "ArrowDown", ToolDeckToolMode::Command, false },
     { "view-front", "Front view", "Align turntable camera from the front", "", "Video", ToolDeckToolMode::Command, false },
-    { "view-right", "Right view", "Align turntable camera from the right side", "", "PanelsLeftRight", ToolDeckToolMode::Command, false },
+    { "view-right", "Right view", "Align turntable camera from the right side", "", "ArrowLeftRight", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckGroupEntry, 4u> kGroups_7 = {{
@@ -2615,6 +2615,12 @@ constexpr std::array<LucideSymbolEntry, 175u> kSymbols = {{
 
 namespace ToolDeckRepository
 {
+
+[[nodiscard]] bool QuerySymbolRegistered(std::string_view SymbolName) noexcept
+{
+    const LucideSymbolEntry* Symbol = FindSymbol(SymbolName);
+    return (Symbol != nullptr && std::string_view(Symbol->Name) == SymbolName);
+}
 
 std::span<const ToolDeckShelfEntry> QueryShelves() noexcept
 {

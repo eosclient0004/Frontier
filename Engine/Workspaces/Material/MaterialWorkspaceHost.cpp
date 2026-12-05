@@ -424,8 +424,8 @@ void MaterialWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Di
         if      (T == "add-procedural") Session.AppendProceduralLayer();
         else if (T == "add-transition") Session.AppendTransitionLayer();
         else if (T == "remove-layer")   Session.RemoveSelectedLayer();
-        else if (T == "toggle-visible") Session.ToggleLayerVisibility(Session.QuerySelectedLayerIndex());
-        else if (T == "toggle-solo")    Session.ToggleLayerSolo(Session.QuerySelectedLayerIndex());
+        else if (T == "toggle-visible") Session.AssignLayerVisibility(Session.QuerySelectedLayerIndex(), Directive.ToggleOn);
+        else if (T == "toggle-solo")    Session.AssignLayerSolo(Session.QuerySelectedLayerIndex(), Directive.ToggleOn);
         else if (T == "recompile")
         {
             Session.LastCompiledSignatureHash =
@@ -438,7 +438,7 @@ void MaterialWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Di
     {
         if (T == "playback")
         {
-            Session.PlaybackRunning = !Session.PlaybackRunning;
+            Session.PlaybackRunning = Directive.ToggleOn;
         }
         else if (T == "impact-pulse")
         {
@@ -471,8 +471,8 @@ void MaterialWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Di
         else if (T == "fit-view") Session.Camera = PreviewCameraSetup{};
         else if (T == "uv-checker")
         {
-            Session.ActiveRenderMode = (Session.ActiveRenderMode == PreviewRenderMode::UvChecker)
-                ? PreviewRenderMode::DirectStudioOpenPbr : PreviewRenderMode::UvChecker;
+            Session.ActiveRenderMode = Directive.ToggleOn
+                ? PreviewRenderMode::UvChecker : PreviewRenderMode::DirectStudioOpenPbr;
         }
         Session.DirtyPreviewRequested = true;
     }

@@ -764,6 +764,16 @@ void BakingWorkspaceSession::ApplyToolDeckDebugView(uint32_t ViewOrdinal) noexce
     }
 }
 
+bool BakingWorkspaceSession::ResyncStudyPairToGpu()
+{
+    if (!EnsureGpuEngineReady()) return false;
+    if (GpuStorage != nullptr)
+    {
+        GpuStorage->StudyUploadedToGpu = false;
+    }
+    return EnsureGpuEngineReady();
+}
+
 void BakingWorkspaceSession::AutoFitCageOffsets() noexcept
 {
     if (BakingActive) return;

@@ -261,6 +261,8 @@ bool BakingWorkspaceHost::VerifyToolDeckSupport(const ToolDeckDirective& Directi
 
 void BakingWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Directive)
 {
+    if (!VerifyToolDeckSupport(Directive)) return;
+
     if (Directive.Group == nullptr || Directive.Tool == nullptr)
     {
         return;
@@ -273,7 +275,7 @@ void BakingWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Dire
         const BakerTargetId Target = MapBakeToolToTarget(G, T);
         if (Target != BakerTargetId::Count && !Session.BakingActive)
         {
-            Session.ToggleTargetSelected(Target);
+            Session.SelectedTargets[static_cast<std::size_t>(Target)] = Directive.ToggleOn;
         }
         return;
     }
@@ -281,11 +283,11 @@ void BakingWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Dire
     if (G == "source")
     {
         if (Session.BakingActive) return;
-        if      (T == "high-to-low") { (void)Session.EnsureGpuEngineReady(); ViewportPane.InvalidateCachedFrames(); }
-        else if (T == "cage")        { Session.ShowCageOverlay = !Session.ShowCageOverlay; }
+        if      (T == "high-to-low") { (void)Session.ResyncStudyPairToGpu(); ViewportPane.InvalidateCachedFrames(); }
+        else if (T == "cage")        { Session.ShowCageOverlay = Directive.ToggleOn; }
         else if (T == "fit-cage")    { Session.AutoFitCageOffsets(); }
         else if (T == "ray-distance"){ Session.CycleRayDistance(); }
-        else if (T == "high-wire")   { Session.ShowHighWireOverlay = !Session.ShowHighWireOverlay; }
+        else if (T == "high-wire")   { Session.ShowHighWireOverlay = Directive.ToggleOn; }
         return;
     }
 
@@ -352,13 +354,13 @@ void BakingWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Dire
     {
         if (T == "compare")
         {
-            Session.CompareReferenceBaked = !Session.CompareReferenceBaked;
+            Session.CompareReferenceBaked = Directive.ToggleOn;
             Session.ViewportLayout = Session.CompareReferenceBaked
                 ? BakerViewportLayout::SplitView : BakerViewportLayout::ThreeDOnly;
         }
         else if (T == "histogram")
         {
-            Session.ShowHistogramOverlay = !Session.ShowHistogramOverlay;
+            Session.ShowHistogramOverlay = Directive.ToggleOn;
         }
         else if (T == "solo-channel")
         {

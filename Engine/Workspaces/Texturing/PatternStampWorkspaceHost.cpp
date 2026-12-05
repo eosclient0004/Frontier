@@ -502,7 +502,8 @@ void PatternStampWorkspaceHost::ExecuteCanvasCommandBridge(std::string_view Comm
     }
     else if (CommandTag == "save.svg")
     {
-        if (!ExportDocumentToSvgFile({}, &Diag) && !Diag.empty())
+        (void)ExportDocumentToSvgFile({}, &Diag);
+        if (!Diag.empty())
         {
             Session.StatusNotice = Diag;
         }
@@ -1024,6 +1025,10 @@ bool PatternStampWorkspaceHost::VerifyToolDeckSupport(const ToolDeckDirective& D
         {
             return Session.Mode == PatternStampWorkspaceMode::Pattern;
         }
+        if (T == "browse")
+        {
+            return BoundBrowserPanel != nullptr;
+        }
         return true;
     }
     return false;
@@ -1031,6 +1036,8 @@ bool PatternStampWorkspaceHost::VerifyToolDeckSupport(const ToolDeckDirective& D
 
 void PatternStampWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Directive)
 {
+    if (!VerifyToolDeckSupport(Directive)) return;
+
     const std::string_view G = (Directive.Group != nullptr) ? std::string_view(Directive.Group->Key) : std::string_view{};
     const std::string_view T = (Directive.Tool != nullptr) ? std::string_view(Directive.Tool->Key) : std::string_view{};
     const bool PatternMode = (Session.Mode == PatternStampWorkspaceMode::Pattern);
@@ -1060,7 +1067,8 @@ void PatternStampWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective
     else if (G == "modifiers")
     {
         PatternStampModifierCategory Category = PatternStampModifierCategory::NoiseScale;
-        if (EditableVector && ResolveModifierKey(T, Category))
+        if (EditableVector && ResolveModifierKey(T, Category) &&
+            Session.QueryModifierActiveOnSelectedLayer(Category) != Directive.ToggleOn)
         {
             (void)Session.ToggleModifierOnSelectedLayer(Category);
         }
@@ -1084,10 +1092,10 @@ void PatternStampWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective
         }
         if (T == "fill")
         {
-            if (auto* Sel = Session.InspectSelectedLayer())
+            if (auto* Sel = Session.InspectSelectedLayer(); Sel != nullptr && Sel->FillEnabled != Directive.ToggleOn)
             {
                 Session.PushUndoSnapshot();
-                Sel->FillEnabled = !Sel->FillEnabled;
+                Sel->FillEnabled = Directive.ToggleOn;
                 Session.BumpRevision();
                 Session.StatusNotice = Sel->FillEnabled ? "Layer fill enabled" : "Layer fill disabled";
             }
@@ -1095,7 +1103,7 @@ void PatternStampWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective
         else if (T == "mirror-layer")  (void)Session.MirrorSelectedLayerHorizontally();
         else if (T == "swap-colours")  (void)Session.SwapSelectedLayerTints();
         else if (T == "randomise")     (void)Session.RandomiseSelectedLayerPalette();
-        else if (T == "mask")          Session.ToggleSelectedLayerMask();
+        else if (T == "mask")          { if (const auto* Sel = Session.InspectSelectedLayer(); Sel != nullptr && Sel->Mask.Enabled != Directive.ToggleOn) { Session.ToggleSelectedLayerMask(); } }
     }
     else if (G == "layers")
     {
@@ -1105,7 +1113,7 @@ void PatternStampWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective
         else if (T == "add-folder") Session.AddLayer(PatternStampLayerCategory::Folder);
         else if (T == "duplicate" && VerifyToolDeckSupport(Directive)) (void)Session.DuplicateSelectedLayer();
         else if (T == "delete" && VerifyToolDeckSupport(Directive))    (void)Session.DeleteSelectedLayer();
-        else if (T == "mask" && EditableVector)                        Session.ToggleSelectedLayerMask();
+        else if (T == "mask" && EditableVector)                        { if (const auto* Sel = Session.InspectSelectedLayer(); Sel != nullptr && Sel->Mask.Enabled != Directive.ToggleOn) { Session.ToggleSelectedLayerMask(); } }
         else if (T == "swap-colours" && EditableVector)                (void)Session.SwapSelectedLayerTints();
         else if ((T == "move-up" || T == "move-down") && VerifyToolDeckSupport(Directive))
         {
@@ -1120,13 +1128,13 @@ void PatternStampWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective
         if (T == "resolution") Session.CycleResolution();
         else if (T == "tile-preview" && PatternMode)
         {
-            Session.ViewChannel = (Session.ViewChannel == PatternStampViewChannel::Seamless2x2)
-                ? PatternStampViewChannel::VectorSVG
-                : PatternStampViewChannel::Seamless2x2;
+            Session.ViewChannel = Directive.ToggleOn
+                ? PatternStampViewChannel::Seamless2x2
+                : PatternStampViewChannel::VectorSVG;
         }
         else if (T == "ghost-tiles" && PatternMode)
         {
-            Session.Document.ShowGhostTileBorders = !Session.Document.ShowGhostTileBorders;
+            Session.Document.ShowGhostTileBorders = Directive.ToggleOn;
         }
         else if (T == "save-vectorspace" || T == "save-stamp") ExecuteCanvasCommandBridge("save.vectorspace");
         else if (T == "export-svg")                            ExecuteCanvasCommandBridge("save.svg");

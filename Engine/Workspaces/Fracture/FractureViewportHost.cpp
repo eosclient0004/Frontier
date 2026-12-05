@@ -226,16 +226,16 @@ void FractureViewportHost::ConfigureToolDeckWorkspaceRequestCallback(ToolDeckWor
     ToolDeckWorkspaceCallback = std::move(Callback);
 }
 
+bool FractureViewportHost::VerifyToolDeckSupport(const ToolDeckDirective& Directive) const noexcept
+{
+    return BoundSession != nullptr && Directive.Workspace != nullptr && Directive.Group != nullptr &&
+           Directive.Tool != nullptr && std::string_view(Directive.Workspace->Key) == "Fracture";
+}
+
 void FractureViewportHost::ExecuteToolDeckDirective(const ToolDeckDirective& Directive)
 {
-    if (BoundSession == nullptr || Directive.Workspace == nullptr || Directive.Group == nullptr || Directive.Tool == nullptr)
-    {
-        return;
-    }
-    if (std::string_view(Directive.Workspace->Key) != "Fracture")
-    {
-        return;
-    }
+    if (!VerifyToolDeckSupport(Directive)) return;
+
     FractureWorkspaceSession& Session = *BoundSession;
     const std::string_view Group = Directive.Group->Key;
     const std::string_view Tool  = Directive.Tool->Key;

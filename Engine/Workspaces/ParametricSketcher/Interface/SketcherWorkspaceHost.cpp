@@ -776,6 +776,18 @@ void SketcherWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Di
     {
         return;
     }
+    if (Directive.Tool->Mode == ToolDeckToolMode::Toggle)
+    {
+        const std::string_view K = Directive.Tool->Key;
+        bool Current = false;
+        if      (K == "measure") Current = State.Measure.ActiveCondition;
+        else if (K == "section") Current = State.Section.ActiveCondition;
+        else if (K == "xray")    Current = State.Style.XRayEnabled;
+        else if (K == "ortho")   Current = State.Camera.OrthographicEnabled;
+        else if (K == "grid")    Current = State.Style.GridEnabled;
+        else if (K == "combs")   Current = State.CombsEnabled;
+        if (Current == Directive.ToggleOn) return;
+    }
     LastViewportRenderSignature = 0ull;
     (void)Sketcher::ExecuteSketcherCommand(State, Directive.Tool->Key);
 }

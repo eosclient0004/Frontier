@@ -99,6 +99,8 @@ namespace ToolDeckRepository
 [[nodiscard]] std::span<const ToolDeckWorkspaceEntry> QueryWorkspaces() noexcept;
 [[nodiscard]] const ToolDeckWorkspaceEntry*           FindWorkspace(std::string_view Key) noexcept;
 [[nodiscard]] const ToolDeckWorkspaceEntry*           FindWorkspaceForHost(ToolDeckHostSurface Surface) noexcept;
+// Returns true only when SymbolName resolves to an exact registered Lucide icon (never QuestionMark fallback).
+[[nodiscard]] bool                                      QuerySymbolRegistered(std::string_view SymbolName) noexcept;
 [[nodiscard]] uint32_t                                QueryWorkspaceOrdinal(const ToolDeckWorkspaceEntry& Workspace) noexcept;
 
 // 🧩 Strokes one 24x24 Lucide symbol scaled into SizePx at TopLeft with ViewBox-space StrokeWidth (1.7 tools, 1.6 picker rows).

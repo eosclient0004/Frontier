@@ -322,6 +322,8 @@ bool TexturePaintWorkspaceHost::VerifyToolDeckSupport(const ToolDeckDirective& D
 
 void TexturePaintWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Directive)
 {
+    if (!VerifyToolDeckSupport(Directive)) return;
+
     const std::string_view G = (Directive.Group != nullptr) ? std::string_view(Directive.Group->Key) : std::string_view{};
     const std::string_view T = (Directive.Tool != nullptr) ? std::string_view(Directive.Tool->Key) : std::string_view{};
 
@@ -351,14 +353,14 @@ void TexturePaintWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective
     }
     else if (G == "channels")
     {
-        if      (T == "colour")    Session.AssignPaintChannel(PaintSurfaceChannel::Albedo,    !Session.Brush.PaintChannels[static_cast<std::size_t>(PaintSurfaceChannel::Albedo)]);
-        else if (T == "roughness") Session.AssignPaintChannel(PaintSurfaceChannel::Roughness, !Session.Brush.PaintChannels[static_cast<std::size_t>(PaintSurfaceChannel::Roughness)]);
-        else if (T == "metallic")  Session.AssignPaintChannel(PaintSurfaceChannel::Metalness, !Session.Brush.PaintChannels[static_cast<std::size_t>(PaintSurfaceChannel::Metalness)]);
-        else if (T == "height")    Session.AssignPaintChannel(PaintSurfaceChannel::Height,    !Session.Brush.PaintChannels[static_cast<std::size_t>(PaintSurfaceChannel::Height)]);
+        if      (T == "colour")    Session.AssignPaintChannel(PaintSurfaceChannel::Albedo,    Directive.ToggleOn);
+        else if (T == "roughness") Session.AssignPaintChannel(PaintSurfaceChannel::Roughness, Directive.ToggleOn);
+        else if (T == "metallic")  Session.AssignPaintChannel(PaintSurfaceChannel::Metalness, Directive.ToggleOn);
+        else if (T == "height")    Session.AssignPaintChannel(PaintSurfaceChannel::Height,    Directive.ToggleOn);
     }
     else if (G == "project")
     {
-        if (T == "mirror") { Session.Brush.MirrorAcrossU = !Session.Brush.MirrorAcrossU; }
+        if (T == "mirror") { Session.Brush.MirrorAcrossU = Directive.ToggleOn; }
         else if (T == "stencil")  Session.SelectTool(PaintToolCategory::Stencil);
         else if (T == "decal")    Session.SelectTool(PaintToolCategory::Stamp);
         else if (T == "line")     Session.SelectTool(PaintToolCategory::Line);
