@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="540" viewBox="0 0 1300 540">
+<rect width="100%" height="100%" fill="#181a1e"/>
+<style>text{font-family:Arial,sans-serif}.title{fill:#f3f4f6;font-size:13px;font-weight:600}.meta{fill:#aeb4bd;font-size:11px}.tile{fill:#22262c;stroke:#414750;stroke-width:1}</style>
+<rect class="tile" x="5" y="5" width="250" height="260" rx="8"/>
+<text class="title" x="14" y="25">Sport marker cone · 9 in</text>
+<text class="meta" x="14" y="42">H 9 in · base 6.5 in</text>
+<rect x="116.379" y="223.905" width="27.2415" height="3" rx="2" fill="#ff741c" stroke="#111316" stroke-width="1"/>
+<path d="M 138.801 226 L 137.544 221.809 L 131.257 188.281 L 128.743 188.281 L 122.456 221.809 L 121.199 226 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<text class="meta" x="14" y="256">Editable feature tree · orange polymer prototype</text>
+<rect class="tile" x="265" y="5" width="250" height="260" rx="8"/>
+<text class="title" x="274" y="25">Sport marker cone · 12 in</text>
+<text class="meta" x="274" y="42">H 12 in · base 8 in</text>
+<rect x="373.236" y="223.492" width="33.528" height="3" rx="2" fill="#ff741c" stroke="#111316" stroke-width="1"/>
+<path d="M 401.106 226 L 399.43 220.555 L 391.572 175.708 L 388.428 175.708 L 380.57 220.555 L 378.894 226 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<text class="meta" x="274" y="256">Editable feature tree · orange polymer prototype</text>
+<rect class="tile" x="525" y="5" width="250" height="260" rx="8"/>
+<text class="title" x="534" y="25">Sport marker cone · 15 in</text>
+<text class="meta" x="534" y="42">H 15 in · base 9.5 in</text>
+<rect x="630.093" y="223.063" width="39.8145" height="3" rx="2" fill="#ff741c" stroke="#111316" stroke-width="1"/>
+<path d="M 663.621 226 L 661.525 219.301 L 651.886 163.135 L 648.114 163.135 L 638.475 219.301 L 636.379 226 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<text class="meta" x="534" y="256">Editable feature tree · orange polymer prototype</text>
+<rect class="tile" x="785" y="5" width="250" height="260" rx="8"/>
+<text class="title" x="794" y="25">Daytime low-speed cone · 18 in</text>
+<text class="meta" x="794" y="42">H 18 in · base 10.5 in</text>
+<rect x="887.997" y="221.809" width="44.0055" height="4.191" rx="2" fill="#ff741c" stroke="#111316" stroke-width="1"/>
+<path d="M 925.716 226 L 923.621 217.618 L 912.096 150.562 L 907.904 150.562 L 896.379 217.618 L 894.284 226 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<text class="meta" x="794" y="256">Editable feature tree · orange polymer prototype</text>
+<rect class="tile" x="1045" y="5" width="250" height="260" rx="8"/>
+<text class="title" x="1054" y="25">Slim traffic cone · 28 in</text>
+<text class="meta" x="1054" y="42">H 28 in · base 14 in</text>
+<rect x="1140.66" y="219.714" width="58.674" height="6.2865" rx="2" fill="#ff741c" stroke="#111316" stroke-width="1"/>
+<path d="M 1188.86 226 L 1187.18 213.427 L 1173.8 108.652 L 1166.2 108.652 L 1152.82 213.427 L 1151.14 226 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<text class="meta" x="1054" y="256">Editable feature tree · orange polymer prototype</text>
+<rect class="tile" x="5" y="275" width="250" height="260" rx="8"/>
+<text class="title" x="14" y="295">Economy traffic cone · 28 in</text>
+<text class="meta" x="14" y="312">H 28 in · base 14 in</text>
+<rect x="100.663" y="489.301" width="58.674" height="6.699" rx="2" fill="#ff741c" stroke="#111316" stroke-width="1"/>
+<path d="M 152.003 496 L 150.117 481.332 L 134.191 378.652 L 125.809 378.652 L 109.883 481.332 L 107.997 496 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<text class="meta" x="14" y="526">Editable feature tree · orange polymer prototype</text>
+<rect class="tile" x="265" y="275" width="250" height="260" rx="8"/>
+<text class="title" x="274" y="295">Reflective cone · 28 in</text>
+<text class="meta" x="274" y="312">H 28 in · base 14.5 in</text>
+<rect x="359.615" y="488.658" width="60.7695" height="7.3425" rx="2" fill="#ff741c" stroke="#111316" stroke-width="1"/>
+<path d="M 412.003 496 L 410.536 481.332 L 394.191 378.652 L 385.809 378.652 L 369.464 481.332 L 367.997 496 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<path d="M 379.529 418.466 L 383.532 393.321 L 396.468 393.321 L 400.471 418.466 Z" fill="#f4f5ef" stroke="#7a3519" stroke-width="0.8"/>
+<path d="M 375.526 443.613 L 378.195 426.849 L 401.805 426.849 L 404.474 443.613 Z" fill="#f4f5ef" stroke="#7a3519" stroke-width="0.8"/>
+<text class="meta" x="274" y="526">Editable feature tree · orange polymer prototype</text>
+<rect class="tile" x="525" y="275" width="250" height="260" rx="8"/>
+<text class="title" x="534" y="295">Weighted-base cone · 28 in</text>
+<text class="meta" x="534" y="312">H 28 in · base 15.75 in</text>
+<rect x="616.996" y="487.618" width="66.0082" height="8.382" rx="2" fill="#26292e" stroke="#111316" stroke-width="1"/>
+<path d="M 672.841 496 L 671.165 479.236 L 654.191 378.652 L 645.809 378.652 L 628.835 479.236 L 627.159 496 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<path d="M 639.148 418.466 L 643.391 393.321 L 656.609 393.321 L 660.852 418.466 Z" fill="#f4f5ef" stroke="#7a3519" stroke-width="0.8"/>
+<path d="M 634.905 443.613 L 637.734 426.849 L 662.266 426.849 L 665.095 443.613 Z" fill="#f4f5ef" stroke="#7a3519" stroke-width="0.8"/>
+<text class="meta" x="534" y="526">Editable feature tree · orange polymer prototype</text>
+<rect class="tile" x="785" y="275" width="250" height="260" rx="8"/>
+<text class="title" x="794" y="295">Heavy-duty cone · 36 in</text>
+<text class="meta" x="794" y="312">H 36 in · base 15.75 in</text>
+<rect x="876.996" y="487.618" width="66.0082" height="8.382" rx="2" fill="#ff741c" stroke="#111316" stroke-width="1"/>
+<path d="M 934.098 496 L 932.422 475.045 L 914.61 345.124 L 905.39 345.124 L 887.578 475.045 L 885.902 496 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<path d="M 899.989 384.938 L 903.437 359.793 L 916.563 359.793 L 920.011 384.938 Z" fill="#f4f5ef" stroke="#7a3519" stroke-width="0.8"/>
+<path d="M 896.542 410.084 L 898.84 393.32 L 921.16 393.32 L 923.458 410.084 Z" fill="#f4f5ef" stroke="#7a3519" stroke-width="0.8"/>
+<text class="meta" x="794" y="526">Editable feature tree · orange polymer prototype</text>
+<rect class="tile" x="1045" y="275" width="250" height="260" rx="8"/>
+<text class="title" x="1054" y="295">Tall striped cone · 42 in</text>
+<text class="meta" x="1054" y="312">H 42 in · base 20 in</text>
+<rect x="1128.09" y="485.522" width="83.82" height="10.4775" rx="2" fill="#ff741c" stroke="#111316" stroke-width="1"/>
+<path d="M 1199.34 496 L 1197.24 470.854 L 1176.29 319.978 L 1163.71 319.978 L 1142.76 470.854 L 1140.66 496 Z" fill="#ff741c" stroke="#7a3519" stroke-width="1.1"/>
+<path d="M 1158.53 357.697 L 1161.44 336.742 L 1178.56 336.742 L 1181.47 357.697 Z" fill="#ff9a38" stroke="#7a3519" stroke-width="0.8"/>
+<path d="M 1154.75 384.939 L 1157.66 363.984 L 1182.34 363.984 L 1185.25 384.939 Z" fill="#f4f5ef" stroke="#7a3519" stroke-width="0.8"/>
+<path d="M 1150.97 412.18 L 1153.88 391.225 L 1186.12 391.225 L 1189.03 412.18 Z" fill="#ff9a38" stroke="#7a3519" stroke-width="0.8"/>
+<path d="M 1147.18 439.422 L 1150.09 418.466 L 1189.91 418.466 L 1192.82 439.422 Z" fill="#f4f5ef" stroke="#7a3519" stroke-width="0.8"/>
+<text class="meta" x="1054" y="526">Editable feature tree · orange polymer prototype</text>
+<text x="12" y="538" fill="#98a1ac" font-family="Arial,sans-serif" font-size="9">Reference silhouettes only — not manufacturing drawings or FHWA/MUTCD compliance certification.</text>
+</svg>
