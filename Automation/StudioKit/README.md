@@ -26,7 +26,7 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 | Previews | `Content/Geometry/StudioKit/Previews/*.png` | Plus `StudioKitContactSheet.png`. |
 | Rig | the same `.glb`, plus `Links` and `Clips` in the manifest | One node per joint, one keyframe track per link. |
 
-## The 85 parts
+## The 86 parts
 
 **Camera** — four 2026-generation cine bodies, each a machined block with hard chamfers, a bored locking lens
 mount and a prime that runs down inside it: `CineCameraFlagship` (ALEXA 35 class, 186 x 149 x 132 mm body —
@@ -120,8 +120,10 @@ one horizontal X shaft with four diagonal cradle arms — twelve tyres captive b
 limiter bar, the whole rotor turning about the horizontal axis), `TwoPostVehicleLift` (Rotary-class symmetric
 two-post vehicle lift — safety-yellow columns on anchor-bolted base plates, carriages rising on the inner faces,
 four two-stage swing arms with rubber pads, overhead beam with conduit and pulldown cables, power unit with
-motor and control buttons). All three carousels and the lift are rigged and animated in the viewer
-(`Spin`, `CarouselRun` and `LiftCycle` clips), `HighBayLight` (finned UFO pendant with an opal diffuser,
+motor and control buttons), `CircularRotatorCrane` (original overhead body rotator — twin-rail floor gantry,
+ring-gear slew with four drive pods under an octagonal crown, telescopic mast, and an orange arch roll-yoke
+with sill grippers). All three carousels, the lift and the rotator are rigged and animated in the viewer
+(`Spin`, `CarouselRun`, `LiftCycle` and `RotatorCycle` clips), `HighBayLight` (finned UFO pendant with an opal diffuser,
 stem suspension and safety cable, live drop).
 
 **Aircraft** — three Second World War single-seat fighters, each **rigged**, each drawn from a table of

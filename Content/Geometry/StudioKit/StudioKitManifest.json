@@ -29583,6 +29583,236 @@
       ]
     },
     {
+      "Name": "CircularRotatorCrane",
+      "Title": "Circular Rotator Crane",
+      "Department": "Garage",
+      "Description": "Twin-rail overhead gantry \u00b7 slewing ring gear with drive pods \u00b7 telescopic mast \u00b7 roll yoke",
+      "Summary": "Overhead circular rotator crane for car bodies: travels a twin runway, yaws on its ring gear, lowers and rolls the yoke.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/CircularRotatorCrane.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/CircularRotatorCrane.glb",
+      "Wavefront": "Content/Geometry/StudioKit/CircularRotatorCrane.obj",
+      "Bodies": 166,
+      "Steps": 332,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 19484,
+      "Vertices": 19840,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Trolley",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -2.5,
+            0.5
+          ],
+          "Note": "trolley travel along the twin runway"
+        },
+        {
+          "Name": "Slew",
+          "Parent": "Trolley",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            4.61
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -180.0,
+            180.0
+          ],
+          "Note": "ring gear yaw"
+        },
+        {
+          "Name": "Mast",
+          "Parent": "Slew",
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -0.55,
+            0.15
+          ],
+          "Note": "telescopic mast stroke"
+        },
+        {
+          "Name": "Roll",
+          "Parent": "Mast",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            1.72
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -720.0,
+            720.0
+          ],
+          "Note": "yoke roll about the car longitudinal axis"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "RotatorCycle",
+          "Duration": 30.0,
+          "Loop": true,
+          "Note": "travel in, slew 90 degrees, lower, roll 360 degrees, raise, slew back, travel home",
+          "Tracks": {
+            "Trolley": [
+              [
+                0.0,
+                -2.2
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                25.0,
+                0.0
+              ],
+              [
+                28.0,
+                -2.2
+              ],
+              [
+                30.0,
+                -2.2
+              ]
+            ],
+            "Slew": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                6.0,
+                90.0
+              ],
+              [
+                22.0,
+                90.0
+              ],
+              [
+                25.0,
+                0.0
+              ],
+              [
+                30.0,
+                0.0
+              ]
+            ],
+            "Mast": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                10.0,
+                -0.4
+              ],
+              [
+                19.0,
+                -0.4
+              ],
+              [
+                22.0,
+                0.0
+              ],
+              [
+                30.0,
+                0.0
+              ]
+            ],
+            "Roll": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                16.0,
+                180.0
+              ],
+              [
+                19.0,
+                180.0
+              ],
+              [
+                22.0,
+                360.0
+              ],
+              [
+                30.0,
+                360.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        7260.0,
+        2560.0,
+        5680.0
+      ],
+      "Rest": [
+        7260.0,
+        2560.0,
+        5680.0
+      ],
+      "Minimum": [
+        -3.63,
+        -1.28,
+        0.0
+      ],
+      "Maximum": [
+        3.63,
+        1.28,
+        5.68
+      ]
+    },
+    {
       "Name": "RomanMerchantman",
       "Title": "Roman Merchantman",
       "Department": "Ships",

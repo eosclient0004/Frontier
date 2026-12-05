@@ -124,7 +124,14 @@ Eight garage/workshop props were added to the same Python catalogue, each dimens
 and verified to the same 0-fault standard (`InspectKit`), bringing the catalogue to **82 parts · 7,405 bodies ·
 1,693,586 triangles**. A follow-up batch added two rectangular-frame carousels rotating about the horizontal
 X axis (chain-carrier vertical and single-shaft horizontal-axle patterns), taking the catalogue to **84 parts ·
-7,817 bodies · 1,750,014 triangles**, still 0 assembly faults across the full catalogue:
+7,817 bodies · 1,750,014 triangles**, still 0 assembly faults across the full catalogue. A third batch rigged
+all three carousels for animation (`Spin` about the mast, `Spin` about the horizontal shaft, and a 14-link
+`CarouselRun` that walks the vertical carousel's carriers around the chain loop on lift/shift joint pairs) and
+added a two-post vehicle lift with a `LiftCycle` clip (arms swing out, carriages rise, lower, stow), taking the
+catalogue to **85 parts · 7,915 bodies · 1,759,286 triangles**. A fourth batch added an original circular
+rotator crane (twin-rail gantry, ring-gear slew, telescopic mast, roll yoke) with a 30 s `RotatorCycle`
+choreography — travel in, yaw 90°, lower, roll a full turn, raise, travel home — taking the catalogue to
+**86 parts · 8,081 bodies · 1,778,770 triangles**, still 0 assembly faults:
 
 | Part | Bodies | Triangles | Envelope (mm) | Mechanism |
 | :--- | ---: | ---: | :--- | :--- |
@@ -139,6 +146,7 @@ X axis (chain-carrier vertical and single-shaft horizontal-axle patterns), takin
 | `VerticalTyreCarousel` | `248` | `30,804` | `2740 x 1380 x 2890` | Rectangular portal frame, chain-driven carriers between top and bottom sprocket shafts (Vidir pattern), six three-tyre cradles, geared motor drive, animated `CarouselRun` loop |
 | `HorizontalAxleTyreCarousel` | `164` | `19,624` | `2356 x 2319 x 2710` | Rectangular portal frames, one horizontal X shaft, four diagonal cradle arms with pipe cradles and limiter bars, twelve tyres captive, animated `Spin` |
 | `TwoPostVehicleLift` | `98` | `9,272` | `3815 x 1779 x 3560` | Rotary-class symmetric two-post lift (SPO12 dimensions), travelling carriages, four two-stage swing arms, overhead beam, power unit; animated `LiftCycle` |
+| `CircularRotatorCrane` | `166` | `19,484` | `7260 x 2560 x 5680` | Original overhead body rotator: twin-rail gantry, trolley, ring-gear slew with drive pods and octagonal crown, telescopic mast, orange arch roll-yoke with sill grippers; animated `RotatorCycle` |
 
 Kernel note from this batch: cylinder/prism/block extrusions sweep from `Start` to `Height` (the `Height`
 argument is the end coordinate, not the length), so every builder here places frame origins at the start of

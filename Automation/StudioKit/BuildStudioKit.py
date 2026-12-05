@@ -53,7 +53,7 @@ from Parts.Fixtures import (                                                    
 from Parts.Garage import (BuildCordlessDrill, BuildHydraulicFloorJack,
                             BuildGasCylinderTrolley, BuildJackStandPair, BuildRollingToolCabinet, BuildTyreCarouselRack, BuildWorkbench,
                             BuildHighBayLight, BuildHorizontalAxleTyreCarousel,
-                            BuildVerticalTyreCarousel, BuildTwoPostVehicleLift)                                                  # noqa: E402,E501
+                            BuildVerticalTyreCarousel, BuildTwoPostVehicleLift, BuildCircularRotatorCrane)                                                  # noqa: E402,E501
 from Parts.Grip import (                                                                     # noqa: E402
     BuildAppleBox, BuildCableCoil, BuildCenturyStand, BuildCStandGripArm, BuildLightingTruss,
     BuildRoundReflector,
@@ -158,6 +158,7 @@ KitCatalogue = [
     ('Garage', BuildVerticalTyreCarousel),
     ('Garage', BuildHorizontalAxleTyreCarousel),
     ('Garage', BuildTwoPostVehicleLift),
+    ('Garage', BuildCircularRotatorCrane),
     ('Ships', BuildRomanMerchantman),
 ]
 
