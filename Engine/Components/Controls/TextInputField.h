@@ -67,7 +67,8 @@ namespace TextInputField
     const ControlPointer&  Pointer,
     float                  FontSize = 13.0f,
     float                  Opacity  = 1.0f,
-    const OptionalTooltip& Tooltip  = {}) noexcept;
+    const OptionalTooltip& Tooltip    = {},
+    bool                   Chromeless = false) noexcept;
 
 } // namespace TextInputField
 

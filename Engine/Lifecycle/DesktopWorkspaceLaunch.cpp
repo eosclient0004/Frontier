@@ -1590,7 +1590,8 @@ int LaunchDesktopWorkspace(
 
         bool ContinuousRefreshRequired = false;
 #if FRONTIER_EDITOR_ENABLED
-        if (PendingToolDeckHostSwitch.has_value() || PendingProjectBrowserReturn || StandaloneDeck.QueryOverlayOpen() ||
+        if (PendingToolDeckHostSwitch.has_value() || PendingProjectBrowserReturn ||
+            StandaloneDeck.QueryOverlayOpen() || StandaloneDeck.QueryAnimating() ||
             (EditorLoopPtr != nullptr && EditorLoopPtr->QueryToolDeckLevelSwitchPending()))
         {
             ContinuousRefreshRequired = true;
@@ -1598,6 +1599,10 @@ int LaunchDesktopWorkspace(
         else if (CurrentSurface == ActiveHostSurface::WorldEditorSurface && EditorLoopPtr)
         {
             ContinuousRefreshRequired = EditorLoopPtr->QueryRequiresContinuousRefresh();
+        }
+        else if (CurrentSurface == ActiveHostSurface::FractureWorkspaceSurface && FractureHostPtr)
+        {
+            ContinuousRefreshRequired = FractureHostPtr->QueryRequiresContinuousRefresh();
         }
         else if (StandaloneBrowserPtr != nullptr && StandaloneBrowserPtr->AccessPanel().QueryShelfAnimating())
         {
@@ -1903,7 +1908,9 @@ int LaunchDesktopWorkspace(
                 FullBounds.Width / HostUiScale,
                 FullBounds.Height / HostUiScale,
             };
-            FractureHostPtr->RenderStudio(StudioSurface, LogicalBounds, PtrInput, Dt);
+            FractureHostPtr->RenderStudio(
+                StudioSurface, LogicalBounds, PtrInput, Dt, HostUiScale,
+                StandaloneControlCentre.QueryOpen() || StandaloneDeck.QueryOverlayOpen());
             StandaloneControlCentre.Render(FullBounds, Dt, static_cast<float>(1.0 / Dt));
         }
         else if (CurrentSurface == ActiveHostSurface::ComponentEditorWorkspaceSurface && ComponentEditorHostPtr)

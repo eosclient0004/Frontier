@@ -46,7 +46,11 @@ public:
         PixelSpace&                       Surface,
         Rectangle2D                       WindowBounds,
         const ContentBrowserPointerInput& PointerInput,
-        double                            DeltaSeconds = 1.0 / 60.0) noexcept;
+        double                            DeltaSeconds = 1.0 / 60.0,
+        float                             HostUiScale  = 1.0f,
+        bool                              InputShielded = false) noexcept;
+
+    [[nodiscard]] bool QueryRequiresContinuousRefresh() const noexcept;
 
     [[nodiscard]] FractureWorkspaceSession&       AccessSession() noexcept       { return Session; }
     [[nodiscard]] const FractureWorkspaceSession& InspectSession() const noexcept { return Session; }

@@ -5422,7 +5422,8 @@ bool EditorLifecycle::QueryRequiresContinuousRefresh() noexcept
     if (ActiveAuthoringWorkspace == EditorAuthoringWorkspace::Scene &&
         (CameraInteractiveDrag || CameraLagSettling || RightMouseFlyActive ||
          PendingInteractionWorldRefresh || PendingInteractionGizmoRefresh ||
-         PendingInteractionSceneSync || PendingInitialLevelScreenshot))
+         PendingInteractionSceneSync || PendingInitialLevelScreenshot ||
+         (Workspaces.AccessActivePanes() != nullptr && Workspaces.AccessActivePanes()->Viewport.InspectToolShelf().QueryAnimating())))
     {
         return true;
     }
@@ -5447,14 +5448,9 @@ bool EditorLifecycle::QueryRequiresContinuousRefresh() noexcept
     }
     if (ActiveAuthoringWorkspace == EditorAuthoringWorkspace::Fracture)
     {
-        if (FractureWorkspaceHostPtr)
+        if (FractureWorkspaceHostPtr && FractureWorkspaceHostPtr->QueryRequiresContinuousRefresh())
         {
-            const auto& Session = FractureWorkspaceHostPtr->InspectSession();
-            if ((Session.ExecutionPhase != Frontier::ExecutionStripPhase::Edit && Session.Playing) ||
-                (Session.DiagnosticsSession.Visible && !Session.DiagnosticsSession.Paused))
-            {
-                return true;
-            }
+            return true;
         }
         return false;
     }

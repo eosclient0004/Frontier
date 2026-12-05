@@ -217,7 +217,7 @@ namespace TextInputField
 {
 
 ControlContact Construct(PixelSpace &Surface, Rectangle2D Bounds, TextEditBuffer &Editor, const ControlPointer &Pointer,
-                    float FontSize, float Opacity, const OptionalTooltip &Tooltip) noexcept
+                    float FontSize, float Opacity, const OptionalTooltip &Tooltip, bool Chromeless) noexcept
 {
     const ControlColorSet &Colors = ControlAppearance::Colors();
     ControlContact         Contact{};
@@ -229,8 +229,11 @@ ControlContact Construct(PixelSpace &Surface, Rectangle2D Bounds, TextEditBuffer
     const float     PadX   = 6.0f;
     const ColorQuad Border = Editor.Active ? Colors.Highlight : Colors.Stroke;
 
-    Surface.FillRectangle(Bounds, Colors.Field.Faded(Opacity).ToRgba8(), Radius);
-    ControlAppearance::ConstructRoundedOutline(Surface, Bounds, Border.Faded(Opacity), Radius, Editor.Active ? 1.5f : 1.0f);
+    if (!Chromeless)
+    {
+        Surface.FillRectangle(Bounds, Colors.Field.Faded(Opacity).ToRgba8(), Radius);
+        ControlAppearance::ConstructRoundedOutline(Surface, Bounds, Border.Faded(Opacity), Radius, Editor.Active ? 1.5f : 1.0f);
+    }
 
     Surface.PushClip(Bounds);
     const float TextY   = Bounds.Y + (Bounds.Height - FontSize) * 0.5f;

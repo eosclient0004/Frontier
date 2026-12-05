@@ -90,6 +90,7 @@ public:
     void TogglePicker() noexcept;
 
     [[nodiscard]] bool                        QueryOverlayOpen() const noexcept;
+    [[nodiscard]] bool                        QueryAnimating() const noexcept { return LastAnimating; }
     [[nodiscard]] ToolDeckHostSurface         QueryActiveHost() const noexcept { return ActiveHost; }
     [[nodiscard]] const ToolDeckWorkspaceEntry& QueryActiveWorkspace() const noexcept;
     [[nodiscard]] Rectangle2D                 QueryWorkspaceCapsuleBounds() const noexcept { return WorkspaceCapsuleBounds; }
@@ -172,6 +173,7 @@ private:
     double                                              HintHoverSeconds    = 0.0;
     float                                               SweepSeconds        = 0.0f;
     bool                                                ShortcutConsumed    = false;
+    bool                                                LastAnimating       = false;
     uint32_t                                            LastShownGroups     = 0u;
     uint32_t                                            LastFoldedGroups    = 0u;
 
@@ -180,10 +182,10 @@ private:
     Rectangle2D                                         LastDeckBounds         {};
     Rectangle2D                                         LastPaneBounds         {};
 
-    WorkspaceSwitchCallback                             OnWorkspaceSwitch {};
-    ToolDirectiveCallback                               OnToolDirective     {};
+    WorkspaceSwitchCallback                             WorkspaceSwitchSink {};
+    ToolDirectiveCallback                               ToolDirectiveSink     {};
     ToolSupportQuery                                    SupportQuery            {};
-    DebugSelectionCallback                              OnDebugSelection    {};
+    DebugSelectionCallback                              DebugSelectionSink    {};
     DebugOptionsQuery                                   DebugOptionsCallback    {};
     std::function<bool()>                               ExternalTextFocus       {};
 };

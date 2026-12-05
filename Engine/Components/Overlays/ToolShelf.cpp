@@ -94,12 +94,12 @@ void ToolShelf::ConfigureActiveHost(ToolDeckHostSurface Surface) noexcept
 
 void ToolShelf::ConfigureWorkspaceSwitchCallback(WorkspaceSwitchCallback Callback)
 {
-    OnWorkspaceSwitch = std::move(Callback);
+    WorkspaceSwitchSink = std::move(Callback);
 }
 
 void ToolShelf::ConfigureToolDirectiveCallback(ToolDirectiveCallback Callback)
 {
-    OnToolDirective = std::move(Callback);
+    ToolDirectiveSink = std::move(Callback);
 }
 
 void ToolShelf::ConfigureToolSupportQuery(ToolSupportQuery Callback)
@@ -109,7 +109,7 @@ void ToolShelf::ConfigureToolSupportQuery(ToolSupportQuery Callback)
 
 void ToolShelf::ConfigureDebugSelectionCallback(DebugSelectionCallback Callback)
 {
-    OnDebugSelection = std::move(Callback);
+    DebugSelectionSink = std::move(Callback);
 }
 
 void ToolShelf::ConfigureDebugOptionsQuery(DebugOptionsQuery Callback)
@@ -443,9 +443,9 @@ void ToolShelf::RequestWorkspace(uint32_t WorkspaceOrdinal)
         SweepSeconds = 0.70f;
     }
     ToolCluster::SeedWorkspaceMemory(Target, Memories[ActiveWorkspaceOrd]);
-    if (OnWorkspaceSwitch)
+    if (WorkspaceSwitchSink)
     {
-        OnWorkspaceSwitch(Target.HostSurface, Target);
+        WorkspaceSwitchSink(Target.HostSurface, Target);
     }
 }
 
@@ -540,9 +540,9 @@ void ToolShelf::DispatchInvocations(const std::vector<ToolDeckDirective>& Invoca
 {
     for (const ToolDeckDirective& Directive : Invocations)
     {
-        if (OnToolDirective)
+        if (ToolDirectiveSink)
         {
-            OnToolDirective(Directive);
+            ToolDirectiveSink(Directive);
         }
     }
 }
@@ -670,9 +670,9 @@ void ToolShelf::ProcessGlobalShortcuts(const PaneInputReading& Input, bool TextE
                 }
                 const ToolDeckDirective Directive = ToolCluster::InvokeTool(Workspace, G, T, Memory);
                 InOutConsumed = true;
-                if (OnToolDirective)
+                if (ToolDirectiveSink)
                 {
-                    OnToolDirective(Directive);
+                    ToolDirectiveSink(Directive);
                 }
                 return;
             }
@@ -1068,6 +1068,7 @@ ToolShelfResult ToolShelf::Construct(
             break;
         }
     }
+    LastAnimating = Result.Animating;
     return Result;
 }
 
@@ -1104,9 +1105,9 @@ bool ToolShelf::ConstructOverlays(
         {
             DebugOrdinals[ActiveWorkspaceOrd] = Chosen;
             DebugSheetOpen = false;
-            if (OnDebugSelection && DebugListWorkspace != nullptr && Chosen < ResolvedDebugList.size())
+            if (DebugSelectionSink && DebugListWorkspace != nullptr && Chosen < ResolvedDebugList.size())
             {
-                OnDebugSelection(*DebugListWorkspace, Chosen, ResolvedDebugList[Chosen]);
+                DebugSelectionSink(*DebugListWorkspace, Chosen, ResolvedDebugList[Chosen]);
             }
         }
         else if (Input.PrimaryPointer.Pressed && !Sheet.Contains(Cursor) && !DebugButtonBounds.Contains(Cursor))
@@ -1182,12 +1183,14 @@ bool ToolShelf::ConstructOverlays(
             PickerSearchEditor.Begin(PickerSearchEditor.Text);
         }
         const uint32_t LengthBefore = PickerSearchEditor.Length;
-        (void)TextInputField::Construct(OverlaySurface, InputRect, PickerSearchEditor, FindPointer, 12.0f);
+        (void)TextInputField::Construct(OverlaySurface, InputRect, PickerSearchEditor, FindPointer, 12.0f, 1.0f, {}, true);
         if (PickerSearchEditor.Length == 0u)
         {
+            OverlaySurface.PushClip(InputRect);
             OverlaySurface.Text(
-                { InputRect.X + 1.0f, FindBox.Y + 10.0f }, 12.0f,
+                { InputRect.X + 6.0f, FindBox.Y + 10.5f }, 12.0f,
                 ColorRgba{ 98u, 98u, 98u, 255u }, "Find a workspace or tool");
+            OverlaySurface.PopClip();
         }
         if (PickerSearchEditor.Length != LengthBefore || TrimmedLower(PickerSearchEditor.Text) != LastNeedle)
         {
@@ -1420,6 +1423,15 @@ bool ToolShelf::ConstructOverlays(
     {
         ToolCluster::ConstructHintTip(OverlaySurface, PaneBounds, HintTool);
         AnyConstructed = true;
+    }
+
+    if (HintTool.Tool != nullptr && !QueryOverlayOpen() && HintHoverSeconds < ToolClusterMetrics::HintDelaySeconds)
+    {
+        LastAnimating = true;
+    }
+    if (DropdownSelector::QueryAnyScrollAnimating())
+    {
+        LastAnimating = true;
     }
 
     return AnyConstructed;

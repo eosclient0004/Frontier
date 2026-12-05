@@ -110,7 +110,9 @@ void FractureWorkspaceHost::RenderStudio(
     PixelSpace&                       Surface,
     Rectangle2D                       WindowBounds,
     const ContentBrowserPointerInput& PointerInput,
-    double                            DeltaSeconds) noexcept
+    double                            DeltaSeconds,
+    float                             HostUiScale,
+    bool                              InputShielded) noexcept
 {
     // Project Zero root backdrop (#090909)
     Surface.FillRectangle(WindowBounds, ColorRgba { 9u, 9u, 9u, 255u }, 0.0f);
@@ -176,7 +178,22 @@ void FractureWorkspaceHost::RenderStudio(
         FullInput.WheelDeltaY    = PointerInput.WheelDeltaY;
         if (ImGui::GetCurrentContext() != nullptr)
         {
-            FullInput = WorkspaceAppearance::CaptureImGuiStandaloneInput(WindowBounds, 1.0f);
+            const float SafeScale = std::max(0.25f, HostUiScale);
+            const Rectangle2D PhysicalBounds {
+                WindowBounds.X * SafeScale,
+                WindowBounds.Y * SafeScale,
+                WindowBounds.Width * SafeScale,
+                WindowBounds.Height * SafeScale,
+            };
+            if (!InputShielded)
+            {
+                FullInput = WorkspaceAppearance::CaptureImGuiStandaloneInput(PhysicalBounds, SafeScale);
+            }
+            else
+            {
+                FullInput.PrimaryPointer.Enabled = false;
+                FullInput.WheelDeltaY            = 0.0f;
+            }
         }
         Viewport.Render(Surface, ViewportBody, Session, Pointer, PointerInput.WheelDeltaY, &FullInput, DeltaSeconds);
     }
@@ -195,6 +212,17 @@ void FractureWorkspaceHost::RenderStudio(
         }
         Inspector.Render(Surface, { DockRect.X, DockRect.Y + TabH, DockRect.Width, DockRect.Height - TabH }, Session, Pointer, PointerInput.WheelDeltaY);
     }
+}
+
+bool FractureWorkspaceHost::QueryRequiresContinuousRefresh() const noexcept
+{
+    if ((Session.ExecutionPhase != Frontier::ExecutionStripPhase::Edit && Session.Playing) ||
+        (Session.DiagnosticsSession.Visible && !Session.DiagnosticsSession.Paused) ||
+        Viewport.InspectToolShelf().QueryAnimating())
+    {
+        return true;
+    }
+    return false;
 }
 
 } // namespace Frontier::Workspaces::Fracture

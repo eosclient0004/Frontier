@@ -2314,7 +2314,7 @@ void OutlinerPanel::Render(
                 }
                 case OutlinerDirectiveAction::DuplicateSingle:
                 {
-                    if (TargetPresent)
+                    if (TargetPresent && !TargetEntry->DuplicateProtected)
                     {
                         if (DuplicateOverrideCallback) DuplicateOverrideCallback(TargetEntry->Token);
                         else DuplicateSlot(TargetEntry->Token);
