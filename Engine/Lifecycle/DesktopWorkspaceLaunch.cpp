@@ -411,6 +411,13 @@ int LaunchDesktopWorkspace(
             InitialOptions.OpenProjectBrowser = false;
             InitialOptions.WindowTitle        = "Frontier Parametric Sketcher";
         }
+        else if (Arg == "--standalone-component" || Arg == "--workspace=component" || Arg == "--workspace=component-editor" || Arg == "--component-editor" || Arg == "--component")
+        {
+            InitialOptions.OpenWorldEditor       = false;
+            InitialOptions.OpenProjectBrowser    = false;
+            InitialOptions.OpenComponentEditor   = true;
+            InitialOptions.WindowTitle           = "Frontier Component Editor";
+        }
         else if (Arg == "--project-browser")
         {
             InitialOptions.OpenProjectBrowser = true;
@@ -543,6 +550,10 @@ int LaunchDesktopWorkspace(
     else if (StandaloneFractureLaunch)
     {
         CurrentSurface = ActiveHostSurface::FractureWorkspaceSurface;
+    }
+    else if (InitialOptions.OpenComponentEditor && !InitialOptions.OpenWorldEditor && !InitialOptions.OpenProjectBrowser)
+    {
+        CurrentSurface = ActiveHostSurface::ComponentEditorWorkspaceSurface;
     }
     else if (StandaloneSketcherLaunch)
     {
@@ -1227,6 +1238,19 @@ int LaunchDesktopWorkspace(
             }
             ControlAppearance::ConfigureTheme(StandaloneControlCentre.QueryThemeRepository());
             ComponentEditorHostPtr->AttachVulkanDevice(DeviceInterchange, CompiledShaderDir, RepositoryRootPath);
+            ComponentEditorHostPtr->ConfigureToolDeckWorkspaceSwitchSink(
+                [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+                {
+                    if (Surface != ToolDeckHostSurface::None)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key, {} };
+                    }
+                });
+            ComponentEditorHostPtr->ConfigureProjectReturnSink(
+                [&]()
+                {
+                    PendingProjectBrowserReturn = true;
+                });
             ComponentEditorHostReady = true;
         }
         return true;
@@ -1315,6 +1339,19 @@ int LaunchDesktopWorkspace(
                 SketcherDockPtr->ActiveTabMetrics(),
                 StandaloneControlCentre.QueryThemeRepository());
             SketcherHostPtr->RegisterDockPanes(*SketcherDockPtr);
+            SketcherHostPtr->ConfigureToolDeckWorkspaceSwitchSink(
+                [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+                {
+                    if (Surface != ToolDeckHostSurface::None)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key, {} };
+                    }
+                });
+            SketcherHostPtr->ConfigureProjectReturnSink(
+                [&]()
+                {
+                    PendingProjectBrowserReturn = true;
+                });
             SketcherHostReady = true;
         }
         return true;
@@ -1705,7 +1742,9 @@ int LaunchDesktopWorkspace(
             CurrentSurface == ActiveHostSurface::BakingWorkspaceSurface ||
             CurrentSurface == ActiveHostSurface::PatternWorkspaceSurface ||
             CurrentSurface == ActiveHostSurface::StampWorkspaceSurface ||
-            CurrentSurface == ActiveHostSurface::MaterialWorkspaceSurface)
+            CurrentSurface == ActiveHostSurface::MaterialWorkspaceSurface ||
+            CurrentSurface == ActiveHostSurface::SketcherWorkspaceSurface ||
+            CurrentSurface == ActiveHostSurface::ComponentEditorWorkspaceSurface)
         {
             return 0.0f;
         }
@@ -1830,6 +1869,14 @@ int LaunchDesktopWorkspace(
                   TexturePaintHostPtr->InspectToolDeckFrame().QueryAnimating()) ||
                  (CurrentSurface == ActiveHostSurface::UvWorkspaceSurface && UVHostPtr &&
                   UVHostPtr->InspectToolDeckFrame().QueryAnimating()) ||
+                 (CurrentSurface == ActiveHostSurface::SketcherWorkspaceSurface && SketcherHostPtr &&
+                  (SketcherHostPtr->InspectToolDeckFrame().QueryAnimating() ||
+                   SketcherHostPtr->InspectState().Bevel.ActiveCondition ||
+                   SketcherHostPtr->InspectState().Drawing.ActiveCondition)) ||
+                 (CurrentSurface == ActiveHostSurface::ComponentEditorWorkspaceSurface && ComponentEditorHostPtr &&
+                  (ComponentEditorHostPtr->InspectToolDeckFrame().QueryAnimating() ||
+                   ComponentEditorHostPtr->InspectSession().SimulationActive ||
+                   ComponentEditorHostPtr->InspectSession().RenderOptions.TurntableEnabled)) ||
                  (CurrentSurface == ActiveHostSurface::MaterialWorkspaceSurface && MaterialHostPtr &&
                   (MaterialHostPtr->InspectSession().PlaybackRunning ||
                    MaterialHostPtr->InspectToolDeckFrame().QueryAnimating())) ||
@@ -2190,6 +2237,9 @@ int LaunchDesktopWorkspace(
                 FullBounds.Width / HostUiScale,
                 std::max(120.0f, FullBounds.Height / HostUiScale - DeckInsetLogical),
             };
+            ComponentEditorHostPtr->ConfigureTopCenterReservedBounds(StandaloneControlCentre.QueryTabPhysicalBounds());
+            ComponentEditorHostPtr->ConfigureExternalBlocking(StandaloneControlCentre.QueryOpen());
+            ComponentEditorHostPtr->RequestSharedCentreShell(true);
             ComponentEditorHostPtr->RenderWorkspace(StudioSurface, LogicalBounds, PtrInput, Dt);
             StandaloneControlCentre.Render(ContentHostBounds, Dt, static_cast<float>(1.0 / Dt));
             PresentStandaloneDeckBar(FullBounds, HostUiScale, Dt);
@@ -2220,12 +2270,19 @@ int LaunchDesktopWorkspace(
                 WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryTabPhysicalBounds());
             }
             SketcherHostPtr->BeginFrame(Dt);
+            SketcherDockPtr->ConfigureTopCenterReservedBounds(StandaloneControlCentre.QueryTabPhysicalBounds());
             if (SketcherHostPtr->QueryViewportMaximized())
             {
+                SketcherHostPtr->EnableSharedChromeForViewports(false);
                 SketcherHostPtr->RenderFullscreenViewport(FullBounds.Width, FullBounds.Height, QueryStandaloneDeckInset());
             }
             else
             {
+                (void)SketcherHostPtr->PresentSharedCentreShell(
+                    SketcherDockPtr->InspectCentralViewportRegion(Components::HostWindowToken{ 0u }),
+                    HostUiScale,
+                    Dt,
+                    StandaloneControlCentre.QueryOpen());
                 SketcherDockPtr->PresentWindowImGuiPanes(Components::HostWindowToken{ 0u }, nullptr, false, QueryStandaloneDeckInset());
             }
             SketcherHostPtr->EndFrame(Dt, true, true);
@@ -2526,6 +2583,8 @@ int LaunchDesktopWorkspace(
     }
     if (SketcherHostReady && SketcherHostPtr && SketcherDockPtr)
     {
+        SketcherHostPtr->EnableSharedChromeForViewports(false);
+        if (ComponentEditorHostPtr) ComponentEditorHostPtr->EnableSharedChromeForViewports(false);
         SketcherHostPtr->Finalize();
         SketcherDockPtr->Finalize();
     }

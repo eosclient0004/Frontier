@@ -1022,33 +1022,68 @@ constexpr std::array<const char*, 5u> kDebug_15 = {{
     "Length",
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_16_0 = {{
-    { "select", "Select", "Pick sketch curves and control points", "Q", "MousePointer2", ToolDeckToolMode::Tool, false },
-    { "line", "Line", "Place line segments", "L", "Slash", ToolDeckToolMode::Tool, false },
-    { "arc", "Arc", "Place three-point arcs", "A", "CircleDashed", ToolDeckToolMode::Tool, false },
-    { "spline", "Spline", "Place NURBS control points", "S", "Spline", ToolDeckToolMode::Tool, false },
+// Sketcher deck entries intentionally carry no single-letter deck shortcuts: Sketcher::ApplyShortcuts
+// already owns A/Q/W/S (sketches), E/B/C/Q (solid ops), G/R/S (modal transforms), D (dimensions) and
+// Space (frame selection). Deck clicks, Shift+digit DEBUG chords and Row 2 sheets dispatch through
+// ExecuteSketcherCommand into the exact same native session entry points without stealing modal keys.
+constexpr std::array<ToolDeckToolEntry, 7u> kTools_16_0 = {{
+    { "select", "Select", "Clear active sketch tool and pick bodies, faces, edges or curves (Esc)", "", "MousePointer2", ToolDeckToolMode::Tool, false },
+    { "line", "Line", "Polyline through clicks, closes on first point (A)", "", "Slash", ToolDeckToolMode::Tool, false },
+    { "rectangle", "Rectangle", "Corner or centre rectangle (Q)", "", "Square", ToolDeckToolMode::Tool, false },
+    { "circle", "Circle", "Centre + rim circle (W)", "", "Circle", ToolDeckToolMode::Tool, false },
+    { "arc", "Arc", "Three-point arc", "", "CircleDashed", ToolDeckToolMode::Tool, false },
+    { "spline", "Spline", "Hermite / Bezier / NURBS / cubic curve (S)", "", "Spline", ToolDeckToolMode::Tool, false },
+    { "polygon", "Polygon", "Regular N-gon (+ / - sides)", "", "Hexagon", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 2u> kTools_16_1 = {{
-    { "extrude", "Extrude", "Extrude closed profile into B-rep solid", "E", "Box", ToolDeckToolMode::Command, false },
-    { "revolve", "Revolve", "Revolve profile around an axis", "R", "RotateCw", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 7u> kTools_16_1 = {{
+    { "extrude", "Extrude", "Extrude picked faces or closed sketch (E)", "", "Box", ToolDeckToolMode::Command, false },
+    { "revolve", "Revolve", "Revolve profile around an axis (Shift+R)", "", "RotateCw", ToolDeckToolMode::Command, false },
+    { "fillet", "Fillet", "Round picked edges (B)", "", "CircleDot", ToolDeckToolMode::Command, false },
+    { "chamfer", "Chamfer", "Bevel picked edges flat (C on edges)", "", "Diamond", ToolDeckToolMode::Command, false },
+    { "boolean", "Boolean", "Union / difference / intersect bodies (Q)", "", "Group", ToolDeckToolMode::Command, false },
+    { "loft", "Loft", "Loft through picked section curves (L)", "", "Layers", ToolDeckToolMode::Command, false },
+    { "pipe", "Pipe", "Sweep a profile along a rail curve (P)", "", "Route", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 1u> kTools_16_2 = {{
-    { "fit", "Fit view", "Frame all sketch geometry", "F", "ScanSearch", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 4u> kTools_16_2 = {{
+    { "move", "Move", "Modal translate + translate gizmo (G)", "", "Move", ToolDeckToolMode::Tool, false },
+    { "rotate", "Rotate", "Modal rotate + rotate gizmo (R)", "", "Rotate3d", ToolDeckToolMode::Tool, false },
+    { "scale", "Scale", "Modal scale + scale gizmo (S)", "", "Scale3d", ToolDeckToolMode::Tool, false },
+    { "dimension", "Dimension", "Place or edit exact CAD dimensions (D)", "", "Ruler", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<ToolDeckGroupEntry, 3u> kGroups_16 = {{
+constexpr std::array<ToolDeckToolEntry, 5u> kTools_16_3 = {{
+    { "trim", "Trim", "Trim curves at intersections (T)", "", "Scissors", ToolDeckToolMode::Command, false },
+    { "constrain", "Constrain", "Add sketch geometric constraints (K)", "", "Anchor", ToolDeckToolMode::Command, false },
+    { "measure", "Measure", "Exact distance / radius / angle card (I)", "", "Gauge", ToolDeckToolMode::Toggle, false },
+    { "section", "Section", "Section plane with capped solids (Alt+S)", "", "Split", ToolDeckToolMode::Toggle, false },
+    { "xray", "X-Ray", "Ghost faces and pick through occluders (Alt+Z)", "", "Scan", ToolDeckToolMode::Toggle, false },
+}};
+
+constexpr std::array<ToolDeckToolEntry, 4u> kTools_16_4 = {{
+    { "fit", "Fit view", "Frame selection, or all geometry when nothing is picked (Space)", "", "ScanSearch", ToolDeckToolMode::Command, false },
+    { "ortho", "Parallel", "Toggle parallel / perspective projection (Keypad 5)", "", "Video", ToolDeckToolMode::Toggle, false },
+    { "grid", "Grid", "Show drawing-plane grid", "", "Grid2x2", ToolDeckToolMode::Toggle, false },
+    { "combs", "Curvature combs", "Draw curvature combs on picked curves", "", "Waves", ToolDeckToolMode::Toggle, false },
+}};
+
+constexpr std::array<ToolDeckGroupEntry, 5u> kGroups_16 = {{
     { "sketch", "Sketch", 1, kTools_16_0 },
-    { "solid", "Solid", 2, kTools_16_1 },
-    { "navigate", "Navigate", 3, kTools_16_2 },
+    { "solid", "Solid", 1, kTools_16_1 },
+    { "transform", "Transform", 2, kTools_16_2 },
+    { "edit", "Edit", 2, kTools_16_3 },
+    { "navigate", "Navigate", 3, kTools_16_4 },
 }};
 
-constexpr std::array<const char*, 4u> kDebug_16 = {{
-    "Shaded",
+constexpr std::array<const char*, 7u> kDebug_16 = {{
+    "Shaded + edges",
     "Wireframe",
-    "Curvature",
-    "Normals",
+    "Zebra stripes",
+    "X-Ray",
+    "Surface only",
+    "Curvature combs",
+    "Section cut",
 }};
 
 constexpr std::array<ToolDeckToolEntry, 3u> kTools_17_0 = {{
@@ -1096,27 +1131,60 @@ constexpr std::array<const char*, 5u> kDebug_17 = {{
     "Triangles",
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_18_0 = {{
-    { "select", "Select", "Pick component parts", "Q", "MousePointer2", ToolDeckToolMode::Tool, false },
-    { "move", "Move", "Translate component part", "W", "Move", ToolDeckToolMode::Tool, false },
-    { "rotate", "Rotate", "Rotate component part", "E", "Rotate3d", ToolDeckToolMode::Tool, false },
-    { "scale", "Scale", "Scale component part", "R", "Scale3d", ToolDeckToolMode::Tool, false },
+constexpr std::array<ToolDeckToolEntry, 2u> kTools_18_0 = {{
+    { "pick", "Pick & orbit", "Click component part; drag orbits camera", "Q", "MousePointer2", ToolDeckToolMode::Tool, false },
+    { "pan", "Pan", "Left-drag pans the assembly camera", "H", "Hand", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 1u> kTools_18_1 = {{
-    { "focus", "Focus", "Frame selected component part", "F", "Focus", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 7u> kTools_18_1 = {{
+    { "duplicate", "Duplicate", "Duplicate selected component part (Ctrl+D)", "", "Copy", ToolDeckToolMode::Command, false },
+    { "delete", "Delete", "Remove selected non-root component part (Delete)", "", "Trash2", ToolDeckToolMode::Command, false },
+    { "reset-transform", "Reset transform", "Zero location & rotation, unit scale on selected part", "", "RefreshCw", ToolDeckToolMode::Command, false },
+    { "select-origin", "Select root", "Select the class spatial origin", "", "Crosshair", ToolDeckToolMode::Command, false },
+    { "sequence-view", "Sequence", "Show assembly execution sequence instead of 3D canvas", "", "ListOrdered", ToolDeckToolMode::Toggle, false },
+    { "compile", "Compile", "Compile active component class payload", "", "Check", ToolDeckToolMode::Command, false },
+    { "new-class", "New class", "Create a new component class document tab", "", "Plus", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<ToolDeckGroupEntry, 2u> kGroups_18 = {{
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_18_2 = {{
+    { "add-pivot", "Pivot", "Add a local transform pivot", "", "Axis3d", ToolDeckToolMode::Command, false },
+    { "add-constraint", "Constraint", "Add a Jolt physics constraint", "", "Link", ToolDeckToolMode::Command, false },
+    { "add-light", "Light", "Add a point / spot / area light", "", "Lightbulb", ToolDeckToolMode::Command, false },
+    { "add-camera", "Camera", "Add a pilotable component camera", "", "Camera", ToolDeckToolMode::Command, false },
+    { "add-collider", "Collider", "Add a Jolt collision volume proxy", "", "Box", ToolDeckToolMode::Command, false },
+    { "add-body", "Rigid body", "Add a Jolt rigid body dynamics driver", "", "Weight", ToolDeckToolMode::Command, false },
+}};
+
+constexpr std::array<ToolDeckToolEntry, 4u> kTools_18_3 = {{
+    { "play", "Simulate", "Run or pause live Jolt / powertrain preview", "Space", "Play", ToolDeckToolMode::Toggle, false },
+    { "kick", "Kick joint", "Impulse selected constraint (or root) to test articulation", "", "Zap", ToolDeckToolMode::Command, false },
+    { "reset-motion", "Reset motion", "Reset vehicle telemetry, springs and edit pose", "", "RotateCcw", ToolDeckToolMode::Command, false },
+    { "drawer", "Payload drawer", "Expand or collapse compiled payload drawer", "", "Columns2", ToolDeckToolMode::Toggle, false },
+}};
+
+constexpr std::array<ToolDeckToolEntry, 4u> kTools_18_4 = {{
+    { "focus", "Focus", "Frame selected component part or whole class (F)", "F", "Focus", ToolDeckToolMode::Command, false },
+    { "turntable", "Turntable", "Slowly orbit the assembly for inspection", "", "Orbit", ToolDeckToolMode::Toggle, false },
+    { "dot-floor", "Dot floor", "Show studio dot-grid ground plane", "", "Grid2x2", ToolDeckToolMode::Toggle, false },
+    { "helpers", "Helpers", "Draw joint / light / camera debug volumes", "", "Shapes", ToolDeckToolMode::Toggle, false },
+}};
+
+constexpr std::array<ToolDeckGroupEntry, 5u> kGroups_18 = {{
     { "select", "Select", 1, kTools_18_0 },
-    { "navigate", "Navigate", 3, kTools_18_1 },
+    { "edit", "Edit", 1, kTools_18_1 },
+    { "add", "Add", 2, kTools_18_2 },
+    { "simulate", "Simulate", 2, kTools_18_3 },
+    { "navigate", "Navigate", 3, kTools_18_4 },
 }};
 
-constexpr std::array<const char*, 4u> kDebug_18 = {{
+constexpr std::array<const char*, 7u> kDebug_18 = {{
     "Lit",
-    "Wireframe",
-    "Colliders",
-    "Joints",
+    "Unlit",
+    "Tri density",
+    "Normals",
+    "UV checker",
+    "LOD clusters",
+    "Collision",
 }};
 
 constexpr std::array<ToolDeckToolEntry, 4u> kTools_19_0 = {{

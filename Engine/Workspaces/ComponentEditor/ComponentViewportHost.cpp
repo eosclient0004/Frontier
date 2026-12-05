@@ -86,6 +86,9 @@ void ComponentViewportHost::Render(
     const ControlPointer& Ptr = Input.PrimaryPointer;
     const float PadX = 14.0f;
 
+    const auto Metrics = Doc->ClassDefinition.Storage.ComputeSummaryMetrics();
+    if (!SharedChromeActive)
+    {
     // 1. Class Header Bar (52px)
     const Rectangle2D HeaderRect { Bounds.X, Bounds.Y, Bounds.Width, 54.0f };
     Surface.FillRectangle(HeaderRect, WorkspaceSurfaceColors::DockBackground, 0.0f);
@@ -102,7 +105,6 @@ void ComponentViewportHost::Render(
         Surface, FontWeightClass::SemiBold, { ClassIconTile.Right() + 10.0f, HeaderRect.Y + 9.0f }, 13.5f,
         WorkspaceSurfaceColors::PrimaryInk, Doc->ClassDefinition.Title);
 
-    const auto Metrics = Doc->ClassDefinition.Storage.ComputeSummaryMetrics();
     char SubBuf[96] {};
     std::snprintf(
         SubBuf, sizeof(SubBuf), "Component class · Role %s · %u components",
@@ -191,8 +193,12 @@ void ComponentViewportHost::Render(
         Session.RenderOptions.ShowDotFloor = !Session.RenderOptions.ShowDotFloor;
     }
 
+    }
+
     // 3. Main Canvas Area
-    const Rectangle2D CanvasRect { Bounds.X, BarRect.Bottom(), Bounds.Width, std::max(140.0f, Bounds.Bottom() - BarRect.Bottom()) };
+    const float PrivateChromeH = SharedChromeActive ? 0.0f : 96.0f;
+    const Rectangle2D CanvasRect { Bounds.X, Bounds.Y + PrivateChromeH, Bounds.Width, std::max(140.0f, Bounds.Height - PrivateChromeH) };
+    LastCanvasLogicalBounds = CanvasRect;
 
     if (Session.ActiveCenterTab == CenterViewTab::ExecutionSequence)
     {
@@ -202,7 +208,7 @@ void ComponentViewportHost::Render(
     }
 
     // Viewport Camera Orbit / Zoom / PickID handling
-    const bool InsideCanvas = CanvasRect.Contains({ Ptr.X, Ptr.Y });
+    const bool InsideCanvas = CanvasRect.Contains({ Ptr.X, Ptr.Y }) && !ExternalOverlayOpen;
     if (InsideCanvas && std::abs(Input.WheelDeltaY) > 0.01f)
     {
         const float Zoom = (Input.WheelDeltaY > 0.0f) ? 0.88f : 1.13f;
@@ -211,7 +217,8 @@ void ComponentViewportHost::Render(
     }
     if (InsideCanvas && Ptr.Pressed && !Input.AltHeld)
     {
-        OrbitDragging = true;
+        if (PanToolActive) PanDragging = true;
+        else               OrbitDragging = true;
     }
     if (InsideCanvas && (Input.SecondaryPressed || Input.MiddlePressed))
     {
@@ -247,7 +254,7 @@ void ComponentViewportHost::Render(
             }
         }
     }
-    if (PanDragging && (Input.SecondaryDown || Input.MiddleDown))
+    if (PanDragging && (Input.SecondaryDown || Input.MiddleDown || (PanToolActive && Ptr.Down)))
     {
         const float PanScale = Doc->Camera.DistanceMeters * 0.0018f;
         const float CY = std::cos(Doc->Camera.YawRadians);

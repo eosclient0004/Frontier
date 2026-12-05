@@ -30,6 +30,11 @@ class ComponentViewportHost
 public:
     void AttachRenderer(GeometricRaster::ComponentEditor::ComponentViewportRenderer* RendererPtr) noexcept;
 
+    bool SharedChromeActive  = false;
+    bool PanToolActive       = false;
+    bool ExternalOverlayOpen = false;
+    [[nodiscard]] Rectangle2D QueryLastCanvasLogicalBounds() const noexcept { return LastCanvasLogicalBounds; }
+
     void Render(
         PixelSpace&                Surface,
         Rectangle2D                Bounds,
@@ -46,6 +51,7 @@ private:
     uint32_t                                                     CachedHeightPx  = 0u;
     bool                                                         OrbitDragging   = false;
     bool                                                         PanDragging     = false;
+    Rectangle2D                                                  LastCanvasLogicalBounds {};
 };
 
 } // namespace Frontier::Workspaces::ComponentEditor

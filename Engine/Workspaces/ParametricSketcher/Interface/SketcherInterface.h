@@ -1029,6 +1029,11 @@ struct SketcherWorkspaceStatus
     PanelDockspace WorkspacePanels;
     ImTextureID WorkspaceViewportTexture = {};
     bool WorkspacePanelsRegistered = false;
+    // Shared 192 px ViewportChromeHost + ToolDeckViewportFrame integration (M6)
+    bool  SharedChromeActive       = false;
+    bool  ToolDeckShortcutConsumed = false;
+    bool  ToolDeckOverlayOpen      = false;
+    float SharedShellHeightPx      = 0.0f;
 
     bool FullXYZEnabled = false;
     SketcherOptions                       Options        = {};                               // [-]   - Loaded options
@@ -1180,6 +1185,8 @@ void DrawSketcherInterface(SketcherWorkspaceStatus& State, ImTextureID ViewportT
 void BeginSketcherHostedFrame(SketcherWorkspaceStatus& State);
 void DrawSketcherOutlinerPanel(SketcherWorkspaceStatus& State);
 void DrawSketcherViewportPanel(SketcherWorkspaceStatus& State, ImTextureRef ViewportTexture);
+// 🧩 Dispatch a ToolDeck / shared-shell command through Sketcher's exact native session entry points (M6).
+bool ExecuteSketcherCommand(SketcherWorkspaceStatus& State, std::string_view CommandKey);
 void DrawSketcherInspectorPanel(SketcherWorkspaceStatus& State);
 void DrawSketcherConstructPanel(SketcherWorkspaceStatus& State);
 void DrawSketcherDrawingSheetPanel(SketcherWorkspaceStatus& State);

@@ -17318,11 +17318,15 @@ void DrawViewport(SketcherWorkspaceStatus& State, ImTextureRef ViewportTexture, 
     SketcherSheet Chrome;
     Chrome.Begin();
     Chrome.Box(Spanning(Position.x, Position.y, Size.x, Size.y), SketcherInk(0x151515), SketcherStyleTokens::PanelRadius, SketcherWash(0x08));
-    DrawViewportBar(State, Chrome, Spanning(Position.x, Position.y, Size.x, ViewportBar));
-    DrawConstructMenu(State, ImVec2(Position.x + 13.0f, Position.y + 48.0f));              // under the Construct chip
+    const float EffectiveBar = State.SharedChromeActive ? 0.0f : ViewportBar;
+    if (!State.SharedChromeActive)
+    {
+        DrawViewportBar(State, Chrome, Spanning(Position.x, Position.y, Size.x, ViewportBar));
+    }
+    DrawConstructMenu(State, ImVec2(Position.x + 13.0f, Position.y + (State.SharedChromeActive ? 8.0f : 48.0f))); // under the Construct chip
 
-    const ImVec2 Image(Position.x, Position.y + ViewportBar);
-    const ImVec2 Extent(Size.x, std::max(8.0f, Size.y - ViewportBar));                     // Construction history lives in the Inspector (History tab)
+    const ImVec2 Image(Position.x, Position.y + EffectiveBar);
+    const ImVec2 Extent(Size.x, std::max(8.0f, Size.y - EffectiveBar));                    // Construction history lives in the Inspector (History tab)
     State.SplitView.FullRect = { Image.x, Image.y, Extent.x, Extent.y };
     const int    PaneCount   = SketcherViewportPaneCount(State.SplitView.Layout);
     const bool   MultiCondition = PaneCount > 1;
@@ -17344,7 +17348,7 @@ void DrawViewport(SketcherWorkspaceStatus& State, ImTextureRef ViewportTexture, 
     ImGui::SetCursorScreenPos(Image);
     ImGui::InvisibleButton("ViewportSurface", Extent, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
     RegisterWidget(State, "ViewportSurface");
-    const bool OuterHovered = ImGui::IsItemHovered();
+    const bool OuterHovered = ImGui::IsItemHovered() && !(State.SharedChromeActive && State.ToolDeckOverlayOpen);
     State.Style.Gizmo       = {};
     if (State.DrawingSheet.ActiveCondition)
     {
@@ -21622,7 +21626,7 @@ void DeletePicked(SketcherWorkspaceStatus& State)
 void ApplyShortcuts(SketcherWorkspaceStatus& State)
 {
     ImGuiIO& Io = ImGui::GetIO();
-    if (ImGui::IsKeyPressed(ImGuiKey_F3, false)) State.ProfilerShown = !State.ProfilerShown;
+    if (!State.SharedChromeActive && ImGui::IsKeyPressed(ImGuiKey_F3, false)) State.ProfilerShown = !State.ProfilerShown;
 #ifdef FRONTIER_DEVELOPMENT_TRACE
     if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) State.TraceShown = !State.TraceShown;          // development: operation trace panel
 #endif
@@ -22345,6 +22349,11 @@ void ApplyShortcuts(SketcherWorkspaceStatus& State)
         return;
     }
 
+    if (State.SharedChromeActive && State.ToolDeckShortcutConsumed)
+    {
+        return;
+    }
+
     // body:not([gizmo]) — no command running. The M picker takes Esc first.
     if (State.Matcaps.PickerOpen && OperationInput.CancelPressed())
     {
@@ -22425,6 +22434,128 @@ void ApplyShortcuts(SketcherWorkspaceStatus& State)
         DeletePicked(State);   // command:delete
     }
 }
+
+
+} // namespace (close anonymous so ToolDeck hosts can link this dispatch)
+
+bool ExecuteSketcherCommand(SketcherWorkspaceStatus& State, std::string_view CommandKey)
+{
+    // Sketch / select tools (exclusive)
+    if (CommandKey == "select")
+    {
+        if (State.Drawing.ActiveCondition) CancelDrawingSession(State);
+        State.Trim.ActiveCondition = false;
+        State.Constrain.ActiveCondition = false;
+        State.Gizmo.Modes = 0u;
+        State.PickMode = SketcherPickMode::Any;
+        Announce(State, "Select: click bodies, faces, edges or curves");
+        return true;
+    }
+    if (CommandKey == "line")      { OpenDrawingSession(State, SketcherDrawingCategory::Line);      State.Gizmo.Modes = 0u; return true; }
+    if (CommandKey == "rectangle") { OpenDrawingSession(State, SketcherDrawingCategory::Rectangle); State.Gizmo.Modes = 0u; return true; }
+    if (CommandKey == "circle")    { OpenDrawingSession(State, SketcherDrawingCategory::Circle);    State.Gizmo.Modes = 0u; return true; }
+    if (CommandKey == "arc")       { OpenDrawingSession(State, SketcherDrawingCategory::Arc);       State.Gizmo.Modes = 0u; return true; }
+    if (CommandKey == "spline")    { OpenDrawingSession(State, SketcherDrawingCategory::Curve);     State.Gizmo.Modes = 0u; return true; }
+    if (CommandKey == "polygon")   { OpenDrawingSession(State, SketcherDrawingCategory::Polygon);   State.Gizmo.Modes = 0u; return true; }
+
+    // Solid feature commands (identical to ribbon / ApplyShortcuts)
+    if (CommandKey == "extrude")  { OpenExtrudeSessionWithMode(State, State.LastExtrudeMode); return true; }
+    if (CommandKey == "revolve")  { OpenSweepSession(State, SketcherSweepVerb::Revolve); return true; }
+    if (CommandKey == "fillet")   { OpenBevelSession(State, BlendProfile::Fillet); return true; }
+    if (CommandKey == "chamfer")  { OpenBevelSession(State, BlendProfile::Chamfer); return true; }
+    if (CommandKey == "boolean")  { OpenBooleanSession(State); return true; }
+    if (CommandKey == "loft")     { LoftSelectedCurves(State); return true; }
+    if (CommandKey == "pipe")     { OpenSweepSession(State, SketcherSweepVerb::Pipe); return true; }
+
+    // Transform tools + gizmo mode sync
+    if (CommandKey == "move")
+    {
+        if (State.Drawing.ActiveCondition) CancelDrawingSession(State);
+        State.Gizmo.Modes = GizmoTranslate;
+        OpenTransformSession(State, SketcherTransformVerb::Move, false);
+        return true;
+    }
+    if (CommandKey == "rotate")
+    {
+        if (State.Drawing.ActiveCondition) CancelDrawingSession(State);
+        State.Gizmo.Modes = GizmoRotate;
+        OpenTransformSession(State, SketcherTransformVerb::Rotate, false);
+        return true;
+    }
+    if (CommandKey == "scale")
+    {
+        if (State.Drawing.ActiveCondition) CancelDrawingSession(State);
+        State.Gizmo.Modes = GizmoScale;
+        OpenTransformSession(State, SketcherTransformVerb::Scale, false);
+        return true;
+    }
+    if (CommandKey == "dimension") { TriggerDimensionShortcut(State); return true; }
+
+    // Edit / inspect commands & toggles
+    if (CommandKey == "trim")      { OpenTrimSession(State); return true; }
+    if (CommandKey == "constrain") { OpenConstraintSession(State); return true; }
+    if (CommandKey == "measure")   { ToggleMeasure(State); return true; }
+    if (CommandKey == "section")   { ToggleSection(State); return true; }
+    if (CommandKey == "xray")      { ToggleXRay(State); return true; }
+
+    // Navigate & viewport options
+    if (CommandKey == "fit")   { FrameSelection(State); return true; }
+    if (CommandKey == "ortho") { State.Camera.OrthographicEnabled = !State.Camera.OrthographicEnabled; Announce(State, State.Camera.OrthographicEnabled ? "Parallel projection" : "Perspective projection"); return true; }
+    if (CommandKey == "grid")  { State.Style.GridEnabled = !State.Style.GridEnabled; return true; }
+    if (CommandKey == "combs") { State.CombsEnabled = !State.CombsEnabled; return true; }
+
+    // Row 1 / Row 2 shell commands
+    if (CommandKey == "save-document")
+    {
+        const std::string Target = State.DocumentPath.empty() ? State.Options.DocumentPath : State.DocumentPath;
+        SaveDocument(State, Target);
+        State.DocumentPath = Target;
+        return true;
+    }
+    if (CommandKey == "new-document")      { StartNewDocument(State); return true; }
+    if (CommandKey == "toggle-fullscreen") { State.ViewportMaximizedEnabled = !State.ViewportMaximizedEnabled; return true; }
+    if (CommandKey == "toggle-profiler")   { State.ProfilerShown = !State.ProfilerShown; return true; }
+    if (CommandKey == "toggle-dimensions") { State.DimensionsEnabled = !State.DimensionsEnabled; return true; }
+    if (CommandKey == "toggle-edges")      { State.Style.EdgesEnabled = !State.Style.EdgesEnabled; return true; }
+    if (CommandKey == "zebra-on")          { if (!State.ZebraEnabled) ToggleZebra(State); return true; }
+    if (CommandKey == "zebra-off")         { if (State.ZebraEnabled)  ToggleZebra(State); return true; }
+    if (CommandKey == "xray-on")           { if (!State.Style.XRayEnabled) ToggleXRay(State); return true; }
+    if (CommandKey == "xray-off")          { if (State.Style.XRayEnabled)  ToggleXRay(State); return true; }
+    if (CommandKey == "section-on")        { if (!State.Section.ActiveCondition) ToggleSection(State); return true; }
+    if (CommandKey == "section-off")       { if (State.Section.ActiveCondition)  ToggleSection(State); return true; }
+    if (CommandKey == "undo")              { Undo(State); return true; }
+    if (CommandKey == "redo")              { Redo(State); return true; }
+
+    if (CommandKey.starts_with("primitive:"))
+    {
+        const std::string_view Name = CommandKey.substr(10u);
+        if      (Name == "block")    OpenConstruct(State, SketcherConstructCategory::Block);
+        else if (Name == "cylinder") OpenConstruct(State, SketcherConstructCategory::Cylinder);
+        else if (Name == "sphere")   OpenConstruct(State, SketcherConstructCategory::Sphere);
+        else if (Name == "cone")     OpenConstruct(State, SketcherConstructCategory::Cone);
+        else if (Name == "torus")    OpenConstruct(State, SketcherConstructCategory::Torus);
+        else if (Name == "wedge")    OpenConstruct(State, SketcherConstructCategory::Wedge);
+        else return false;
+        return true;
+    }
+    if (CommandKey.starts_with("view:"))
+    {
+        const std::string_view Name = CommandKey.substr(5u);
+        if      (Name == "iso")    PresentView(State, OrbitViewPreset::Isometric);
+        else if (Name == "top")    PresentView(State, OrbitViewPreset::Top);
+        else if (Name == "bottom") PresentView(State, OrbitViewPreset::Bottom);
+        else if (Name == "front")  PresentView(State, OrbitViewPreset::Front);
+        else if (Name == "back")   PresentView(State, OrbitViewPreset::Back);
+        else if (Name == "right")  PresentView(State, OrbitViewPreset::Right);
+        else if (Name == "left")   PresentView(State, OrbitViewPreset::Left);
+        else return false;
+        return true;
+    }
+    return false;
+}
+
+namespace
+{
 
 void DrawWelcome(SketcherWorkspaceStatus& State)
 {
@@ -23299,6 +23430,10 @@ void DrawSketcherOutlinerPanel(SketcherWorkspaceStatus& State)
 
 void DrawSketcherViewportPanel(SketcherWorkspaceStatus& State, ImTextureRef ViewportTexture)
 {
+    if (State.SharedChromeActive && State.SharedShellHeightPx > 0.0f)
+    {
+        ImGui::Dummy(ImVec2(0.0f, State.SharedShellHeightPx));
+    }
     const ImVec2 Pos = ImGui::GetCursorScreenPos();
     const ImVec2 Avail = ImGui::GetContentRegionAvail();
     DrawViewport(State, ViewportTexture, Pos, ImVec2(std::max(60.0f, Avail.x), std::max(60.0f, Avail.y)), true);

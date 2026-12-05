@@ -49,6 +49,7 @@ struct DesktopLaunchOptions
     uint32_t                      StartupProjectSceneVariantIndex = 0u;
     std::filesystem::path         CapturePngOutputPath       {};
     bool                          OpenContentBrowser         = true;
+    bool                          OpenComponentEditor        = false;
     bool                          OpenWorldEditor            = false;
     bool                          OpenProjectBrowser         = false;
     bool                          PreviewReaderOnStart       = false;

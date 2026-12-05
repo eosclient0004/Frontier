@@ -619,4 +619,42 @@ uint64_t ComponentWorkspaceSession::ComputeRenderSignature() const noexcept
     return H;
 }
 
+void ComponentWorkspaceSession::ResetSelectedComponentTransform()
+{
+    auto* Doc = AccessActiveDocument();
+    if (Doc == nullptr || !QuerySelectionEditable())
+    {
+        return;
+    }
+    if (auto* Hdr = Doc->ClassDefinition.Storage.ResolveHeader(Doc->SelectedToken))
+    {
+        if (Hdr->Category == ComponentClass::ComponentCategory::VehicleDynamics ||
+            Hdr->Category == ComponentClass::ComponentCategory::RotationalMotion)
+        {
+            StatusNote = "Selected driver has no local spatial transform";
+            return;
+        }
+        Hdr->LocalTransform = ComponentClass::ComponentTransform{};
+        SyncEditPoseFromClass(*Doc);
+        MarkActiveDirty();
+        StatusNote = "Reset local transform on " + Hdr->Title;
+    }
+}
+
+void ComponentWorkspaceSession::SelectOriginComponent() noexcept
+{
+    if (auto* Doc = AccessActiveDocument())
+    {
+        Doc->SelectedToken = Doc->ClassDefinition.Storage.QueryOriginToken();
+        StatusNote = "Selected class spatial origin";
+    }
+}
+
+bool ComponentWorkspaceSession::QuerySelectionEditable() const noexcept
+{
+    const auto* Doc = InspectActiveDocument();
+    return Doc != nullptr && Doc->SelectedToken.Valid() &&
+           Doc->SelectedToken != Doc->ClassDefinition.Storage.QueryOriginToken();
+}
+
 } // namespace Frontier::Workspaces::ComponentEditor

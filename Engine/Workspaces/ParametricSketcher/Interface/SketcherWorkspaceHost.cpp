@@ -9,11 +9,14 @@
 #include "Engine/Workspaces/ParametricSketcher/Interface/SketcherIcons.h"
 #include "Engine/Workspaces/ParametricSketcher/Interface/SketcherProjectBrowser.h"
 #include "Engine/Constants/EngineConstants.h"
+#include "Engine/Components/Controls/DropdownSelector.h"
+#include "Engine/Workspaces/Texturing/TexturingPaneAppearance.h"
 
 #include <volk.h>
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
 
 namespace Frontier::Workspaces
@@ -220,6 +223,7 @@ void SketcherWorkspaceHost::RenderFullscreenViewport(float WidthPx, float Height
 
 void SketcherWorkspaceHost::EndFrame(double DeltaSeconds, bool DrawFloatingOverlays, bool HostedOverlayMode)
 {
+    State.ToolDeckShortcutConsumed = State.SharedChromeActive && DeckFrame.QueryShortcutConsumed();
     Sketcher::EndSketcherHostedFrame(State, std::max(1.0e-4, DeltaSeconds), DrawFloatingOverlays, HostedOverlayMode);
     // ApplyShortcuts runs in EndSketcherHostedFrame. Recompose once afterward so the
     // CPU pick geometry and the next GPU frame agree immediately after hotkeys.
@@ -672,4 +676,566 @@ void SketcherWorkspaceHost::UploadViewportPixels(const uint32_t* Pixels, uint32_
     }
 }
 
+
+//------------------------------------------------------------------------------------------------------------------------
+//                                               SHARED TOOLDECK WIRING (M6)
+//------------------------------------------------------------------------------------------------------------------------
+
+namespace
+{
+
+[[nodiscard]] ToolDeckDirective ResolveSketcherDirective(std::string_view GroupKey, std::string_view ToolKey) noexcept
+{
+    ToolDeckDirective D {};
+    const auto* Ws = ToolDeckRepository::FindWorkspace("Sketcher");
+    if (Ws == nullptr) return D;
+    D.Workspace = Ws;
+    for (const auto& G : Ws->Groups)
+    {
+        if (GroupKey != G.Key) continue;
+        D.Group = &G;
+        for (const auto& T : G.Tools)
+        {
+            if (ToolKey == T.Key) { D.Tool = &T; break; }
+        }
+        break;
+    }
+    return D;
+}
+
+} // namespace
+
+SketcherWorkspaceHost::SketcherWorkspaceHost()
+{
+    DeckFrame.ConfigureActiveHost(ToolDeckHostSurface::Sketcher);
+    DeckFrame.ConfigureSupportQuery([this](const ToolDeckDirective& D) { return VerifyToolDeckSupport(D); });
+    DeckFrame.ConfigureDirectiveSink([this](const ToolDeckDirective& D) { ExecuteToolDeckDirective(D); });
+    DeckFrame.ConfigureReadingSyncSink([this](ToolShelf& Deck) { SynchronizeToolDeckReading(Deck); });
+    DeckFrame.ConfigureDebugSelectionSink(
+        [this](const ToolDeckWorkspaceEntry&, uint32_t OptionIndex, std::string_view)
+        {
+            AssignToolDeckDebugOption(OptionIndex);
+        });
+    DeckFrame.ConfigureChromeContextSink([this](ViewportChromeContext& Ctx) { PopulateChromeContext(Ctx); });
+    DeckFrame.ConfigureChromeResultSink([this](const ViewportChromeResult& Res) { HandleChromeResult(Res); });
+    DeckFrame.ConfigureHostSheetOpenQuery(
+        [this]() { return ActiveChromeSheet != ChromeSheetKind::None || State.ConstructMenuRequest; });
+    DeckFrame.ConfigureRow1AccessorySink(
+        [this](PixelSpace& Surf, Rectangle2D Row, const PaneInputReading& In, std::vector<Rectangle2D>& Shields)
+        {
+            PresentRow1Accessories(Surf, Row, In, Shields);
+        });
+    DeckFrame.ConfigureHostOverlaySink(
+        [this](PixelSpace& Surf, Rectangle2D Pane, const PaneInputReading& In, std::vector<Rectangle2D>& Shields)
+        {
+            PresentChromeOverlays(Surf, Pane, In, Shields);
+        });
+    DeckFrame.ConfigureExternalTextFocusQuery(
+        []() { return ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput; });
+    DeckFrame.ConfigureLevelChosenSink(
+        [this](const LevelSelectorEntry& Entry)
+        {
+            static constexpr std::array<const char*, 6u> PrimitiveCmds {{
+                "primitive:block", "primitive:cylinder", "primitive:sphere",
+                "primitive:cone", "primitive:torus", "primitive:wedge"
+            }};
+            if (Entry.VariantIndex < PrimitiveCmds.size())
+            {
+                LastChosenPrimitive = Entry.VariantIndex;
+                (void)Sketcher::ExecuteSketcherCommand(State, PrimitiveCmds[Entry.VariantIndex]);
+            }
+        });
+}
+
+bool SketcherWorkspaceHost::QueryDocumentHasGeometry() const noexcept
+{
+    return State.Document.Summary.PresentCondition || !State.Document.Regeneration.Curves.empty() ||
+           !State.Scene.Faces.empty();
+}
+
+bool SketcherWorkspaceHost::VerifyToolDeckSupport(const ToolDeckDirective& Directive) const noexcept
+{
+    const std::string_view G = (Directive.Group != nullptr) ? std::string_view(Directive.Group->Key) : std::string_view{};
+    const std::string_view T = (Directive.Tool != nullptr) ? std::string_view(Directive.Tool->Key) : std::string_view{};
+    if (G == "sketch" || G == "navigate")
+    {
+        if (T == "combs") return QueryDocumentHasGeometry();
+        return true;
+    }
+    if (G == "edit" && (T == "measure" || T == "section" || T == "xray"))
+    {
+        return true;
+    }
+    // Solid / transform / curve-edit commands need at least one body or curve in the document
+    return QueryDocumentHasGeometry();
+}
+
+void SketcherWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Directive)
+{
+    if (!VerifyToolDeckSupport(Directive) || Directive.Tool == nullptr)
+    {
+        return;
+    }
+    LastViewportRenderSignature = 0ull;
+    (void)Sketcher::ExecuteSketcherCommand(State, Directive.Tool->Key);
+}
+
+void SketcherWorkspaceHost::SynchronizeToolDeckReading(ToolShelf& Deck)
+{
+    if (std::string_view(Deck.QueryActiveWorkspace().Key) != "Sketcher")
+    {
+        return;
+    }
+
+    std::string_view Exclusive = "sketch/select";
+    if (State.Drawing.ActiveCondition)
+    {
+        switch (State.Drawing.Kind)
+        {
+            case Sketcher::SketcherDrawingCategory::Line:      Exclusive = "sketch/line"; break;
+            case Sketcher::SketcherDrawingCategory::Rectangle: Exclusive = "sketch/rectangle"; break;
+            case Sketcher::SketcherDrawingCategory::Circle:    Exclusive = "sketch/circle"; break;
+            case Sketcher::SketcherDrawingCategory::Arc:       Exclusive = "sketch/arc"; break;
+            case Sketcher::SketcherDrawingCategory::Curve:     Exclusive = "sketch/spline"; break;
+            case Sketcher::SketcherDrawingCategory::Polygon:   Exclusive = "sketch/polygon"; break;
+            default: break;
+        }
+    }
+    else if ((State.Gizmo.Modes & (GizmoTranslate | GizmoRotate | GizmoScale)) == GizmoTranslate)
+    {
+        Exclusive = "transform/move";
+    }
+    else if ((State.Gizmo.Modes & (GizmoTranslate | GizmoRotate | GizmoScale)) == GizmoRotate)
+    {
+        Exclusive = "transform/rotate";
+    }
+    else if ((State.Gizmo.Modes & (GizmoTranslate | GizmoRotate | GizmoScale)) == GizmoScale)
+    {
+        Exclusive = "transform/scale";
+    }
+
+    if (Exclusive != LastPushedExclusiveTool)
+    {
+        const std::size_t Slash = Exclusive.find('/');
+        if (Slash != std::string_view::npos)
+        {
+            Deck.SelectActiveTool(Exclusive.substr(0u, Slash), Exclusive.substr(Slash + 1u));
+        }
+        LastPushedExclusiveTool = std::string(Exclusive);
+    }
+
+    Deck.AssignToolToggle("edit", "measure", State.Measure.ActiveCondition);
+    Deck.AssignToolToggle("edit", "section", State.Section.ActiveCondition);
+    Deck.AssignToolToggle("edit", "xray",    State.Style.XRayEnabled);
+    Deck.AssignToolToggle("navigate", "ortho", State.Camera.OrthographicEnabled);
+    Deck.AssignToolToggle("navigate", "grid",  State.Style.GridEnabled);
+    Deck.AssignToolToggle("navigate", "combs", State.CombsEnabled);
+
+    const int32_t DebugOrd = QueryToolDeckDebugOptionIndex();
+    if (DebugOrd != LastSyncedDebugOrdinal)
+    {
+        ToolShelfExternalReading Reading {};
+        Reading.ActiveDebugOrdinal = DebugOrd;
+        Deck.ApplyExternalReading(Reading);
+        LastSyncedDebugOrdinal = DebugOrd;
+    }
+}
+
+int32_t SketcherWorkspaceHost::QueryToolDeckDebugOptionIndex() const noexcept
+{
+    if (State.Section.ActiveCondition) return 6;
+    if (State.Style.XRayEnabled)       return 3;
+    if (State.ZebraEnabled)            return 2;
+    if (!State.Style.SurfacesEnabled && State.Style.EdgesEnabled)
+    {
+        return State.CombsEnabled ? 5 : 1;
+    }
+    if (State.Style.SurfacesEnabled && !State.Style.EdgesEnabled) return 4;
+    return 0;
+}
+
+void SketcherWorkspaceHost::AssignToolDeckDebugOption(uint32_t OptionIndex)
+{
+    const uint32_t Ord = std::min(OptionIndex, 6u);
+    (void)Sketcher::ExecuteSketcherCommand(State, "section-off");
+    (void)Sketcher::ExecuteSketcherCommand(State, Ord == 3u ? "xray-on" : "xray-off");
+    (void)Sketcher::ExecuteSketcherCommand(State, Ord == 2u ? "zebra-on" : "zebra-off");
+    if (Ord == 6u)
+    {
+        (void)Sketcher::ExecuteSketcherCommand(State, "section-on");
+    }
+    State.Style.SurfacesEnabled = (Ord != 1u && Ord != 5u);
+    State.Style.EdgesEnabled    = (Ord != 2u && Ord != 4u);
+    State.CombsEnabled          = (Ord == 5u);
+    LastViewportRenderSignature = 0ull;
+}
+
+void SketcherWorkspaceHost::ConfigureToolDeckWorkspaceSwitchSink(ToolDeckViewportFrame::WorkspaceSwitchSink Sink)
+{
+    DeckFrame.ConfigureWorkspaceSwitchSink(std::move(Sink));
+}
+
+void SketcherWorkspaceHost::ConfigureProjectReturnSink(ToolDeckViewportFrame::ProjectReturnSink Sink)
+{
+    DeckFrame.ConfigureProjectReturnSink(std::move(Sink));
+}
+
+void SketcherWorkspaceHost::EnableSharedChromeForViewports(bool Enable) noexcept
+{
+    State.SharedChromeActive = Enable;
+    if (!Enable)
+    {
+        ActiveChromeSheet = ChromeSheetKind::None;
+        State.SharedShellHeightPx = 0.0f;
+        State.ToolDeckOverlayOpen = false;
+        State.ToolDeckShortcutConsumed = false;
+    }
+}
+
+bool SketcherWorkspaceHost::QueryChromeBlockingActive() const
+{
+    return ActiveChromeSheet != ChromeSheetKind::None || State.ConstructMenuRequest || DeckFrame.QueryAnyOverlayOpen();
+}
+
+void SketcherWorkspaceHost::RefreshPrimitiveLevelEntries()
+{
+    if (PrimitiveEntriesBuilt)
+    {
+        return;
+    }
+    PrimitiveEntriesBuilt = true;
+    std::vector<LevelSelectorEntry> Entries {{
+        { "Block", "Rectangle on XY extruded along +Z (Shift+C)", LevelSelectorKind::ProjectVariant, 0u, {}, "Box", false },
+        { "Cylinder", "Circle on XY extruded along +Z (Shift+X)", LevelSelectorKind::ProjectVariant, 1u, {}, "Cylinder", false },
+        { "Sphere", "Half-disc on XZ revolved about diameter (Shift+Z)", LevelSelectorKind::ProjectVariant, 2u, {}, "Circle", false },
+        { "Cone", "Right triangle revolved about upright leg", LevelSelectorKind::ProjectVariant, 3u, {}, "Cone", false },
+        { "Torus", "Circle on XZ revolved about construction axis", LevelSelectorKind::ProjectVariant, 4u, {}, "Disc", false },
+        { "Wedge", "Right triangle on XZ extruded along +Y", LevelSelectorKind::ProjectVariant, 5u, {}, "TriangleRight", false },
+    }};
+    DeckFrame.ConfigureLevelEntries(std::move(Entries), LastChosenPrimitive);
+}
+
+void SketcherWorkspaceHost::PopulateChromeContext(ViewportChromeContext& Context)
+{
+    RefreshPrimitiveLevelEntries();
+
+    char Summary[128] {};
+    std::snprintf(
+        Summary, sizeof(Summary), "%s · %d faces · %zu curves · %s",
+        QueryDocumentHasGeometry() ? "B-rep" : "Empty sketch",
+        State.Document.Summary.Faces,
+        State.Document.Regeneration.Curves.size(),
+        State.Camera.OrthographicEnabled ? "Parallel" : "Perspective");
+    Context.LevelSummary       = Summary;
+    Context.ShowPreviewTag     = true;
+    Context.PreviewTagLabel    = RasterReady ? "GPU B-REP" : "LOCAL";
+    Context.ShowExecutionStrip = false;
+
+    Context.ConstructEnabled       = true;
+    Context.ConstructLabel         = "Document";
+    Context.ConstructShortcutLabel = "";
+    Context.FitEnabled             = true;
+
+    const char* ViewName = "Isometric";
+    if (State.Camera.OrthographicEnabled) ViewName = "Parallel";
+    Context.ProjectionLabel   = std::string("View · ") + ViewName;
+    Context.ProjectionSymbol  = "Video";
+    Context.ProjectionEnabled = true;
+    Context.ProjectionOpen    = (ActiveChromeSheet == ChromeSheetKind::View);
+
+    Context.SplitVisible       = false;
+    Context.DiagnosticsVisible = true;
+    Context.DiagnosticsEnabled = (ActiveChromeSheet == ChromeSheetKind::View) || State.ProfilerShown;
+
+    const auto* Ws = ToolDeckRepository::FindWorkspace("Sketcher");
+    const int32_t DbgOrd = std::clamp(QueryToolDeckDebugOptionIndex(), 0, 6);
+    Context.RenderVisible = true;
+    Context.RenderLabel   = (Ws != nullptr && static_cast<std::size_t>(DbgOrd) < Ws->DebugViews.size())
+        ? Ws->DebugViews[static_cast<std::size_t>(DbgOrd)] : "Shaded + edges";
+    Context.RenderActive  = (ActiveChromeSheet == ChromeSheetKind::Render);
+
+    Context.CategoryCaption  = State.Drawing.ActiveCondition
+        ? "SKETCH COMMAND ACTIVE" : "PARAMETRIC NURBS · B-REP";
+    const std::string DocName = State.DocumentPath.empty()
+        ? std::string("Untitled SolidArc") : std::filesystem::path(State.DocumentPath).stem().string();
+    Context.HeadingTitle     = State.Drawing.ActiveCondition
+        ? (std::string("Placing: ") + State.Status) : DocName;
+    Context.SelectionPresent = QueryDocumentHasGeometry();
+}
+
+void SketcherWorkspaceHost::OpenExclusiveChromeSheet(ChromeSheetKind Sheet) noexcept
+{
+    ActiveChromeSheet = (ActiveChromeSheet == Sheet) ? ChromeSheetKind::None : Sheet;
+    DeckFrame.DismissOverlays();
+}
+
+void SketcherWorkspaceHost::HandleChromeResult(const ViewportChromeResult& Result)
+{
+    LastChromeResult = Result;
+    if (Result.LevelsJustOpened)
+    {
+        ActiveChromeSheet = ChromeSheetKind::None;
+    }
+    if (Result.ConstructClicked)   OpenExclusiveChromeSheet(ChromeSheetKind::Document);
+    if (Result.FitClicked)
+    {
+        (void)Sketcher::ExecuteSketcherCommand(State, "fit");
+        LastViewportRenderSignature = 0ull;
+    }
+    if (Result.ProjectionClicked)  OpenExclusiveChromeSheet(ChromeSheetKind::View);
+    if (Result.DiagnosticsClicked) OpenExclusiveChromeSheet(ChromeSheetKind::View);
+    if (Result.RenderClicked)      OpenExclusiveChromeSheet(ChromeSheetKind::Render);
+}
+
+void SketcherWorkspaceHost::PresentRow1Accessories(
+    PixelSpace&               Surface,
+    Rectangle2D               RowBounds,
+    const PaneInputReading&   Input,
+    std::vector<Rectangle2D>& OutShieldBounds)
+{
+    const auto Theme = TexturingAppearance::QueryTexturingThemeColors();
+    const ControlPointer Cursor = Input.PrimaryPointer;
+    const bool Pressed = Cursor.Pressed;
+    const float CapH   = 28.0f;
+    const float CapY   = RowBounds.Y + (RowBounds.Height - CapH) * 0.5f;
+    float RightX       = LastChromeResult.ConstructButtonBounds.X - 10.0f;
+    if (RightX < RowBounds.X + 40.0f)
+    {
+        RightX = RowBounds.Right() - 12.0f;
+    }
+
+    const Rectangle2D MaxRect { RightX - 86.0f, CapY, 86.0f, CapH };
+    OutShieldBounds.push_back(MaxRect);
+    if (TexturingAppearance::ConstructCapsuleButtonControl(
+            Surface, MaxRect, State.ViewportMaximizedEnabled ? "Dock" : "Maximize", Theme, { Cursor.X, Cursor.Y }, Pressed,
+            State.ViewportMaximizedEnabled, false, ControlIcon::Count, 9.8f, -1.0f,
+            OptionalTooltip::FromText("Toggle fullscreen Sketcher viewport (F11 / Ctrl+Space).")))
+    {
+        (void)Sketcher::ExecuteSketcherCommand(State, "toggle-fullscreen");
+    }
+    RightX = MaxRect.X - 6.0f;
+
+    const Rectangle2D SaveRect { RightX - 70.0f, CapY, 70.0f, CapH };
+    OutShieldBounds.push_back(SaveRect);
+    if (TexturingAppearance::ConstructCapsuleButtonControl(
+            Surface, SaveRect, "Save", Theme, { Cursor.X, Cursor.Y }, Pressed,
+            false, false, ControlIcon::SaveDisk, 9.8f, 13.0f,
+            OptionalTooltip::FromText("Save parametric document (Ctrl+S).")))
+    {
+        (void)Sketcher::ExecuteSketcherCommand(State, "save-document");
+    }
+    RightX = SaveRect.X - 6.0f;
+
+    const Rectangle2D MenuRect { RightX - 98.0f, CapY, 98.0f, CapH };
+    OutShieldBounds.push_back(MenuRect);
+    if (TexturingAppearance::ConstructCapsuleButtonControl(
+            Surface, MenuRect, "+ Tools", Theme, { Cursor.X, Cursor.Y }, Pressed,
+            State.ConstructMenuRequest, false, ControlIcon::PlusAdd, 9.8f, 13.0f,
+            OptionalTooltip::FromText("Open native SolidArc construct & context tool palette.")))
+    {
+        State.ConstructMenuAtPointer = false;
+        State.ConstructMenuRequest   = true;
+        ActiveChromeSheet = ChromeSheetKind::None;
+        DeckFrame.DismissOverlays();
+    }
+}
+
+void SketcherWorkspaceHost::PresentChromeOverlays(
+    PixelSpace&               OverlaySurface,
+    Rectangle2D               PaneBounds,
+    const PaneInputReading&   Input,
+    std::vector<Rectangle2D>& OutShieldBounds)
+{
+    if (ActiveChromeSheet == ChromeSheetKind::None)
+    {
+        return;
+    }
+    const ControlPointer Ptr = Input.PrimaryPointer;
+    auto ClampSheet = [&](Rectangle2D Sheet) -> Rectangle2D
+    {
+        Sheet.X = std::clamp(Sheet.X, PaneBounds.X + 6.0f, std::max(PaneBounds.X + 6.0f, PaneBounds.Right() - Sheet.Width - 6.0f));
+        if (Sheet.Bottom() > PaneBounds.Bottom() - 6.0f)
+        {
+            Sheet.Y = std::max(6.0f, PaneBounds.Bottom() - 6.0f - Sheet.Height);
+        }
+        return Sheet;
+    };
+    auto DismissOnOutsidePress = [&](Rectangle2D Sheet, std::initializer_list<Rectangle2D> Anchors)
+    {
+        if (!Ptr.Pressed || Sheet.Contains({ Ptr.X, Ptr.Y })) return;
+        for (const Rectangle2D& Anchor : Anchors) { if (Anchor.Contains({ Ptr.X, Ptr.Y })) return; }
+        ActiveChromeSheet = ChromeSheetKind::None;
+    };
+    auto RunCmd = [&](const char* Cmd)
+    {
+        (void)Sketcher::ExecuteSketcherCommand(State, Cmd);
+        LastViewportRenderSignature = 0ull;
+    };
+
+    if (ActiveChromeSheet == ChromeSheetKind::Document)
+    {
+        struct Action { const char* Label; const char* Hint; ControlIcon Icon; const char* Cmd; };
+        static constexpr std::array<Action, 8u> Actions {{
+            { "DOCUMENT", "", ControlIcon::Count, nullptr },
+            { "Save document", "Ctrl+S", ControlIcon::SaveDisk, "save-document" },
+            { "New document", "Ctrl+N", ControlIcon::PlusAdd, "new-document" },
+            { "HISTORY", "", ControlIcon::Count, nullptr },
+            { "Undo", "Ctrl+Z", ControlIcon::UndoArrow, "undo" },
+            { "Redo", "Ctrl+Shift+Z", ControlIcon::RedoArrow, "redo" },
+            { "DIAGNOSTICS", "", ControlIcon::Count, nullptr },
+            { "Frame profiler", "F3", ControlIcon::GaugeRate, "toggle-profiler" },
+        }};
+        std::vector<DropdownDirectiveEntry> Entries;
+        Entries.reserve(Actions.size());
+        for (const auto& A : Actions)
+        {
+            DropdownDirectiveEntry E {};
+            E.Label = A.Label; E.ShortcutHint = A.Hint; E.LeadingIcon = A.Icon;
+            E.SectionCaption = (A.Cmd == nullptr);
+            if (A.Cmd != nullptr && std::string_view(A.Cmd) == "toggle-profiler") E.Selected = State.ProfilerShown;
+            Entries.push_back(E);
+        }
+        Rectangle2D Sheet = DropdownSelector::QueryDirectiveSheetBounds(
+            { LastChromeResult.ConstructButtonBounds.X, LastChromeResult.ConstructButtonBounds.Bottom() + 6.0f }, 228.0f, Entries);
+        Sheet = ClampSheet(Sheet);
+        OutShieldBounds.push_back(Sheet);
+        int32_t Chosen = -1;
+        if (DropdownSelector::ConstructDirectiveSheet(OverlaySurface, Sheet, Entries, Ptr, Chosen).Clicked &&
+            Chosen >= 0 && Chosen < static_cast<int32_t>(Actions.size()) && Actions[static_cast<std::size_t>(Chosen)].Cmd != nullptr)
+        {
+            RunCmd(Actions[static_cast<std::size_t>(Chosen)].Cmd);
+            if (std::string_view(Actions[static_cast<std::size_t>(Chosen)].Cmd) != "toggle-profiler")
+            {
+                ActiveChromeSheet = ChromeSheetKind::None;
+            }
+        }
+        DismissOnOutsidePress(Sheet, { LastChromeResult.ConstructButtonBounds });
+    }
+    else if (ActiveChromeSheet == ChromeSheetKind::View)
+    {
+        struct Action { const char* Label; const char* Hint; ControlIcon Icon; const char* Cmd; uint32_t ToggleOp; };
+        static constexpr std::array<Action, 16u> Actions {{
+            { "CAMERA PRESETS", "", ControlIcon::Count, nullptr, 0u },
+            { "Isometric", "Keypad 0", ControlIcon::CubeShape, "view:iso", 0u },
+            { "Top", "Keypad 7", ControlIcon::Count, "view:top", 0u },
+            { "Front", "Keypad 1", ControlIcon::Count, "view:front", 0u },
+            { "Right", "Keypad 3", ControlIcon::Count, "view:right", 0u },
+            { "Bottom", "", ControlIcon::Count, "view:bottom", 0u },
+            { "Back", "", ControlIcon::Count, "view:back", 0u },
+            { "Left", "", ControlIcon::Count, "view:left", 0u },
+            { "DISPLAY & OVERLAYS", "", ControlIcon::Count, nullptr, 0u },
+            { "Parallel projection", "Keypad 5", ControlIcon::VideoRenderScale, "ortho", 1u },
+            { "Drawing grid", "", ControlIcon::LayoutGrid, "grid", 2u },
+            { "B-rep edges", "", ControlIcon::VectorPen, "toggle-edges", 3u },
+            { "Dimension lines", "", ControlIcon::SlidersQuality, "toggle-dimensions", 4u },
+            { "Curvature combs", "", ControlIcon::NoiseWave, "combs", 5u },
+            { "Zebra stripes", "", ControlIcon::ShapeStripe, "toggle-zebra", 6u },
+            { "Frame selection / all", "Space", ControlIcon::MoveArrows, "fit", 0u },
+        }};
+        std::vector<DropdownDirectiveEntry> Entries;
+        Entries.reserve(Actions.size());
+        for (const auto& A : Actions)
+        {
+            DropdownDirectiveEntry E {};
+            E.Label = A.Label; E.ShortcutHint = A.Hint; E.LeadingIcon = A.Icon;
+            E.SectionCaption = (A.Cmd == nullptr);
+            if      (A.ToggleOp == 1u) E.Selected = State.Camera.OrthographicEnabled;
+            else if (A.ToggleOp == 2u) E.Selected = State.Style.GridEnabled;
+            else if (A.ToggleOp == 3u) E.Selected = State.Style.EdgesEnabled;
+            else if (A.ToggleOp == 4u) E.Selected = State.DimensionsEnabled;
+            else if (A.ToggleOp == 5u) E.Selected = State.CombsEnabled;
+            else if (A.ToggleOp == 6u) E.Selected = State.ZebraEnabled;
+            if (A.Cmd != nullptr && std::string_view(A.Cmd) == "fit") E.DividerAbove = true;
+            Entries.push_back(E);
+        }
+        Rectangle2D Sheet = DropdownSelector::QueryDirectiveSheetBounds(
+            { LastChromeResult.ProjectionButtonBounds.X, LastChromeResult.ProjectionButtonBounds.Bottom() + 6.0f }, 236.0f, Entries);
+        Sheet = ClampSheet(Sheet);
+        OutShieldBounds.push_back(Sheet);
+        int32_t Chosen = -1;
+        if (DropdownSelector::ConstructDirectiveSheet(OverlaySurface, Sheet, Entries, Ptr, Chosen).Clicked &&
+            Chosen >= 0 && Chosen < static_cast<int32_t>(Actions.size()) && Actions[static_cast<std::size_t>(Chosen)].Cmd != nullptr)
+        {
+            const auto& A = Actions[static_cast<std::size_t>(Chosen)];
+            if (std::string_view(A.Cmd) == "toggle-zebra")
+            {
+                RunCmd(State.ZebraEnabled ? "zebra-off" : "zebra-on");
+            }
+            else
+            {
+                RunCmd(A.Cmd);
+            }
+            if (A.ToggleOp == 0u) ActiveChromeSheet = ChromeSheetKind::None;
+        }
+        DismissOnOutsidePress(Sheet, { LastChromeResult.ProjectionButtonBounds });
+    }
+    else if (ActiveChromeSheet == ChromeSheetKind::Render)
+    {
+        const auto* Ws = ToolDeckRepository::FindWorkspace("Sketcher");
+        std::vector<DropdownDirectiveEntry> Entries;
+        DropdownDirectiveEntry Cap {};
+        Cap.Label = "VIEWPORT SHADING"; Cap.SectionCaption = true;
+        Entries.push_back(Cap);
+        const int32_t Active = QueryToolDeckDebugOptionIndex();
+        if (Ws != nullptr)
+        {
+            for (std::size_t Idx = 0u; Idx < Ws->DebugViews.size(); ++Idx)
+            {
+                DropdownDirectiveEntry E {};
+                E.Label = Ws->DebugViews[Idx];
+                E.Selected = (static_cast<int32_t>(Idx) == Active);
+                Entries.push_back(E);
+            }
+        }
+        Rectangle2D Sheet = DropdownSelector::QueryDirectiveSheetBounds(
+            { LastChromeResult.RenderButtonBounds.X, LastChromeResult.RenderButtonBounds.Bottom() + 6.0f }, 224.0f, Entries);
+        Sheet = ClampSheet(Sheet);
+        OutShieldBounds.push_back(Sheet);
+        int32_t Chosen = -1;
+        if (DropdownSelector::ConstructDirectiveSheet(OverlaySurface, Sheet, Entries, Ptr, Chosen).Clicked &&
+            Chosen >= 1 && Chosen <= 7)
+        {
+            AssignToolDeckDebugOption(static_cast<uint32_t>(Chosen - 1));
+            ActiveChromeSheet = ChromeSheetKind::None;
+        }
+        DismissOnOutsidePress(Sheet, { LastChromeResult.RenderButtonBounds });
+    }
+}
+
+bool SketcherWorkspaceHost::PresentSharedCentreShell(
+    const Components::CentralViewportRegionReading& CentralRegion,
+    float                                           HostUiScale,
+    double                                          DeltaTimeSeconds,
+    bool                                            ExternalBlocking)
+{
+    if (State.ViewportMaximizedEnabled)
+    {
+        EnableSharedChromeForViewports(false);
+        return false;
+    }
+
+    if (!ExternalBlocking && !DeckFrame.QueryAnyOverlayOpen() &&
+        ImGui::GetCurrentContext() != nullptr && !ImGui::GetIO().WantTextInput &&
+        ImGui::IsKeyPressed(ImGuiKey_F3, false))
+    {
+        OpenExclusiveChromeSheet(ChromeSheetKind::View);
+    }
+
+    const bool Presented = DeckFrame.PresentCentreShell(CentralRegion, HostUiScale, DeltaTimeSeconds, ExternalBlocking);
+    if (Presented)
+    {
+        EnableSharedChromeForViewports(true);
+        State.SharedShellHeightPx = ToolDeckViewportFrame::ShellHeightPx * std::max(0.25f, HostUiScale);
+        if (DeckFrame.AccessDeck().QueryOverlayOpen())
+        {
+            ActiveChromeSheet = ChromeSheetKind::None;
+        }
+    }
+    State.ToolDeckOverlayOpen = QueryChromeBlockingActive() ||
+        (ImGui::GetCurrentContext() != nullptr &&
+         ImGui::IsPopupOpen("ConstructMenu", ImGuiPopupFlags_None));
+    return Presented;
+}
+
 } // namespace Frontier::Workspaces
+

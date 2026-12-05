@@ -113,6 +113,11 @@ public:
     void ToggleSimulation() noexcept;
     void TriggerConstraintKick(ComponentClass::ComponentInstanceToken Token) noexcept;
     void ResetMotionKinematics() noexcept;
+
+    // Shared ToolDeck helpers (M6)
+    void ResetSelectedComponentTransform();
+    void SelectOriginComponent() noexcept;
+    [[nodiscard]] bool QuerySelectionEditable() const noexcept;
     void Tick(double DeltaSeconds) noexcept;
 
 #if FRONTIER_FLUID_HAS_VULKAN
