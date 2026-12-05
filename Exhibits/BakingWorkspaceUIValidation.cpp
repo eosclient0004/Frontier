@@ -106,7 +106,7 @@ int main()
         }
         Sess.ApplyQuickPreset(BakerQuickPreset::PbrPlusVolume);
         Sess.InspectTarget(BakerTargetId::VolumeSdf);
-        Sess.ExecuteBakeSimulation();
+        (void)Sess.RunBakeToCompletion();
         if (!VerifyCondition(Sess.SurfaceBaked && Sess.VolumeSdfBaked, Sess.ProgressStatus.c_str()) ||
             !VerifyCondition(Sess.QueryTargetReady(BakerTargetId::VolumeSdf), "VolumeSdf ready after bake"))
         {
@@ -204,7 +204,7 @@ int main()
         }
 
         // Exhibit 10: Baked 3D + 2D Split inspecting Volume SDF + Inspector scrolled to Volume SDF & Export Bridge
-        BakingHost.AccessSession().ExecuteBakeSimulation();
+        (void)BakingHost.AccessSession().RunBakeToCompletion();
         BakingHost.AccessSession().ViewportLayout  = BakerViewportLayout::SplitView;
         BakingHost.AccessSession().InspectedTarget = BakerTargetId::VolumeSdf;
         BakingHost.AccessTargetsPane().AssignScrollOffsetY(120.0f);
@@ -225,6 +225,91 @@ int main()
         }
 
         Dock.Finalize();
+    }
+
+    // 4. M4: BakingWorkspaceHost ToolDeck bridge (35 tools), cooperative cancel & two-way reading sync
+    {
+        BakingWorkspaceHost BridgeHost {};
+        BridgeHost.AttachVulkanDevice(nullptr); // force owned headless VulkanInterchange (SwiftShader ICD)
+        auto& Sess = BridgeHost.AccessSession();
+        const ToolDeckWorkspaceEntry* BakeWs = ToolDeckRepository::FindWorkspaceForHost(ToolDeckHostSurface::Baking);
+        if (!VerifyCondition(BakeWs != nullptr, "Bake workspace entry resolved")) { return 1; }
+        auto MakeDir = [&](std::string_view Gk, std::string_view Tk, bool On = true)
+        {
+            ToolDeckDirective D {}; D.Workspace = BakeWs;
+            for (const auto& G : BakeWs->Groups)
+            {
+                if (G.Key == Gk) { D.Group = &G; for (const auto& T : G.Tools) { if (T.Key == Tk) { D.Tool = &T; break; } } break; }
+            }
+            D.ToggleOn = On; return D;
+        };
+        uint32_t TotalTools = 0u;
+        const auto StopDir = MakeDir("run", "stop");
+        VerifyCondition(BakeWs != nullptr && StopDir.Tool != nullptr, "Bake stop tool present");
+        VerifyCondition(!BridgeHost.VerifyToolDeckSupport(StopDir), "stop gated out while idle");
+        for (const auto& G : BakeWs->Groups)
+        {
+            for (const auto& T : G.Tools)
+            {
+                ++TotalTools;
+                const auto D = MakeDir(G.Key, T.Key);
+                if (D.Tool->Key == std::string_view("stop") || D.Tool->Key == std::string_view("export") ||
+                    D.Tool->Key == std::string_view("send-to-paint") || D.Tool->Key == std::string_view("solo-channel"))
+                {
+                    continue; // post-bake / active-bake gated commands
+                }
+                VerifyCondition(BridgeHost.VerifyToolDeckSupport(D), "supported pre-bake Bake tool");
+            }
+        }
+        VerifyCondition(TotalTools == 35u, "Bake ToolDeck repository exposes all 35 tools");
+
+        const float RayBefore = Sess.AoMaxRayDistanceMeters;
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("source", "ray-distance"));
+        VerifyCondition(Sess.AoMaxRayDistanceMeters != RayBefore, "ray-distance cycles AO ray length");
+        const int32_t PadBefore = Sess.UvEdgePaddingPx;
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("output", "padding"));
+        VerifyCondition(Sess.UvEdgePaddingPx != PadBefore, "padding cycles UV dilation gutter");
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("source", "fit-cage"));
+        VerifyCondition(Sess.ShowCageOverlay && Sess.FrontCageOffsetMeters > 0.0f, "fit-cage fits offsets & shows cage");
+
+        const bool WorldNormBefore = Sess.SelectedTargets[static_cast<std::size_t>(BakerTargetId::WorldNormal)];
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("geometry", "world-normal"));
+        VerifyCondition(Sess.SelectedTargets[static_cast<std::size_t>(BakerTargetId::WorldNormal)] != WorldNormBefore,
+                        "world-normal toggles real BakerTargetId::WorldNormal");
+
+        BridgeHost.AssignToolDeckDebugOption(5u);
+        ToolShelf Shelf {};
+        Shelf.ConfigureActiveHost(ToolDeckHostSurface::Baking);
+        BridgeHost.SynchronizeToolDeckReading(Shelf);
+        uint32_t DebugCallbackCount = 0u;
+        Shelf.ConfigureDebugSelectionCallback([&](const ToolDeckWorkspaceEntry&, uint32_t, std::string_view) { ++DebugCallbackCount; });
+        BridgeHost.SynchronizeToolDeckReading(Shelf); // idempotent second sync must not re-fire debug callback (no feedback loop)
+        VerifyCondition(Sess.ActiveDebugViewOrdinal == 5u && DebugCallbackCount == 0u,
+                        "Bake debug option 5 (Errors) synced to shelf without feedback loop");
+        VerifyCondition(Shelf.InspectMemory(BakeWs->Key).ToggleMask != 0ull, "Bake target toggles synced to shelf memory");
+        BridgeHost.AssignToolDeckDebugOption(0u);
+
+        // Cooperative run -> cancel -> resume to completion
+        Sess.ApplyQuickPreset(BakerQuickPreset::PbrStandard);
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("run", "bake-all"));
+        VerifyCondition(Sess.BakingActive, "bake-all enters non-blocking BakingActive state");
+        VerifyCondition(BridgeHost.VerifyToolDeckSupport(StopDir), "stop becomes supported while BakingActive");
+        VerifyCondition(!BridgeHost.VerifyToolDeckSupport(MakeDir("output", "resolution")), "other bake ops gated during active bake");
+        BridgeHost.ExecuteToolDeckDirective(StopDir);
+        VerifyCondition(Sess.CancelRequested, "stop directive requests cooperative cancel");
+        for (uint32_t Guard = 0u; Guard < 20000u && Sess.BakingActive; ++Guard) { Sess.AdvanceBakeFrame(); }
+        VerifyCondition(!Sess.BakingActive && Sess.ProgressStatus.starts_with("Stopped"), "cooperative stop finishes cleanly");
+
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("run", "bake-all"));
+        VerifyCondition(Sess.RunBakeToCompletion(), "RunBakeToCompletion drains all GPU slices");
+        VerifyCondition(Sess.SurfaceBaked && BridgeHost.VerifyToolDeckSupport(MakeDir("output", "send-to-paint")),
+                        "send-to-paint enabled once surface maps ready");
+        const auto Hist = Sess.ComputeInspectedLuminanceHistogram();
+        uint64_t HistSum = 0ull;
+        for (uint32_t V : Hist) HistSum += V;
+        VerifyCondition(HistSum > 0ull, "64-bin inspected luminance histogram populated post-bake");
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("output", "send-to-paint"));
+        VerifyCondition(Sess.BridgedToPaint && Sess.PaintTransferSnapshot.Ready, "send-to-paint populates transfer snapshot");
     }
 
     ImGui::DestroyContext(GuiCtx);

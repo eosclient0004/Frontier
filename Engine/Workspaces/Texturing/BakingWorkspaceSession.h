@@ -10,6 +10,8 @@
 //------------------------------------------------------------------------------------------------------------------------
 
 #include "Engine/Components/PixelSpace.h"
+#include "Engine/GeometricRaster/Baking/GpuSdfBaker.h"
+#include "Engine/GeometricRaster/Baking/GpuTextureBaker.h"
 
 #include <array>
 #include <atomic>
@@ -151,6 +153,20 @@ struct BakedPaintChannelTransfer
 
 struct BakingGpuEngineStorage;
 
+enum class BakeExportEncoding : uint8_t
+{
+    PngMap     = 0u,
+    VolumeFvol = 1u,
+};
+
+enum class BakePipelinePhase : uint8_t
+{
+    Idle                = 0u,
+    SurfaceDispatchWait = 1u,
+    SurfaceCopyWait     = 2u,
+    VolumeDispatchWait  = 3u,
+};
+
 struct BakingWorkspaceSession
 {
     static constexpr std::size_t TargetCount = static_cast<std::size_t>(BakerTargetId::Count);
@@ -275,6 +291,7 @@ struct BakingWorkspaceSession
     [[nodiscard]] static const char* QueryGroupHeading(BakerTargetGroup Group) noexcept;
 
 private:
+    friend class BakingWorkspaceHost;
     void FinishActiveBake(bool Cancelled, double ElapsedMs) noexcept;
 
     GeometricRaster::Baking::SurfaceBakeExecutionSpec ActiveSurfaceSpec   {};

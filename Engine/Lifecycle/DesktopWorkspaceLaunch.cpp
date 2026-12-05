@@ -664,6 +664,7 @@ int LaunchDesktopWorkspace(
     auto PatternDockPtr             = std::make_unique<Components::HeadlessWorkspaceDockContainer>();
     auto StampDockPtr               = std::make_unique<Components::HeadlessWorkspaceDockContainer>();
     auto BakingDockPtr              = std::make_unique<Components::HeadlessWorkspaceDockContainer>();
+    auto TexturePaintDockPtr        = std::make_unique<Components::HeadlessWorkspaceDockContainer>();
     auto StandaloneControlCentrePtr = std::make_unique<ControlCentrePanel>();
     auto InputParticipantPtr        = std::make_unique<Input::InputExtension>();
 
@@ -671,6 +672,7 @@ int LaunchDesktopWorkspace(
     auto& PatternDock             = *PatternDockPtr;
     auto& StampDock               = *StampDockPtr;
     auto& BakingDock              = *BakingDockPtr;
+    auto& TexturePaintDock        = *TexturePaintDockPtr;
     auto& StandaloneControlCentre = *StandaloneControlCentrePtr;
     auto& InputParticipant        = *InputParticipantPtr;
     InputParticipant.Initialize();
@@ -1067,6 +1069,19 @@ int LaunchDesktopWorkspace(
                 true);
             (void)BakingBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Colours);
             BakingHostPtr->RegisterDockPanes(BakingDock);
+            BakingHostPtr->ConfigureToolDeckWorkspaceSwitchSink(
+                [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+                {
+                    if (Surface != ToolDeckHostSurface::None)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key, {} };
+                    }
+                });
+            BakingHostPtr->ConfigureProjectReturnSink(
+                [&]()
+                {
+                    PendingProjectBrowserReturn = true;
+                });
             BakingHostReady = true;
         }
         const std::filesystem::path PathToLoad = MeshPath.empty() ? InitialOptions.StartupImportPath : MeshPath;
@@ -1090,11 +1105,34 @@ int LaunchDesktopWorkspace(
             if (!TexturePaintHostPtr) TexturePaintHostPtr = std::make_unique<Workspaces::TexturePaintWorkspaceHost>();
             if (!TexturePaintBrowserPtr) TexturePaintBrowserPtr = std::make_unique<Editor::Explorer::ContentBrowser>();
             TexturePaintHostPtr->Initialize(&EngineConfig);
+
+            ThemeRepository ThemeRepo {};
+            (void)TexturePaintDock.Initialize(
+                Windowing::WindowConfigurationDescriptor::ConstructApplicationWindow(
+                    "Frontier Texture Paint", InitialOptions.InitialWidthPx, InitialOptions.InitialHeightPx));
+            Components::ConfigureImGuiWorkspaceStyle(TexturePaintDock.ActiveTabMetrics());
+            Components::ConfigureImGuiWorkspaceTheme(TexturePaintDock.ActiveTabMetrics(), ThemeRepo);
+
             TexturePaintBrowserPtr->AttachThemeRepository(&StandaloneControlCentre.QueryThemeRepository());
+            TexturePaintHostPtr->AttachContentBrowser(TexturePaintBrowserPtr.get());
             TexturePaintBrowserPtr->AccessPanel().ConfigureShelfExtent(
                 InitialOptions.OpenContentBrowser ? ContentShelfExtent::SplitHalf : ContentShelfExtent::Closed,
                 true);
             (void)TexturePaintBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Colours);
+            TexturePaintHostPtr->RegisterDockPanes(TexturePaintDock);
+            TexturePaintHostPtr->ConfigureToolDeckWorkspaceSwitchSink(
+                [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+                {
+                    if (Surface != ToolDeckHostSurface::None)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key, {} };
+                    }
+                });
+            TexturePaintHostPtr->ConfigureProjectReturnSink(
+                [&]()
+                {
+                    PendingProjectBrowserReturn = true;
+                });
             TexturePaintHostReady = true;
         }
         return true;
@@ -1614,7 +1652,9 @@ int LaunchDesktopWorkspace(
             CurrentSurface == ActiveHostSurface::WorldEditorSurface ||
             CurrentSurface == ActiveHostSurface::ProjectBrowserSurface ||
             CurrentSurface == ActiveHostSurface::FractureWorkspaceSurface ||
-            CurrentSurface == ActiveHostSurface::UvWorkspaceSurface)
+            CurrentSurface == ActiveHostSurface::UvWorkspaceSurface ||
+            CurrentSurface == ActiveHostSurface::TexturePaintWorkspaceSurface ||
+            CurrentSurface == ActiveHostSurface::BakingWorkspaceSurface)
         {
             return 0.0f;
         }
@@ -1732,6 +1772,15 @@ int LaunchDesktopWorkspace(
         else if (CurrentSurface == ActiveHostSurface::FractureWorkspaceSurface && FractureHostPtr)
         {
             ContinuousRefreshRequired = FractureHostPtr->QueryRequiresContinuousRefresh();
+        }
+        else if ((CurrentSurface == ActiveHostSurface::BakingWorkspaceSurface && BakingHostPtr &&
+                  (BakingHostPtr->AccessSession().BakingActive || BakingHostPtr->InspectToolDeckFrame().QueryAnimating())) ||
+                 (CurrentSurface == ActiveHostSurface::TexturePaintWorkspaceSurface && TexturePaintHostPtr &&
+                  TexturePaintHostPtr->InspectToolDeckFrame().QueryAnimating()) ||
+                 (CurrentSurface == ActiveHostSurface::UvWorkspaceSurface && UVHostPtr &&
+                  UVHostPtr->InspectToolDeckFrame().QueryAnimating()))
+        {
+            ContinuousRefreshRequired = true;
         }
         else if (StandaloneBrowserPtr != nullptr && StandaloneBrowserPtr->AccessPanel().QueryShelfAnimating())
         {
@@ -2126,6 +2175,9 @@ int LaunchDesktopWorkspace(
         {
             const float HostUiScale = std::clamp(StandaloneControlCentre.QueryInterfaceScaleFactor(), 0.75f, 2.0f);
             ControlAppearance::ConfigureTheme(StandaloneControlCentre.QueryThemeRepository());
+            Components::ConfigureImGuiWorkspaceTheme(
+                TexturePaintDock.ActiveTabMetrics(),
+                StandaloneControlCentre.QueryThemeRepository());
             auto& PaintBrowserPanel = TexturePaintBrowserPtr->AccessPanel();
             PaintBrowserPanel.SynchronizeHostBounds(FullBounds, HostUiScale);
             const Rectangle2D ContentHostBounds = ShiftHostBoundsBelowDeck(FullBounds);
@@ -2142,7 +2194,13 @@ int LaunchDesktopWorkspace(
                 WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryShadePhysicalBounds());
                 WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryTabPhysicalBounds());
             }
-            TexturePaintHostPtr->PresentDockedLayout(Dt, QueryStandaloneDeckInset());
+            TexturePaintDock.ConfigureTopCenterReservedBounds(StandaloneControlCentre.QueryTabPhysicalBounds());
+            (void)TexturePaintHostPtr->PresentSharedCentreShell(
+                TexturePaintDock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }),
+                HostUiScale,
+                Dt,
+                StandaloneControlCentre.QueryOpen());
+            TexturePaintDock.PresentWindowImGuiPanes(Components::HostWindowToken{ 0u }, nullptr, false, QueryStandaloneDeckInset());
             WorkspaceAppearance::ClearOverlayPointerShield();
             TexturePaintBrowserPtr->Render(FullBounds, Dt, HostUiScale);
             StandaloneControlCentre.Render(ContentHostBounds, Dt, static_cast<float>(1.0 / Dt));
@@ -2189,6 +2247,14 @@ int LaunchDesktopWorkspace(
             if (CurrentSurface == ActiveHostSurface::UvWorkspaceSurface && UVHostPtr)
             {
                 (void)UVHostPtr->PresentSharedCentreShell(
+                    ActiveDock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }),
+                    HostUiScale,
+                    Dt,
+                    StandaloneControlCentre.QueryOpen());
+            }
+            else if (CurrentSurface == ActiveHostSurface::BakingWorkspaceSurface && BakingHostPtr)
+            {
+                (void)BakingHostPtr->PresentSharedCentreShell(
                     ActiveDock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }),
                     HostUiScale,
                     Dt,
@@ -2351,6 +2417,8 @@ int LaunchDesktopWorkspace(
     }
     if (TexturePaintHostReady && TexturePaintHostPtr)
     {
+        TexturePaintHostPtr->EnableSharedChromeForViewports(false);
+        TexturePaintDock.Finalize();
         TexturePaintHostPtr->Shutdown();
     }
     if (MaterialHostReady && MaterialDockPtr && MaterialHostPtr)

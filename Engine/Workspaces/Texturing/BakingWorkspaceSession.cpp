@@ -618,7 +618,7 @@ void BakingWorkspaceSession::AdvanceBakeFrame() noexcept
         InFlightCommand = VK_NULL_HANDLE;
         InFlightTick    = 0ull;
 
-        if (PipelinePhase == BakePipelinePhase::SurfaceCopyWait && ActiveSurfaceChannel < GeometricRaster::Baking::SurfaceTargetCount)
+        if (PipelinePhase == BakePipelinePhase::SurfaceCopyWait && ActiveSurfaceChannel < GeometricRaster::Baking::GpuTextureBaker::SurfaceTargetCount)
         {
             GpuStorage->Baker.CompleteSurfaceChannelReadback(ActiveSurfaceChannel);
             const std::size_t TargetOrdinal = static_cast<std::size_t>(ActiveSurfaceChannel) + 1u;
@@ -659,7 +659,7 @@ void BakingWorkspaceSession::AdvanceBakeFrame() noexcept
         }
         case BakePipelinePhase::SurfaceCopyWait:
         {
-            if (ActiveSurfaceChannel >= GeometricRaster::Baking::SurfaceTargetCount)
+            if (ActiveSurfaceChannel >= GeometricRaster::Baking::GpuTextureBaker::SurfaceTargetCount)
             {
                 GeometricRaster::Baking::BakeCompletionSummary SurfRes {};
                 GpuStorage->Baker.FinalizeSurfaceBakeReadback(SurfRes);
@@ -685,14 +685,14 @@ void BakingWorkspaceSession::AdvanceBakeFrame() noexcept
 
             if (CancelRequested)
             {
-                ActiveSurfaceChannel = GeometricRaster::Baking::SurfaceTargetCount;
+                ActiveSurfaceChannel = GeometricRaster::Baking::GpuTextureBaker::SurfaceTargetCount;
                 return;
             }
 
             // Submit at most one channel copy per frame slice; completion handled at frame top on timeline reach
             if (!GpuStorage->Baker.BeginSurfaceChannelReadback(ActiveSurfaceChannel, InFlightCommand, InFlightTick))
             {
-                ActiveSurfaceChannel = GeometricRaster::Baking::SurfaceTargetCount;
+                ActiveSurfaceChannel = GeometricRaster::Baking::GpuTextureBaker::SurfaceTargetCount;
             }
             return;
         }

@@ -349,6 +349,122 @@ int main()
         return 1;
     }
 
+    // M4: TexturePaintWorkspaceHost ToolDeck bridge (43 tools), native retouch/masks/merge & two-way sync
+    {
+        using namespace Frontier::Workspaces;
+        TexturePaintWorkspaceHost BridgeHost {};
+        auto& PS = BridgeHost.AccessSession();
+        const Frontier::ToolDeckWorkspaceEntry* PaintWs = Frontier::ToolDeckRepository::FindWorkspaceForHost(Frontier::ToolDeckHostSurface::TexturePaint);
+        if (PaintWs == nullptr) { return 1; }
+        auto MakeDir = [&](std::string_view Gk, std::string_view Tk, bool On = true)
+        {
+            Frontier::ToolDeckDirective D {}; D.Workspace = PaintWs;
+            for (const auto& G : PaintWs->Groups)
+            {
+                if (G.Key == Gk) { D.Group = &G; for (const auto& T : G.Tools) { if (T.Key == Tk) { D.Tool = &T; break; } } break; }
+            }
+            D.ToggleOn = On; return D;
+        };
+        uint32_t TotalTools = 0u;
+        for (const auto& G : PaintWs->Groups)
+        {
+            for (const auto& T : G.Tools)
+            {
+                ++TotalTools;
+                const auto D = MakeDir(G.Key, T.Key);
+                if (D.Tool->Key == std::string_view("invert-mask")) continue; // requires attached mask
+                if (!BridgeHost.VerifyToolDeckSupport(D))
+                {
+                    std::fprintf(stderr, "[TexturePaintValidation] Unsupported Paint tool %s/%s\n", G.Key, T.Key);
+                    return 1;
+                }
+            }
+        }
+        if (TotalTools != 43u)
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] Expected 43 Paint tools, got %u\n", TotalTools);
+            return 1;
+        }
+
+        // Native retouch kernels on a paint layer (2D UV stroke path)
+        PS.SelectedLayerId = 2u; // Hand Painted Layer (Paint)
+        std::vector<uint8_t> BeforeUv {}, AfterUv {};
+        PS.RenderUvCanvasRgba8(64u, 64u, BeforeUv);
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("retouch", "blur"));
+        (void)PS.ApplyViewportPointerStroke(0.50f, 0.50f, true, true);
+        if (PS.AccessSelectedLayer()->StrokeDabs.empty() ||
+            PS.AccessSelectedLayer()->StrokeDabs.back().Kernel != PaintRetouchKernel::Blur)
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] blur retouch kernel not recorded on dab.\n");
+            return 1;
+        }
+        PS.RenderUvCanvasRgba8(64u, 64u, AfterUv);
+        if (BeforeUv == AfterUv)
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] blur retouch did not change evaluated UV canvas.\n");
+            return 1;
+        }
+
+        // Clone source + mirrored stamp count
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("project", "mirror"));
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("tip", "chisel"));
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("paint", "brush"));
+        const std::size_t DabsBeforeMirror = PS.AccessSelectedLayer()->StrokeDabs.size();
+        (void)PS.ApplyViewportPointerStroke(0.25f, 0.40f, true, true);
+        if (PS.AccessSelectedLayer()->StrokeDabs.size() != DabsBeforeMirror + 2u ||
+            PS.AccessSelectedLayer()->StrokeDabs.back().TipShape != BrushTipShape::Chisel)
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] mirror U stroke + chisel tip failed.\n");
+            return 1;
+        }
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("project", "mirror"));
+
+        // Smart mask + invert gating + debug mask isolate
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("masks", "curvature-mask"));
+        if (!PS.AccessSelectedLayer()->Mask.Attached ||
+            PS.AccessSelectedLayer()->Mask.Generator != PaintMaskGenerator::EdgeWear ||
+            !BridgeHost.VerifyToolDeckSupport(MakeDir("masks", "invert-mask")))
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] curvature-mask attachment & invert support failed.\n");
+            return 1;
+        }
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("masks", "invert-mask"));
+        if (!PS.AccessSelectedLayer()->Mask.Invert)
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] invert-mask did not invert generator weight.\n");
+            return 1;
+        }
+        BridgeHost.AssignToolDeckDebugOption(5u);
+        if (PS.ViewChannelIndex != 23u)
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] Mask debug view did not select channel 23.\n");
+            return 1;
+        }
+        BridgeHost.AssignToolDeckDebugOption(0u);
+
+        // Merge down & layer creation via deck
+        const std::size_t LayersBefore = PS.Layers.size();
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("layers", "merge-down"));
+        if (PS.Layers.size() != LayersBefore - 1u)
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] merge-down did not reduce layer count.\n");
+            return 1;
+        }
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("layers", "new-layer"));
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("paint", "eraser"));
+        BridgeHost.ExecuteToolDeckDirective(MakeDir("channels", "metallic"));
+
+        Frontier::ToolShelf Shelf {};
+        Shelf.ConfigureActiveHost(Frontier::ToolDeckHostSurface::TexturePaint);
+        BridgeHost.SynchronizeToolDeckReading(Shelf);
+        if (PS.Brush.PaintChannels[static_cast<std::size_t>(PaintSurfaceChannel::Metalness)] ||
+            Shelf.InspectMemory(PaintWs->Key).ToggleMask == 0ull)
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] channel toggle & two-way shelf sync failed.\n");
+            return 1;
+        }
+    }
+
     Host.Shutdown();
     Presenter.TeardownOverlay();
     Frontier::TypographyRepository::AssignCurrent(nullptr);
