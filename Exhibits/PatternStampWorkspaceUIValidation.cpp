@@ -182,7 +182,7 @@ int main()
             {
                 return false;
             }
-            auto MakeDir = [&](std::string_view Gk, std::string_view Tk) -> ToolDeckDirective
+            auto MakeDir = [&](std::string_view Gk, std::string_view Tk, bool On = true) -> ToolDeckDirective
             {
                 ToolDeckDirective D {};
                 D.Workspace = Ws;
@@ -198,6 +198,7 @@ int main()
                         break;
                     }
                 }
+                D.ToggleOn = On;
                 return D;
             };
 

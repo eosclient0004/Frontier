@@ -30,6 +30,7 @@
 #include "Engine/Workspaces/Texturing/BakingWorkspaceHost.h"
 #include "Engine/Workspaces/Texturing/PatternStampWorkspaceHost.h"
 #include "Engine/Workspaces/Texturing/TexturePaintWorkspaceHost.h"
+#include "Engine/GeometricRaster/Vector/VectorCanvasRasterizer.h"
 #include "Engine/Workspaces/UV/UVWorkspaceHost.h"
 #include "Exhibits/SoftwareCanvasRasterizer.h"
 
@@ -289,10 +290,18 @@ template <typename HostT>
     const bool Ok = CaptureImGuiPng(Io, W, H, [&]()
     {
         Io.FontDefault = nullptr;
+        if constexpr (requires(HostT& H) { H.BeginFrame(1.0 / 60.0); H.EndFrame(1.0 / 60.0, true, true); })
+        {
+            Host.BeginFrame(1.0 / 60.0);
+        }
         (void)Host.PresentSharedCentreShell(Dock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }), 1.0f, 1.0 / 60.0, false);
         Dock.PresentWindowImGuiPanes(Components::HostWindowToken{ 0u });
         ControlCentre.Render(HostBounds, 1.0 / 60.0, 60.0f);
         Dock.ConfigureTopCenterReservedBounds(ControlCentre.QueryTabPhysicalBounds());
+        if constexpr (requires(HostT& H) { H.BeginFrame(1.0 / 60.0); H.EndFrame(1.0 / 60.0, true, true); })
+        {
+            Host.EndFrame(1.0 / 60.0, true, true);
+        }
     }, OutPath);
     Dock.Finalize();
     if (Ok) std::printf("[PASS] Shared-shell PNG: %s\n", OutPath.filename().string().c_str());
@@ -536,6 +545,10 @@ int main()
         if (!RunHostCensus(A, Totals)) return 4;
         std::printf("[PASS] ComponentEditor census complete\n");
         Host.ExecuteToolDeckDirective(MakeDir("ComponentEditor", "select", "pick"));
+        S.ActiveDocIndex   = 0u; // ControlVehicle hero assembly
+        S.ActiveCenterTab  = decltype(S.ActiveCenterTab)::Viewport;
+        S.SimulationActive = false;
+        S.DrawerExpanded   = false;
         if (!CaptureImGuiPng(Io, 1600u, 980u, [&]()
              {
                  Host.RequestSharedCentreShell(true);
@@ -656,17 +669,25 @@ int main()
             return H.H;
         };
         if (!RunHostCensus(A, Totals)) return 5;
+        Host.AssignToolDeckDebugOption(0u);
+        St.Transform.ActiveCondition = false;
+        St.Document.Selection        = {};
+        Sketcher::RefreshSketcherScene(St, false);
+        Sketcher::ConfigureSketcherStartupViews(St);
         if (!CaptureDockedHostPng(Io, ControlCentre, Host, "Frontier Parametric Sketcher", ImageDir / "09-Sketcher-SharedShell.png")) return 50;
         Host.Finalize();
         std::printf("[PASS] Sketcher census complete\n");
     }
 
     // ── 6. Pattern (44 tools) + Stamp (44 tools) ────────────────────────────────────────────────────────────
+    GeometricRaster::VectorCanvasRasterizer VectorRasterizer {};
+    if (!Check(VectorRasterizer.InitializeRasterizer(&Vulkan, ShaderDir), "Pattern/Stamp VectorCanvasRasterizer init")) return 6;
     for (PatternStampWorkspaceMode Mode : { PatternStampWorkspaceMode::Pattern, PatternStampWorkspaceMode::Stamp })
     {
         PatternStampWorkspaceHost Host(Mode);
         Host.ConfigureLaunchPolicy(DefaultCfg);
         Host.ConfigureRepositoryRoot(Scratch);
+        Host.AttachVulkanRasterizer(&VectorRasterizer);
         ContentBrowserPanel VectorBrowser {};
         VectorBrowser.ConfigureWorkspaceDomain(WorkspaceCategory::Vector);
         Host.AttachContentBrowserPanel(&VectorBrowser);
@@ -718,10 +739,14 @@ int main()
         };
         if (!RunHostCensus(A, Totals)) return 6;
         std::printf("[PASS] %s census complete\n", std::string(A.WsKey).c_str());
+        S.LoadPresetByIndex(0u);
+        if (!S.Document.Layers.empty()) S.SelectLayer(S.Document.Layers.front().Identity);
         Host.ExecuteToolDeckDirective(MakeDir(A.WsKey, "select", "select"));
+        Host.SynchronizeToolDeckReading(*A.Deck);
         const char* PngName = (Mode == PatternStampWorkspaceMode::Pattern) ? "05-Pattern-SharedShell.png" : "06-Stamp-SharedShell.png";
         if (!CaptureDockedHostPng(Io, ControlCentre, Host, "Frontier Vector Studio", ImageDir / PngName)) return 60;
     }
+    VectorRasterizer.TeardownRasterizer();
 
     // ── 7. Texture Paint (M4) ───────────────────────────────────────────────────────────────────────────────
     {

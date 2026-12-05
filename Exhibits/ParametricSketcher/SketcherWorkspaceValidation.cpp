@@ -1064,7 +1064,7 @@ int main()
         if (Ws != nullptr) { for (const auto& G : Ws->Groups) ToolTotal += G.Tools.size(); }
         bool M6Ok = VerifyCheck(Ws != nullptr && Ws->Groups.size() == 5u && ToolTotal == 27u && Ws->DebugViews.size() == 7u,
                                 "M6 Sketcher census: 5 groups / 27 tools / 7 debug isolates");
-        auto MakeDir = [](std::string_view GKey, std::string_view TKey) -> ToolDeckDirective
+        auto MakeDir = [](std::string_view GKey, std::string_view TKey, bool On = true) -> ToolDeckDirective
         {
             ToolDeckDirective D {};
             const auto* W = ToolDeckRepository::FindWorkspace("Sketcher");
@@ -1077,6 +1077,7 @@ int main()
                 for (const auto& T : G.Tools) { if (T.Key == TKey) { D.Tool = &T; break; } }
                 break;
             }
+            D.ToggleOn = On;
             return D;
         };
 

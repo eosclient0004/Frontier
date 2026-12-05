@@ -533,6 +533,10 @@ void PatternStampWorkspaceHost::ExecuteCanvasCommandBridge(std::string_view Comm
             BoundBrowserPanel->ConfigureShelfExtent(ContentShelfExtent::SplitHalf, false);
             Session.StatusNotice = "Select or drag any .VectorSpace, .svg, or starter preset from ContentBrowser";
         }
+        else
+        {
+            Session.StatusNotice = "Open ContentBrowser (Vectors) to load a .VectorSpace, .svg, or starter preset";
+        }
     }
     else if (CommandTag == "bridge.material" || CommandTag == "bridge.paint_pattern" || CommandTag == "bridge.paint_stamp")
     {
@@ -1024,10 +1028,6 @@ bool PatternStampWorkspaceHost::VerifyToolDeckSupport(const ToolDeckDirective& D
         if (T == "tile-preview" || T == "ghost-tiles")
         {
             return Session.Mode == PatternStampWorkspaceMode::Pattern;
-        }
-        if (T == "browse")
-        {
-            return BoundBrowserPanel != nullptr;
         }
         return true;
     }
