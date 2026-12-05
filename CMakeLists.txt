@@ -1440,6 +1440,8 @@ set(FRONTIER_ENGINE_SOURCES
     Engine/World/WorldInstanceRegister.cpp
     Engine/World/CategoryInstances.cpp
     Engine/World/WorldSceneSyncBridge.cpp
+    Engine/World/WorkspaceLayerRegister.cpp
+    Engine/World/GeometryRevisionRegister.cpp
     Engine/World/PortalSystem.cpp
     Engine/Tools/DefaultContentGenerator.cpp
     Engine/ComponentClass/ComponentInstanceStorage.cpp
@@ -1846,6 +1848,7 @@ if(BUILD_TESTING)
         frontier_register_exhibit(MaterialWorkspaceUIValidation           Exhibits/MaterialWorkspaceUIValidation.cpp)
         frontier_register_exhibit(ComponentEditorUIValidation             Exhibits/ComponentEditorUIValidation.cpp)
         frontier_register_exhibit(ToolDeckDirectiveValidation             Exhibits/ToolDeckDirectiveValidation.cpp)
+        frontier_register_exhibit(WorkspaceLayerValidation                Exhibits/WorkspaceLayerValidation.cpp)
     endif()
     frontier_register_exhibit(WorkspaceRevisionValidation               Exhibits/WorkspaceRevisionValidation.cpp)
     if(FRONTIER_PROFILE STREQUAL "Editor")
