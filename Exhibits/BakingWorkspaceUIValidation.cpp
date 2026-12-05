@@ -245,8 +245,8 @@ int main()
         };
         uint32_t TotalTools = 0u;
         const auto StopDir = MakeDir("run", "stop");
-        VerifyCondition(BakeWs != nullptr && StopDir.Tool != nullptr, "Bake stop tool present");
-        VerifyCondition(!BridgeHost.VerifyToolDeckSupport(StopDir), "stop gated out while idle");
+        if (!VerifyCondition(BakeWs != nullptr && StopDir.Tool != nullptr, "Bake stop tool present")) { return 1; }
+        if (!VerifyCondition(!BridgeHost.VerifyToolDeckSupport(StopDir), "stop gated out while idle")) { return 1; }
         for (const auto& G : BakeWs->Groups)
         {
             for (const auto& T : G.Tools)
@@ -258,24 +258,24 @@ int main()
                 {
                     continue; // post-bake / active-bake gated commands
                 }
-                VerifyCondition(BridgeHost.VerifyToolDeckSupport(D), "supported pre-bake Bake tool");
+                if (!VerifyCondition(BridgeHost.VerifyToolDeckSupport(D), "supported pre-bake Bake tool")) { return 1; }
             }
         }
-        VerifyCondition(TotalTools == 35u, "Bake ToolDeck repository exposes all 35 tools");
+        if (!VerifyCondition(TotalTools == 35u, "Bake ToolDeck repository exposes all 35 tools")) { return 1; }
 
         const float RayBefore = Sess.AoMaxRayDistanceMeters;
         BridgeHost.ExecuteToolDeckDirective(MakeDir("source", "ray-distance"));
-        VerifyCondition(Sess.AoMaxRayDistanceMeters != RayBefore, "ray-distance cycles AO ray length");
+        if (!VerifyCondition(Sess.AoMaxRayDistanceMeters != RayBefore, "ray-distance cycles AO ray length")) { return 1; }
         const int32_t PadBefore = Sess.UvEdgePaddingPx;
         BridgeHost.ExecuteToolDeckDirective(MakeDir("output", "padding"));
-        VerifyCondition(Sess.UvEdgePaddingPx != PadBefore, "padding cycles UV dilation gutter");
+        if (!VerifyCondition(Sess.UvEdgePaddingPx != PadBefore, "padding cycles UV dilation gutter")) { return 1; }
         BridgeHost.ExecuteToolDeckDirective(MakeDir("source", "fit-cage"));
-        VerifyCondition(Sess.ShowCageOverlay && Sess.FrontCageOffsetMeters > 0.0f, "fit-cage fits offsets & shows cage");
+        if (!VerifyCondition(Sess.ShowCageOverlay && Sess.FrontCageOffsetMeters > 0.0f, "fit-cage fits offsets & shows cage")) { return 1; }
 
         const bool WorldNormBefore = Sess.SelectedTargets[static_cast<std::size_t>(BakerTargetId::WorldNormal)];
         BridgeHost.ExecuteToolDeckDirective(MakeDir("geometry", "world-normal"));
-        VerifyCondition(Sess.SelectedTargets[static_cast<std::size_t>(BakerTargetId::WorldNormal)] != WorldNormBefore,
-                        "world-normal toggles real BakerTargetId::WorldNormal");
+        if (!VerifyCondition(Sess.SelectedTargets[static_cast<std::size_t>(BakerTargetId::WorldNormal)] != WorldNormBefore,
+                        "world-normal toggles real BakerTargetId::WorldNormal")) { return 1; }
 
         BridgeHost.AssignToolDeckDebugOption(5u);
         ToolShelf Shelf {};
@@ -284,32 +284,32 @@ int main()
         uint32_t DebugCallbackCount = 0u;
         Shelf.ConfigureDebugSelectionCallback([&](const ToolDeckWorkspaceEntry&, uint32_t, std::string_view) { ++DebugCallbackCount; });
         BridgeHost.SynchronizeToolDeckReading(Shelf); // idempotent second sync must not re-fire debug callback (no feedback loop)
-        VerifyCondition(Sess.ActiveDebugViewOrdinal == 5u && DebugCallbackCount == 0u,
-                        "Bake debug option 5 (Errors) synced to shelf without feedback loop");
-        VerifyCondition(Shelf.InspectMemory(BakeWs->Key).ToggleMask != 0ull, "Bake target toggles synced to shelf memory");
+        if (!VerifyCondition(Sess.ActiveDebugViewOrdinal == 5u && DebugCallbackCount == 0u,
+                        "Bake debug option 5 (Errors) synced to shelf without feedback loop")) { return 1; }
+        if (!VerifyCondition(Shelf.InspectMemory(BakeWs->Key).ToggleMask != 0ull, "Bake target toggles synced to shelf memory")) { return 1; }
         BridgeHost.AssignToolDeckDebugOption(0u);
 
         // Cooperative run -> cancel -> resume to completion
         Sess.ApplyQuickPreset(BakerQuickPreset::PbrStandard);
         BridgeHost.ExecuteToolDeckDirective(MakeDir("run", "bake-all"));
-        VerifyCondition(Sess.BakingActive, "bake-all enters non-blocking BakingActive state");
-        VerifyCondition(BridgeHost.VerifyToolDeckSupport(StopDir), "stop becomes supported while BakingActive");
-        VerifyCondition(!BridgeHost.VerifyToolDeckSupport(MakeDir("output", "resolution")), "other bake ops gated during active bake");
+        if (!VerifyCondition(Sess.BakingActive, "bake-all enters non-blocking BakingActive state")) { return 1; }
+        if (!VerifyCondition(BridgeHost.VerifyToolDeckSupport(StopDir), "stop becomes supported while BakingActive")) { return 1; }
+        if (!VerifyCondition(!BridgeHost.VerifyToolDeckSupport(MakeDir("output", "resolution")), "other bake ops gated during active bake")) { return 1; }
         BridgeHost.ExecuteToolDeckDirective(StopDir);
-        VerifyCondition(Sess.CancelRequested, "stop directive requests cooperative cancel");
+        if (!VerifyCondition(Sess.CancelRequested, "stop directive requests cooperative cancel")) { return 1; }
         for (uint32_t Guard = 0u; Guard < 20000u && Sess.BakingActive; ++Guard) { Sess.AdvanceBakeFrame(); }
-        VerifyCondition(!Sess.BakingActive && Sess.ProgressStatus.starts_with("Stopped"), "cooperative stop finishes cleanly");
+        if (!VerifyCondition(!Sess.BakingActive && Sess.ProgressStatus.starts_with("Stopped"), "cooperative stop finishes cleanly")) { return 1; }
 
         BridgeHost.ExecuteToolDeckDirective(MakeDir("run", "bake-all"));
-        VerifyCondition(Sess.RunBakeToCompletion(), "RunBakeToCompletion drains all GPU slices");
-        VerifyCondition(Sess.SurfaceBaked && BridgeHost.VerifyToolDeckSupport(MakeDir("output", "send-to-paint")),
-                        "send-to-paint enabled once surface maps ready");
+        if (!VerifyCondition(Sess.RunBakeToCompletion(), "RunBakeToCompletion drains all GPU slices")) { return 1; }
+        if (!VerifyCondition(Sess.SurfaceBaked && BridgeHost.VerifyToolDeckSupport(MakeDir("output", "send-to-paint")),
+                        "send-to-paint enabled once surface maps ready")) { return 1; }
         const auto Hist = Sess.ComputeInspectedLuminanceHistogram();
         uint64_t HistSum = 0ull;
         for (uint32_t V : Hist) HistSum += V;
-        VerifyCondition(HistSum > 0ull, "64-bin inspected luminance histogram populated post-bake");
+        if (!VerifyCondition(HistSum > 0ull, "64-bin inspected luminance histogram populated post-bake")) { return 1; }
         BridgeHost.ExecuteToolDeckDirective(MakeDir("output", "send-to-paint"));
-        VerifyCondition(Sess.BridgedToPaint && Sess.PaintTransferSnapshot.Ready, "send-to-paint populates transfer snapshot");
+        if (!VerifyCondition(Sess.BridgedToPaint && Sess.PaintTransferSnapshot.Ready, "send-to-paint populates transfer snapshot")) { return 1; }
     }
 
     ImGui::DestroyContext(GuiCtx);
