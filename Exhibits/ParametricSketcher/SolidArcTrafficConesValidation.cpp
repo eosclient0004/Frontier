@@ -91,12 +91,13 @@ bool WriteCatalogSvg(const std::filesystem::path& Path,
     constexpr int CellHeight = 270;
     constexpr int Columns = 5;
     constexpr int Rows = 2;
+    constexpr int FooterHeight = 18;
     constexpr double Scale = 165.0;
     std::ofstream Svg(Path, std::ios::binary);
     if (!Svg) return false;
     Svg << "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" << CellWidth * Columns
-        << "\" height=\"" << CellHeight * Rows << "\" viewBox=\"0 0 " << CellWidth * Columns << ' '
-        << CellHeight * Rows << "\">\n"
+        << "\" height=\"" << CellHeight * Rows + FooterHeight << "\" viewBox=\"0 0 " << CellWidth * Columns << ' '
+        << CellHeight * Rows + FooterHeight << "\">\n"
         << "<rect width=\"100%\" height=\"100%\" fill=\"#181a1e\"/>\n"
         << "<style>text{font-family:Arial,sans-serif}.title{fill:#f3f4f6;font-size:13px;font-weight:600}.meta{fill:#aeb4bd;font-size:11px}.tile{fill:#22262c;stroke:#414750;stroke-width:1}</style>\n";
 
@@ -109,9 +110,26 @@ bool WriteCatalogSvg(const std::filesystem::path& Path,
         const double CellY = static_cast<double>(Row * CellHeight);
         const double CentreX = CellX + 0.5 * CellWidth;
         const double GroundY = CellY + 226.0;
-        const double BaseTopY = GroundY - Cone.BaseThicknessMetres * Scale;
+        const double FootHeight = std::max(3.0, Cone.BaseThicknessMetres * Scale);
+        const double BaseTopY = GroundY - FootHeight;
         const double BaseHalf = 0.5 * Cone.BaseWidthMetres * Scale;
+        const double FootBevel = std::min(BaseHalf * 0.07, std::max(1.2, FootHeight * 0.16));
         const double TipY = GroundY - Cone.HeightMetres * Scale;
+        const double RimProjection = std::clamp(0.025 * Cone.TipRadiusMetres, 0.0008, 0.0025);
+        const double RimHeight = std::clamp(0.005 * Cone.HeightMetres, 0.0015, 0.0035);
+        const double RimShoulderY = GroundY - (Cone.HeightMetres - RimHeight) * Scale;
+        const double FlangeHeight = std::clamp(0.26 * Cone.BaseThicknessMetres, 0.0035, 0.0100);
+        const double FlangeLowerZ = Cone.BaseThicknessMetres + 0.0003;
+        const double FlangeUpperZ = FlangeLowerZ + FlangeHeight;
+        const double FlangeProjection = std::clamp(0.050 * Cone.BaseWidthMetres, 0.0120, 0.0320);
+        const double FlangeInnerLower = std::max(Cone.TipRadiusMetres * 0.60,
+            OuterRadiusAt(Cone, FlangeLowerZ) - 1.30 * Cone.ShellThicknessMetres);
+        const double FlangeOuterLower = FlangeInnerLower + FlangeProjection;
+        const double FlangeInnerUpper = std::max(Cone.TipRadiusMetres * 0.60,
+            OuterRadiusAt(Cone, FlangeUpperZ) - 1.30 * Cone.ShellThicknessMetres);
+        const double FlangeOuterUpper = FlangeInnerUpper + FlangeProjection;
+        const double FlangeLowerY = GroundY - FlangeLowerZ * Scale;
+        const double FlangeUpperY = GroundY - FlangeUpperZ * Scale;
         const std::string BaseColour = Cone.WeightedBaseCondition ? "#26292e" : "#ff741c";
         Svg << "<rect class=\"tile\" x=\"" << CellX + 5.0 << "\" y=\"" << CellY + 5.0
             << "\" width=\"" << CellWidth - 10 << "\" height=\"" << CellHeight - 10 << "\" rx=\"8\"/>\n"
@@ -119,15 +137,33 @@ bool WriteCatalogSvg(const std::filesystem::path& Path,
             << EscapeSvg(Cone.Name) << "</text>\n"
             << "<text class=\"meta\" x=\"" << CellX + 14.0 << "\" y=\"" << CellY + 42.0 << "\">H "
             << Cone.HeightMetres * InchesPerMetre << " in · base " << Cone.BaseWidthMetres * InchesPerMetre << " in</text>\n"
-            << "<rect x=\"" << CentreX - BaseHalf << "\" y=\"" << BaseTopY << "\" width=\"" << BaseHalf * 2.0
-            << "\" height=\"" << std::max(3.0, Cone.BaseThicknessMetres * Scale) << "\" rx=\"2\" fill=\"" << BaseColour
-            << "\" stroke=\"#111316\" stroke-width=\"1\"/>\n"
+            << "<path d=\"M " << CentreX - BaseHalf + FootBevel << ' ' << BaseTopY
+            << " L " << CentreX + BaseHalf - FootBevel << ' ' << BaseTopY
+            << " L " << CentreX + BaseHalf << ' ' << BaseTopY + FootBevel
+            << " L " << CentreX + BaseHalf << ' ' << GroundY - FootBevel
+            << " L " << CentreX + BaseHalf - FootBevel << ' ' << GroundY
+            << " L " << CentreX - BaseHalf + FootBevel << ' ' << GroundY
+            << " L " << CentreX - BaseHalf << ' ' << GroundY - FootBevel
+            << " L " << CentreX - BaseHalf << ' ' << BaseTopY + FootBevel
+            << " Z\" fill=\"" << BaseColour << "\" stroke=\"#111316\" stroke-width=\"1\"/>\n"
             << "<path d=\"M " << CentreX + Cone.BodyBaseRadiusMetres * Scale << ' ' << GroundY
             << " L " << CentreX + Cone.ShoulderRadiusMetres * Scale << ' ' << GroundY - Cone.ShoulderHeightMetres * Scale
-            << " L " << CentreX + Cone.TipRadiusMetres * Scale << ' ' << TipY
-            << " L " << CentreX - Cone.TipRadiusMetres * Scale << ' ' << TipY
-            << " L " << CentreX - Cone.ShoulderRadiusMetres * Scale << ' ' << GroundY - Cone.ShoulderHeightMetres * Scale
-            << " L " << CentreX - Cone.BodyBaseRadiusMetres * Scale << ' ' << GroundY << " Z\" fill=\"#ff741c\" stroke=\"#7a3519\" stroke-width=\"1.1\"/>\n";
+            << " L " << CentreX + Cone.TipRadiusMetres * Scale << ' ' << RimShoulderY
+            << " L " << CentreX + (Cone.TipRadiusMetres + RimProjection) * Scale << ' ' << TipY
+            << " L " << CentreX - (Cone.TipRadiusMetres - Cone.ShellThicknessMetres) * Scale << ' ' << TipY
+            << " L " << CentreX - (Cone.TipRadiusMetres - Cone.ShellThicknessMetres) * Scale << ' ' << RimShoulderY
+            << " L " << CentreX - (Cone.ShoulderRadiusMetres - Cone.ShellThicknessMetres) * Scale << ' ' << GroundY - Cone.ShoulderHeightMetres * Scale
+            << " L " << CentreX - (Cone.BodyBaseRadiusMetres - Cone.ShellThicknessMetres) * Scale << ' ' << GroundY
+            << " Z\" fill=\"#ff741c\" stroke=\"#7a3519\" stroke-width=\"1.1\"/>\n"
+            << "<path d=\"M " << CentreX - FlangeInnerLower * Scale << ' ' << FlangeLowerY
+            << " L " << CentreX - FlangeOuterLower * Scale << ' ' << FlangeLowerY
+            << " L " << CentreX - FlangeOuterUpper * Scale << ' ' << FlangeUpperY
+            << " L " << CentreX - FlangeInnerUpper * Scale << ' ' << FlangeUpperY << " Z M "
+            << CentreX + FlangeInnerLower * Scale << ' ' << FlangeLowerY
+            << " L " << CentreX + FlangeOuterLower * Scale << ' ' << FlangeLowerY
+            << " L " << CentreX + FlangeOuterUpper * Scale << ' ' << FlangeUpperY
+            << " L " << CentreX + FlangeInnerUpper * Scale << ' ' << FlangeUpperY
+            << " Z\" fill=\"#ff741c\" stroke=\"#7a3519\" stroke-width=\"1\"/>\n";
         for (const SvgBand& Band : BandsFor(Cone))
         {
             const double LowRadius = std::max(Cone.TipRadiusMetres * 0.60, OuterRadiusAt(Cone, Band.LowerZ) - 0.00035);
@@ -142,11 +178,102 @@ bool WriteCatalogSvg(const std::filesystem::path& Path,
                 << "\" stroke=\"#7a3519\" stroke-width=\"0.8\"/>\n";
         }
         Svg << "<text class=\"meta\" x=\"" << CellX + 14.0 << "\" y=\"" << CellY + CellHeight - 14.0
-            << "\">Editable feature tree · orange polymer prototype</text>\n";
+            << "\">Schematic profile · full detail in CAD</text>\n";
     }
-    Svg << "<text x=\"12\" y=\"" << CellHeight * Rows - 2
-        << "\" fill=\"#98a1ac\" font-family=\"Arial,sans-serif\" font-size=\"9\">Reference silhouettes only — not manufacturing drawings or FHWA/MUTCD compliance certification.</text>\n</svg>\n";
+    Svg << "<text x=\"12\" y=\"" << CellHeight * Rows + 11
+        << "\" fill=\"#98a1ac\" font-family=\"Arial,sans-serif\" font-size=\"9\">Side-elevation schematic only; native Boolean and chamfer details are in the .solidarc models and actual-mesh hero. Not a manufacturing drawing or compliance certificate.</text>\n</svg>\n";
     return Svg.good();
+}
+
+bool VerifyNativeConeDetail(const SketcherDocument& Document, const std::string& Identifier)
+{
+    const std::size_t DifferenceCount = static_cast<std::size_t>(std::count_if(
+        Document.Tree.Steps.begin(), Document.Tree.Steps.end(), [](const FeatureStep& Step)
+        {
+            return Step.Kind == FeatureStepCategory::Combine && Step.Combination == FeatureCombination::Difference &&
+                   !Step.Target.empty() && !Step.Tool.empty();
+        }));
+    const std::size_t UnionCount = static_cast<std::size_t>(std::count_if(
+        Document.Tree.Steps.begin(), Document.Tree.Steps.end(), [](const FeatureStep& Step)
+        {
+            return Step.Kind == FeatureStepCategory::Combine && Step.Combination == FeatureCombination::Union &&
+                   !Step.Target.empty() && !Step.Tool.empty();
+        }));
+    std::size_t ChamferCount = 0u;
+    bool PersistentReferences = true;
+    for (const FeatureStep& Step : Document.Tree.Steps)
+    {
+        if (Step.Kind != FeatureStepCategory::Blend || Step.Shape != BlendProfile::Chamfer) continue;
+        ++ChamferCount;
+        PersistentReferences = PersistentReferences && !Step.Target.empty() && !Step.References.empty() &&
+            std::all_of(Step.References.begin(), Step.References.end(),
+                        [](const ConnectivityReference& Reference)
+                        {
+                            return Reference.Kind == ReferenceCategory::Edge &&
+                                   !Reference.Name.empty() && Reference.Signature.CapturedCondition;
+                        });
+    }
+    return Verify(DifferenceCount >= 2u && UnionCount >= 1u && ChamferCount >= 3u && PersistentReferences,
+                  std::string(Identifier) + " retains native Boolean bore/relief cuts, a shell/flange union and edge-referenced chamfers");
+}
+
+bool VerifyResearchedReflectorDimensions(const SolidArcTrafficConeDescriptor& Cone, const SketcherDocument& Document)
+{
+    const auto Parameter = [&](const std::string& Name) -> const FeatureParameter*
+    {
+        const auto Found = std::find_if(Document.Tree.Parameters.begin(), Document.Tree.Parameters.end(),
+                                        [&](const FeatureParameter& Entry) { return Entry.Name == Name; });
+        return Found == Document.Tree.Parameters.end() ? nullptr : &*Found;
+    };
+    const auto Near = [](double A, double B) { return std::abs(A - B) <= 1.0e-9; };
+    const auto CheckBand = [&](std::size_t Index, double LowerZ, double Height)
+    {
+        const std::string Prefix = std::string(Cone.Identifier) + "_Band" + std::to_string(Index + 1u) + "_";
+        const FeatureParameter* Lower = Parameter(Prefix + "LowerZ");
+        const FeatureParameter* BandHeight = Parameter(Prefix + "Height");
+        return Lower && BandHeight && Near(Lower->Value, LowerZ) && Near(BandHeight->Value, Height);
+    };
+    const auto CheckMatcap = [&](const std::string& Caption, const std::string& Expected)
+    {
+        const std::string ExpectedCaption = std::string(Cone.Name) + " · " + Caption;
+        std::size_t Matches = 0u;
+        bool AllCorrect = true;
+        for (const auto& [BodyKey, BodyCaption] : Document.Captions)
+        {
+            if (BodyCaption != ExpectedCaption) continue;
+            ++Matches;
+            const auto Matcap = Document.Appearance.BodyMatcaps.find(BodyKey);
+            AllCorrect = AllCorrect && Matcap != Document.Appearance.BodyMatcaps.end() && Matcap->second == Expected;
+        }
+        return Matches > 0u && AllCorrect;
+    };
+
+    if (Cone.Ordinal == SolidArcTrafficConeOrdinal::Reflective28Inch ||
+        Cone.Ordinal == SolidArcTrafficConeOrdinal::Weighted28Inch ||
+        Cone.Ordinal == SolidArcTrafficConeOrdinal::HeavyDuty36Inch)
+    {
+        return Verify(CheckBand(0u, Cone.HeightMetres - 9.5 * 0.0254, 6.0 * 0.0254) &&
+                      CheckBand(1u, Cone.HeightMetres - 15.5 * 0.0254, 4.0 * 0.0254) &&
+                      CheckMatcap("Upper 6-inch reflective band", "Ceramic") &&
+                      CheckMatcap("Lower 4-inch reflective band", "Ceramic"),
+                      std::string(Cone.Identifier) + " keeps the researched 6-inch / 4-inch reflector heights, 2-inch gap and white finish");
+    }
+    if (Cone.Ordinal == SolidArcTrafficConeOrdinal::HighConspicuity42Inch)
+    {
+        bool CorrectStripes = true;
+        for (std::size_t Index = 0u; Index < 4u; ++Index)
+        {
+            const double LowerZ = Cone.HeightMetres - (9.0 + 6.5 * static_cast<double>(Index)) * 0.0254;
+            const std::string Caption = (Index % 2u) == 0u ? "Orange reflective stripe" : "White reflective stripe";
+            const std::string Matcap = (Index % 2u) == 0u ? "SafetyOrangePlastic" : "Ceramic";
+            CorrectStripes = CorrectStripes && CheckBand(Index, LowerZ, 5.0 * 0.0254) && CheckMatcap(Caption, Matcap);
+        }
+        return Verify(CorrectStripes,
+                      std::string(Cone.Identifier) + " keeps four alternating 5-inch stripes with 1.5-inch spaces and an orange top stripe");
+    }
+    const bool NoReflectors = std::none_of(Document.Tree.Parameters.begin(), Document.Tree.Parameters.end(),
+        [&](const FeatureParameter& Entry) { return Entry.Name.starts_with(std::string(Cone.Identifier) + "_Band"); });
+    return Verify(NoReflectors, std::string(Cone.Identifier) + " remains the intended unbanded variant");
 }
 
 bool ValidateModifierValuePromotion(const SketcherDocument& Source)
@@ -226,6 +353,8 @@ int main()
                     std::count_if(Document.Dimensions.begin(), Document.Dimensions.end(),
                                   [](const SketcherDimension& Dimension) { return Dimension.Note == "H" && Dimension.VisibleCondition; }) == 1,
                     std::string(Cone.Identifier) + " has an associative overall-height dimension")) return 1;
+        if (!VerifyNativeConeDetail(Document, std::string(Cone.Identifier))) return 1;
+        if (!VerifyResearchedReflectorDimensions(Cone, Document)) return 1;
 
         SketcherDocument Edited = CloneSketcherDocument(Document);
         const double BeforeVolume = Edited.Summary.Volume;
@@ -270,9 +399,15 @@ int main()
             return 1;
         }
 
-        std::printf("[TrafficCones] %-23s | %4.0f in | %5.0f mm base | %2zu bodies | sign %5.1f%% | %6.1f KiB\n",
+        const std::size_t BooleanCount = static_cast<std::size_t>(std::count_if(
+            Document.Tree.Steps.begin(), Document.Tree.Steps.end(),
+            [](const FeatureStep& Step) { return Step.Kind == FeatureStepCategory::Combine; }));
+        const std::size_t ChamferCount = static_cast<std::size_t>(std::count_if(
+            Document.Tree.Steps.begin(), Document.Tree.Steps.end(),
+            [](const FeatureStep& Step) { return Step.Kind == FeatureStepCategory::Blend && Step.Shape == BlendProfile::Chamfer; }));
+        std::printf("[TrafficCones] %-23s | %4.0f in | %5.0f mm foot | %2zu bodies | %zu Booleans | %zu chamfers | sign %5.1f%% | %6.1f KiB\n",
                     Cone.Identifier.data(), Cone.HeightMetres * InchesPerMetre, Cone.BaseWidthMetres * 1000.0,
-                    Document.Summary.Bodies.size(), Audit.SignAgreementPercent,
+                    Document.Summary.Bodies.size(), BooleanCount, ChamferCount, Audit.SignAgreementPercent,
                     static_cast<double>(std::filesystem::file_size(Asset)) / 1024.0);
         std::fflush(stdout);
         Documents.push_back(std::move(Document));
@@ -292,6 +427,15 @@ int main()
         std::fprintf(stderr, "  comparison refusal: %s\n", ComparisonDiagnostic.c_str());
         return 1;
     }
+    if (!VerifyNativeConeDetail(Comparison, "comparison assembly")) return 1;
+    const std::size_t AssemblyBooleanCount = static_cast<std::size_t>(std::count_if(
+        Comparison.Tree.Steps.begin(), Comparison.Tree.Steps.end(),
+        [](const FeatureStep& Step) { return Step.Kind == FeatureStepCategory::Combine; }));
+    const std::size_t AssemblyChamferCount = static_cast<std::size_t>(std::count_if(
+        Comparison.Tree.Steps.begin(), Comparison.Tree.Steps.end(),
+        [](const FeatureStep& Step) { return Step.Kind == FeatureStepCategory::Blend && Step.Shape == BlendProfile::Chamfer; }));
+    if (!Verify(AssemblyBooleanCount == Cones.size() * 3u && AssemblyChamferCount == Cones.size() * 3u,
+                "comparison tree preserves all three native Booleans and chamfers per cone")) return 1;
     const SketcherScene ComparisonScene = BuildSketcherScene(Comparison);
     if (!Verify(ComparisonScene.Refusal.empty() && !ComparisonScene.Corners.empty() &&
                 ComparisonScene.Bodies.size() == ExpectedBodyCount,
@@ -335,6 +479,6 @@ int main()
     if (!Verify(ValidateModifierValuePromotion(Documents[6]),
                 "modifier scalar promotion produces a live named variable")) return 1;
 
-    std::puts("[SolidArcTrafficConesValidation] ALL 10 PROTOTYPES AND THE 30-BODY COMPARISON ASSEMBLY VALIDATED.");
+    std::puts("[SolidArcTrafficConesValidation] ALL 10 DETAILED PROTOTYPES, 30 BOOLEAN STEPS, 30 CHAMFER STEPS AND THE 30-BODY CAD-MESH COMPARISON VALIDATED.");
     return 0;
 }

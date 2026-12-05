@@ -1,7 +1,7 @@
 /*============================================================================================================================================
                                                   SOLIDARCTRAFFICCONES.CPP
 ============================================================================================================================================*/
-// 🧩 FeatureTree-driven plastic cones: editable square feet, hollow revolved shells and separate reflector bands
+// 🧩 FeatureTree-driven cones: clipped feet, mounting bores, relieved bases, rolled shell mouths, retaining flanges, reflectors and chamfers
 
 #include "Engine/Workspaces/ParametricSketcher/Document/SolidArcTrafficCones.h"
 
@@ -84,13 +84,15 @@ int AddConstraint(SketchModel& Sketch, SketchConstraintCategory Kind, int First,
 }
 
 [[nodiscard]] std::string AddSketchStep(SketcherDocument& Document, SketchModel Sketch,
-                                        const OrthonormalBasis& Plane, const std::string& Caption)
+                                        const OrthonormalBasis& Plane, const std::string& Caption,
+                                        FeatureScalar Elevation = {})
 {
     FeatureStep Step{};
     Step.Kind = FeatureStepCategory::Sketch;
     Step.Label = NextStepLabel(Document, "Sketch");
     Step.Sketch = std::move(Sketch);
     Step.Plane = Plane;
+    Step.Elevation = std::move(Elevation);
     Step.FillCondition = true;
     const std::string Label = Step.Label;
     Document.Captions[Label] = Caption;
@@ -99,15 +101,34 @@ int AddConstraint(SketchModel& Sketch, SketchConstraintCategory Kind, int First,
 }
 
 [[nodiscard]] std::string AddExtrudeStep(SketcherDocument& Document, const std::string& Profile,
-                                         const std::string& ExtentParameter, const std::string& Caption)
+                                         FeatureScalar Extent, const std::string& Caption,
+                                         FeatureCombination Combination = FeatureCombination::Separate,
+                                         FeatureScalar Start = {})
 {
     FeatureStep Step{};
     Step.Kind = FeatureStepCategory::Extrude;
     Step.Label = NextStepLabel(Document, "Extrude");
     Step.Profile = Profile;
-    Step.Extent = ParameterValue(ExtentParameter);
-    // Each foot is a new body, including in the comparison assembly: New would union with the previous active body.
-    Step.Combination = FeatureCombination::Separate;
+    Step.Extent = std::move(Extent);
+    Step.Start = std::move(Start);
+    // Keep tool bodies independent until an explicit native Combine step consumes them.
+    Step.Combination = Combination;
+    const std::string Label = Step.Label;
+    Document.Captions[Label] = Caption;
+    Document.Tree.Steps.push_back(std::move(Step));
+    return Label;
+}
+
+[[nodiscard]] std::string AddCombineStep(SketcherDocument& Document, const std::string& Target,
+                                         const std::string& Tool, FeatureCombination Operation,
+                                         const std::string& Caption)
+{
+    FeatureStep Step{};
+    Step.Kind = FeatureStepCategory::Combine;
+    Step.Label = NextStepLabel(Document, "Combine");
+    Step.Target = Target;
+    Step.Tool = Tool;
+    Step.Combination = Operation;
     const std::string Label = Step.Label;
     Document.Captions[Label] = Caption;
     Document.Tree.Steps.push_back(std::move(Step));
@@ -135,49 +156,70 @@ int AddConstraint(SketchModel& Sketch, SketchConstraintCategory Kind, int First,
 [[nodiscard]] SketchModel MakeBaseFootprint(double Width, double Depth, const std::string& Prefix)
 {
     SketchModel Sketch{};
-    const int P0 = AppendSketchPoint(Sketch, { -0.5 * Width, -0.5 * Depth });
-    const int P1 = AppendSketchPoint(Sketch, { +0.5 * Width, -0.5 * Depth });
-    const int P2 = AppendSketchPoint(Sketch, { +0.5 * Width, +0.5 * Depth });
-    const int P3 = AppendSketchPoint(Sketch, { -0.5 * Width, +0.5 * Depth });
+    const double Clip = 0.065 * std::min(Width, Depth);
+    const int P0 = AppendSketchPoint(Sketch, { -0.5 * Width + Clip, -0.5 * Depth });
+    const int P1 = AppendSketchPoint(Sketch, { +0.5 * Width - Clip, -0.5 * Depth });
+    const int P2 = AppendSketchPoint(Sketch, { +0.5 * Width, -0.5 * Depth + Clip });
+    const int P3 = AppendSketchPoint(Sketch, { +0.5 * Width, +0.5 * Depth - Clip });
+    const int P4 = AppendSketchPoint(Sketch, { +0.5 * Width - Clip, +0.5 * Depth });
+    const int P5 = AppendSketchPoint(Sketch, { -0.5 * Width + Clip, +0.5 * Depth });
+    const int P6 = AppendSketchPoint(Sketch, { -0.5 * Width, +0.5 * Depth - Clip });
+    const int P7 = AppendSketchPoint(Sketch, { -0.5 * Width, -0.5 * Depth + Clip });
     const int Centre = AppendSketchPoint(Sketch, { 0.0, 0.0 });
-    const int Bottom = AppendSketchLine(Sketch, P0, P1, 1);
-    const int Right = AppendSketchLine(Sketch, P1, P2, 2);
-    const int Top = AppendSketchLine(Sketch, P2, P3, 3);
-    const int Left = AppendSketchLine(Sketch, P3, P0, 4);
-    const int Diagonal = AppendSketchLine(Sketch, P0, P2, 5, true);
+    const int Edge0 = AppendSketchLine(Sketch, P0, P1, 1);
+    const int Edge1 = AppendSketchLine(Sketch, P1, P2, 2);
+    const int Edge2 = AppendSketchLine(Sketch, P2, P3, 3);
+    const int Edge3 = AppendSketchLine(Sketch, P3, P4, 4);
+    const int Edge4 = AppendSketchLine(Sketch, P4, P5, 5);
+    const int Edge5 = AppendSketchLine(Sketch, P5, P6, 6);
+    const int Edge6 = AppendSketchLine(Sketch, P6, P7, 7);
+    const int Edge7 = AppendSketchLine(Sketch, P7, P0, 8);
+    const int DiagonalA = AppendSketchLine(Sketch, P0, P4, 9, true);
+    const int DiagonalB = AppendSketchLine(Sketch, P2, P6, 10, true);
 
     (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Fixed, Centre, -1, -1, 0.0, "Footprint centre", 0.0);
-    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Horizontal, Bottom);
-    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Vertical, Right);
-    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Horizontal, Top);
-    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Vertical, Left);
-    (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, P0, P1,
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Horizontal, Edge0);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Horizontal, Edge4);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Vertical, Edge2);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Vertical, Edge6);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::EqualLength, Edge0, Edge4, -1, 0.0, "Equal straight runs");
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::EqualLength, Edge2, Edge6, -1, 0.0, "Equal side runs");
+    for (const int Diagonal : { Edge3, Edge5, Edge7 })
+        (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::EqualLength, Edge1, Diagonal, -1, 0.0, "Equal clipped corners");
+    (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, P6, P2,
                         Width, "Base width", ParameterName(Prefix, "BaseWidth"));
-    (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, P1, P2,
+    (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, P0, P4,
                         Depth, "Base depth", ParameterName(Prefix, "BaseDepth"));
-    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Midpoint, Centre, Diagonal, -1, 0.0, "Centred on axis");
+    (void)AddConstraint(Sketch, SketchConstraintCategory::Length, Edge1, -1,
+                        std::sqrt(2.0) * Clip, "Corner clip diagonal", ParameterName(Prefix, "BaseCornerDiagonal"));
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Midpoint, Centre, DiagonalA, -1, 0.0, "Footprint centreline A");
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Midpoint, Centre, DiagonalB, -1, 0.0, "Footprint centreline B");
     return Sketch;
 }
 
 [[nodiscard]] SketchModel MakeConeMeridian(double BaseRadius, double ShoulderRadius, double ShoulderHeight,
                                            double TipRadius, double Height, double ShellThickness,
-                                           const std::string& Prefix)
+                                           double RimProjection, double RimHeight, const std::string& Prefix)
 {
     SketchModel Sketch{};
     const int AxisOrigin = AppendSketchPoint(Sketch, { 0.0, 0.0 });
     const int BaseOuter = AppendSketchPoint(Sketch, { BaseRadius, 0.0 });
     const int ShoulderOuter = AppendSketchPoint(Sketch, { ShoulderRadius, ShoulderHeight });
-    const int TipOuter = AppendSketchPoint(Sketch, { TipRadius, Height });
-    const int TipInner = AppendSketchPoint(Sketch, { TipRadius - ShellThickness, Height });
+    const int TipOuter = AppendSketchPoint(Sketch, { TipRadius, Height - RimHeight });
+    const int RimOuter = AppendSketchPoint(Sketch, { TipRadius + RimProjection, Height });
+    const int RimInner = AppendSketchPoint(Sketch, { TipRadius - ShellThickness, Height });
+    const int TipInner = AppendSketchPoint(Sketch, { TipRadius - ShellThickness, Height - RimHeight });
     const int ShoulderInner = AppendSketchPoint(Sketch, { ShoulderRadius - ShellThickness, ShoulderHeight });
     const int BaseInner = AppendSketchPoint(Sketch, { BaseRadius - ShellThickness, 0.0 });
 
     (void)AppendSketchLine(Sketch, BaseOuter, ShoulderOuter, 1);
     (void)AppendSketchLine(Sketch, ShoulderOuter, TipOuter, 2);
-    (void)AppendSketchLine(Sketch, TipOuter, TipInner, 3);
-    (void)AppendSketchLine(Sketch, TipInner, ShoulderInner, 4);
-    (void)AppendSketchLine(Sketch, ShoulderInner, BaseInner, 5);
-    (void)AppendSketchLine(Sketch, BaseInner, BaseOuter, 6);
+    (void)AppendSketchLine(Sketch, TipOuter, RimOuter, 3);
+    const int RimTop = AppendSketchLine(Sketch, RimOuter, RimInner, 4);
+    const int InnerLip = AppendSketchLine(Sketch, RimInner, TipInner, 5);
+    (void)AppendSketchLine(Sketch, TipInner, ShoulderInner, 6);
+    (void)AppendSketchLine(Sketch, ShoulderInner, BaseInner, 7);
+    (void)AppendSketchLine(Sketch, BaseInner, BaseOuter, 8);
 
     (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Fixed, AxisOrigin, -1, -1, 0.0, "Revolve axis", 0.0);
     (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, AxisOrigin, BaseOuter,
@@ -188,12 +230,18 @@ int AddConstraint(SketchModel& Sketch, SketchConstraintCategory Kind, int First,
     (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, AxisOrigin, ShoulderOuter,
                         ShoulderHeight, "Shoulder height", ParameterName(Prefix, "ShoulderHeight"));
     (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, AxisOrigin, TipOuter,
-                        TipRadius, "Tip radius", ParameterName(Prefix, "TipRadius"));
-    (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, AxisOrigin, TipOuter,
+                        TipRadius, "Tip radius at lip shoulder", ParameterName(Prefix, "TipRadius"));
+    (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, TipOuter, RimOuter,
+                        RimProjection, "Tip rim overhang", ParameterName(Prefix, "TipRimProjection"));
+    (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, TipOuter, RimOuter,
+                        RimHeight, "Moulded top lip height", ParameterName(Prefix, "TipRimHeight"));
+    (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, AxisOrigin, RimOuter,
                         Height, "Cone height", ParameterName(Prefix, "Height"));
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Horizontal, RimTop);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Vertical, InnerLip);
     (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, TipInner, TipOuter,
                         ShellThickness, "Wall at tip", ParameterName(Prefix, "ShellThickness"));
-    (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, TipInner, TipOuter, 0.0, "Tip rim");
+    (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, TipInner, TipOuter, 0.0, "Tip wall alignment");
     (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, ShoulderInner, ShoulderOuter,
                         ShellThickness, "Wall at shoulder", ParameterName(Prefix, "ShellThickness"));
     (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, ShoulderInner, ShoulderOuter, 0.0, "Shoulder wall");
@@ -232,6 +280,47 @@ int AddConstraint(SketchModel& Sketch, SketchConstraintCategory Kind, int First,
     (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, InnerUpper, OuterUpper,
                         Thickness, "Band radial thickness", ParameterName(Prefix, "Thickness"));
     (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, InnerUpper, OuterUpper, 0.0, "Band upper edge");
+    return Sketch;
+}
+
+[[nodiscard]] SketchModel MakeSocketProfile(double Radius, const std::string& Prefix)
+{
+    SketchModel Sketch{};
+    const int Centre = AppendSketchPoint(Sketch, { 0.0, 0.0 });
+    const int Circle = AppendSketchCircle(Sketch, Centre, Radius, 1);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Fixed, Centre, -1, -1, 0.0, "Socket axis", 0.0);
+    (void)AddConstraint(Sketch, SketchConstraintCategory::Radius, Circle, -1,
+                        Radius, "Shell mounting bore radius", ParameterName(Prefix, "SocketRadius"));
+    return Sketch;
+}
+
+[[nodiscard]] SketchModel MakeUndersideGrooveMeridian(double InnerRadius, double Width, double Depth,
+                                                       const std::string& Prefix)
+{
+    constexpr double CutThrough = 0.0010;
+    SketchModel Sketch{};
+    const int AxisOrigin = AppendSketchPoint(Sketch, { 0.0, 0.0 });
+    const int InnerLower = AppendSketchPoint(Sketch, { InnerRadius, -CutThrough });
+    const int OuterLower = AppendSketchPoint(Sketch, { InnerRadius + Width, -CutThrough });
+    const int OuterUpper = AppendSketchPoint(Sketch, { InnerRadius + Width, Depth });
+    const int InnerUpper = AppendSketchPoint(Sketch, { InnerRadius, Depth });
+    const int Lower = AppendSketchLine(Sketch, InnerLower, OuterLower, 1);
+    const int OuterWall = AppendSketchLine(Sketch, OuterLower, OuterUpper, 2);
+    const int Upper = AppendSketchLine(Sketch, OuterUpper, InnerUpper, 3);
+    const int InnerWall = AppendSketchLine(Sketch, InnerUpper, InnerLower, 4);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Fixed, AxisOrigin, -1, -1, 0.0, "Revolve axis", 0.0);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Horizontal, Lower);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Vertical, OuterWall);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Horizontal, Upper);
+    (void)AppendSketchConstraint(Sketch, SketchConstraintCategory::Vertical, InnerWall);
+    (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, AxisOrigin, InnerLower,
+                        InnerRadius, "Groove inner radius", ParameterName(Prefix, "GrooveInnerRadius"));
+    (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, AxisOrigin, InnerLower,
+                        -CutThrough, "Underside entry");
+    (void)AddConstraint(Sketch, SketchConstraintCategory::HorizontalDistance, InnerLower, OuterLower,
+                        Width, "Anti-slip groove width", ParameterName(Prefix, "GrooveWidth"));
+    (void)AddConstraint(Sketch, SketchConstraintCategory::VerticalDistance, OuterLower, OuterUpper,
+                        Depth + CutThrough, "Anti-slip groove depth", ParameterName(Prefix, "GrooveDepth"));
     return Sketch;
 }
 
@@ -303,9 +392,124 @@ int AddConstraint(SketchModel& Sketch, SketchConstraintCategory Kind, int First,
     return BodyKey;
 }
 
-void AppendCone(SketcherDocument& Document, const SolidArcTrafficConeDescriptor& Cone,
-                const std::string& Prefix, Vector3 Centre, ConeBodyKeys& OutKeys)
+[[nodiscard]] const RegeneratedBody* FindRegeneratedBodyForCone(const SketcherDocument& Document, const std::string& Key)
 {
+    const auto Found = std::find_if(Document.Regeneration.Bodies.begin(), Document.Regeneration.Bodies.end(),
+                                    [&](const RegeneratedBody& Body) { return Body.Key == Key; });
+    return Found == Document.Regeneration.Bodies.end() ? nullptr : &*Found;
+}
+
+[[nodiscard]] std::vector<ConnectivityReference> FindStraightEdgesAtZ(const SketcherDocument& Document,
+                                                                       const std::string& BodyKey, double Z,
+                                                                       double Tolerance)
+{
+    std::vector<ConnectivityReference> Edges;
+    if (!Document.Partition) return Edges;
+    const RegeneratedBody* Body = FindRegeneratedBodyForCone(Document, BodyKey);
+    if (!Body) return Edges;
+    for (const auto& [Slot, Name] : Body->Naming.Edges)
+    {
+        const EdgeProfile& Edge = Document.Partition->Edges.Resolve(Document.Partition->Edges.TokenAt(Slot));
+        if (!Edge.Start.PresentCondition() || !Edge.End.PresentCondition() || !Edge.Curve.PresentCondition()) continue;
+        const Vector3 Start = Document.Partition->Vertices.Resolve(Edge.Start).Position;
+        const Vector3 End = Document.Partition->Vertices.Resolve(Edge.End).Position;
+        if (std::abs(Start.Z - Z) > Tolerance || std::abs(End.Z - Z) > Tolerance) continue;
+        if (!std::holds_alternative<StraightLine>(Document.Partition->Curves.Resolve(Edge.Curve))) continue;
+        Edges.push_back({ ReferenceCategory::Edge, Name, {} });
+    }
+    return Edges;
+}
+
+[[nodiscard]] std::vector<ConnectivityReference> FindCircularEdgesAtZ(const SketcherDocument& Document,
+                                                                       const std::string& BodyKey, Vector3 Centre,
+                                                                       double Z, double ExpectedRadius = 0.0)
+{
+    std::vector<ConnectivityReference> Edges;
+    if (!Document.Partition) return Edges;
+    const RegeneratedBody* Body = FindRegeneratedBodyForCone(Document, BodyKey);
+    if (!Body) return Edges;
+    const double RadiusTolerance = std::max(2.0e-5, ExpectedRadius * 0.025);
+    constexpr double PositionTolerance = 2.0e-5;
+    for (const auto& [Slot, Name] : Body->Naming.Edges)
+    {
+        const EdgeProfile& Edge = Document.Partition->Edges.Resolve(Document.Partition->Edges.TokenAt(Slot));
+        if (!Edge.Curve.PresentCondition()) continue;
+        const CurveGeometry& Curve = Document.Partition->Curves.Resolve(Edge.Curve);
+        const std::optional<ConicForm> Form = ResolveConicForm(Curve);
+        if (!Form || std::abs(std::abs(Form->Normal.Z) - 1.0) > 1.0e-5 ||
+            std::abs(Form->Centre.X - Centre.X) > PositionTolerance ||
+            std::abs(Form->Centre.Y - Centre.Y) > PositionTolerance ||
+            std::abs(Form->Centre.Z - Z) > PositionTolerance) continue;
+        if (ExpectedRadius > 0.0)
+        {
+            const double RadiusA = std::sqrt(Dot(Form->CosineAxis, Form->CosineAxis));
+            const double RadiusB = std::sqrt(Dot(Form->SineAxis, Form->SineAxis));
+            if (std::abs(RadiusA - ExpectedRadius) > RadiusTolerance ||
+                std::abs(RadiusB - ExpectedRadius) > RadiusTolerance) continue;
+        }
+        Edges.push_back({ ReferenceCategory::Edge, Name, {} });
+    }
+    return Edges;
+}
+
+[[nodiscard]] bool CheckConeRegeneration(const SketcherDocument& Document, std::string& Diagnostic)
+{
+    if (Document.Regeneration.Refused == 0) return true;
+    for (const FeatureStepReport& Report : Document.Regeneration.Steps)
+        if (Report.Status == FeatureStepStatus::Refused)
+        {
+            Diagnostic = Report.Label + ": " + Report.Refusal;
+            return false;
+        }
+    Diagnostic = "a cone FeatureTree step was refused";
+    return false;
+}
+
+[[nodiscard]] bool AddConeChamfer(SketcherDocument& Document, const std::string& Target,
+                                  std::vector<ConnectivityReference> Edges, const std::string& SizeParameter,
+                                  double Size, const std::string& Caption, std::string& Diagnostic)
+{
+    if (Edges.empty())
+    {
+        Diagnostic = Caption + ": no persistent edge references matched the intended chamfer region";
+        return false;
+    }
+    AddParameter(Document, SizeParameter, Size, std::max(0.00025, Size * 0.60), Size * 1.40,
+                 "Editable CAD chamfer setback (m)");
+    FeatureStep Step{};
+    Step.Kind = FeatureStepCategory::Blend;
+    Step.Label = NextStepLabel(Document, "Blend");
+    Step.Target = Target;
+    Step.Shape = BlendProfile::Chamfer;
+    Step.Size = ParameterValue(SizeParameter);
+    Step.References = std::move(Edges);
+    const std::string Label = Step.Label;
+    Document.Captions[Label] = Caption;
+    Document.Tree.Steps.push_back(std::move(Step));
+    return true;
+}
+
+[[nodiscard]] bool AppendCone(SketcherDocument& Document, const SolidArcTrafficConeDescriptor& Cone,
+                               const std::string& Prefix, Vector3 Centre, ConeBodyKeys& OutKeys,
+                               std::string& Diagnostic)
+{
+    const double BaseClip = 0.065 * std::min(Cone.BaseWidthMetres, Cone.BaseDepthMetres);
+    const double RimProjection = std::clamp(0.025 * Cone.TipRadiusMetres, 0.0008, 0.0025);
+    const double RimHeight = std::clamp(0.005 * Cone.HeightMetres, 0.0015, 0.0035);
+    const double SocketRadius = Cone.BodyBaseRadiusMetres + std::max(0.0005, Cone.ShellThicknessMetres * 0.18);
+    const double FlangeLowerZ = Cone.BaseThicknessMetres + 0.0003;
+    const double FlangeHeight = std::clamp(0.26 * Cone.BaseThicknessMetres, 0.0035, 0.0100);
+    const double FlangeUpperZ = FlangeLowerZ + FlangeHeight;
+    const double FlangeProjection = std::clamp(0.050 * Cone.BaseWidthMetres, 0.0120, 0.0320);
+    const double FlangeInnerLower = std::max(Cone.TipRadiusMetres * 0.60,
+        ConeOuterRadiusAt(Cone, FlangeLowerZ) - 1.30 * Cone.ShellThicknessMetres);
+    const double FlangeInnerUpper = std::max(Cone.TipRadiusMetres * 0.60,
+        ConeOuterRadiusAt(Cone, FlangeUpperZ) - 1.30 * Cone.ShellThicknessMetres);
+    const double FlangeRadiusDelta = FlangeInnerUpper - FlangeInnerLower;
+    const double GrooveInnerRadius = std::max(Cone.TipRadiusMetres * 0.60, SocketRadius - 0.0010);
+    const double GrooveWidth = FlangeProjection + 0.0030;
+    const double GrooveDepth = std::min(0.45 * Cone.BaseThicknessMetres, FlangeHeight + 0.0005);
+
     AddParameter(Document, ParameterName(Prefix, "Height"), Cone.HeightMetres,
                  Cone.HeightMetres * 0.80, Cone.HeightMetres * 1.25, "Overall height above the ground datum (m)");
     AddParameter(Document, ParameterName(Prefix, "BaseWidth"), Cone.BaseWidthMetres,
@@ -314,6 +518,9 @@ void AppendCone(SketcherDocument& Document, const SolidArcTrafficConeDescriptor&
                  Cone.BaseDepthMetres * 0.75, Cone.BaseDepthMetres * 1.30, "Square base depth (m)");
     AddParameter(Document, ParameterName(Prefix, "BaseThickness"), Cone.BaseThicknessMetres,
                  Cone.BaseThicknessMetres * 0.65, Cone.BaseThicknessMetres * 1.60, "Moulded base thickness (m)");
+    AddParameter(Document, ParameterName(Prefix, "BaseCornerDiagonal"), std::sqrt(2.0) * BaseClip,
+                 0.80 * std::sqrt(2.0) * BaseClip, 1.20 * std::sqrt(2.0) * BaseClip,
+                 "Clipped footprint corner diagonal (m)");
     AddParameter(Document, ParameterName(Prefix, "BodyBaseRadius"), Cone.BodyBaseRadiusMetres,
                  Cone.BodyBaseRadiusMetres * 0.85, Cone.BodyBaseRadiusMetres * 1.15, "Shell radius at the base (m)");
     AddParameter(Document, ParameterName(Prefix, "ShoulderRadius"), Cone.ShoulderRadiusMetres,
@@ -324,25 +531,99 @@ void AppendCone(SketcherDocument& Document, const SolidArcTrafficConeDescriptor&
                  Cone.TipRadiusMetres * 0.70, Cone.TipRadiusMetres * 1.35, "Outside radius at the open tip (m)");
     AddParameter(Document, ParameterName(Prefix, "ShellThickness"), Cone.ShellThicknessMetres,
                  Cone.ShellThicknessMetres * 0.70, Cone.ShellThicknessMetres * 1.30, "Nominal plastic wall thickness (m)");
+    AddParameter(Document, ParameterName(Prefix, "TipRimProjection"), RimProjection,
+                 RimProjection * 0.70, RimProjection * 1.30, "Moulded mouth lip overhang (m)");
+    AddParameter(Document, ParameterName(Prefix, "TipRimHeight"), RimHeight,
+                 RimHeight * 0.70, RimHeight * 1.30, "Moulded mouth lip height (m)");
+    AddParameter(Document, ParameterName(Prefix, "SocketRadius"), SocketRadius,
+                 SocketRadius * 0.90, SocketRadius * 1.12, "Mounting aperture radius through the base (m)");
+    AddParameter(Document, ParameterName(Prefix, "GrooveInnerRadius"), GrooveInnerRadius,
+                 GrooveInnerRadius * 0.90, GrooveInnerRadius * 1.10, "Anti-slip underside relief inner radius (m)");
+    AddParameter(Document, ParameterName(Prefix, "GrooveWidth"), GrooveWidth,
+                 GrooveWidth * 0.70, GrooveWidth * 1.30, "Anti-slip underside relief radial width (m)");
+    AddParameter(Document, ParameterName(Prefix, "GrooveDepth"), GrooveDepth + 0.0010,
+                 std::max(0.0015, GrooveDepth * 0.70), (GrooveDepth + 0.0010) * 1.30,
+                 "Anti-slip underside relief depth including entry allowance (m)");
+
+    const std::string FlangePrefix = Prefix + "_Flange";
+    AddParameter(Document, ParameterName(FlangePrefix, "LowerRadius"), FlangeInnerLower,
+                 FlangeInnerLower * 0.80, FlangeInnerLower * 1.20, "Retaining flange inner radius (m)");
+    AddParameter(Document, ParameterName(FlangePrefix, "LowerZ"), FlangeLowerZ,
+                 FlangeLowerZ * 0.80, FlangeLowerZ * 1.20, "Retaining flange elevation above datum (m)");
+    AddParameter(Document, ParameterName(FlangePrefix, "RadiusDelta"), FlangeRadiusDelta,
+                 FlangeRadiusDelta * 1.35, FlangeRadiusDelta * 0.65, "Retaining flange taper (m)");
+    AddParameter(Document, ParameterName(FlangePrefix, "Height"), FlangeHeight,
+                 FlangeHeight * 0.65, FlangeHeight * 1.35, "Retaining flange height (m)");
+    AddParameter(Document, ParameterName(FlangePrefix, "Thickness"), FlangeProjection,
+                 FlangeProjection * 0.70, FlangeProjection * 1.30, "Retaining flange radial projection (m)");
 
     SketchModel BaseSketch = MakeBaseFootprint(Cone.BaseWidthMetres, Cone.BaseDepthMetres, Prefix);
     const std::string BaseSketchKey = AddSketchStep(Document, std::move(BaseSketch), BasisXY(Centre),
-                                                     std::string(Cone.Name) + " · base footprint");
-    OutKeys.Base = AddExtrudeStep(Document, BaseSketchKey, ParameterName(Prefix, "BaseThickness"),
-                                  std::string(Cone.Name) + " · moulded square base");
+                                                     std::string(Cone.Name) + " · clipped base footprint");
+    OutKeys.Base = AddExtrudeStep(Document, BaseSketchKey, ParameterValue(ParameterName(Prefix, "BaseThickness")),
+                                  std::string(Cone.Name) + " · moulded chamfer-foot base");
     Document.Appearance.BodyMatcaps[OutKeys.Base] = Cone.WeightedBaseCondition ? "GlossBlackPlastic" : "SafetyOrangePlastic";
+
+    SketchModel SocketSketch = MakeSocketProfile(SocketRadius, Prefix);
+    const std::string SocketSketchKey = AddSketchStep(Document, std::move(SocketSketch), BasisXY(Centre),
+                                                        std::string(Cone.Name) + " · mounting bore profile");
+    const FeatureScalar SocketDepth{ 0.0, ParameterName(Prefix, "BaseThickness"), 1.0, 0.0020, {}, 0.0 };
+    const std::string SocketTool = AddExtrudeStep(Document, SocketSketchKey, SocketDepth,
+        std::string(Cone.Name) + " · through-bore cutter", FeatureCombination::Separate, FeatureScalar{ -0.0010 });
+    (void)AddCombineStep(Document, OutKeys.Base, SocketTool, FeatureCombination::Difference,
+                         std::string(Cone.Name) + " · shell mounting bore");
+
+    SketchModel GrooveSketch = MakeUndersideGrooveMeridian(GrooveInnerRadius, GrooveWidth, GrooveDepth, Prefix);
+    const std::string GrooveSketchKey = AddSketchStep(Document, std::move(GrooveSketch), BasisXZ(Centre),
+                                                        std::string(Cone.Name) + " · underside relief profile");
+    const std::string GrooveTool = AddRevolveStep(Document, GrooveSketchKey,
+        std::string(Cone.Name) + " · underside anti-slip relief cutter");
+    (void)AddCombineStep(Document, OutKeys.Base, GrooveTool, FeatureCombination::Difference,
+                         std::string(Cone.Name) + " · underside anti-slip relief");
 
     SketchModel ShellSketch = MakeConeMeridian(Cone.BodyBaseRadiusMetres, Cone.ShoulderRadiusMetres,
                                                Cone.ShoulderHeightMetres, Cone.TipRadiusMetres,
-                                               Cone.HeightMetres, Cone.ShellThicknessMetres, Prefix);
+                                               Cone.HeightMetres, Cone.ShellThicknessMetres,
+                                               RimProjection, RimHeight, Prefix);
     const std::string ShellSketchKey = AddSketchStep(Document, std::move(ShellSketch), BasisXZ(Centre),
-                                                      std::string(Cone.Name) + " · hollow meridian");
-    OutKeys.Shell = AddRevolveStep(Document, ShellSketchKey, std::string(Cone.Name) + " · revolved plastic shell");
+                                                      std::string(Cone.Name) + " · hollow meridian with rolled mouth");
+    OutKeys.Shell = AddRevolveStep(Document, ShellSketchKey, std::string(Cone.Name) + " · open-mouth plastic shell");
     Document.Appearance.BodyMatcaps[OutKeys.Shell] = "SafetyOrangePlastic";
+
+    SketchModel FlangeSketch = MakeReflectorRing(FlangeInnerLower, FlangeLowerZ, FlangeRadiusDelta,
+                                                  FlangeHeight, FlangeProjection, FlangePrefix);
+    const std::string FlangeSketchKey = AddSketchStep(Document, std::move(FlangeSketch), BasisXZ(Centre),
+                                                        std::string(Cone.Name) + " · retaining flange profile");
+    const std::string FlangeTool = AddRevolveStep(Document, FlangeSketchKey,
+        std::string(Cone.Name) + " · retaining flange");
+    (void)AddCombineStep(Document, OutKeys.Shell, FlangeTool, FeatureCombination::Union,
+                         std::string(Cone.Name) + " · shell/flange union");
 
     const std::vector<BandRecipe> Bands = MakeBandRecipes(Cone);
     for (std::size_t Index = 0u; Index < Bands.size(); ++Index)
         OutKeys.Bands.push_back(AddOneBand(Document, Cone, Prefix, Centre, Bands[Index], Index));
+
+    RegenerateSketcherDocument(Document, true);
+    if (!CheckConeRegeneration(Document, Diagnostic)) return false;
+
+    const double TopChamfer = std::clamp(0.16 * Cone.BaseThicknessMetres, 0.0012, 0.0035);
+    const double BottomChamfer = std::clamp(0.11 * Cone.BaseThicknessMetres, 0.0010, 0.0028);
+    const double RimChamfer = std::clamp(0.12 * Cone.ShellThicknessMetres, 0.00025, 0.0008);
+    if (!AddConeChamfer(Document, OutKeys.Base,
+                        FindStraightEdgesAtZ(Document, OutKeys.Base, Cone.BaseThicknessMetres, 2.0e-5),
+                        ParameterName(Prefix, "BaseTopChamfer"), TopChamfer,
+                        std::string(Cone.Name) + " · softened base upper edge", Diagnostic)) return false;
+    if (!AddConeChamfer(Document, OutKeys.Base,
+                        FindStraightEdgesAtZ(Document, OutKeys.Base, 0.0, 2.0e-5),
+                        ParameterName(Prefix, "BaseBottomChamfer"), BottomChamfer,
+                        std::string(Cone.Name) + " · softened base lower edge", Diagnostic)) return false;
+    if (!AddConeChamfer(Document, OutKeys.Shell,
+                        FindCircularEdgesAtZ(Document, OutKeys.Shell, Centre, Cone.HeightMetres),
+                        ParameterName(Prefix, "TipRimChamfer"), RimChamfer,
+                        std::string(Cone.Name) + " · softened open-mouth rim", Diagnostic)) return false;
+
+    RegenerateSketcherDocument(Document, true);
+    return CheckConeRegeneration(Document, Diagnostic);
 }
 
 [[nodiscard]] bool VerifyGeneratedCone(const SketcherDocument& Document, std::string& Diagnostic)
@@ -430,7 +711,8 @@ SketcherDocument ConstructSolidArcTrafficConeDocument(SolidArcTrafficConeOrdinal
     Document.Appearance.BodyMatcap = "SafetyOrangePlastic";
 
     ConeBodyKeys Keys{};
-    AppendCone(Document, Cone, std::string(Cone.Identifier), { 0.0, 0.0, 0.0 }, Keys);
+    if (!AppendCone(Document, Cone, std::string(Cone.Identifier), { 0.0, 0.0, 0.0 }, Keys, OutFailureDiagnostic))
+        return Document;
     RegenerateSketcherDocument(Document, true);
     if (!VerifyGeneratedCone(Document, OutFailureDiagnostic)) return Document;
     if (!AddAssociativeHeightDimension(Document, Keys.Shell, std::max(0.04, Cone.BaseWidthMetres * 0.16), OutFailureDiagnostic))
@@ -443,12 +725,12 @@ SketcherDocument ConstructSolidArcTrafficConeComparisonDocument(std::string& Out
     OutFailureDiagnostic.clear();
     SketcherDocument Document = CreateSketcherDocument("Plastic Cone Comparison");
     Document.Tree.Name = "TrafficConeComparison";
-    Document.Tree.Description = "Ten independent, editable cone prototypes in a two-row comparison. Reference geometry only: editable design assumptions, not manufacturing specifications or FHWA/MUTCD compliance claims.";
+    Document.Tree.Description = "Ten independent, editable cone prototypes in a two-row comparison, each with native mounting-bore and underside-relief cuts, a retaining-flange union, persistent-edge chamfers, hollow rolled-mouth shell and separate reflector bodies where applicable. Reference geometry only: design assumptions, not manufacturing specifications or FHWA/MUTCD compliance claims.";
     Document.Appearance.BodyMatcap = "SafetyOrangePlastic";
 
     const auto& Cones = QuerySolidArcTrafficConeDescriptors();
     constexpr double CellSpacing = 0.92;
-    constexpr double RowSpacing = 1.05;
+    constexpr double RowSpacing = 2.15;
     for (std::size_t Index = 0u; Index < Cones.size(); ++Index)
     {
         const std::size_t Column = Index % 5u;
@@ -456,7 +738,8 @@ SketcherDocument ConstructSolidArcTrafficConeComparisonDocument(std::string& Out
         const double X = (static_cast<double>(Column) - 2.0) * CellSpacing;
         const double Y = (0.5 - static_cast<double>(Row)) * RowSpacing;
         ConeBodyKeys Keys{};
-        AppendCone(Document, Cones[Index], std::string(Cones[Index].Identifier), { X, Y, 0.0 }, Keys);
+        if (!AppendCone(Document, Cones[Index], std::string(Cones[Index].Identifier), { X, Y, 0.0 }, Keys,
+                        OutFailureDiagnostic)) return Document;
     }
     RegenerateSketcherDocument(Document, true);
     if (!VerifyGeneratedCone(Document, OutFailureDiagnostic)) return Document;

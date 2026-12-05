@@ -30,7 +30,7 @@ struct RasterVertex { double X{}, Y{}, Depth{}, Nx{}, Ny{}, Nz{}; };
 constexpr int ImageWidth = 1720;
 constexpr int ImageHeight = 1000;
 constexpr double CellSpacing = 0.92;
-constexpr double RowSpacing = 1.05;
+constexpr double RowSpacing = 2.15;
 
 [[nodiscard]] V3 Add(V3 A, V3 B) noexcept { return { A.X + B.X, A.Y + B.Y, A.Z + B.Z }; }
 [[nodiscard]] V3 Sub(V3 A, V3 B) noexcept { return { A.X - B.X, A.Y - B.Y, A.Z - B.Z }; }
