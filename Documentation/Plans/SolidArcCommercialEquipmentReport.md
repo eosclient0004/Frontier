@@ -117,3 +117,24 @@ Full-catalogue gates (`BuildStudioKit.py` + `InspectKit.py`): **74 parts · 6,84
 DCC exports are regenerable build outputs and are git-ignored. Pending follow-up: porting these eight parts into
 the C++ `SolidArcProductionEquipment` builder set (and the validation-exhibit contact sheet) so they join the
 12/12 B-rep suite above.
+
+### 5.1 Garage Equipment Addendum (`2026-12-05`, second batch)
+
+Eight garage/workshop props were added to the same Python catalogue, each dimensioned from manufacturer data
+and verified to the same 0-fault standard (`InspectKit`), bringing the catalogue to **82 parts · 7,405 bodies ·
+1,693,586 triangles**:
+
+| Part | Bodies | Triangles | Envelope (mm) | Mechanism |
+| :--- | ---: | ---: | :--- | :--- |
+| `CordlessDrill` | `28` | `7,872` | `270 x 62 x 196` | 18 V drill/driver on its battery pack, knurled torque collar, keyless chuck, live bit length |
+| `HydraulicFloorJack` | `45` | `5,090` | `667 x 260 x 497` | 2-tonne trolley jack, serrated saddle, chrome ram, arm angle from a live saddle-height parameter |
+| `JackStandPair` | `50` | `6,352` | `401 x 230 x 310` | Ratchet stands, serrated bars, toothed saddles, release levers |
+| `GasCylinderTrolley` | `53` | `9,472` | `783 x 808 x 1506` | Twin 50 L bottles (Ø229 mm × 1.45 m) chained to a dual cart, regulator with twin gauges, draped hose |
+| `RollingToolCabinet` | `110` | `13,772` | `1030 x 780 x 1072` | 36-inch roll cabinet, top drawer open on live slides, tools inside and laid out on the mat |
+| `Workbench` | `70` | `9,428` | `1800 x 751 x 1085` | 1.8 m bench, blue engineer's vice with live jaw opening, drawer bank, shelf stores |
+| `TyreCarouselRack` | `196` | `29,092` | `1560 x 1560 x 2378` | Rotating carousel, tyres upright on pegged tiers around a mast, live tier count |
+| `HighBayLight` | `9` | `2,672` | `364 x 364 x 1096` | Finned UFO pendant, opal diffuser, stem suspension, live drop |
+
+Kernel note from this batch: cylinder/prism/block extrusions sweep from `Start` to `Height` (the `Height`
+argument is the end coordinate, not the length), so every builder here places frame origins at the start of
+each extrusion and leaves `Start` at zero — the authored `.solidarc` and the tessellation then agree exactly.

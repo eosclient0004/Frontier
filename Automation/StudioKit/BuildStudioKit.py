@@ -50,6 +50,9 @@ from Parts.Fixtures import (                                                    
     BuildChevronLineArray, BuildDomeShadePendant, BuildFoldedPlatePendant, BuildLinearTubePendant,
     BuildStrapSpotPendant, BuildTrackSpotRun, BuildTroughBattenPendant, BuildTwinTubeYokePendant,
 )
+from Parts.Garage import (BuildCordlessDrill, BuildHydraulicFloorJack,
+                            BuildGasCylinderTrolley, BuildJackStandPair, BuildRollingToolCabinet, BuildTyreCarouselRack, BuildWorkbench,
+                            BuildHighBayLight)                                                  # noqa: E402,E501
 from Parts.Grip import (                                                                     # noqa: E402
     BuildAppleBox, BuildCableCoil, BuildCenturyStand, BuildCStandGripArm, BuildLightingTruss,
     BuildRoundReflector,
@@ -143,6 +146,14 @@ KitCatalogue = [
     ('Armour', BuildReconTank),
     ('Ships', BuildVikingLongship),
     ('Ships', BuildGreekTrireme),
+    ('Garage', BuildCordlessDrill),
+    ('Garage', BuildHydraulicFloorJack),
+    ('Garage', BuildJackStandPair),
+    ('Garage', BuildGasCylinderTrolley),
+    ('Garage', BuildRollingToolCabinet),
+    ('Garage', BuildWorkbench),
+    ('Garage', BuildTyreCarouselRack),
+    ('Garage', BuildHighBayLight),
     ('Ships', BuildRomanMerchantman),
 ]
 

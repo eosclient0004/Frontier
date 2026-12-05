@@ -26883,6 +26883,390 @@
       ]
     },
     {
+      "Name": "CordlessDrill",
+      "Title": "Cordless Drill Driver",
+      "Department": "Garage",
+      "Description": "18 V pistol-grip drill/driver \u00b7 13 mm keyless chuck \u00b7 knurled torque collar \u00b7 battery-pack foot",
+      "Summary": "18 V cordless drill driver standing on its battery pack, bit fitted.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/CordlessDrill.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/CordlessDrill.glb",
+      "Wavefront": "Content/Geometry/StudioKit/CordlessDrill.obj",
+      "Bodies": 28,
+      "Steps": 64,
+      "Modifiers": 1,
+      "Parameters": [
+        {
+          "Name": "Drill.BitLength",
+          "Value": 0.055,
+          "Low": 0.025,
+          "High": 0.095,
+          "Description": "bit length seated in the chuck"
+        }
+      ],
+      "Triangles": 7872,
+      "Vertices": 6458,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        270.0,
+        62.0,
+        196.0
+      ],
+      "Rest": [
+        270.0,
+        62.0,
+        196.0
+      ],
+      "Minimum": [
+        -0.065,
+        -0.031,
+        0.0
+      ],
+      "Maximum": [
+        0.205,
+        0.031,
+        0.196
+      ]
+    },
+    {
+      "Name": "HydraulicFloorJack",
+      "Title": "Hydraulic Trolley Jack",
+      "Department": "Garage",
+      "Description": "2-tonne low-profile trolley jack \u00b7 \u00d848 mm serrated saddle \u00b7 chrome ram \u00b7 swivel rear casters",
+      "Summary": "2-tonne hydraulic trolley floor jack with the arm raised part-way, handle fitted.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/HydraulicFloorJack.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/HydraulicFloorJack.glb",
+      "Wavefront": "Content/Geometry/StudioKit/HydraulicFloorJack.obj",
+      "Bodies": 45,
+      "Steps": 94,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "Jack.SaddleHeight",
+          "Value": 0.25,
+          "Low": 0.16,
+          "High": 0.32,
+          "Description": "saddle face height above the floor"
+        }
+      ],
+      "Triangles": 5090,
+      "Vertices": 5172,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        666.9,
+        260.5,
+        496.7
+      ],
+      "Rest": [
+        666.9,
+        260.5,
+        496.7
+      ],
+      "Minimum": [
+        -0.4125,
+        -0.13,
+        0.0
+      ],
+      "Maximum": [
+        0.2545,
+        0.1305,
+        0.4967
+      ]
+    },
+    {
+      "Name": "JackStandPair",
+      "Title": "Ratchet Jack Stands (Pair)",
+      "Department": "Garage",
+      "Description": "3-tonne ratchet stands \u00b7 serrated bar \u00b7 toothed saddle \u00b7 release lever",
+      "Summary": "A matched pair of 3-tonne ratchet jack stands.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/JackStandPair.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/JackStandPair.glb",
+      "Wavefront": "Content/Geometry/StudioKit/JackStandPair.obj",
+      "Bodies": 50,
+      "Steps": 100,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "Stand.Height",
+          "Value": 0.3,
+          "Low": 0.27,
+          "High": 0.42,
+          "Description": "saddle height above the floor"
+        }
+      ],
+      "Triangles": 6352,
+      "Vertices": 6148,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        401.0,
+        229.6,
+        310.5
+      ],
+      "Rest": [
+        401.0,
+        229.6,
+        310.5
+      ],
+      "Minimum": [
+        -0.2005,
+        -0.1,
+        0.0
+      ],
+      "Maximum": [
+        0.2005,
+        0.1296,
+        0.3105
+      ]
+    },
+    {
+      "Name": "GasCylinderTrolley",
+      "Title": "Twin Gas Cylinder Trolley",
+      "Department": "Garage",
+      "Description": "Twin 50 L bottles (\u00d8229 mm \u00d7 1.45 m) on a dual cart \u00b7 safety chains \u00b7 regulator with twin gauges",
+      "Summary": "Dual gas cylinder trolley: oxygen and acetylene bottles chained to the frame, regulator and hose fitted.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/GasCylinderTrolley.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/GasCylinderTrolley.glb",
+      "Wavefront": "Content/Geometry/StudioKit/GasCylinderTrolley.obj",
+      "Bodies": 53,
+      "Steps": 106,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "Trolley.BottleSpacing",
+          "Value": 0.255,
+          "Low": 0.235,
+          "High": 0.3,
+          "Description": "centre distance between the two bottles"
+        }
+      ],
+      "Triangles": 9472,
+      "Vertices": 7441,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        783.4,
+        808.1,
+        1506.0
+      ],
+      "Rest": [
+        783.4,
+        808.1,
+        1506.0
+      ],
+      "Minimum": [
+        -0.26,
+        -0.4841,
+        0.0
+      ],
+      "Maximum": [
+        0.5234,
+        0.324,
+        1.506
+      ]
+    },
+    {
+      "Name": "RollingToolCabinet",
+      "Title": "Rolling Tool Cabinet",
+      "Department": "Garage",
+      "Description": "36 \u00d7 18 in roll cabinet \u00b7 six drawers, top one open \u00b7 wrenches, hammer, pliers and tape laid out",
+      "Summary": "Rolling tool cabinet with the top drawer open and tools laid out on the mat.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/RollingToolCabinet.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/RollingToolCabinet.glb",
+      "Wavefront": "Content/Geometry/StudioKit/RollingToolCabinet.obj",
+      "Bodies": 110,
+      "Steps": 220,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "Cabinet.DrawerOpen",
+          "Value": 0.24,
+          "Low": 0.0,
+          "High": 0.38,
+          "Description": "top drawer slide extension"
+        }
+      ],
+      "Triangles": 13772,
+      "Vertices": 13627,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1030.1,
+        780.1,
+        1072.0
+      ],
+      "Rest": [
+        1030.1,
+        780.1,
+        1072.0
+      ],
+      "Minimum": [
+        -0.4715,
+        -0.2901,
+        0.0
+      ],
+      "Maximum": [
+        0.5586,
+        0.49,
+        1.072
+      ]
+    },
+    {
+      "Name": "Workbench",
+      "Title": "Heavy Workbench",
+      "Department": "Garage",
+      "Description": "1.8 m steel-frame bench \u00b7 plywood top \u00b7 drawer bank \u00b7 blue engineer\u2019s vice with live jaw opening",
+      "Summary": "Heavy workshop bench with a bench vice, drawer bank and shelf stores.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/Workbench.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/Workbench.glb",
+      "Wavefront": "Content/Geometry/StudioKit/Workbench.obj",
+      "Bodies": 70,
+      "Steps": 140,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "Vice.JawOpening",
+          "Value": 0.055,
+          "Low": 0.0,
+          "High": 0.12,
+          "Description": "distance between the vice jaw faces"
+        }
+      ],
+      "Triangles": 9428,
+      "Vertices": 9156,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1800.0,
+        751.0,
+        1084.9
+      ],
+      "Rest": [
+        1800.0,
+        751.0,
+        1084.9
+      ],
+      "Minimum": [
+        -0.9,
+        -0.375,
+        0.0
+      ],
+      "Maximum": [
+        0.9,
+        0.376,
+        1.0849
+      ]
+    },
+    {
+      "Name": "TyreCarouselRack",
+      "Title": "Rotating Tyre Carousel Rack",
+      "Department": "Garage",
+      "Description": "Manual rotating carousel \u00b7 tyres stored upright on pegged tiers \u00b7 alloy rims with lug nuts",
+      "Summary": "Rotating tyre storage carousel with car tyres on three pegged tiers.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/TyreCarouselRack.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/TyreCarouselRack.glb",
+      "Wavefront": "Content/Geometry/StudioKit/TyreCarouselRack.obj",
+      "Bodies": 196,
+      "Steps": 392,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "Carousel.Levels",
+          "Value": 3.0,
+          "Low": 2.0,
+          "High": 4.0,
+          "Description": "number of rotating tiers"
+        }
+      ],
+      "Triangles": 29092,
+      "Vertices": 23682,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1560.0,
+        1560.0,
+        2378.0
+      ],
+      "Rest": [
+        1560.0,
+        1560.0,
+        2378.0
+      ],
+      "Minimum": [
+        -0.78,
+        -0.78,
+        0.0
+      ],
+      "Maximum": [
+        0.78,
+        0.78,
+        2.378
+      ]
+    },
+    {
+      "Name": "HighBayLight",
+      "Title": "LED High-Bay Pendant",
+      "Department": "Garage",
+      "Description": "Finned UFO high-bay luminaire \u00b7 opal diffuser \u00b7 stem suspension with safety cable",
+      "Summary": "Industrial LED high-bay pendant light for the workshop ceiling.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/HighBayLight.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/HighBayLight.glb",
+      "Wavefront": "Content/Geometry/StudioKit/HighBayLight.obj",
+      "Bodies": 9,
+      "Steps": 18,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "HighBay.Drop",
+          "Value": 0.85,
+          "Low": 0.4,
+          "High": 1.6,
+          "Description": "stem drop from the driver housing to the ceiling canopy"
+        }
+      ],
+      "Triangles": 2672,
+      "Vertices": 2388,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        364.0,
+        364.0,
+        1096.0
+      ],
+      "Rest": [
+        364.0,
+        364.0,
+        1096.0
+      ],
+      "Minimum": [
+        -0.182,
+        -0.182,
+        0.0
+      ],
+      "Maximum": [
+        0.182,
+        0.182,
+        1.096
+      ]
+    },
+    {
       "Name": "RomanMerchantman",
       "Title": "Roman Merchantman",
       "Department": "Ships",

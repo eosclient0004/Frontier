@@ -26,7 +26,7 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 | Previews | `Content/Geometry/StudioKit/Previews/*.png` | Plus `StudioKitContactSheet.png`. |
 | Rig | the same `.glb`, plus `Links` and `Clips` in the manifest | One node per joint, one keyframe track per link. |
 
-## The 74 parts
+## The 82 parts
 
 **Camera** — four 2026-generation cine bodies, each a machined block with hard chamfers, a bored locking lens
 mount and a prime that runs down inside it: `CineCameraFlagship` (ALEXA 35 class, 186 x 149 x 132 mm body —
@@ -102,6 +102,19 @@ copper caps and the tip dresser that keeps them true).
 `VideoVillageCart`, `CStandGripArm` (40-inch turtle-base C-stand — three bored telescoping risers under
 knobbed clamps, a GripHead with a tilted jaw, and a grip arm on a knurled pin collar ending in a 5/8-inch
 baby pin).
+
+**Garage** — eight workshop machines and furniture, dimensioned from manufacturer data: `CordlessDrill`
+(18 V drill/driver standing on its battery pack — knurled torque collar, keyless chuck, live bit length),
+`HydraulicFloorJack` (2-tonne trolley jack — serrated saddle, chrome ram, arm angle driven by a live saddle
+height), `JackStandPair` (ratchet stands with serrated bars, toothed saddles and release levers),
+`GasCylinderTrolley` (twin 50 L oxygen and acetylene bottles chained to a dual cart — regulator with twin
+gauges, handwheels, a capped acetylene valve and a draped hose), `RollingToolCabinet` (36-inch roll cabinet
+on 5-inch casters, top drawer open on live slides with screwdrivers and a socket rail inside, wrenches,
+ball-peen hammer, pliers and a tape measure laid out on the mat), `Workbench` (1.8 m steel-frame bench —
+blue engineer's vice with a live jaw opening, drawer bank, crate/bottles/toolbox on the lower shelf),
+`TyreCarouselRack` (manual rotating carousel — car tyres with alloy rims and lug nuts stored upright on
+pegged tiers around a mast, live tier count), `HighBayLight` (finned UFO pendant with an opal diffuser,
+stem suspension and safety cable, live drop).
 
 **Aircraft** — three Second World War single-seat fighters, each **rigged**, each drawn from a table of
 stations rather than from boxes: `CarrierFighter` (radial-engined naval fighter — folding wings, arrestor
