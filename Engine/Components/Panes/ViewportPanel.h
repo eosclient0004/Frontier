@@ -13,7 +13,7 @@
 #include "Engine/Components/Controls/ExecutionModeStrip.h"
 #include "Engine/Components/Diagnostics/DiagnosticsOverlay.h"
 #include "Engine/Components/Diagnostics/ViewportTimingTelemetry.h"
-#include "Engine/Components/Overlays/LevelSelector.h"
+#include "Engine/Components/Panes/ViewportChromeHost.h"
 #include "Engine/Components/Overlays/ToolShelf.h"
 #include "Engine/Components/Panes/OutlinerPanel.h"
 
@@ -304,8 +304,8 @@ public:
     [[nodiscard]] float                          QueryLastCanvasTopY() const noexcept { return LastCanvasTopY; }
     [[nodiscard]] ToolShelf&                     AccessToolShelf() noexcept { return Deck; }
     [[nodiscard]] const ToolShelf&               InspectToolShelf() const noexcept { return Deck; }
-    [[nodiscard]] LevelSelector&                 AccessLevelSelector() noexcept { return Levels; }
-    [[nodiscard]] const LevelSelector&           InspectLevelSelector() const noexcept { return Levels; }
+    [[nodiscard]] LevelSelector&                 AccessLevelSelector() noexcept { return Chrome.AccessLevelSelector(); }
+    [[nodiscard]] const LevelSelector&           InspectLevelSelector() const noexcept { return Chrome.InspectLevelSelector(); }
     [[nodiscard]] ViewportProjectionPreset       QueryPrimaryProjection() const noexcept;
     [[nodiscard]] ViewportProjectionPreset       QuerySecondaryProjection() const noexcept;
     [[nodiscard]] uint32_t                       QueryActivePaneIndex() const noexcept;
@@ -359,7 +359,7 @@ private:
     bool                       ProjectionDropdownOpen  = false;                                   // [-]   - Projection selector open
     WorkspaceSwitchCallback    WorkspaceSelectionCallback {};                                // [-]   - Scene/Fracture transition callback
     ToolShelf                  Deck                      {};                                // [-]   - Shared 52px ToolDeck row + picker/flyout/hint sheets
-    LevelSelector              Levels                    {};                                // [-]   - 40px level switcher header + 270px LEVELS sheet
+    ViewportChromeHost         Chrome                    {};                                // [-]   - Shared 140px Rows 1-3 viewport chrome + LevelSelector
     ToolSupportPredicate       ExternalToolSupportQuery  {};                                // [-]   - Host-side capability probe for non-Scene workspaces
     bool                       StickyGridSnap            = false;                           // [-]   - Sticky grid snap latched outside Ctrl hold
     float                      LastCanvasTopY            = 194.0f;                          // [px]  - Latest canvas top Y in pane coordinates
@@ -401,7 +401,7 @@ private:
     float                      ViewportZoomScale       = 1.0f;                                    // [x]   - Interactive canvas zoom multiplier
     Rectangle2D                LastCanvasPaneBounds    {};                                        // [px]  - Last rendered active sub-viewport rect
     Rectangle2D                LastCanvasPhysicalBounds{};                                        // [px]  - Last rendered active sub-viewport physical rect
-    NavigationCallback         OnNavigationDirective   {};                                        // [-]   - Optional callback when + / - / Fit triggers
+    NavigationCallback         NavigationDirectiveSink   {};                                        // [-]   - Optional callback when + / - / Fit triggers
     ConstructCanvasDropCallback OnConstructCanvasDrop  {};                                        // [-]   - Optional drag-to-canvas Construct drop callback
     std::function<void()>      OpenContentBrowserCallback {};                                     // [-]   - Callback invoked by Content Browser button
     bool                       ConstructTilePressed    = false;                                   // [-]   - Tile pressed inside Construct dialog
@@ -432,7 +432,7 @@ inline void ViewportPanel::AttachOutliner(OutlinerPanel* SourceOutliner) noexcep
 
 inline void ViewportPanel::AssignNavigationCallback(NavigationCallback Callback)
 {
-    OnNavigationDirective = std::move(Callback);
+    NavigationDirectiveSink = std::move(Callback);
 }
 
 inline float ViewportPanel::QueryViewportZoomScale() const noexcept

@@ -325,6 +325,7 @@ set(FRONTIER_UI_COMPONENT_SOURCES
     Engine/Components/Panes/OutlinerPanel.cpp
     Engine/Components/Panes/InspectorPanel.cpp
     Engine/Components/Panes/BotanicalInspectorSection.cpp
+    Engine/Components/Panes/ViewportChromeHost.cpp
     Engine/Components/Panes/ViewportPanel.cpp
     Engine/Components/Panes/ViewportProjectionPane.cpp
     Engine/Components/Panes/DeterministicPathTracerPane.cpp

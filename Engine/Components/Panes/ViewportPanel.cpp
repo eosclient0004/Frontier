@@ -386,7 +386,7 @@ void ViewportPanel::ConfigureToolDeckSupportQuery(ToolSupportPredicate Query)
 bool ViewportPanel::QueryAnyOverlayOpen() const noexcept
 {
     return ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen ||
-           ProjectionDropdownOpen || HeaderDebugDropdownOpen || Deck.QueryOverlayOpen() || Levels.QueryOpen();
+           ProjectionDropdownOpen || HeaderDebugDropdownOpen || Deck.QueryOverlayOpen() || Chrome.QueryAnyOverlayOpen();
 }
 
 void ViewportPanel::DismissOverlays() noexcept
@@ -403,7 +403,7 @@ void ViewportPanel::DismissOverlays() noexcept
     ConstructSearchEditor.Active = false;
     ConstructTitleEditor.Active  = false;
     Deck.DismissOverlays();
-    Levels.Dismiss();
+    Chrome.DismissOverlays();
 }
 
 void ViewportPanel::ConfigureConstructCanvasDropCallback(ConstructCanvasDropCallback Callback)
@@ -458,7 +458,7 @@ void ViewportPanel::ConfigureRenderSettingsSheetOpen(bool Open) noexcept
         ProjectionDropdownOpen  = false;
         HeaderDebugDropdownOpen = false;
         Deck.DismissOverlays();
-        Levels.Dismiss();
+        Chrome.DismissOverlays();
     }
 }
 
@@ -471,7 +471,7 @@ void ViewportPanel::ConfigureConstructSheetOpen(bool Open) noexcept
         ProjectionDropdownOpen  = false;
         HeaderDebugDropdownOpen = false;
         Deck.DismissOverlays();
-        Levels.Dismiss();
+        Chrome.DismissOverlays();
         ConstructStage          = ConstructModalStage::Entities;
         ConstructSelectedKey.clear();
         ConstructGridScrollY    = 0.0f;
@@ -845,9 +845,9 @@ void ViewportPanel::RenderCanvasPane(
         {
             ViewportZoomScale = 1.0f;
         }
-        if (NavDirective != ViewportNavigationDirective::None && OnNavigationDirective)
+        if (NavDirective != ViewportNavigationDirective::None && NavigationDirectiveSink)
         {
-            OnNavigationDirective(NavDirective);
+            NavigationDirectiveSink(NavDirective);
         }
     }
 
@@ -2924,7 +2924,7 @@ void ViewportPanel::Render(
         ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen ||
         ProjectionDropdownOpen || HeaderDebugDropdownOpen;
     const bool DeckSheetsOpenAtEntry  = Deck.QueryOverlayOpen();
-    const bool LevelsOpenAtEntry      = Levels.QueryOpen();
+    const bool LevelsOpenAtEntry      = Chrome.QueryAnyOverlayOpen();
     const bool OverlayOpenBefore      = PaneSheetsOpenAtEntry || DeckSheetsOpenAtEntry || LevelsOpenAtEntry;
 
     PixelSpace&   ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
@@ -3008,317 +3008,103 @@ void ViewportPanel::Render(
     Surface.PushClip(Bounds);
     Surface.FillRectangle(Bounds, WorkspaceAppearance::QueryDockedPaneBackground());
 
-    // 1. Four-row viewport chrome: .pv-scene (50px) + .pv-construct (44px) + .pv-heading (46px) + .td-deck (52px).
-    const float ToolbarLeft  = Bounds.X + 12.0f;
-    const float ToolbarRight = Bounds.Right() - 12.0f;
-    const float HeadingY     = Bounds.Y;
+    // 1. Shared Rows 1-3 chrome (ViewportChromeHost: 50px + 44px + 46px = 140px) above the 52px ToolShelf.
+    const float    ToolbarLeft  = Bounds.X + 12.0f;
+    const float    ToolbarRight = Bounds.Right() - 12.0f;
+    const LevelSelector& Levels = Chrome.InspectLevelSelector();
 
-    const float StripTotalW = ExecutionModeStrip::PreferredStripWidth(false);
-    const Rectangle2D StripBounds{ ToolbarRight - StripTotalW, HeadingY + 10.0f, StripTotalW, ExecutionModeStrip::RecommendedHeightPx };
-    const float TransportReserve = (ExecutionMode != ViewportExecutionMode::Edit)
-        ? (62.0f + (PlayPaused ? 60.0f : 0.0f))
-        : 0.0f;
-    const float ModesLeftX = StripBounds.X - TransportReserve;
-
-    // 1a. .pv-level 40px switcher button (N constructed / M visible summary).
-    char LevelSummary[96]{};
-    std::snprintf(LevelSummary, sizeof(LevelSummary), "%u constructed / %u visible", ConstructedCount, VisibleCount);
-    Levels.ConfigureHeaderSummary(LevelSummary);
-    const float LevelRightX = Levels.ConstructHeader(
-        Surface,
-        { Bounds.X, HeadingY, Bounds.Width, 50.0f },
-        ModesLeftX - 12.0f,
-        LevelsInput,
-        PaneSheetsOpenAtEntry || DeckSheetsOpenAtEntry);
-    if (Levels.QueryOpen() && !LevelsOpenAtEntry)
+    ViewportChromeContext ChromeCtx {};
+    ChromeCtx.ConstructedCount    = ConstructedCount;
+    ChromeCtx.VisibleCount        = VisibleCount;
+    ChromeCtx.ActivePhase         = static_cast<ExecutionStripPhase>(ExecutionMode);
+    ChromeCtx.PlayPaused          = PlayPaused;
+    ChromeCtx.ProjectionLabel     = WorkspaceAppearance::QueryProjectionPresetLabel(
+        (SplitViewportEnabled && ActivePaneIndex == 1u) ? SecondaryProjection : PrimaryProjection);
+    ChromeCtx.ProjectionOpen      = ProjectionDropdownOpen;
+    ChromeCtx.SplitEnabled        = SplitViewportEnabled;
+    ChromeCtx.DiagnosticsEnabled  = DiagnosticsVisible;
+    ChromeCtx.RenderActive        = RenderMenuOpen || RenderSettingsSheetOpen;
+    ChromeCtx.OverlayBlocking     = OverlayOpenBefore;
+    ChromeCtx.LevelsShielded      = PaneSheetsOpenAtEntry || DeckSheetsOpenAtEntry;
     {
-        Deck.DismissOverlays();
-    }
-
-    const float TagX = LevelRightX + 10.0f;
-    if (TagX + 58.0f < ModesLeftX)
-    {
-        const Rectangle2D PreviewTag{ TagX, HeadingY + 15.0f, 52.0f, 20.0f };
-        Surface.FillRectangle(PreviewTag, ColorRgba{ 185, 151, 86, 22 }, 5.0f);
-        Surface.StrokeRectangle(PreviewTag, ColorRgba{ 185, 151, 86, 52 }, 5.0f, 1.0f);
-        WorkspaceAppearance::ConstructWeightedText(
-            Surface,
-            FontWeightClass::Regular,
-            { PreviewTag.X + 7.5f, PreviewTag.Y + 5.5f },
-            8.0f,
-            WorkspaceSurfaceColors::PreviewGoldInk,
-            "PREVIEW");
-    }
-
-    // 1b. Right Execution Mode Capsule Strip (Reusable ExecutionModeStrip: Edit / Simulate / Play-Pause)
-    {
-        ExecutionModeStripReading StripReading {};
-        StripReading.ActivePhase          = static_cast<ExecutionStripPhase>(ExecutionMode);
-        StripReading.PlayPaused           = PlayPaused;
-        StripReading.ShowPauseWhenPlaying = true;
-        StripReading.ShowRewindButton     = false;
-        StripReading.OverlayBlockingInput = OverlayOpenBefore;
-
-        ControlPointer Pointer {};
-        Pointer.X        = Input.PrimaryPointer.X;
-        Pointer.Y        = Input.PrimaryPointer.Y;
-        Pointer.Down     = Input.PrimaryPointer.Down;
-        Pointer.Pressed  = Input.PrimaryPointer.Pressed;
-        Pointer.Released = Input.PrimaryPointer.Released;
-
-        const ExecutionModeStripResult StripResult = ExecutionModeStrip::Construct(Surface, StripBounds, StripReading, Pointer);
-        if (StripResult.PlayToggleRequested)
+        const OutlinerRecordEntry* Selected =
+            (AttachedOutliner != nullptr) ? AttachedOutliner->FindEntry(AttachedOutliner->QueryPrimarySelection()) : nullptr;
+        ChromeCtx.HeadingTitle = Levels.QueryEntryCount() > 0u ? Levels.QueryActiveTitle() : SceneTitle;
+        if (Selected != nullptr && !Selected->Title.empty())
         {
-            TogglePlayPause();
-        }
-        else if (StripResult.PhaseChanged)
-        {
-            ConfigureExecutionMode(static_cast<ViewportExecutionMode>(StripResult.SelectedPhase), false);
-        }
-
-        // Play/Pause/Step/Stop toolbar controls next to the execution strip while Play or Simulate is active
-        if (ExecutionMode != ViewportExecutionMode::Edit)
-        {
-            float RightEdgeX = StripBounds.X - 8.0f;
-            const Rectangle2D StopBtn{ RightEdgeX - 54.0f, StripBounds.Y, 54.0f, StripBounds.Height };
-            const bool StopHover = !OverlayOpenBefore && StopBtn.Contains(Cursor);
-            Surface.FillRectangle(
-                StopBtn,
-                StopHover ? ColorRgba{ 165, 52, 48, 235 } : ColorRgba{ 46, 30, 32, 225 },
-                StripBounds.Height * 0.5f);
-            Surface.StrokeRectangle(StopBtn, ColorRgba{ 235, 110, 100, 110 }, StripBounds.Height * 0.5f, 1.0f);
-            WorkspaceAppearance::ConstructWeightedText(
-                Surface, FontWeightClass::Medium, { StopBtn.X + 13.0f, StopBtn.Y + 7.5f }, 11.5f,
-                ColorRgba{ 245, 228, 225, 255 }, "Stop");
-            if (StopHover && Input.PrimaryPointer.Pressed)
-            {
-                ConfigureExecutionMode(ViewportExecutionMode::Edit, false);
-            }
-
-            if (PlayPaused)
-            {
-                RightEdgeX = StopBtn.X - 6.0f;
-                const Rectangle2D StepBtn{ RightEdgeX - 54.0f, StripBounds.Y, 54.0f, StripBounds.Height };
-                const bool StepHover = !OverlayOpenBefore && StepBtn.Contains(Cursor);
-                Surface.FillRectangle(
-                    StepBtn,
-                    StepHover ? ColorRgba{ 58, 92, 138, 235 } : ColorRgba{ 30, 38, 52, 225 },
-                    StripBounds.Height * 0.5f);
-                Surface.StrokeRectangle(StepBtn, ColorRgba{ 130, 185, 245, 115 }, StripBounds.Height * 0.5f, 1.0f);
-                WorkspaceAppearance::ConstructWeightedText(
-                    Surface, FontWeightClass::Medium, { StepBtn.X + 13.0f, StepBtn.Y + 7.5f }, 11.5f,
-                    ColorRgba{ 225, 238, 255, 255 }, "Step");
-                if (StepHover && Input.PrimaryPointer.Pressed)
-                {
-                    RequestSimulationStep();
-                }
-            }
+            ChromeCtx.CategoryCaption  = Selected->CategoryLabel.empty() ? "SELECTED" : Selected->CategoryLabel;
+            ChromeCtx.HeadingTitle     = Selected->Title;
+            ChromeCtx.SelectionPresent = true;
         }
     }
 
-    // 1c. .pv-construct 44px row (32px controls at y + 6, gap 8px)
-    const float ToolbarSepY = HeadingY + 50.0f;
-    Surface.StrokeLine({ ToolbarLeft, ToolbarSepY }, { ToolbarRight, ToolbarSepY }, ColorRgba{ 255, 255, 255, 14 }, 1.0f);
-    const float ToolsRowY = ToolbarSepY + 6.0f;
-
-    // Construct Ctrl+A cream capsule button (132x32, r=16)
-    const Rectangle2D ConstructBtn{ ToolbarLeft, ToolsRowY, 132.0f, 32.0f };
-    {
-        const bool Hovered = ConstructBtn.Contains(Cursor);
-        Surface.FillRectangle(
-            ConstructBtn,
-            Hovered ? ColorRgba{ 252, 252, 250, 255 } : WorkspaceSurfaceColors::ConstructCream,
-            15.5f);
-        Surface.StrokeRectangle(ConstructBtn, ColorRgba{ 238, 238, 235, 255 }, 15.5f, 1.0f);
-
-        WorkspaceAppearance::ConstructConstructIcon(
-            Surface,
-            { ConstructBtn.X + 12.0f, ConstructBtn.Y + 7.5f },
-            16.0f,
-            WorkspaceSurfaceColors::ConstructDarkInk);
-        WorkspaceAppearance::ConstructWeightedText(
-            Surface,
-            FontWeightClass::Regular,
-            { ConstructBtn.X + 34.0f, ConstructBtn.Y + 8.5f },
-            11.0f,
-            WorkspaceSurfaceColors::ConstructDarkInk,
-            "Construct");
-
-        Surface.StrokeLine(
-            { ConstructBtn.X + 91.0f, ConstructBtn.Y + 8.0f },
-            { ConstructBtn.X + 91.0f, ConstructBtn.Bottom() - 8.0f },
-            ColorRgba{ 0, 0, 0, 36 },
-            1.0f);
-        WorkspaceAppearance::ConstructWeightedText(
-            Surface,
-            FontWeightClass::Regular,
-            { ConstructBtn.X + 98.0f, ConstructBtn.Y + 10.0f },
-            9.0f,
-            ColorRgba{ 112, 112, 112, 255 },
-            "Ctrl+A");
-
-        if (!OverlayOpenBefore && Hovered && Input.PrimaryPointer.Pressed)
-        {
-            ConfigureConstructSheetOpen(!ConstructSheetOpen);
-        }
-    }
-
-    // Fit square button (.pv-square: 32x32, r=10, transparent fill, LayoutGrid 13px)
-    const Rectangle2D FocusBtn{ ConstructBtn.Right() + 8.0f, ToolsRowY, 32.0f, 32.0f };
-    {
-        const bool Hovered = !OverlayOpenBefore && FocusBtn.Contains(Cursor);
-        if (Hovered)
-        {
-            Surface.FillRectangle(FocusBtn, ColorRgba{ 34u, 34u, 34u, 255u }, 10.0f);
-        }
-        Surface.StrokeRectangle(FocusBtn, ColorRgba{ 255, 255, 255, 20 }, 10.0f, 1.0f);
-        ToolDeckRepository::ConstructSymbol(
-            Surface, "LayoutGrid", { FocusBtn.X + 9.5f, FocusBtn.Y + 9.5f }, 13.0f,
-            Hovered ? ColorRgba{ 222u, 222u, 222u, 255u } : ColorRgba{ 119u, 119u, 119u, 255u }, 1.7f);
-        if (Hovered && Input.PrimaryPointer.Pressed)
-        {
-            ViewportZoomScale = 1.0f;
-            if (OnNavigationDirective)
-            {
-                OnNavigationDirective(ViewportNavigationDirective::FitView);
-            }
-        }
-    }
-
-    // Right-aligned circular tools (.pv-round: 32x32) + Render settings capsule (92x32)
-    const Rectangle2D RenderBtn{ ToolbarRight - 92.0f, ToolsRowY, 92.0f, 32.0f };
-    const Rectangle2D DiagnosticsBtn{ RenderBtn.X - 8.0f - 32.0f, ToolsRowY, 32.0f, 32.0f };
-    RenderMenuButtonBounds = RenderBtn;
-    const Rectangle2D SplitBtn{ DiagnosticsBtn.X - 8.0f - 32.0f, ToolsRowY, 32.0f, 32.0f };
-
-    // .pv-perspective capsule (clamped 96..190px, r=10, Video + label + trailing ChevronDown)
-    const float ProjMaxW = std::max(96.0f, SplitBtn.X - 12.0f - (FocusBtn.Right() + 8.0f));
-    const float ProjW    = std::clamp(ProjMaxW, 96.0f, 190.0f);
-    const Rectangle2D ProjectionBtn{ FocusBtn.Right() + 8.0f, ToolsRowY, ProjW, 32.0f };
-    if (ProjMaxW >= 96.0f)
-    {
-        const ViewportProjectionPreset ActivePreset =
-            (SplitViewportEnabled && ActivePaneIndex == 1u) ? SecondaryProjection : PrimaryProjection;
-        ControlPointer ProjPointer = Input.PrimaryPointer;
-        if (OverlayOpenBefore && !ProjectionDropdownOpen)
-        {
-            ProjPointer.Enabled = false;
-        }
-        const bool ProjHovered = ProjPointer.Enabled && ProjectionBtn.Contains({ ProjPointer.X, ProjPointer.Y });
-        Surface.FillRectangle(
-            ProjectionBtn,
-            (ProjHovered || ProjectionDropdownOpen) ? ColorRgba{ 36u, 36u, 36u, 255u } : ColorRgba{ 27u, 27u, 27u, 255u },
-            10.0f);
-        Surface.StrokeRectangle(ProjectionBtn, ColorRgba{ 255, 255, 255, 22 }, 10.0f, 1.0f);
-        ToolDeckRepository::ConstructSymbol(
-            Surface, "Video", { ProjectionBtn.X + 12.0f, ProjectionBtn.Y + 10.0f }, 12.0f,
-            ColorRgba{ 190u, 190u, 190u, 255u }, 1.7f);
-        const std::string_view ProjLabel = WorkspaceAppearance::QueryProjectionPresetLabel(ActivePreset);
-        WorkspaceAppearance::ConstructTruncatedText(
-            Surface, FontWeightClass::Regular, { ProjectionBtn.X + 32.0f, ProjectionBtn.Y + 10.5f },
-            ProjectionBtn.Width - 56.0f, 11.5f, ColorRgba{ 221u, 221u, 221u, 255u }, ProjLabel);
-        ToolDeckRepository::ConstructSymbol(
-            Surface, ProjectionDropdownOpen ? "ChevronUp" : "ChevronDown",
-            { ProjectionBtn.Right() - 22.0f, ProjectionBtn.Y + 10.0f }, 12.0f,
-            ColorRgba{ 119u, 119u, 119u, 255u }, 1.7f);
-        if (ProjHovered && ProjPointer.Pressed)
-        {
-            ActiveProjectionAnchorBounds = ProjectionBtn;
-            ProjectionDropdownOpen       = !ProjectionDropdownOpen;
-            ConstructSheetOpen           = false;
-            RenderSettingsSheetOpen      = false;
-            RenderMenuOpen               = false;
-            DebugDropdownOpen            = false;
-            Deck.DismissOverlays();
-            Levels.Dismiss();
-        }
-    }
+    const ViewportChromeResult ChromeRes = Chrome.Construct(Surface, Bounds, ChromeCtx, Input, LevelsInput);
+    const Rectangle2D ProjectionBtn = ChromeRes.ProjectionButtonBounds;
+    const Rectangle2D ConstructBtn  = ChromeRes.ConstructButtonBounds;
+    const Rectangle2D RenderBtn     = ChromeRes.RenderButtonBounds;
+    RenderMenuButtonBounds  = ChromeRes.RenderButtonBounds;
     HeaderDebugButtonBounds = {};
     HeaderDebugDropdownOpen = false;
 
-    auto ConstructSecondaryToolButton = [&](Rectangle2D Btn, bool ToggledOn, auto ConstructIconFn)
+    if (ChromeRes.LevelsJustOpened)
     {
-        const bool      Hovered = Btn.Contains(Cursor);
-        const ColorRgba BtnBg   = ToggledOn ? ColorRgba{ 46, 39, 30, 255 }
-                                            : (Hovered ? ColorRgba{ 43, 43, 43, 255 } : ColorRgba{ 26, 26, 26, 255 });
-        Surface.FillRectangle(Btn, BtnBg, Btn.Height * 0.5f);
-        Surface.StrokeRectangle(
-            Btn, ToggledOn ? ColorRgba{ 191, 162, 122, 110 } : ColorRgba{ 255, 255, 255, 20 }, Btn.Height * 0.5f, 1.0f);
-        const ColorRgba Ink = ToggledOn ? ColorRgba{ 222, 193, 147, 255 }
-                                        : (Hovered ? ColorRgba{ 222, 222, 222, 255 } : ColorRgba{ 170, 170, 170, 255 });
-        ConstructIconFn(Point2D{ Btn.X + (Btn.Width - 14.0f) * 0.5f, Btn.Y + (Btn.Height - 14.0f) * 0.5f }, Ink, BtnBg);
-        return !OverlayOpenBefore && Hovered && Input.PrimaryPointer.Pressed;
-    };
-
-    if (ConstructSecondaryToolButton(
-            SplitBtn,
-            SplitViewportEnabled,
-            [&](Point2D Origin, ColorRgba Ink, ColorRgba BtnBg)
-            { WorkspaceAppearance::ConstructSplitViewportIcon(Surface, Origin, 14.0f, Ink, BtnBg); }))
+        Deck.DismissOverlays();
+    }
+    if (ChromeRes.PlayToggleRequested)
+    {
+        TogglePlayPause();
+    }
+    else if (ChromeRes.PhaseChanged)
+    {
+        ConfigureExecutionMode(static_cast<ViewportExecutionMode>(ChromeRes.SelectedPhase), false);
+    }
+    if (ChromeRes.StopRequested)
+    {
+        ConfigureExecutionMode(ViewportExecutionMode::Edit, false);
+    }
+    if (ChromeRes.StepRequested)
+    {
+        RequestSimulationStep();
+    }
+    if (ChromeRes.ConstructClicked)
+    {
+        ConfigureConstructSheetOpen(!ConstructSheetOpen);
+    }
+    if (ChromeRes.FitClicked)
+    {
+        ViewportZoomScale = 1.0f;
+        if (NavigationDirectiveSink)
+        {
+            NavigationDirectiveSink(ViewportNavigationDirective::FitView);
+        }
+    }
+    if (ChromeRes.ProjectionClicked)
+    {
+        ActiveProjectionAnchorBounds = ChromeRes.ProjectionButtonBounds;
+        ProjectionDropdownOpen       = !ProjectionDropdownOpen;
+        ConstructSheetOpen           = false;
+        RenderSettingsSheetOpen      = false;
+        RenderMenuOpen               = false;
+        DebugDropdownOpen            = false;
+        Deck.DismissOverlays();
+        Chrome.DismissOverlays();
+    }
+    if (ChromeRes.SplitClicked)
     {
         ConfigureSplitViewport(!SplitViewportEnabled);
     }
-
-    if (ConstructSecondaryToolButton(
-            DiagnosticsBtn,
-            DiagnosticsVisible,
-            [&](Point2D Origin, ColorRgba Ink, ColorRgba /*BtnBg*/)
-            { WorkspaceAppearance::ConstructDiagnosticsIcon(Surface, Origin, 14.0f, Ink); }))
+    if (ChromeRes.DiagnosticsClicked)
     {
         DiagnosticsVisible = !DiagnosticsVisible;
     }
-
-    // Dedicated Render menu button (replaces the old gear/settings sheet trigger)
+    if (ChromeRes.RenderClicked)
     {
-        const bool MenuActive = RenderMenuOpen || RenderSettingsSheetOpen;
-        const bool Hovered    = !OverlayOpenBefore && RenderBtn.Contains(Cursor);
-        Surface.FillRectangle(RenderBtn, MenuActive ? ColorRgba{ 46, 39, 30, 255 } : (Hovered ? ColorRgba{ 43, 43, 43, 255 } : ColorRgba{ 26, 26, 26, 255 }), 15.5f);
-        Surface.StrokeRectangle(RenderBtn, MenuActive ? ColorRgba{ 191, 162, 122, 110 } : ColorRgba{ 255, 255, 255, 20 }, 15.5f, 1.0f);
-        const char* RenderLabel = "Render";
-        const float RenderLabelW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 10.5f, RenderLabel);
-        WorkspaceAppearance::ConstructWeightedText(
-            Surface, FontWeightClass::Medium,
-            { RenderBtn.Center().X - RenderLabelW * 0.5f - 5.0f, RenderBtn.Y + 9.5f }, 10.5f,
-            MenuActive ? ColorRgba{ 222, 193, 147, 255 } : ColorRgba{ 190, 190, 190, 255 }, RenderLabel);
-        WorkspaceAppearance::ConstructWeightedText(
-            Surface, FontWeightClass::Regular,
-            { RenderBtn.Center().X + RenderLabelW * 0.5f - 1.0f, RenderBtn.Y + 10.0f }, 9.0f,
-            MenuActive ? ColorRgba{ 222, 193, 147, 255 } : ColorRgba{ 150, 150, 150, 255 }, "v");
-        if (Hovered && Input.PrimaryPointer.Pressed)
-        {
-            RenderMenuOpen         = !RenderMenuOpen;
-            ProjectionDropdownOpen = false;
-            HeaderDebugDropdownOpen = false;
-            ConstructSheetOpen     = false;
-            Deck.DismissOverlays();
-            Levels.Dismiss();
-        }
-    }
-
-    // 1d. .pv-heading 46px selection heading (padding 6px 14px 0, gap 3px: 8px tracked category + 19px title)
-    {
-        const float HeadingRowY = Bounds.Y + 94.0f;
-        const OutlinerRecordEntry* Selected =
-            (AttachedOutliner != nullptr) ? AttachedOutliner->FindEntry(AttachedOutliner->QueryPrimarySelection()) : nullptr;
-        std::string CategoryCaption = "NOTHING SELECTED";
-        std::string HeadingTitle    = Levels.QueryEntryCount() > 0u ? Levels.QueryActiveTitle() : SceneTitle;
-        ColorRgba   TitleInk        { 106u, 106u, 106u, 255u };
-        if (Selected != nullptr && !Selected->Title.empty())
-        {
-            CategoryCaption = Selected->CategoryLabel.empty() ? "SELECTED" : Selected->CategoryLabel;
-            for (char& Ch : CategoryCaption)
-            {
-                Ch = static_cast<char>(std::toupper(static_cast<unsigned char>(Ch)));
-            }
-            HeadingTitle = Selected->Title;
-            TitleInk     = ColorRgba{ 232u, 232u, 232u, 255u };
-        }
-        ToolCluster::ConstructTrackedCaption(
-            Surface, { Bounds.X + 14.0f, HeadingRowY + 6.0f, Bounds.Width - 28.0f, 10.0f },
-            CategoryCaption, false, false, 8.0f, 1.2f);
-        WorkspaceAppearance::ConstructTruncatedText(
-            Surface, FontWeightClass::Regular, { Bounds.X + 14.0f, HeadingRowY + 19.0f },
-            Bounds.Width - 28.0f, 19.0f, TitleInk, HeadingTitle);
+        RenderMenuOpen          = !RenderMenuOpen;
+        ProjectionDropdownOpen  = false;
+        HeaderDebugDropdownOpen = false;
+        ConstructSheetOpen      = false;
+        Deck.DismissOverlays();
+        Chrome.DismissOverlays();
     }
 
     // 1e. .td-deck 52px shared ToolShelf row
@@ -3346,9 +3132,9 @@ void ViewportPanel::Render(
         RenderSettingsSheetOpen = false;
         RenderMenuOpen          = false;
         ProjectionDropdownOpen  = false;
-        Levels.Dismiss();
+        Chrome.DismissOverlays();
     }
-    const bool OverlayCoversCanvas = OverlayOpenBefore || DeckResult.AnyOverlayOpen || Levels.QueryOpen();
+    const bool OverlayCoversCanvas = OverlayOpenBefore || DeckResult.AnyOverlayOpen || Chrome.QueryAnyOverlayOpen();
 
     // 2. Viewport Canvas (.pv-viewport) below 192px chrome, above 46px footer
     constexpr float   FooterHeight = 46.0f;
@@ -3626,7 +3412,7 @@ void ViewportPanel::Render(
     }
 
     (void)Deck.ConstructOverlays(ActiveOverlay, Bounds, DeckInput, Δt);
-    Levels.ConstructOverlay(ActiveOverlay, Bounds, LevelsInput);
+    Chrome.ConstructOverlay(ActiveOverlay, Bounds, LevelsInput);
 
 }
 
