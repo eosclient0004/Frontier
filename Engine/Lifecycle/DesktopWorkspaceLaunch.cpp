@@ -359,6 +359,13 @@ int LaunchDesktopWorkspace(
             InitialOptions.DefaultLaunchMode  = Configuration::HostLaunchMode::StandaloneWorkspace;
             InitialOptions.WindowTitle        = "Frontier UV";
         }
+        else if (Arg == "--standalone-paint" || Arg == "--standalone=paint" || Arg == "--workspace=paint" || Arg == "--paint")
+        {
+            InitialOptions.OpenWorldEditor    = false;
+            InitialOptions.OpenProjectBrowser = false;
+            InitialOptions.DefaultLaunchMode  = Configuration::HostLaunchMode::StandaloneWorkspace;
+            InitialOptions.WindowTitle        = "Frontier Texture Paint";
+        }
         else if (Arg == "--standalone-pattern" || Arg == "--standalone=pattern" || Arg == "--workspace=pattern" || Arg == "--mode=pattern")
         {
             RequestedVectorMode               = Workspaces::PatternStampWorkspaceMode::Pattern;
