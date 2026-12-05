@@ -1,6 +1,6 @@
 # GPU Texture Paint, Bake Resolution Cap Lift & HTML UI / Dynamic Material Restore Plan
 
-> **Status**: 📋 **Proposed Plan Only (`2026-12-04`) — zero C++ / Slang / CMake code changes made in this step; awaiting user approval.**
+> **Status**: ✅ **Approved Plan (`2026-12-04`) — all 4 decisions confirmed by user (§7); zero C++ / Slang / CMake code changes made in this planning step. Next implementation milestone on go-ahead: C1.**
 > **Base Branch**: `arena/5d16e540-frontier` @ `e214411` (Shared Viewport Shell & ToolDeck plan **M1–M8 complete**: `ToolDeckDirectiveValidation` **329 tools = 296 Verified + 33 honest Gated + 0 Noop**, exit 0).
 > **HTML Reference Pin**: `unassignedinbox/Frontier` @ `1828eae92c`, `Experimental/TextureStudio/` (`Engine/{GpuPaintEngine,TexturePaintEngine,WebGpuCompute,GpuBakeEngine}.js`, `Engine/Materials/{animatedVfxCatalog,animatedVfxKernels,FieldSpecification,FieldProjection}.js`, `Workspaces/{TexturePaintWorkspace,BakingWorkspace,MaterialWorkspace}.js`, `TextureStudioValidation.mjs`). Secondary editor chrome reference: `eosclient0001-rgb/Frontier` `arena/d929ef36-frontier` @ `2fd4c624` (`Experimental/ProjectZeroEditor/`, see `ExperimentalEditorUiPortPlan.md`).
 > **Vocabulary Compliance**: Every **new** proposed identifier, file, and directory below obeys `Documentation/BannedWordsVocabulary.md` (`map`, `cache`, `config`, `mesh`, `menu`, `frame`, `state`, `value`, `flag`, `stage`, `pass`, `pipeline`, `studio`, `recipe`, `snapshot`, `data`, `node`, `card`, `badge`, `bridge`, `commit`, `compose`/`composite`, `kernel`, `graph`, `and` inside filenames/identifiers, and `Is*`/`Has*`/`Can*` prefixes are never used in new names). Existing repo identifiers are quoted verbatim only to cite exact audit locations.
@@ -204,9 +204,9 @@ Restore **functional** parity, not cosmetic parity: every control that exists in
 
 ---
 
-## 7. Decisions to Confirm Before Implementation
+## 7. Decisions (Confirmed by User — `2026-12-04`)
 
-1. **Bake ceiling**: Ship **4096 px as standard max + 8192 px banded opt-in** (recommended, ~2.0 GB working set at 8K with 4 targets), or cap at **4096 px** for this cycle?
-2. **Paint surface precision**: Use **`RGBA8` colour/scalars + `RGBA16F` ORMH (16-bit Height)** with demand-allocated channel groups (recommended — prevents Sobel normal banding; ~20 B/px typical layer), or strict `RGBA8` everywhere to halve memory on low-VRAM GPUs?
-3. **Track priority**: Follow the recommended order **C1 → B1 → B2/B3 → C2/C3 → P1..P4 → C4..C6** (fixes misleading Material UI + unlocks 4K export/bake cues first), or start **P1 (GPU Paint stacked preview)** immediately after C1?
-4. **Material authoring UI**: Keep **layer-stack-first** as the sole authoring surface (per `DynamicMaterialSystemPlan.md` M6 deferred graph overlay) while restoring the 7 HTML channel source modes — confirmed?
+1. **Bake ceiling** ✅ **4096 px standard max + 8192 px banded opt-in**: `BakeEnabledSlotLayout` + `BakeGutterJumpFloodCompute.slang` + 512-row `BakeBandRect` strip UV G-buffer (~600 MB working set @ 4K, ~2.0 GB @ 8K with 4 targets instead of 18 GB monolithic); honest heap-budget refusal, never silent downscale.
+2. **Paint surface precision** ✅ **`RGBA8` colour/scalars + `RGBA16F` ORMH (16-bit Height)** with demand-allocated channel groups (~20 B/texel typical layer), runtime `VkFormatProperties` query, and documented fallback where fp16 storage is unavailable.
+3. **Execution order** ✅ **C1 → B1 → B2/B3 → C2/C3 → P1..P4 → C4..C6**: fix disconnected Material Inspector/KPIs/Preset 12 + register unregistered dynamic-material validators first; then Pattern/Stamp true 4K PNG export and sparse/banded Bake (whose UV cue rasterization Track A reuses); then GPU layer-stack interpreter + 7 channel sources; then GPU Texture Paint; finally GI/Path-Tracer/transmissive preview, SceneWorld dynamic attachment, and the pixel-aware M8 census tier.
+4. **Material authoring UI** ✅ **Layer-stack-first + all 7 HTML channel source modes** compiled into one `MaterialInstructionBuffer` SSBO; visual node/graph overlay remains deferred (`DynamicMaterialSystemPlan.md` M6).
