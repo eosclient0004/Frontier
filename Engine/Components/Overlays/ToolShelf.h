@@ -31,7 +31,7 @@ struct ToolShelfExternalReading
     int32_t GizmoModeOrdinal       = -1;   // [0-3] - 0 Universal, 1 Translate, 2 Rotate, 3 Scale (-1 = leave deck memory)
     int32_t CoordinateSpaceOrdinal = -1;   // [0-2] - 0 Local, 1 Global, 2 World (-1 = leave deck memory)
     int32_t ActiveDebugOrdinal     = -1;   // [idx] - Selected index within resolved debug option list (-1 = leave)
-    bool    GridSnapEnabled        = true; // [-]   - Sticky translation/rotation/scale snap reading
+    int8_t  GridSnapEnabled        = -1;   // [0-1] - Sticky translation/rotation/scale snap reading (-1 = leave)
 };
 
 struct ToolShelfReading

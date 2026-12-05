@@ -182,6 +182,9 @@ public:
     void              AssignSelectionHidden(bool Hidden) noexcept;
     void              IsolateSelection() noexcept;
     void              SelectNestedForSelection() noexcept;
+    uint32_t          ExecuteProtectedDeleteSelection() noexcept;
+    OutlinerSlotToken ExecuteProtectedDuplicateSelection();
+    bool              ExecuteProtectedUndoDelete() noexcept;
     void              ClearAll() noexcept;
 
     void ConfigureFocusViewportCallback(std::function<void(OutlinerSlotToken)> Callback) noexcept;
@@ -230,6 +233,9 @@ public:
     [[nodiscard]] OutlinerRecordEntry*                     AccessEntry(OutlinerSlotToken Token) noexcept;
     [[nodiscard]] std::span<const OutlinerSlotToken>       QuerySelectedTokens() const noexcept;
     [[nodiscard]] OutlinerSlotToken                        QueryPrimarySelection() const noexcept;
+    [[nodiscard]] bool                                     QuerySelectionDeleteSupported() const noexcept;
+    [[nodiscard]] bool                                     QuerySelectionDuplicateSupported() const noexcept;
+    [[nodiscard]] bool                                     QueryUndoDeleteSupported() const noexcept;
     [[nodiscard]] bool                                     QuerySlotSelected(OutlinerSlotToken Token) const noexcept;
     [[nodiscard]] bool                                     QueryEffectiveVisibility(OutlinerSlotToken Token) const noexcept;
     [[nodiscard]] uint32_t                                 QueryTotalCount() const noexcept;

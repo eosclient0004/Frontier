@@ -201,6 +201,7 @@ void ToolShelf::SynchronizeExternalMemory(const ToolShelfExternalReading& Readin
             }
         }
     }
+    if (Reading.GridSnapEnabled >= 0)
     {
         uint32_t G = 0u;
         uint32_t T = 0u;
@@ -209,7 +210,7 @@ void ToolShelf::SynchronizeExternalMemory(const ToolShelfExternalReading& Readin
             const uint32_t Flat = ToolCluster::QueryFlatToolOffset(Workspace.Groups, G) + T;
             if (Flat < 64u)
             {
-                if (Reading.GridSnapEnabled)
+                if (Reading.GridSnapEnabled != 0)
                 {
                     Memory.ToggleMask |= (1ull << Flat);
                 }

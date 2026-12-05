@@ -216,6 +216,74 @@ ViewportPanel::ViewportPanel() noexcept
         const float Phase         = static_cast<float>(Index) * 0.19f;
         IntervalHistoryMs[Index] = 16.67f + 0.75f * std::sin(Phase) + 0.28f * std::cos(Phase * 2.3f);
     }
+
+    Deck.ConfigureActiveHost(ToolDeckHostSurface::WorldEditor);
+    Deck.ConfigureToolSupportQuery(
+        [this](const ToolDeckDirective& Directive) -> bool
+        {
+            if (ExternalToolSupportQuery)
+            {
+                return ExternalToolSupportQuery(Directive);
+            }
+            if (Directive.Workspace == nullptr || Directive.Group == nullptr || Directive.Tool == nullptr)
+            {
+                return false;
+            }
+            if (std::string_view(Directive.Workspace->Key) != "Scene")
+            {
+                return false;
+            }
+            const std::string_view Group = Directive.Group->Key;
+            const std::string_view Tool  = Directive.Tool->Key;
+            if (Group == "select" || Group == "transform" || Group == "create" || Group == "navigate")
+            {
+                return true;
+            }
+            if (Group == "snap")
+            {
+                return Tool == "grid-snap" || Tool == "world-space";
+            }
+            if (Group == "edit" && AttachedOutliner != nullptr)
+            {
+                if (Tool == "delete")    return AttachedOutliner->QuerySelectionDeleteSupported();
+                if (Tool == "duplicate") return AttachedOutliner->QuerySelectionDuplicateSupported();
+                if (Tool == "group")     return !AttachedOutliner->QuerySelectedTokens().empty();
+                return AttachedOutliner->QueryPrimarySelection().Valid();
+            }
+            return false;
+        });
+    Deck.ConfigureDebugOptionsQuery(
+        [this](const ToolDeckWorkspaceEntry& Workspace) -> std::vector<std::string>
+        {
+            if (std::string_view(Workspace.Key) != "Scene")
+            {
+                return {};
+            }
+            std::vector<std::string> Labels{};
+            for (const DebugDropdownEntry* Entry : CollectDebugEntriesForEngine(DisplaySettings.RenderEngineIndex))
+            {
+                Labels.emplace_back(Entry->ShortLabel);
+            }
+            return Labels;
+        });
+    Deck.ConfigureDebugSelectionCallback(
+        [this](const ToolDeckWorkspaceEntry& Workspace, uint32_t OptionIndex, std::string_view /*OptionLabel*/)
+        {
+            if (std::string_view(Workspace.Key) != "Scene")
+            {
+                return;
+            }
+            const auto Entries = CollectDebugEntriesForEngine(DisplaySettings.RenderEngineIndex);
+            if (OptionIndex < Entries.size())
+            {
+                DisplaySettings.DebugChannelIndex = Entries[OptionIndex]->ChannelId;
+            }
+        });
+    Deck.ConfigureExternalTextFocusQuery(
+        [this]() -> bool
+        {
+            return ConstructSheetOpen && (ConstructSearchEditor.Active || ConstructTitleEditor.Active);
+        });
 }
 
 ViewportPanel::~ViewportPanel() noexcept
@@ -311,6 +379,35 @@ void ViewportPanel::ConfigureWorkspaceSwitchCallback(WorkspaceSwitchCallback Cal
     WorkspaceDropdownOpen = false;
 }
 
+void ViewportPanel::ConfigureToolDeckSupportQuery(ToolSupportPredicate Query)
+{
+    ExternalToolSupportQuery = std::move(Query);
+}
+
+bool ViewportPanel::QueryAnyOverlayOpen() const noexcept
+{
+    return WorkspaceDropdownOpen || ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen ||
+           ProjectionDropdownOpen || HeaderDebugDropdownOpen || Deck.QueryOverlayOpen() || Levels.QueryOpen();
+}
+
+void ViewportPanel::DismissOverlays() noexcept
+{
+    WorkspaceDropdownOpen      = false;
+    ConstructSheetOpen         = false;
+    RenderSettingsSheetOpen    = false;
+    RenderMenuOpen             = false;
+    ProjectionDropdownOpen     = false;
+    HeaderDebugDropdownOpen    = false;
+    DebugDropdownOpen          = false;
+    EngineDropdownOpen         = false;
+    ShadowDropdownOpen         = false;
+    SurfelTierDropdownOpen     = false;
+    ConstructSearchEditor.Active = false;
+    ConstructTitleEditor.Active  = false;
+    Deck.DismissOverlays();
+    Levels.Dismiss();
+}
+
 void ViewportPanel::ConfigureConstructCanvasDropCallback(ConstructCanvasDropCallback Callback)
 {
     OnConstructCanvasDrop = std::move(Callback);
@@ -363,6 +460,8 @@ void ViewportPanel::ConfigureRenderSettingsSheetOpen(bool Open) noexcept
         ProjectionDropdownOpen  = false;
         WorkspaceDropdownOpen   = false;
         HeaderDebugDropdownOpen = false;
+        Deck.DismissOverlays();
+        Levels.Dismiss();
     }
 }
 
@@ -375,6 +474,8 @@ void ViewportPanel::ConfigureConstructSheetOpen(bool Open) noexcept
         ProjectionDropdownOpen  = false;
         WorkspaceDropdownOpen   = false;
         HeaderDebugDropdownOpen = false;
+        Deck.DismissOverlays();
+        Levels.Dismiss();
         ConstructStage          = ConstructModalStage::Entities;
         ConstructSelectedKey.clear();
         ConstructGridScrollY    = 0.0f;
@@ -2824,38 +2925,86 @@ void ViewportPanel::Render(
     }
 
     const bool WorkspaceDropdownOpenAtEntry = WorkspaceDropdownOpen;
-    PaneInputReading Input = IncomingInput;
-    if (WorkspaceDropdownOpenAtEntry)
-    {
-        const float CursorX = Input.PrimaryPointer.X;
-        const float CursorY = Input.PrimaryPointer.Y;
-        Input = {};
-        Input.PrimaryPointer.X       = CursorX;
-        Input.PrimaryPointer.Y       = CursorY;
-        Input.PrimaryPointer.Enabled = false;
-        Input.EscapePressed = IncomingInput.EscapePressed;
-    }
-
-    PixelSpace&   ActiveOverlay     = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
-    const Point2D Cursor = { IncomingInput.PrimaryPointer.X, IncomingInput.PrimaryPointer.Y };
-    const bool OverlayOpenBefore =
+    const bool PaneSheetsOpenAtEntry =
         WorkspaceDropdownOpenAtEntry || ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen ||
         ProjectionDropdownOpen || HeaderDebugDropdownOpen;
+    const bool DeckSheetsOpenAtEntry  = Deck.QueryOverlayOpen();
+    const bool LevelsOpenAtEntry      = Levels.QueryOpen();
+    const bool OverlayOpenBefore      = PaneSheetsOpenAtEntry || DeckSheetsOpenAtEntry || LevelsOpenAtEntry;
+
+    PixelSpace&   ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
+    const Point2D Cursor = { IncomingInput.PrimaryPointer.X, IncomingInput.PrimaryPointer.Y };
+
+    auto MaskPointerOnly = [](PaneInputReading Target)
+    {
+        Target.PrimaryPointer.Down     = false;
+        Target.PrimaryPointer.Pressed  = false;
+        Target.PrimaryPointer.Released = false;
+        Target.PrimaryPointer.Enabled  = false;
+        Target.SecondaryPressed        = false;
+        Target.WheelDeltaY             = 0.0f;
+    };
+    auto MaskKeyboard = [](PaneInputReading& Target)
+    {
+        const bool Escape = Target.EscapePressed;
+        const bool Ctrl   = Target.ControlHeld;
+        const bool Alt    = Target.AltHeld;
+        const bool Shift  = Target.ShiftHeld;
+        const float X     = Target.PrimaryPointer.X;
+        const float Y     = Target.PrimaryPointer.Y;
+        ControlPointer Ptr = Target.PrimaryPointer;
+        Target = {};
+        Target.PrimaryPointer = Ptr;
+        Target.PrimaryPointer.X = X;
+        Target.PrimaryPointer.Y = Y;
+        Target.EscapePressed = Escape;
+        Target.ControlHeld   = Ctrl;
+        Target.AltHeld       = Alt;
+        Target.ShiftHeld     = Shift;
+    };
+
+    PaneInputReading Input = IncomingInput;
+    if (DeckSheetsOpenAtEntry || LevelsOpenAtEntry)
+    {
+        MaskPointerOnly(Input);
+        if (!ConstructSheetOpen)
+        {
+            MaskKeyboard(Input);
+        }
+    }
+
+    PaneInputReading DeckInput = IncomingInput;
+    if (PaneSheetsOpenAtEntry)
+    {
+        MaskPointerOnly(DeckInput);
+    }
+    if (LevelsOpenAtEntry)
+    {
+        MaskKeyboard(DeckInput);
+    }
+
+    PaneInputReading LevelsInput = IncomingInput;
+    if (PaneSheetsOpenAtEntry || DeckSheetsOpenAtEntry)
+    {
+        MaskPointerOnly(LevelsInput);
+    }
+    if (DeckSheetsOpenAtEntry || PaneSheetsOpenAtEntry)
+    {
+        MaskKeyboard(LevelsInput);
+    }
 
     PushDiagnosticsSample(Δt);
-    WorkspaceAppearance::ForwardInputToTextBuffer(ConstructSearchEditor, Input, Δt);
-    if (Input.ShortcutAll)
+    if (ConstructSheetOpen)
+    {
+        WorkspaceAppearance::ForwardInputToTextBuffer(ConstructSearchEditor, Input, Δt);
+    }
+    if (!DeckSheetsOpenAtEntry && !LevelsOpenAtEntry && !ConstructTitleEditor.Active && Input.ShortcutAll)
     {
         ConfigureConstructSheetOpen(!ConstructSheetOpen);
     }
     if (Input.EscapePressed)
     {
-        ConstructSheetOpen           = false;
-        RenderSettingsSheetOpen       = false;
-        ProjectionDropdownOpen       = false;
-        WorkspaceDropdownOpen        = false;
-        HeaderDebugDropdownOpen      = false;
-        ConstructSearchEditor.Active = false;
+        DismissOverlays();
     }
 
     const uint32_t ConstructedCount = (AttachedOutliner != nullptr) ? AttachedOutliner->QueryTotalCount() : 0u;
@@ -2864,74 +3013,42 @@ void ViewportPanel::Render(
     Surface.PushClip(Bounds);
     Surface.FillRectangle(Bounds, WorkspaceAppearance::QueryDockedPaneBackground());
 
-    // 1. Viewport Toolbar (.viewport-toolbar: 51px heading row + 40px secondary toolbar row)
+    // 1. Four-row viewport chrome: .pv-scene (50px) + .pv-construct (44px) + .pv-heading (46px) + .td-deck (52px).
     const float ToolbarLeft  = Bounds.X + 12.0f;
     const float ToolbarRight = Bounds.Right() - 12.0f;
     const float HeadingY     = Bounds.Y;
 
     static constexpr std::array<const char*, 2u> WorkspaceOptions {{ "Scene", "Fracture" }};
-    float SceneIdentityLeft = ToolbarLeft;
     WorkspaceButtonBounds = {};
-    if (WorkspaceSelectionCallback)
-    {
-        WorkspaceButtonBounds = { ToolbarLeft, HeadingY + 10.0f, 166.0f, 31.0f };
-        ControlPointer WorkspacePointer = IncomingInput.PrimaryPointer;
-        if (ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen || ProjectionDropdownOpen || HeaderDebugDropdownOpen)
-        {
-            WorkspacePointer.Enabled = false;
-        }
-        if (DropdownSelector::ConstructButton(
-                Surface,
-                WorkspaceButtonBounds,
-                "Workspace: Scene",
-                WorkspaceDropdownOpen,
-                WorkspacePointer,
-                1.0f,
-                ControlIcon::Count,
-                OptionalTooltip::FromTitled("Workspace", "Switch between the Scene and Fracture workspaces.")).Pressed)
-        {
-            WorkspaceDropdownOpen = !WorkspaceDropdownOpen;
-            if (WorkspaceDropdownOpen)
-            {
-                ConstructSheetOpen       = false;
-                RenderSettingsSheetOpen  = false;
-                RenderMenuOpen           = false;
-                ProjectionDropdownOpen   = false;
-                HeaderDebugDropdownOpen  = false;
-            }
-        }
-        SceneIdentityLeft = WorkspaceButtonBounds.Right() + 10.0f;
-    }
-    else
+    if (!WorkspaceSelectionCallback)
     {
         WorkspaceDropdownOpen = false;
     }
 
-    // 1a. Left Scene Identity (24px Showcase folder-scene icon + "Scene" / "0 constructed" + PREVIEW tag)
-    WorkspaceAppearance::ConstructShowcaseFolderIcon(Surface, { SceneIdentityLeft, HeadingY + 13.5f }, 24.0f, WorkspaceSurfaceColors::ShowcaseSage, 1.0f);
-    WorkspaceAppearance::ConstructWeightedText(
+    const float StripTotalW = ExecutionModeStrip::PreferredStripWidth(false);
+    const Rectangle2D StripBounds{ ToolbarRight - StripTotalW, HeadingY + 10.0f, StripTotalW, ExecutionModeStrip::RecommendedHeightPx };
+    const float TransportReserve = (ExecutionMode != ViewportExecutionMode::Edit)
+        ? (62.0f + (PlayPaused ? 60.0f : 0.0f))
+        : 0.0f;
+    const float ModesLeftX = StripBounds.X - TransportReserve;
+
+    // 1a. .pv-level 40px switcher button (N constructed / M visible summary).
+    char LevelSummary[96]{};
+    std::snprintf(LevelSummary, sizeof(LevelSummary), "%u constructed / %u visible", ConstructedCount, VisibleCount);
+    Levels.ConfigureHeaderSummary(LevelSummary);
+    const float LevelRightX = Levels.ConstructHeader(
         Surface,
-        FontWeightClass::Regular,
-        { SceneIdentityLeft + 34.0f, HeadingY + 11.0f },
-        13.0f,
-        ColorRgba{ 226, 226, 226, 255 },
-        SceneTitle);
+        { Bounds.X, HeadingY, Bounds.Width, 50.0f },
+        ModesLeftX - 12.0f,
+        LevelsInput,
+        PaneSheetsOpenAtEntry || DeckSheetsOpenAtEntry);
+    if (Levels.QueryOpen() && !LevelsOpenAtEntry)
+    {
+        Deck.DismissOverlays();
+    }
 
-    char ConstructedCaption[64]{};
-    std::snprintf(ConstructedCaption, sizeof(ConstructedCaption), "%u constructed", ConstructedCount);
-    WorkspaceAppearance::ConstructWeightedText(
-        Surface,
-        FontWeightClass::Regular,
-        { SceneIdentityLeft + 34.0f, HeadingY + 28.0f },
-        9.0f,
-        WorkspaceSurfaceColors::FaintInk,
-        ConstructedCaption);
-
-    const float SceneNameW  = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 13.0f, SceneTitle);
-    const float SubCaptionW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 9.0f, ConstructedCaption);
-    const float TagX        = SceneIdentityLeft + 34.0f + std::max(SceneNameW, SubCaptionW) + 12.0f;
-
-    if (TagX + 58.0f < ToolbarRight - 210.0f)
+    const float TagX = LevelRightX + 10.0f;
+    if (TagX + 58.0f < ModesLeftX)
     {
         const Rectangle2D PreviewTag{ TagX, HeadingY + 15.0f, 52.0f, 20.0f };
         Surface.FillRectangle(PreviewTag, ColorRgba{ 185, 151, 86, 22 }, 5.0f);
@@ -2947,9 +3064,6 @@ void ViewportPanel::Render(
 
     // 1b. Right Execution Mode Capsule Strip (Reusable ExecutionModeStrip: Edit / Simulate / Play-Pause)
     {
-        const float TotalW = ExecutionModeStrip::PreferredStripWidth(false);
-        const Rectangle2D StripBounds{ ToolbarRight - TotalW, HeadingY + 10.0f, TotalW, ExecutionModeStrip::RecommendedHeightPx };
-
         ExecutionModeStripReading StripReading {};
         StripReading.ActivePhase          = static_cast<ExecutionStripPhase>(ExecutionMode);
         StripReading.PlayPaused           = PlayPaused;
@@ -3014,13 +3128,13 @@ void ViewportPanel::Render(
         }
     }
 
-    // 1c. Secondary Toolbar Row (31px capsule controls below subtle separator)
-    const float ToolbarSepY = HeadingY + 51.0f;
+    // 1c. .pv-construct 44px row (32px controls at y + 6, gap 8px)
+    const float ToolbarSepY = HeadingY + 50.0f;
     Surface.StrokeLine({ ToolbarLeft, ToolbarSepY }, { ToolbarRight, ToolbarSepY }, ColorRgba{ 255, 255, 255, 14 }, 1.0f);
-    const float ToolsRowY = ToolbarSepY + 9.0f;
+    const float ToolsRowY = ToolbarSepY + 6.0f;
 
-    // Construct Ctrl+A cream capsule button
-    const Rectangle2D ConstructBtn{ ToolbarLeft, ToolsRowY, 134.0f, 31.0f };
+    // Construct Ctrl+A cream capsule button (132x32, r=16)
+    const Rectangle2D ConstructBtn{ ToolbarLeft, ToolsRowY, 132.0f, 32.0f };
     {
         const bool Hovered = ConstructBtn.Contains(Cursor);
         Surface.FillRectangle(
@@ -3055,23 +3169,24 @@ void ViewportPanel::Render(
             ColorRgba{ 112, 112, 112, 255 },
             "Ctrl+A");
 
-        if (Hovered && Input.PrimaryPointer.Pressed)
+        if (!OverlayOpenBefore && Hovered && Input.PrimaryPointer.Pressed)
         {
             ConfigureConstructSheetOpen(!ConstructSheetOpen);
         }
     }
 
-    // Focus reticle capsule icon button (39x31)
-    const Rectangle2D FocusBtn{ ConstructBtn.Right() + 6.0f, ToolsRowY, 39.0f, 31.0f };
+    // Fit square button (.pv-square: 32x32, r=10, transparent fill, LayoutGrid 13px)
+    const Rectangle2D FocusBtn{ ConstructBtn.Right() + 8.0f, ToolsRowY, 32.0f, 32.0f };
     {
         const bool Hovered = !OverlayOpenBefore && FocusBtn.Contains(Cursor);
-        Surface.FillRectangle(FocusBtn, Hovered ? ColorRgba{ 43, 43, 43, 255 } : ColorRgba{ 26, 26, 26, 255 }, 15.5f);
-        Surface.StrokeRectangle(FocusBtn, ColorRgba{ 255, 255, 255, 20 }, 15.5f, 1.0f);
-        WorkspaceAppearance::ConstructFocusIcon(
-            Surface,
-            { FocusBtn.X + 11.5f, FocusBtn.Y + 7.5f },
-            16.0f,
-            Hovered ? ColorRgba{ 222, 222, 222, 255 } : ColorRgba{ 147, 147, 147, 255 });
+        if (Hovered)
+        {
+            Surface.FillRectangle(FocusBtn, ColorRgba{ 34u, 34u, 34u, 255u }, 10.0f);
+        }
+        Surface.StrokeRectangle(FocusBtn, ColorRgba{ 255, 255, 255, 20 }, 10.0f, 1.0f);
+        ToolDeckRepository::ConstructSymbol(
+            Surface, "LayoutGrid", { FocusBtn.X + 9.5f, FocusBtn.Y + 9.5f }, 13.0f,
+            Hovered ? ColorRgba{ 222u, 222u, 222u, 255u } : ColorRgba{ 119u, 119u, 119u, 255u }, 1.7f);
         if (Hovered && Input.PrimaryPointer.Pressed)
         {
             ViewportZoomScale = 1.0f;
@@ -3082,139 +3197,76 @@ void ViewportPanel::Render(
         }
     }
 
-    // Divider
-    Surface.StrokeLine(
-        { FocusBtn.Right() + 6.0f, ToolsRowY + 6.0f },
-        { FocusBtn.Right() + 6.0f, ToolsRowY + 25.0f },
-        ColorRgba{ 255, 255, 255, 20 },
-        1.0f);
+    // Right-aligned circular tools (.pv-round: 32x32) + Render settings capsule (92x32)
+    const Rectangle2D RenderBtn{ ToolbarRight - 92.0f, ToolsRowY, 92.0f, 32.0f };
+    const Rectangle2D DiagnosticsBtn{ RenderBtn.X - 8.0f - 32.0f, ToolsRowY, 32.0f, 32.0f };
+    RenderMenuButtonBounds = RenderBtn;
+    const Rectangle2D SplitBtn{ DiagnosticsBtn.X - 8.0f - 32.0f, ToolsRowY, 32.0f, 32.0f };
 
-    // Projection selector dropdown (Reusable Studio Controls DropdownSelector style: Perspective / Orthographic / Top / Front / Right)
-    const Rectangle2D ProjectionBtn{ FocusBtn.Right() + 13.0f, ToolsRowY, 158.0f, 31.0f };
+    // .pv-perspective capsule (clamped 96..190px, r=10, Video + label + trailing ChevronDown)
+    const float ProjMaxW = std::max(96.0f, SplitBtn.X - 12.0f - (FocusBtn.Right() + 8.0f));
+    const float ProjW    = std::clamp(ProjMaxW, 96.0f, 190.0f);
+    const Rectangle2D ProjectionBtn{ FocusBtn.Right() + 8.0f, ToolsRowY, ProjW, 32.0f };
+    if (ProjMaxW >= 96.0f)
     {
         const ViewportProjectionPreset ActivePreset =
             (SplitViewportEnabled && ActivePaneIndex == 1u) ? SecondaryProjection : PrimaryProjection;
         ControlPointer ProjPointer = Input.PrimaryPointer;
-        if (ConstructSheetOpen || RenderSettingsSheetOpen)
+        if (OverlayOpenBefore && !ProjectionDropdownOpen)
         {
             ProjPointer.Enabled = false;
         }
-        const ControlContact ProjHit = DropdownSelector::ConstructButton(
-            Surface,
+        const bool ProjHovered = ProjPointer.Enabled && ProjectionBtn.Contains({ ProjPointer.X, ProjPointer.Y });
+        Surface.FillRectangle(
             ProjectionBtn,
-            WorkspaceAppearance::QueryProjectionPresetLabel(ActivePreset),
-            ProjectionDropdownOpen,
-            ProjPointer,
-            1.0f,
-            ControlIcon::CameraBody);
-        if (ProjHit.Pressed)
+            (ProjHovered || ProjectionDropdownOpen) ? ColorRgba{ 36u, 36u, 36u, 255u } : ColorRgba{ 27u, 27u, 27u, 255u },
+            10.0f);
+        Surface.StrokeRectangle(ProjectionBtn, ColorRgba{ 255, 255, 255, 22 }, 10.0f, 1.0f);
+        ToolDeckRepository::ConstructSymbol(
+            Surface, "Video", { ProjectionBtn.X + 12.0f, ProjectionBtn.Y + 10.0f }, 12.0f,
+            ColorRgba{ 190u, 190u, 190u, 255u }, 1.7f);
+        const std::string_view ProjLabel = WorkspaceAppearance::QueryProjectionPresetLabel(ActivePreset);
+        WorkspaceAppearance::ConstructTruncatedText(
+            Surface, FontWeightClass::Regular, { ProjectionBtn.X + 32.0f, ProjectionBtn.Y + 10.5f },
+            ProjectionBtn.Width - 56.0f, 11.5f, ColorRgba{ 221u, 221u, 221u, 255u }, ProjLabel);
+        ToolDeckRepository::ConstructSymbol(
+            Surface, ProjectionDropdownOpen ? "ChevronUp" : "ChevronDown",
+            { ProjectionBtn.Right() - 22.0f, ProjectionBtn.Y + 10.0f }, 12.0f,
+            ColorRgba{ 119u, 119u, 119u, 255u }, 1.7f);
+        if (ProjHovered && ProjPointer.Pressed)
         {
             ActiveProjectionAnchorBounds = ProjectionBtn;
             ProjectionDropdownOpen       = !ProjectionDropdownOpen;
             ConstructSheetOpen           = false;
             RenderSettingsSheetOpen      = false;
+            RenderMenuOpen               = false;
             DebugDropdownOpen            = false;
+            Deck.DismissOverlays();
+            Levels.Dismiss();
         }
     }
-
-    // Right-aligned secondary tools: Split Viewport, Diagnostics, Settings (each 39x31 capsule)
-    const Rectangle2D RenderBtn{ ToolbarRight - 92.0f, ToolsRowY, 92.0f, 31.0f };
-    const Rectangle2D DiagnosticsBtn{ RenderBtn.X - 5.0f - 39.0f, ToolsRowY, 39.0f, 31.0f };
-    RenderMenuButtonBounds = RenderBtn;
-    const Rectangle2D SplitBtn{ DiagnosticsBtn.X - 5.0f - 39.0f, ToolsRowY, 39.0f, 31.0f };
-
-    // Header Debug View Dropdown Pill (1-click access to Lit + 15 modular debug views)
-    {
-        const float DebugStartX = ProjectionBtn.Right() + 8.0f;
-        std::string HeaderDbgLabel = "Debug: ";
-        HeaderDbgLabel += QueryDebugChannelName(DisplaySettings.DebugChannelIndex);
-        const float DbgBtnW = std::clamp(
-            WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 10.5f, HeaderDbgLabel) + 38.0f,
-            102.0f, 156.0f);
-        if (DebugStartX + DbgBtnW + 8.0f < SplitBtn.X)
-        {
-            const Rectangle2D HeaderDbgBtn{ DebugStartX, ToolsRowY, DbgBtnW, 31.0f };
-            HeaderDebugButtonBounds = HeaderDbgBtn;
-            ControlPointer DbgPtr   = Input.PrimaryPointer;
-            if (ConstructSheetOpen || RenderSettingsSheetOpen || ProjectionDropdownOpen)
-            {
-                DbgPtr.Enabled = false;
-            }
-            if (DropdownSelector::ConstructButton(
-                    Surface, HeaderDbgBtn, HeaderDbgLabel.c_str(), HeaderDebugDropdownOpen, DbgPtr).Pressed)
-            {
-                HeaderDebugDropdownOpen = !HeaderDebugDropdownOpen;
-                ProjectionDropdownOpen  = false;
-                ConstructSheetOpen      = false;
-                RenderSettingsSheetOpen       = false;
-            }
-
-            // Gizmo Coordinate Space Pill: Local (default) / Global / World
-            const float SpaceBtnX = HeaderDbgBtn.Right() + 6.0f;
-            constexpr float SpaceBtnW = 92.0f;
-            if (SpaceBtnX + SpaceBtnW + 8.0f < SplitBtn.X)
-            {
-                static constexpr std::array<const char*, 3> kGizmoSpaceNames = {{
-                    "Space: Local",
-                    "Space: Global",
-                    "Space: World",
-                }};
-                const uint32_t SpaceIdx = DisplaySettings.GizmoCoordinateSpaceIndex % 3u;
-                const Rectangle2D SpaceBtn{ SpaceBtnX, ToolsRowY, SpaceBtnW, 31.0f };
-                const bool SpaceHovered = !OverlayOpenBefore && SpaceBtn.Contains(Cursor);
-                const bool IsLocal      = (SpaceIdx == 0u);
-                const ColorRgba SpaceBg = IsLocal
-                    ? (SpaceHovered ? ColorRgba{ 48, 41, 32, 255 } : ColorRgba{ 36, 31, 25, 255 })
-                    : (SpaceHovered ? ColorRgba{ 43, 43, 43, 255 } : ColorRgba{ 26, 26, 26, 255 });
-                Surface.FillRectangle(SpaceBtn, SpaceBg, 15.5f);
-                Surface.StrokeRectangle(
-                    SpaceBtn,
-                    IsLocal ? ColorRgba{ 191, 162, 122, 95 } : ColorRgba{ 255, 255, 255, 20 },
-                    15.5f,
-                    1.0f);
-                const float LabelW = WorkspaceAppearance::MeasureWeightedTextWidth(
-                    Surface, FontWeightClass::Regular, 10.2f, kGizmoSpaceNames[SpaceIdx]);
-                WorkspaceAppearance::ConstructWeightedText(
-                    Surface,
-                    FontWeightClass::Regular,
-                    { SpaceBtn.X + (SpaceBtn.Width - LabelW) * 0.5f, SpaceBtn.Y + 9.0f },
-                    10.2f,
-                    IsLocal ? ColorRgba{ 226, 198, 154, 255 } : ColorRgba{ 208, 212, 218, 255 },
-                    kGizmoSpaceNames[SpaceIdx]);
-                if (SpaceHovered && Input.PrimaryPointer.Pressed)
-                {
-                    DisplaySettings.GizmoCoordinateSpaceIndex = (SpaceIdx + 1u) % 3u;
-                }
-            }
-        }
-    }
+    HeaderDebugButtonBounds = {};
+    HeaderDebugDropdownOpen = false;
 
     auto ConstructSecondaryToolButton = [&](Rectangle2D Btn, bool ToggledOn, auto ConstructIconFn)
     {
         const bool      Hovered = Btn.Contains(Cursor);
         const ColorRgba BtnBg   = ToggledOn ? ColorRgba{ 46, 39, 30, 255 }
                                             : (Hovered ? ColorRgba{ 43, 43, 43, 255 } : ColorRgba{ 26, 26, 26, 255 });
-        if (ToggledOn)
-        {
-            Surface.FillRectangle(Btn, BtnBg, 15.5f);
-            Surface.StrokeRectangle(Btn, ColorRgba{ 191, 162, 122, 110 }, 15.5f, 1.0f);
-        }
-        else
-        {
-            Surface.FillRectangle(Btn, BtnBg, 15.5f);
-            Surface.StrokeRectangle(Btn, ColorRgba{ 255, 255, 255, 20 }, 15.5f, 1.0f);
-        }
+        Surface.FillRectangle(Btn, BtnBg, Btn.Height * 0.5f);
+        Surface.StrokeRectangle(
+            Btn, ToggledOn ? ColorRgba{ 191, 162, 122, 110 } : ColorRgba{ 255, 255, 255, 20 }, Btn.Height * 0.5f, 1.0f);
         const ColorRgba Ink = ToggledOn ? ColorRgba{ 222, 193, 147, 255 }
-                                        : (Hovered ? ColorRgba{ 222, 222, 222, 255 } : ColorRgba{ 147, 147, 147, 255 });
-        ConstructIconFn(Point2D{ Btn.X + 11.5f, Btn.Y + 7.5f }, Ink, BtnBg);
-        return Hovered && Input.PrimaryPointer.Pressed;
+                                        : (Hovered ? ColorRgba{ 222, 222, 222, 255 } : ColorRgba{ 170, 170, 170, 255 });
+        ConstructIconFn(Point2D{ Btn.X + (Btn.Width - 14.0f) * 0.5f, Btn.Y + (Btn.Height - 14.0f) * 0.5f }, Ink, BtnBg);
+        return !OverlayOpenBefore && Hovered && Input.PrimaryPointer.Pressed;
     };
 
     if (ConstructSecondaryToolButton(
             SplitBtn,
             SplitViewportEnabled,
             [&](Point2D Origin, ColorRgba Ink, ColorRgba BtnBg)
-            { WorkspaceAppearance::ConstructSplitViewportIcon(Surface, Origin, 16.0f, Ink, BtnBg); }))
+            { WorkspaceAppearance::ConstructSplitViewportIcon(Surface, Origin, 14.0f, Ink, BtnBg); }))
     {
         ConfigureSplitViewport(!SplitViewportEnabled);
     }
@@ -3223,7 +3275,7 @@ void ViewportPanel::Render(
             DiagnosticsBtn,
             DiagnosticsVisible,
             [&](Point2D Origin, ColorRgba Ink, ColorRgba /*BtnBg*/)
-            { WorkspaceAppearance::ConstructDiagnosticsIcon(Surface, Origin, 16.0f, Ink); }))
+            { WorkspaceAppearance::ConstructDiagnosticsIcon(Surface, Origin, 14.0f, Ink); }))
     {
         DiagnosticsVisible = !DiagnosticsVisible;
     }
@@ -3238,7 +3290,7 @@ void ViewportPanel::Render(
         const float RenderLabelW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 10.5f, RenderLabel);
         WorkspaceAppearance::ConstructWeightedText(
             Surface, FontWeightClass::Medium,
-            { RenderBtn.Center().X - RenderLabelW * 0.5f - 5.0f, RenderBtn.Y + 9.0f }, 10.5f,
+            { RenderBtn.Center().X - RenderLabelW * 0.5f - 5.0f, RenderBtn.Y + 9.5f }, 10.5f,
             MenuActive ? ColorRgba{ 222, 193, 147, 255 } : ColorRgba{ 190, 190, 190, 255 }, RenderLabel);
         WorkspaceAppearance::ConstructWeightedText(
             Surface, FontWeightClass::Regular,
@@ -3250,12 +3302,68 @@ void ViewportPanel::Render(
             ProjectionDropdownOpen = false;
             HeaderDebugDropdownOpen = false;
             ConstructSheetOpen     = false;
+            Deck.DismissOverlays();
+            Levels.Dismiss();
         }
     }
 
-    // 2. Viewport Canvas (.scene-image) above 46px footer
+    // 1d. .pv-heading 46px selection heading (padding 6px 14px 0, gap 3px: 8px tracked category + 19px title)
+    {
+        const float HeadingRowY = Bounds.Y + 94.0f;
+        const OutlinerRecordEntry* Selected =
+            (AttachedOutliner != nullptr) ? AttachedOutliner->FindEntry(AttachedOutliner->QueryPrimarySelection()) : nullptr;
+        std::string CategoryCaption = "NOTHING SELECTED";
+        std::string HeadingTitle    = Levels.QueryEntryCount() > 0u ? Levels.QueryActiveTitle() : SceneTitle;
+        ColorRgba   TitleInk        { 106u, 106u, 106u, 255u };
+        if (Selected != nullptr && !Selected->Title.empty())
+        {
+            CategoryCaption = Selected->CategoryLabel.empty() ? "SELECTED" : Selected->CategoryLabel;
+            for (char& Ch : CategoryCaption)
+            {
+                Ch = static_cast<char>(std::toupper(static_cast<unsigned char>(Ch)));
+            }
+            HeadingTitle = Selected->Title;
+            TitleInk     = ColorRgba{ 232u, 232u, 232u, 255u };
+        }
+        ToolCluster::ConstructTrackedCaption(
+            Surface, { Bounds.X + 14.0f, HeadingRowY + 6.0f, Bounds.Width - 28.0f, 10.0f },
+            CategoryCaption, false, false, 8.0f, 1.2f);
+        WorkspaceAppearance::ConstructTruncatedText(
+            Surface, FontWeightClass::Regular, { Bounds.X + 14.0f, HeadingRowY + 19.0f },
+            Bounds.Width - 28.0f, 19.0f, TitleInk, HeadingTitle);
+    }
+
+    // 1e. .td-deck 52px shared ToolShelf row
+    const Rectangle2D DeckBounds{ Bounds.X, Bounds.Y + 140.0f, Bounds.Width, 52.0f };
+    ToolShelfExternalReading DeckReading{};
+    if (std::string_view(Deck.QueryActiveWorkspace().Key) == "Scene")
+    {
+        const auto DebugEntries = CollectDebugEntriesForEngine(DisplaySettings.RenderEngineIndex);
+        for (uint32_t Row = 0u; Row < static_cast<uint32_t>(DebugEntries.size()); ++Row)
+        {
+            if (DebugEntries[Row]->ChannelId == DisplaySettings.DebugChannelIndex)
+            {
+                DeckReading.ActiveDebugOrdinal = static_cast<int32_t>(Row);
+                break;
+            }
+        }
+    }
+    Deck.ApplyExternalReading(DeckReading);
+    const ToolShelfResult DeckResult = Deck.Construct(Surface, DeckBounds, Bounds, DeckInput, Δt, &ActiveOverlay);
+    if (DeckResult.AnyOverlayOpen && !DeckSheetsOpenAtEntry)
+    {
+        ConstructSheetOpen      = false;
+        RenderSettingsSheetOpen = false;
+        RenderMenuOpen          = false;
+        ProjectionDropdownOpen  = false;
+        Levels.Dismiss();
+    }
+    const bool OverlayCoversCanvas = OverlayOpenBefore || DeckResult.AnyOverlayOpen || Levels.QueryOpen();
+
+    // 2. Viewport Canvas (.pv-viewport) below 192px chrome, above 46px footer
     constexpr float   FooterHeight = 46.0f;
-    const float       CanvasTopY   = ToolsRowY + 42.0f;
+    const float       CanvasTopY   = DeckBounds.Bottom() + 2.0f;
+    LastCanvasTopY                 = CanvasTopY;
     const Rectangle2D CanvasBounds{
         ToolbarLeft,
         CanvasTopY,
@@ -3265,7 +3373,7 @@ void ViewportPanel::Render(
 
     if (!SplitViewportEnabled)
     {
-        RenderCanvasPane(Surface, CanvasBounds, PrimaryProjection, 0u, ConstructedCount, Input, OverlayOpenBefore);
+        RenderCanvasPane(Surface, CanvasBounds, PrimaryProjection, 0u, ConstructedCount, Input, OverlayCoversCanvas);
     }
     else
     {
@@ -3275,8 +3383,8 @@ void ViewportPanel::Render(
         const Rectangle2D RightPane{ LeftPane.Right() + PaneGap, CanvasBounds.Y, HalfW, CanvasBounds.Height };
 
         Surface.FillRectangle(CanvasBounds, ColorRgba{ 38, 38, 38, 255 });
-        RenderCanvasPane(Surface, LeftPane, PrimaryProjection, 0u, ConstructedCount, Input, OverlayOpenBefore);
-        RenderCanvasPane(Surface, RightPane, SecondaryProjection, 1u, ConstructedCount, Input, OverlayOpenBefore);
+        RenderCanvasPane(Surface, LeftPane, PrimaryProjection, 0u, ConstructedCount, Input, OverlayCoversCanvas);
+        RenderCanvasPane(Surface, RightPane, SecondaryProjection, 1u, ConstructedCount, Input, OverlayCoversCanvas);
     }
 
     if (DiagnosticsVisible)
@@ -3527,6 +3635,9 @@ void ViewportPanel::Render(
         }
     }
 
+    (void)Deck.ConstructOverlays(ActiveOverlay, Bounds, DeckInput, Δt);
+    Levels.ConstructOverlay(ActiveOverlay, Bounds, LevelsInput);
+
     if (WorkspaceDropdownOpen && WorkspaceSelectionCallback)
     {
         const Rectangle2D WorkspaceSheetBounds = DropdownSelector::QuerySheetBounds(
@@ -3578,7 +3689,7 @@ void ViewportPanel::PresentInImGuiPane(double Δt, float ScaleFactor)
     PaneInputReading Input = WorkspaceAppearance::CaptureImGuiPaneInput(ScreenBounds, SafeScale);
     WorkspaceAppearance::EnforcePanePointerOwnership(this, Input);
     Render(WindowSurface, LogicalBounds, Input, Δt, &ForegroundSurface);
-    WorkspaceAppearance::UpdatePanePointerOwnership(this, ScreenBounds, SafeScale, Input, QueryWorkspaceDropdownOpen());
+    WorkspaceAppearance::UpdatePanePointerOwnership(this, ScreenBounds, SafeScale, Input, QueryAnyOverlayOpen());
 }
 
 } // namespace Frontier

@@ -388,6 +388,89 @@ void OutlinerPanel::SelectNestedForSelection() noexcept
     }
 }
 
+bool OutlinerPanel::QuerySelectionDeleteSupported() const noexcept
+{
+    for (const OutlinerSlotToken Token : SelectedTokens)
+    {
+        if (const OutlinerRecordEntry* Entry = FindEntry(Token); Entry != nullptr && !Entry->RemovalProtected)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool OutlinerPanel::QuerySelectionDuplicateSupported() const noexcept
+{
+    const OutlinerRecordEntry* Entry = FindEntry(QueryPrimarySelection());
+    return Entry != nullptr && !Entry->DuplicateProtected;
+}
+
+bool OutlinerPanel::QueryUndoDeleteSupported() const noexcept
+{
+    return QueryUndoAvailableCallback ? QueryUndoAvailableCallback() : static_cast<bool>(UndoDeleteCallback);
+}
+
+uint32_t OutlinerPanel::ExecuteProtectedDeleteSelection() noexcept
+{
+    std::vector<OutlinerSlotToken> Removable{};
+    for (const OutlinerSlotToken Token : SelectedTokens)
+    {
+        if (const OutlinerRecordEntry* Entry = FindEntry(Token); Entry != nullptr && !Entry->RemovalProtected)
+        {
+            Removable.push_back(Token);
+        }
+    }
+    if (Removable.empty())
+    {
+        return 0u;
+    }
+    if (DeleteOverrideCallback)
+    {
+        DeleteOverrideCallback(Removable);
+        return static_cast<uint32_t>(Removable.size());
+    }
+    uint32_t Removed = 0u;
+    for (const OutlinerSlotToken Token : Removable)
+    {
+        if (DeleteSlot(Token))
+        {
+            ++Removed;
+        }
+    }
+    return Removed;
+}
+
+OutlinerSlotToken OutlinerPanel::ExecuteProtectedDuplicateSelection()
+{
+    const OutlinerSlotToken Primary = QueryPrimarySelection();
+    const OutlinerRecordEntry* Entry = FindEntry(Primary);
+    if (Entry == nullptr || Entry->DuplicateProtected)
+    {
+        return {};
+    }
+    if (DuplicateOverrideCallback)
+    {
+        DuplicateOverrideCallback(Primary);
+        return QueryPrimarySelection();
+    }
+    return DuplicateSlot(Primary);
+}
+
+bool OutlinerPanel::ExecuteProtectedUndoDelete() noexcept
+{
+    if (!UndoDeleteCallback)
+    {
+        return false;
+    }
+    if (UndoDeleteCallback())
+    {
+        CloseOverlays();
+        return true;
+    }
+    return false;
+}
+
 void OutlinerPanel::ConfigureFocusViewportCallback(std::function<void(OutlinerSlotToken)> Callback) noexcept
 {
     FocusViewportCallback = std::move(Callback);
@@ -1063,53 +1146,20 @@ void OutlinerPanel::Render(
     // Keyboard shortcuts when search field is not actively editing
     if (!SearchEditor.Active && Input.KeyboardFocused)
     {
-        if (Input.ShortcutUndo && UndoDeleteCallback)
+        if (Input.ShortcutUndo)
         {
-            if (UndoDeleteCallback())
-            {
-                CloseOverlays();
-            }
+            ExecuteProtectedUndoDelete();
         }
         else if (Input.DeletePressed && !SelectedTokens.empty())
         {
-            std::vector<OutlinerSlotToken> Removable{};
-            for (const OutlinerSlotToken Tok : SelectedTokens)
+            if (ExecuteProtectedDeleteSelection() > 0u)
             {
-                if (const OutlinerRecordEntry* Rec = FindEntry(Tok); Rec != nullptr && !Rec->RemovalProtected)
-                {
-                    Removable.push_back(Tok);
-                }
-            }
-            if (!Removable.empty())
-            {
-                if (DeleteOverrideCallback)
-                {
-                    DeleteOverrideCallback(Removable);
-                }
-                else
-                {
-                    for (const OutlinerSlotToken Tok : Removable)
-                    {
-                        DeleteSlot(Tok);
-                    }
-                }
                 CloseOverlays();
             }
         }
         else if (Input.ShortcutDuplicate && !SelectedTokens.empty())
         {
-            const OutlinerSlotToken Primary = SelectedTokens.front();
-            if (const OutlinerRecordEntry* Rec = FindEntry(Primary); Rec != nullptr && !Rec->DuplicateProtected)
-            {
-                if (DuplicateOverrideCallback)
-                {
-                    DuplicateOverrideCallback(Primary);
-                }
-                else
-                {
-                    DuplicateSlot(Primary);
-                }
-            }
+            ExecuteProtectedDuplicateSelection();
         }
         else if (Input.ShortcutGroup)
         {

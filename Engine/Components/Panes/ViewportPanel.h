@@ -13,6 +13,8 @@
 #include "Engine/Components/Controls/ExecutionModeStrip.h"
 #include "Engine/Components/Diagnostics/DiagnosticsOverlay.h"
 #include "Engine/Components/Diagnostics/ViewportTimingTelemetry.h"
+#include "Engine/Components/Overlays/LevelSelector.h"
+#include "Engine/Components/Overlays/ToolShelf.h"
 #include "Engine/Components/Panes/OutlinerPanel.h"
 
 #include <imgui.h>
@@ -256,6 +258,9 @@ public:
     void ConfigureProbeReadoutText(std::string_view ReadoutText);
     void ConfigureSceneTitle(std::string_view Title);
     void ConfigureWorkspaceSwitchCallback(WorkspaceSwitchCallback Callback);
+    void ConfigureToolDeckSupportQuery(ToolSupportPredicate Query);
+    void ConfigureStickyGridSnap(bool Enabled) noexcept { StickyGridSnap = Enabled; }
+    void DismissOverlays() noexcept;
     void ConfigureExecutionMode(ViewportExecutionMode Mode, bool Paused = false) noexcept;
     void TogglePlayPause() noexcept;
     void RequestSimulationStep() noexcept { StepRequested = true; }
@@ -295,6 +300,13 @@ public:
     [[nodiscard]] ConstructModalStage            QueryConstructStage() const noexcept { return ConstructStage; }
     [[nodiscard]] bool                           QueryProjectionDropdownOpen() const noexcept;
     [[nodiscard]] bool                           QueryWorkspaceDropdownOpen() const noexcept { return WorkspaceDropdownOpen; }
+    [[nodiscard]] bool                           QueryAnyOverlayOpen() const noexcept;
+    [[nodiscard]] bool                           QueryStickyGridSnap() const noexcept { return StickyGridSnap; }
+    [[nodiscard]] float                          QueryLastCanvasTopY() const noexcept { return LastCanvasTopY; }
+    [[nodiscard]] ToolShelf&                     AccessToolShelf() noexcept { return Deck; }
+    [[nodiscard]] const ToolShelf&               InspectToolShelf() const noexcept { return Deck; }
+    [[nodiscard]] LevelSelector&                 AccessLevelSelector() noexcept { return Levels; }
+    [[nodiscard]] const LevelSelector&           InspectLevelSelector() const noexcept { return Levels; }
     [[nodiscard]] ViewportProjectionPreset       QueryPrimaryProjection() const noexcept;
     [[nodiscard]] ViewportProjectionPreset       QuerySecondaryProjection() const noexcept;
     [[nodiscard]] uint32_t                       QueryActivePaneIndex() const noexcept;
@@ -349,6 +361,11 @@ private:
     bool                       WorkspaceDropdownOpen       = false;                           // [-]   - Workspace selector open
     Rectangle2D                WorkspaceButtonBounds       {};                                // [px]  - Workspace selector trigger bounds
     WorkspaceSwitchCallback    WorkspaceSelectionCallback {};                                // [-]   - Scene/Fracture transition callback
+    ToolShelf                  Deck                      {};                                // [-]   - Shared 52px ToolDeck row + picker/flyout/hint sheets
+    LevelSelector              Levels                    {};                                // [-]   - 40px level switcher header + 270px LEVELS sheet
+    ToolSupportPredicate       ExternalToolSupportQuery  {};                                // [-]   - Host-side capability probe for non-Scene workspaces
+    bool                       StickyGridSnap            = false;                           // [-]   - Sticky grid snap latched outside Ctrl hold
+    float                      LastCanvasTopY            = 194.0f;                          // [px]  - Latest canvas top Y in pane coordinates
     bool                       HeaderDebugDropdownOpen = false;                                   // [-]   - Header Debug View DropdownSelector open
     bool                       DebugDropdownOpen       = false;                                   // [-]   - Debug View DropdownSelector open
     bool                       EngineDropdownOpen      = false;                                   // [-]   - Render Engine DropdownSelector open
