@@ -90,3 +90,30 @@ All 12 `.solidarc` documents pass `SolidArcProductionEquipmentValidation` with `
 ![Lobby1Hero34](../../Exhibits/Images/AutoSpace/studio-lobby-Hero34-VulkanGi.png)
 
 ![NativeSpaceRoundTripProof](../../Exhibits/Images/AutoSpace/NativeSpaceResourceRoundTripProof.png)
+
+---
+
+## 🧰 5. Python StudioKit Prop Catalogue (`2026-12-05`)
+
+Alongside the 12 exact B-rep documents above, the pure-stdlib Python toolchain in `Automation/StudioKit`
+(authors feature-tree `.solidarc` documents directly, tessellates them, and validates every solid) now carries
+a 74-part prop catalogue in `Content/SolidArc/StudioKit/` + `Content/Geometry/StudioKit/` (`.glb`, previews,
+`StudioKitManifest.json`). Eight modular studio-production parts were added on 2026-12-05, each built to the
+same watertight/single-island standard and verified with `InspectKit` (0 assembly faults):
+
+| Part | Bodies | Triangles | Envelope (mm) | Mechanism |
+| :--- | ---: | ---: | :--- | :--- |
+| `EllipsoidalProfileSpot` | `92` | `46,356` | `807 x 738 x 2156` | Bored lamp barrel, reflector sealed in the rear bore, four-blade shutter on a hub, live lens-tube/beam-angle parameters, hanging yoke + C-clamp |
+| `StripSoftbox` | `200` | `46,734` | `997 x 1022 x 2183` | Lofted 30 x 120 cm skin over a six-rod cage, honeycomb grid, Bowens speedring, bored cable gland |
+| `CobMonolightFresnel` | `195` | `54,264` | `869 x 945 x 1922` | Lofted COB shell, taper-following vents, fan grille, Bowens ring, focusing Fresnel front tube with sealed rear lens |
+| `TwinHeadWorkLight` | `114` | `12,660` | `826 x 948 x 1728` | Twin 20 W heads on per-side pivot stubs, telescopic bored column, braced tripod |
+| `BallHeadTravelTripod` | `92` | `11,688` | `886 x 773 x 1484` | Four-stage legs butt-jointed in bored collars, ball head with pan base and quick-release plate |
+| `CameraSliderRail` | `79` | `7,268` | `944 x 347 x 358` | Twin rods over a telescoping inner rail, stepper motor hard on the rear face, wheeled carriage, three splayed stands |
+| `CStandGripArm` | `61` | `20,496` | `1591 x 895 x 2584` | Turtle base, three bored telescoping risers, GripHead with tilted jaw, knurled-pin grip arm, 5/8-inch baby pin |
+| `MirrorlessCameraBody` | `77` | `21,208` | `167 x 137 x 138` | Lofted shell and deep grip, EVF hump + hot shoe, tilting rear LCD, knurled dials, bored E-mount flange ring, compact prime, quick-release dovetail base |
+
+Full-catalogue gates (`BuildStudioKit.py` + `InspectKit.py`): **74 parts · 6,844 bodies · 1,609,836 triangles ·
+0 assembly faults**, every document passing the Sketcher decoder rules with every solid closed. The `.obj`/`.mtl`
+DCC exports are regenerable build outputs and are git-ignored. Pending follow-up: porting these eight parts into
+the C++ `SolidArcProductionEquipment` builder set (and the validation-exhibit contact sheet) so they join the
+12/12 B-rep suite above.
