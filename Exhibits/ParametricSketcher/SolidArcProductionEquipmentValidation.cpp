@@ -1,7 +1,7 @@
 /*============================================================================================================================================
                                                 SOLIDARCPRODUCTIONEQUIPMENTVALIDATION.CPP
 ============================================================================================================================================*/
-// 🧩 Validation exhibit authoring, B-rep auditing, GPU MatCap rendering, and encoding all 12 commercial SolidArc equipment containers
+// 🧩 Validation exhibit authoring, B-rep auditing, GPU MatCap rendering, and encoding the full commercial SolidArc equipment suite
 
 //------------------------------------------------------------------------------------------------------------------------
 //                                                        INCLUDES
@@ -180,8 +180,11 @@ int main()
 
     constexpr uint32_t TileW  = 480u;
     constexpr uint32_t TileH  = 320u;
-    constexpr uint32_t SheetW = TileW * 4u;
-    constexpr uint32_t SheetH = TileH * 3u;
+    constexpr uint32_t SheetCols = 4u;
+    constexpr uint32_t SheetRows =
+        (static_cast<uint32_t>(ProductionEquipmentOrdinal::Count) + SheetCols - 1u) / SheetCols;
+    constexpr uint32_t SheetW = TileW * SheetCols;
+    constexpr uint32_t SheetH = TileH * SheetRows;
     std::vector<uint32_t> ContactSheetPixels(static_cast<std::size_t>(SheetW) * static_cast<std::size_t>(SheetH), 0xFF181A1Eu);
 
     const auto& Descriptors = QueryProductionEquipmentDescriptors();
@@ -241,8 +244,8 @@ int main()
             return 1;
         }
 
-        const uint32_t TileCol = static_cast<uint32_t>(Index % 4u);
-        const uint32_t TileRow = static_cast<uint32_t>(Index / 4u);
+        const uint32_t TileCol = static_cast<uint32_t>(Index % SheetCols);
+        const uint32_t TileRow = static_cast<uint32_t>(Index / SheetCols);
         for (uint32_t Row = 0u; Row < TileH; ++Row)
         {
             std::memcpy(
@@ -282,7 +285,9 @@ int main()
         if (Desc.Ordinal == ProductionEquipmentOrdinal::CinemaCamera ||
             Desc.Ordinal == ProductionEquipmentOrdinal::AssembledTrackCameraRig ||
             Desc.Ordinal == ProductionEquipmentOrdinal::BarnDoorFresnel ||
-            Desc.Ordinal == ProductionEquipmentOrdinal::LedRimPanel)
+            Desc.Ordinal == ProductionEquipmentOrdinal::LedRimPanel ||
+            Desc.Ordinal == ProductionEquipmentOrdinal::EllipsoidalSpot ||
+            Desc.Ordinal == ProductionEquipmentOrdinal::PtzBroadcastCamera)
         {
             std::vector<uint32_t> RearPixels {};
             uint32_t RearHits = 0u;
@@ -389,7 +394,7 @@ int main()
 
     const std::filesystem::path SheetPath = ImageDir / "CommercialProductionSuiteSheet.png";
     if (!VerifyCondition(WriteSketcherPng(SheetPath.string(), SheetW, SheetH, ContactSheetPixels.data()),
-                         "Write 4x3 CommercialProductionSuiteSheet.png"))
+                         "Write CommercialProductionSuiteSheet.png contact grid"))
     {
         return 1;
     }

@@ -3319,6 +3319,999 @@ void ConstructParabolicUmbrellaImpl(EquipmentBuildRecorder& Rec)
     Rec.LabelAndStyleBody(MountKey, "ParabolicSwivelBracket", "CncAluminium");
 }
 
+//------------------------------------------------------------------------------------------------------------------------
+//   13. ELLIPSOIDAL PROFILE SPOTLIGHT (FINNED LAMP HOUSING + ROTATING SHUTTER CARRIER + MENISCUS LENS TUBE + STEEL YOKE)
+//------------------------------------------------------------------------------------------------------------------------
+
+void ConstructEllipsoidalSpotImpl(EquipmentBuildRecorder& Rec)
+{
+    // Bottom 28mm junior mounting spigot base rests on Z = 0.000 m; optical axis at Z = 0.420 m aiming along -Y
+    constexpr double ZOptic = 0.420;
+
+    // 1. Revolved Die-Cast Lamp Housing with 3 Radial Heat-Sink Fins, Shutter Band, and Recessed Tube Socket
+    const OrthonormalBasis HousingRevPlane = ConstructCustomBasis(
+        { 0.0, +0.300, ZOptic },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, -1.0, 0.0 });
+    std::string HousingKey = Rec.RevolveMeridian(
+        HousingRevPlane,
+        {
+            { 0.000, 0.000 },
+            { 0.104, 0.000 },
+            { 0.104, 0.010 },
+            { 0.118, 0.010 },
+            { 0.118, 0.024 },
+            { 0.104, 0.024 },
+            { 0.104, 0.038 },
+            { 0.118, 0.038 },
+            { 0.118, 0.052 },
+            { 0.104, 0.052 },
+            { 0.104, 0.066 },
+            { 0.118, 0.066 },
+            { 0.118, 0.080 },
+            { 0.104, 0.080 },
+            { 0.104, 0.118 },
+            { 0.096, 0.132 },
+            { 0.096, 0.176 },
+            { 0.106, 0.184 },
+            { 0.106, 0.226 },
+            { 0.094, 0.235 },
+            { 0.075, 0.235 },
+            { 0.075, 0.205 },
+            { 0.000, 0.205 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "Ellipsoidal.FinnedLampHousing");
+    Rec.LabelAndStyleBody(HousingKey, "FinnedEllipsoidalHousing", "GunmetalAnodized");
+
+    // 2. Rear Insulated Carry Handle arcing behind the lamp housing (piped, Vulcan rubber grips)
+    const OrthonormalBasis RearHandlePlane = ConstructCustomBasis(
+        { 0.0, +0.290, ZOptic + 0.055 },
+        { 0.0, 0.0, 1.0 },
+        { 0.0, 1.0, 0.0 });
+    std::string RearHandleKey = Rec.SweepBentPipe(
+        RearHandlePlane,
+        {
+            { -0.028, 0.000 },
+            { -0.028, 0.095 },
+            { +0.028, 0.095 },
+            { +0.028, 0.000 },
+        },
+        0.030,
+        0.010,
+        FeatureCombination::Separate,
+        {},
+        "Ellipsoidal.RearCarryHandle");
+    Rec.LabelAndStyleBody(RearHandleKey, "RearCarryHandle", "VulcanRubber");
+
+    // 3. Rotating Focus Lens Tube sliding inside the housing socket (stepped accessory rim + recessed lens bore)
+    std::string LensTubeKey = Rec.RevolveMeridian(
+        HousingRevPlane,
+        {
+            { 0.000, 0.195 },
+            { 0.074, 0.195 },
+            { 0.074, 0.240 },
+            { 0.084, 0.246 },
+            { 0.084, 0.430 },
+            { 0.090, 0.436 },
+            { 0.090, 0.470 },
+            { 0.070, 0.470 },
+            { 0.070, 0.440 },
+            { 0.000, 0.440 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "Ellipsoidal.FocusLensTube");
+    Rec.LabelAndStyleBody(LensTubeKey, "FocusLensTube", "CncAluminium");
+
+    // 4. Single-Piece Revolved Meniscus Condenser Lens seated in the tube bore
+    std::string CondenserKey = Rec.RevolveMeridian(
+        HousingRevPlane,
+        {
+            { 0.000, 0.436 },
+            { 0.066, 0.436 },
+            { 0.066, 0.452 },
+            { 0.056, 0.468 },
+            { 0.000, 0.472 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "Ellipsoidal.MeniscusCondenser");
+    Rec.LabelAndStyleBody(CondenserKey, "MeniscusFrontLens", "Ceramic");
+
+    // 5. Rotating Four-Plane Stainless Shutter Carrier ring with radial cut-shaping handles at 0/90/180/270 degrees
+    std::string ShutterKey = Rec.RevolveMeridian(
+        HousingRevPlane,
+        {
+            { 0.083, 0.250 },
+            { 0.104, 0.250 },
+            { 0.104, 0.300 },
+            { 0.083, 0.300 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "Ellipsoidal.ShutterCarrierRing");
+
+    const std::array<std::pair<Vector3, Vector3>, 4> ShutterAxes {{ // {radial out, tangential}
+        { Vector3{ 0.0, 0.0, 1.0 },  Vector3{ 1.0, 0.0, 0.0 } },
+        { Vector3{ 0.0, 0.0, -1.0 }, Vector3{ -1.0, 0.0, 0.0 } },
+        { Vector3{ -1.0, 0.0, 0.0 }, Vector3{ 0.0, 0.0, 1.0 } },
+        { Vector3{ 1.0, 0.0, 0.0 },  Vector3{ 0.0, 0.0, -1.0 } },
+    }};
+    for (std::size_t HandleIdx = 0u; HandleIdx < ShutterAxes.size(); ++HandleIdx)
+    {
+        const Vector3 RadOut   = ShutterAxes[HandleIdx].first;
+        const Vector3 Tangent  = ShutterAxes[HandleIdx].second;
+        const Vector3 HandleOrigin = RadOut * 0.100 + Vector3{ 0.0, +0.025, ZOptic };
+        const OrthonormalBasis HandlePlane = ConstructCustomBasis(
+            HandleOrigin,
+            { 0.0, -1.0, 0.0 },
+            Tangent);
+        (void)Rec.ExtrudeClosedPolyline(
+            HandlePlane,
+            {
+                { -0.026, -0.019 },
+                { +0.026, -0.019 },
+                { +0.026, +0.019 },
+                { -0.026, +0.019 },
+            },
+            0.005,
+            SketchCornerShape::Fillet,
+            0.010,
+            FeatureCombination::Union,
+            ShutterKey,
+            "Ellipsoidal.ShutterCutHandle");
+    }
+    Rec.LabelAndStyleBody(ShutterKey, "ShutterCarrierRing", "CarbonFibre");
+
+    // 6. Top-Mounted Gel Carrier Retainer Clip bridging the lens tube accessory slot
+    std::string GelClipKey = Rec.ExtrudeCenteredRect(
+        ConstructBasisXY({ 0.0, -0.075, ZOptic + 0.084 }),
+        0.0,
+        0.0,
+        0.040,
+        0.070,
+        0.006,
+        SketchCornerShape::Fillet,
+        0.011,
+        FeatureCombination::Separate,
+        {},
+        "Ellipsoidal.GelRetainerClip");
+    Rec.LabelAndStyleBody(GelClipKey, "GelRetainerClip", "CncAluminium");
+
+    // 7. Swept Tubular Stirrup U-Yoke + 28mm Junior Spigot (base flush on Z = 0.000 m) + trunnion bosses
+    (void)Rec.ExtrudeCircle(
+        ConstructBasisYZ({ -0.116, +0.170, ZOptic }),
+        0.0,
+        0.0,
+        0.026,
+        0.232,
+        FeatureCombination::Union,
+        HousingKey,
+        "Ellipsoidal.TrunnionAxleBosses");
+
+    const OrthonormalBasis YokePlane = ConstructCustomBasis(
+        { 0.0, +0.170, 0.095 },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, 0.0, 1.0 });
+    std::string YokeKey = Rec.SweepBentPipe(
+        YokePlane,
+        {
+            { -0.130, ZOptic - 0.095 + 0.018 },
+            { -0.130, 0.000 },
+            { +0.130, 0.000 },
+            { +0.130, ZOptic - 0.095 + 0.018 },
+        },
+        0.040,
+        0.012,
+        FeatureCombination::Separate,
+        {},
+        "Ellipsoidal.StirrupYokePipe");
+    (void)Rec.RevolveMeridian(
+        ConstructCustomBasis({ 0.0, +0.170, 0.000 }, { 1.0, 0.0, 0.0 }, { 0.0, 0.0, 1.0 }),
+        {
+            { 0.000, 0.000 },
+            { 0.014, 0.000 },
+            { 0.014, 0.056 },
+            { 0.028, 0.056 },
+            { 0.028, 0.104 },
+            { 0.000, 0.104 },
+        },
+        TwoPiValue,
+        FeatureCombination::Union,
+        YokeKey,
+        "Ellipsoidal.JuniorReceiverSpigot");
+    Rec.LabelAndStyleBody(YokeKey, "StirrupYokeBracket", "CncAluminium");
+
+    // 8. Brass Rosette Tilt-Lock Knobs on left & right yoke trunnions
+    for (int Side = 0; Side < 2; ++Side)
+    {
+        const double SignX = (Side == 0 ? -1.0 : +1.0);
+        const OrthonormalBasis KnobPlane = ConstructCustomBasis(
+            { SignX * 0.144, +0.170, ZOptic },
+            { 0.0, 1.0, 0.0 },
+            { SignX, 0.0, 0.0 });
+        std::string KnobKey = Rec.RevolveMeridian(
+            KnobPlane,
+            {
+                { 0.000, 0.000 },
+                { 0.030, 0.000 },
+                { 0.030, 0.014 },
+                { 0.017, 0.020 },
+                { 0.023, 0.032 },
+                { 0.000, 0.032 },
+            },
+            TwoPiValue,
+            FeatureCombination::Separate,
+            {},
+            "Ellipsoidal.BrassTiltLockKnob");
+        Rec.LabelAndStyleBody(KnobKey, Side == 0 ? "LeftTiltLockKnob" : "RightTiltLockKnob", "TurnedBrass");
+    }
+
+    // 9. Dangling Fiberglass Power Pigtail dropping from the rear igniter housing
+    const OrthonormalBasis PigtailPlane = ConstructBasisYZ({ 0.0, 0.0, 0.0 });
+    std::string PigtailKey = Rec.SweepBentPipe(
+        PigtailPlane,
+        {
+            { 0.294, 0.330 },
+            { 0.356, 0.286 },
+            { 0.382, 0.190 },
+            { 0.378, 0.098 },
+        },
+        0.052,
+        0.006,
+        FeatureCombination::Separate,
+        {},
+        "Ellipsoidal.PowerFeedPigtail");
+    Rec.LabelAndStyleBody(PigtailKey, "PowerFeedPigtail", "VulcanRubber");
+}
+
+//------------------------------------------------------------------------------------------------------------------------
+//      14. BOWENS-MOUNT RECTANGULAR SOFTBOX (FINNED COB LED HEAD + HOLLOW LOFTED 90 X 60 SKIRT + SILK + GRID)
+//------------------------------------------------------------------------------------------------------------------------
+
+void ConstructRectangularSoftboxImpl(EquipmentBuildRecorder& Rec)
+{
+    // Bottom 28mm junior mounting spigot base on Z = 0.000 m; optical axis at Z = 0.470 m aiming along -Y
+    constexpr double ZOptic = 0.470;
+
+    // 1. Finned COB LED Lamp Head with Integral Bowens Speedring Flange (revolved)
+    const OrthonormalBasis HeadRevPlane = ConstructCustomBasis(
+        { 0.0, +0.250, ZOptic },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, -1.0, 0.0 });
+    std::string HeadKey = Rec.RevolveMeridian(
+        HeadRevPlane,
+        {
+            { 0.000, 0.000 },
+            { 0.070, 0.000 },
+            { 0.070, 0.014 },
+            { 0.086, 0.014 },
+            { 0.086, 0.030 },
+            { 0.070, 0.030 },
+            { 0.070, 0.044 },
+            { 0.086, 0.044 },
+            { 0.086, 0.060 },
+            { 0.070, 0.060 },
+            { 0.070, 0.074 },
+            { 0.086, 0.074 },
+            { 0.086, 0.090 },
+            { 0.070, 0.090 },
+            { 0.070, 0.140 },
+            { 0.082, 0.152 },
+            { 0.082, 0.208 },
+            { 0.096, 0.216 },
+            { 0.096, 0.238 },
+            { 0.130, 0.238 },
+            { 0.130, 0.264 },
+            { 0.000, 0.264 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "RectSoftbox.CobLedHeadWithSpeedring");
+
+    // Subtract side cooling louver slots from the finned barrel
+    for (int SlotIdx = 0; SlotIdx < 4; ++SlotIdx)
+    {
+        const double SlotY = +0.150 - double(SlotIdx) * 0.036;
+        (void)Rec.ExtrudeSlot(
+            ConstructBasisYZ({ -0.078, SlotY, ZOptic }),
+            { 0.0, -0.030 },
+            { 0.0, +0.030 },
+            0.005,
+            0.156,
+            FeatureCombination::Difference,
+            HeadKey,
+            "RectSoftbox.HeadLouverSlot");
+    }
+    Rec.LabelAndStyleBody(HeadKey, "CobLedBowensHead", "GunmetalAnodized");
+
+    // 2. Rear Piped Carry Handle arcing behind the lamp head
+    const OrthonormalBasis RearHandlePlane = ConstructCustomBasis(
+        { 0.0, +0.246, ZOptic },
+        { 0.0, 0.0, 1.0 },
+        { 0.0, 1.0, 0.0 });
+    std::string RearHandleKey = Rec.SweepBentPipe(
+        RearHandlePlane,
+        {
+            { -0.044, 0.000 },
+            { -0.044, 0.062 },
+            { +0.044, 0.062 },
+            { +0.044, 0.000 },
+        },
+        0.016,
+        0.008,
+        FeatureCombination::Separate,
+        {},
+        "RectSoftbox.RearCarryHandle");
+    Rec.LabelAndStyleBody(RearHandleKey, "RearCarryHandle", "ClassAChrome");
+
+    // 3. Hollow Rectangular Pyramid Skirt: coplanar-free XZ x YZ draft frustum Intersection minus inner cavity
+    //    (rear aperture 0.20 x 0.20 m at Y = 0.000, front face 0.90 x 0.60 m at Y = -0.306)
+    std::string SkirtKey = Rec.ExtrudeClosedPolyline(
+        ConstructBasisXY({ 0.0, 0.0, ZOptic - 0.300 }),
+        {
+            { -0.100, 0.000 },
+            { +0.100, 0.000 },
+            { +0.450, -0.306 },
+            { -0.450, -0.306 },
+        },
+        0.0,
+        SketchCornerShape::Fillet,
+        0.600,
+        FeatureCombination::Separate,
+        {},
+        "RectSoftbox.OuterDraftXZ");
+    (void)Rec.ExtrudeClosedPolyline(
+        ConstructBasisYZ({ -0.500, 0.0, ZOptic }),
+        {
+            { 0.000, -0.100 },
+            { -0.306, -0.300 },
+            { -0.306, +0.300 },
+            { 0.000, +0.100 },
+        },
+        0.0,
+        SketchCornerShape::Fillet,
+        1.000,
+        FeatureCombination::Intersection,
+        SkirtKey,
+        "RectSoftbox.OuterDraftYZ");
+
+    std::string SkirtCavityKey = Rec.ExtrudeClosedPolyline(
+        ConstructBasisXY({ 0.0, 0.0, ZOptic - 0.288 }),
+        {
+            { -0.070, -0.008 },
+            { +0.070, -0.008 },
+            { +0.438, -0.312 },
+            { -0.438, -0.312 },
+        },
+        0.0,
+        SketchCornerShape::Fillet,
+        0.576,
+        FeatureCombination::Separate,
+        {},
+        "RectSoftbox.InnerDraftXZ");
+    (void)Rec.ExtrudeClosedPolyline(
+        ConstructBasisYZ({ -0.500, 0.0, ZOptic }),
+        {
+            { -0.008, -0.070 },
+            { -0.312, -0.288 },
+            { -0.312, +0.288 },
+            { -0.008, +0.070 },
+        },
+        0.0,
+        SketchCornerShape::Fillet,
+        1.000,
+        FeatureCombination::Intersection,
+        SkirtCavityKey,
+        "RectSoftbox.InnerDraftYZ");
+    (void)Rec.RecordOutcome(
+        CombineSketcherBodies(Rec.Document, SkirtKey, { SkirtCavityKey }, FeatureCombination::Difference),
+        "RectSoftbox.HollowSkirtDifference");
+
+    // 4. Reinforced Front Velcro Lip frame around the 0.90 x 0.60 aperture
+    (void)Rec.ExtrudeCenteredRect(
+        ConstructBasisXZ({ 0.0, -0.306, ZOptic }),
+        0.0,
+        0.0,
+        0.930,
+        0.630,
+        0.012,
+        SketchCornerShape::Fillet,
+        0.014,
+        FeatureCombination::Union,
+        SkirtKey,
+        "RectSoftbox.FrontLipOuter");
+    (void)Rec.ExtrudeCenteredRect(
+        ConstructBasisXZ({ 0.0, -0.308, ZOptic }),
+        0.0,
+        0.0,
+        0.870,
+        0.570,
+        0.010,
+        SketchCornerShape::Fillet,
+        0.020,
+        FeatureCombination::Difference,
+        SkirtKey,
+        "RectSoftbox.FrontLipAperture");
+    Rec.LabelAndStyleBody(SkirtKey, "RectangularSoftboxSkirt", "CarbonFibre");
+
+    // 5. Recessed Tensioned Silk Diffuser Panel set inside the front lip
+    std::string SilkKey = Rec.ExtrudeCenteredRect(
+        ConstructBasisXZ({ 0.0, -0.294, ZOptic }),
+        0.0,
+        0.0,
+        0.864,
+        0.564,
+        0.014,
+        SketchCornerShape::Fillet,
+        0.010,
+        FeatureCombination::Separate,
+        {},
+        "RectSoftbox.FrontSilkDiffuser");
+    Rec.LabelAndStyleBody(SilkKey, "FrontSilkDiffuser", "Ceramic");
+
+    // 6. Removable Egg-Crate Fabric Grid: 2 vertical + 1 horizontal black louver strips over the silk
+    std::string GridKey = Rec.ExtrudeCenteredRect(
+        ConstructBasisXZ({ -0.140, -0.306, ZOptic }),
+        0.0,
+        0.0,
+        0.014,
+        0.560,
+        0.005,
+        SketchCornerShape::Fillet,
+        0.020,
+        FeatureCombination::Separate,
+        {},
+        "RectSoftbox.EggCrateStrip");
+    (void)Rec.ExtrudeCenteredRect(
+        ConstructBasisXZ({ +0.140, -0.306, ZOptic }),
+        0.0,
+        0.0,
+        0.014,
+        0.560,
+        0.005,
+        SketchCornerShape::Fillet,
+        0.020,
+        FeatureCombination::Union,
+        GridKey,
+        "RectSoftbox.EggCrateStrip");
+    (void)Rec.ExtrudeCenteredRect(
+        ConstructBasisXZ({ 0.0, -0.306, ZOptic }),
+        0.0,
+        0.0,
+        0.864,
+        0.014,
+        0.005,
+        SketchCornerShape::Fillet,
+        0.020,
+        FeatureCombination::Union,
+        GridKey,
+        "RectSoftbox.EggCrateStrip");
+    Rec.LabelAndStyleBody(GridKey, "EggCrateGrid", "GlossBlackPlastic");
+
+    // 7. Swept Tubular Stirrup Yoke pivoting on head trunnions + 28mm Junior Spigot flush on Z = 0.000 m
+    (void)Rec.ExtrudeCircle(
+        ConstructBasisYZ({ -0.114, +0.150, ZOptic }),
+        0.0,
+        0.0,
+        0.026,
+        0.228,
+        FeatureCombination::Union,
+        HeadKey,
+        "RectSoftbox.TrunnionAxleBosses");
+
+    const OrthonormalBasis YokePlane = ConstructCustomBasis(
+        { 0.0, +0.150, 0.095 },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, 0.0, 1.0 });
+    std::string YokeKey = Rec.SweepBentPipe(
+        YokePlane,
+        {
+            { -0.130, ZOptic - 0.095 + 0.018 },
+            { -0.130, 0.000 },
+            { +0.130, 0.000 },
+            { +0.130, ZOptic - 0.095 + 0.018 },
+        },
+        0.040,
+        0.012,
+        FeatureCombination::Separate,
+        {},
+        "RectSoftbox.StirrupYokePipe");
+    (void)Rec.RevolveMeridian(
+        ConstructCustomBasis({ 0.0, +0.150, 0.000 }, { 1.0, 0.0, 0.0 }, { 0.0, 0.0, 1.0 }),
+        {
+            { 0.000, 0.000 },
+            { 0.014, 0.000 },
+            { 0.014, 0.056 },
+            { 0.028, 0.056 },
+            { 0.028, 0.104 },
+            { 0.000, 0.104 },
+        },
+        TwoPiValue,
+        FeatureCombination::Union,
+        YokeKey,
+        "RectSoftbox.JuniorReceiverSpigot");
+    Rec.LabelAndStyleBody(YokeKey, "StirrupYokeBracket", "CncAluminium");
+
+    // 8. Brass Rosette Tilt-Lock Knobs on left & right yoke trunnions
+    for (int Side = 0; Side < 2; ++Side)
+    {
+        const double SignX = (Side == 0 ? -1.0 : +1.0);
+        const OrthonormalBasis KnobPlane = ConstructCustomBasis(
+            { SignX * 0.144, +0.150, ZOptic },
+            { 0.0, 1.0, 0.0 },
+            { SignX, 0.0, 0.0 });
+        std::string KnobKey = Rec.RevolveMeridian(
+            KnobPlane,
+            {
+                { 0.000, 0.000 },
+                { 0.030, 0.000 },
+                { 0.030, 0.014 },
+                { 0.017, 0.020 },
+                { 0.023, 0.032 },
+                { 0.000, 0.032 },
+            },
+            TwoPiValue,
+            FeatureCombination::Separate,
+            {},
+            "RectSoftbox.BrassTiltLockKnob");
+        Rec.LabelAndStyleBody(KnobKey, Side == 0 ? "LeftTiltLockKnob" : "RightTiltLockKnob", "TurnedBrass");
+    }
+}
+
+//------------------------------------------------------------------------------------------------------------------------
+//   15. 40-INCH CENTURY C-STAND (STAGGERED TURTLE LEGS + 3-SECTION RISER + SERRATED GRIP HEAD + HOLLYWOOD ARM)
+//------------------------------------------------------------------------------------------------------------------------
+
+void ConstructCenturyStandImpl(EquipmentBuildRecorder& Rec)
+{
+    // Tube feet rest on Z = 0.000 m; knurled baby pin crown at Z = 2.930 m; Hollywood arm reaches +X
+
+    // 1. Stepped 3-Section Chrome Riser Column crowned with a 5/8-inch Knurled Baby Pin (Z = 0.070 .. 2.930 m)
+    const OrthonormalBasis ColumnRevPlane = ConstructCustomBasis(
+        { 0.0, 0.0, 0.0 },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, 0.0, 1.0 });
+    std::string ColumnKey = Rec.RevolveMeridian(
+        ColumnRevPlane,
+        {
+            { 0.000, 0.070 },
+            { 0.050, 0.070 },
+            { 0.050, 0.140 },
+            { 0.044, 0.152 },
+            { 0.044, 0.360 },
+            { 0.032, 0.372 },
+            { 0.032, 1.100 },
+            { 0.042, 1.108 },
+            { 0.042, 1.180 },
+            { 0.032, 1.188 },
+            { 0.027, 1.196 },
+            { 0.027, 2.020 },
+            { 0.037, 2.028 },
+            { 0.037, 2.096 },
+            { 0.027, 2.104 },
+            { 0.022, 2.112 },
+            { 0.022, 2.840 },
+            { 0.015, 2.848 },
+            { 0.015, 2.862 },
+            { 0.009, 2.866 },
+            { 0.009, 2.930 },
+            { 0.000, 2.930 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "CenturyStand.ThreeSectionRiserColumn");
+    Rec.LabelAndStyleBody(ColumnKey, "ChromeRiserColumn", "ClassAChrome");
+
+    // 2. Staggered Turtle Leg Collar with 3 Splayed Round-Tube Legs at 120 degrees (nested C-stand stance)
+    std::string CollarKey = Rec.RevolveMeridian(
+        ColumnRevPlane,
+        {
+            { 0.042, 0.170 },
+            { 0.062, 0.170 },
+            { 0.062, 0.350 },
+            { 0.042, 0.350 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "CenturyStand.TurtleLegCollar");
+
+    const std::array<double, 3> LegAttachHeights {{ 0.340, 0.270, 0.200 }};
+    for (int LegIdx = 0; LegIdx < 3; ++LegIdx)
+    {
+        const double Azimuth     = HalfPi + double(LegIdx) * (TwoPiValue / 3.0);
+        const Vector3 RadDir { std::cos(Azimuth), std::sin(Azimuth), 0.0 };
+        const Vector3 TanDir { -std::sin(Azimuth), std::cos(Azimuth), 0.0 };
+        const double  AttachZ    = LegAttachHeights[static_cast<std::size_t>(LegIdx)];
+
+        const Vector3 LegStart = RadDir * 0.050 + Vector3{ 0.0, 0.0, AttachZ };
+        const Vector3 LegEnd   = RadDir * 0.330 + Vector3{ 0.0, 0.0, 0.016 };
+        const Vector3 LegVec   = LegEnd - LegStart;
+        const double  LegLen   = Length(LegVec);
+        const Vector3 LegAxis  = Normalize(LegVec);
+        const Vector3 LegPerp  = Normalize(Cross(LegAxis, TanDir));
+
+        const OrthonormalBasis LegPlane = ConstructCustomBasis(LegStart, TanDir, LegPerp);
+        (void)Rec.ExtrudeCircle(
+            LegPlane,
+            0.0,
+            0.0,
+            0.013,
+            LegLen,
+            FeatureCombination::Union,
+            CollarKey,
+            "CenturyStand.RoundTubeLeg");
+
+        // Vulcan rubber foot cap closing the leg tube tip
+        std::string FootKey = Rec.ExtrudeCircle(
+            ConstructCustomBasis(LegEnd - LegAxis * 0.030, TanDir, LegPerp),
+            0.0,
+            0.0,
+            0.017,
+            0.030,
+            FeatureCombination::Separate,
+            {},
+            "CenturyStand.RubberFootCap");
+        Rec.LabelAndStyleBody(FootKey, "RubberFoot" + std::to_string(LegIdx + 1), "VulcanRubber");
+
+        // Brass T-handle leg-lock screw clamping each tube into the collar
+        const OrthonormalBasis LockPlane = ConstructCustomBasis(
+            RadDir * 0.064 + Vector3{ 0.0, 0.0, AttachZ },
+            { 0.0, 0.0, 1.0 },
+            RadDir);
+        std::string LockKey = Rec.RevolveMeridian(
+            LockPlane,
+            {
+                { 0.000, 0.000 },
+                { 0.006, 0.000 },
+                { 0.006, 0.016 },
+                { 0.015, 0.020 },
+                { 0.015, 0.030 },
+                { 0.000, 0.030 },
+            },
+            TwoPiValue,
+            FeatureCombination::Separate,
+            {},
+            "CenturyStand.LegLockTHandle");
+        Rec.LabelAndStyleBody(LockKey, "LegLockTHandle" + std::to_string(LegIdx + 1), "TurnedBrass");
+    }
+    Rec.LabelAndStyleBody(CollarKey, "TurtleLegCollar", "GunmetalAnodized");
+
+    // 3. Brass T-handle Riser Clamp Screws on both telescopic collars
+    for (int ClampIdx = 0; ClampIdx < 2; ++ClampIdx)
+    {
+        const double ClampZ   = (ClampIdx == 0) ? 1.144 : 2.062;
+        const double CollarR  = (ClampIdx == 0) ? 0.042 : 0.037;
+        const OrthonormalBasis ScrewPlane = ConstructCustomBasis(
+            { CollarR, 0.0, ClampZ },
+            { 0.0, 0.0, 1.0 },
+            { 1.0, 0.0, 0.0 });
+        std::string ScrewKey = Rec.RevolveMeridian(
+            ScrewPlane,
+            {
+                { 0.000, 0.000 },
+                { 0.007, 0.000 },
+                { 0.007, 0.018 },
+                { 0.017, 0.022 },
+                { 0.017, 0.032 },
+                { 0.000, 0.032 },
+            },
+            TwoPiValue,
+            FeatureCombination::Separate,
+            {},
+            "CenturyStand.RiserClampTHandle");
+        Rec.LabelAndStyleBody(ScrewKey, "RiserClampTHandle" + std::to_string(ClampIdx + 1), "TurnedBrass");
+    }
+
+    // 4. Serrated 2.5-inch Hollywood Grip Head seated on the baby pin (twin knurled discs + central hub)
+    const OrthonormalBasis GripHeadPlane = ConstructCustomBasis(
+        { 0.0, -0.016, 2.900 },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, 1.0, 0.0 });
+    std::string GripHeadKey = Rec.RevolveMeridian(
+        GripHeadPlane,
+        {
+            { 0.010, 0.000 },
+            { 0.037, 0.000 },
+            { 0.037, 0.012 },
+            { 0.020, 0.012 },
+            { 0.020, 0.024 },
+            { 0.037, 0.024 },
+            { 0.037, 0.036 },
+            { 0.010, 0.036 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "CenturyStand.HollywoodGripHead");
+    Rec.LabelAndStyleBody(GripHeadKey, "HollywoodGripHead", "GunmetalAnodized");
+
+    // Brass T-handle tightening screw on the grip head cheek
+    const OrthonormalBasis GripBoltPlane = ConstructCustomBasis(
+        { 0.0, -0.020, 2.900 },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, -1.0, 0.0 });
+    std::string GripBoltKey = Rec.RevolveMeridian(
+        GripBoltPlane,
+        {
+            { 0.000, 0.000 },
+            { 0.006, 0.000 },
+            { 0.006, 0.014 },
+            { 0.015, 0.018 },
+            { 0.015, 0.028 },
+            { 0.000, 0.028 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "CenturyStand.GripHeadTHandle");
+    Rec.LabelAndStyleBody(GripBoltKey, "GripHeadTHandle", "TurnedBrass");
+
+    // 5. 100 cm Stainless Hollywood Grip Arm passing through the grip head + knurled baby pin at the tip
+    std::string ArmKey = Rec.ExtrudeCircle(
+        ConstructCustomBasis({ -0.050, 0.024, 2.900 }, { 0.0, 1.0, 0.0 }, { 0.0, 0.0, 1.0 }),
+        0.0,
+        0.0,
+        0.011,
+        1.030,
+        FeatureCombination::Separate,
+        {},
+        "CenturyStand.HollywoodGripArm");
+    (void)Rec.RevolveMeridian(
+        ConstructBasisXY({ 0.985, 0.024, 0.0 }),
+        {
+            { 0.000, 2.888 },
+            { 0.016, 2.888 },
+            { 0.016, 2.900 },
+            { 0.009, 2.904 },
+            { 0.009, 2.958 },
+            { 0.000, 2.958 },
+        },
+        TwoPiValue,
+        FeatureCombination::Union,
+        ArmKey,
+        "CenturyStand.ArmBabyPin");
+    Rec.LabelAndStyleBody(ArmKey, "HollywoodGripArm", "ClassAChrome");
+
+    // 6. Second serrated grip head knuckle clamping the arm near the tip
+    const OrthonormalBasis EndHeadPlane = ConstructCustomBasis(
+        { 0.940, -0.016, 2.900 },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, 1.0, 0.0 });
+    std::string EndHeadKey = Rec.RevolveMeridian(
+        EndHeadPlane,
+        {
+            { 0.010, 0.000 },
+            { 0.031, 0.000 },
+            { 0.031, 0.010 },
+            { 0.020, 0.010 },
+            { 0.020, 0.022 },
+            { 0.031, 0.022 },
+            { 0.031, 0.032 },
+            { 0.010, 0.032 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "CenturyStand.ArmEndGripHead");
+    Rec.LabelAndStyleBody(EndHeadKey, "ArmEndGripHead", "GunmetalAnodized");
+}
+
+//------------------------------------------------------------------------------------------------------------------------
+//        16. ROBOTIC PAN-TILT-ZOOM BROADCAST CAMERA (RIBBED PAN DRUM + TWIN TILT UPRIGHTS + ZOOM BARREL + TALLY)
+//------------------------------------------------------------------------------------------------------------------------
+
+void ConstructPtzBroadcastCameraImpl(EquipmentBuildRecorder& Rec)
+{
+    // Tripod screw boss flush on Z = 0.000 m; tilt axis at Z = 0.160 m; lens aims along -Y
+
+    // 1. Ribbed Pan Drum + Twin Tilt Upright Slabs fused into the Pan-Tilt Chassis
+    const OrthonormalBasis DrumRevPlane = ConstructCustomBasis(
+        { 0.0, 0.0, 0.0 },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, 0.0, 1.0 });
+    std::string ChassisKey = Rec.RevolveMeridian(
+        DrumRevPlane,
+        {
+            { 0.000, 0.000 },
+            { 0.088, 0.000 },
+            { 0.088, 0.050 },
+            { 0.092, 0.054 },
+            { 0.092, 0.062 },
+            { 0.086, 0.066 },
+            { 0.086, 0.074 },
+            { 0.092, 0.078 },
+            { 0.092, 0.086 },
+            { 0.084, 0.090 },
+            { 0.084, 0.096 },
+            { 0.074, 0.102 },
+            { 0.000, 0.102 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "PtzCamera.RibbedPanDrum");
+
+    (void)Rec.ExtrudeCenteredRect(
+        ConstructBasisYZ({ -0.070, 0.010, 0.085 }),
+        0.0,
+        0.0,
+        0.050,
+        0.100,
+        0.012,
+        SketchCornerShape::Fillet,
+        0.016,
+        FeatureCombination::Union,
+        ChassisKey,
+        "PtzCamera.LeftTiltUpright");
+    (void)Rec.ExtrudeCenteredRect(
+        ConstructBasisYZ({ +0.054, 0.010, 0.085 }),
+        0.0,
+        0.0,
+        0.050,
+        0.100,
+        0.012,
+        SketchCornerShape::Fillet,
+        0.016,
+        FeatureCombination::Union,
+        ChassisKey,
+        "PtzCamera.RightTiltUpright");
+    Rec.LabelAndStyleBody(ChassisKey, "PanTiltChassis", "GunmetalAnodized");
+
+    // 2. Tilt Head Block bridging the uprights with centre hub axle, rear SDI/RJ45 pack, and top cold shoe
+    std::string HeadKey = Rec.ExtrudeCenteredRect(
+        ConstructBasisXZ({ 0.0, +0.055, 0.168 }),
+        0.0,
+        0.0,
+        0.104,
+        0.116,
+        0.016,
+        SketchCornerShape::Fillet,
+        0.185,
+        FeatureCombination::Separate,
+        {},
+        "PtzCamera.TiltHeadBlock");
+
+    // Revolved tilt axle with centre hub bulge spanning both uprights (joins the head block)
+    const OrthonormalBasis AxlePlane = ConstructCustomBasis(
+        { -0.070, 0.010, 0.160 },
+        { 0.0, 1.0, 0.0 },
+        { 1.0, 0.0, 0.0 });
+    (void)Rec.RevolveMeridian(
+        AxlePlane,
+        {
+            { 0.000, 0.000 },
+            { 0.024, 0.000 },
+            { 0.024, 0.055 },
+            { 0.030, 0.060 },
+            { 0.030, 0.080 },
+            { 0.024, 0.085 },
+            { 0.024, 0.140 },
+            { 0.000, 0.140 },
+        },
+        TwoPiValue,
+        FeatureCombination::Union,
+        HeadKey,
+        "PtzCamera.TiltAxleHub");
+
+    // Dual BNC SDI outlets + RJ45 network jack on the rear pack face
+    for (const double BncX : { -0.030, +0.002 })
+    {
+        const OrthonormalBasis BncPlane = ConstructCustomBasis(
+            { BncX, +0.055, 0.192 },
+            { 1.0, 0.0, 0.0 },
+            { 0.0, 1.0, 0.0 });
+        (void)Rec.RevolveMeridian(
+            BncPlane,
+            {
+                { 0.000, 0.000 },
+                { 0.008, 0.000 },
+                { 0.008, 0.016 },
+                { 0.011, 0.018 },
+                { 0.011, 0.026 },
+                { 0.000, 0.026 },
+            },
+            TwoPiValue,
+            FeatureCombination::Union,
+            HeadKey,
+            "PtzCamera.BncSdiOutlet");
+    }
+    (void)Rec.ExtrudeCenteredRect(
+        ConstructBasisYZ({ -0.014, +0.055, 0.146 }),
+        0.0,
+        0.0,
+        0.022,
+        0.016,
+        0.004,
+        SketchCornerShape::Fillet,
+        0.013,
+        FeatureCombination::Union,
+        HeadKey,
+        "PtzCamera.Rj45NetworkJack");
+    (void)Rec.ExtrudeCenteredRect(
+        ConstructBasisXY({ 0.0, -0.030, 0.226 }),
+        0.0,
+        0.0,
+        0.050,
+        0.070,
+        0.008,
+        SketchCornerShape::Fillet,
+        0.012,
+        FeatureCombination::Union,
+        HeadKey,
+        "PtzCamera.TopColdShoe");
+    Rec.LabelAndStyleBody(HeadKey, "PtzTiltHead", "SatinPlastic");
+
+    // 3. Stepped Zoom Lens Barrel with knurled zoom & focus rings protruding forward of the head
+    const OrthonormalBasis BarrelRevPlane = ConstructCustomBasis(
+        { 0.0, -0.055, 0.168 },
+        { 1.0, 0.0, 0.0 },
+        { 0.0, -1.0, 0.0 });
+    std::string BarrelKey = Rec.RevolveMeridian(
+        BarrelRevPlane,
+        {
+            { 0.000, 0.000 },
+            { 0.046, 0.000 },
+            { 0.046, 0.040 },
+            { 0.052, 0.046 },
+            { 0.052, 0.070 },
+            { 0.046, 0.076 },
+            { 0.046, 0.100 },
+            { 0.054, 0.106 },
+            { 0.054, 0.150 },
+            { 0.048, 0.156 },
+            { 0.048, 0.170 },
+            { 0.036, 0.170 },
+            { 0.036, 0.158 },
+            { 0.000, 0.158 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "PtzCamera.ZoomLensBarrel");
+    Rec.LabelAndStyleBody(BarrelKey, "ZoomLensBarrel", "GlossBlackPlastic");
+
+    // 4. Convex Front Optical Element seated in the barrel bore
+    std::string GlassKey = Rec.RevolveMeridian(
+        BarrelRevPlane,
+        {
+            { 0.000, 0.156 },
+            { 0.034, 0.156 },
+            { 0.034, 0.168 },
+            { 0.026, 0.178 },
+            { 0.000, 0.182 },
+        },
+        TwoPiValue,
+        FeatureCombination::Separate,
+        {},
+        "PtzCamera.FrontOpticalElement");
+    Rec.LabelAndStyleBody(GlassKey, "FrontGlassOptic", "SteelBlue");
+
+    // 5. Front Tally Lamp Strip above the lens
+    std::string TallyKey = Rec.ExtrudeCenteredRect(
+        ConstructBasisXZ({ 0.0, -0.131, 0.212 }),
+        0.0,
+        0.0,
+        0.044,
+        0.014,
+        0.005,
+        SketchCornerShape::Fillet,
+        0.006,
+        FeatureCombination::Separate,
+        {},
+        "PtzCamera.TallyLampStrip");
+    Rec.LabelAndStyleBody(TallyKey, "TallyLampStrip", "CarFlakeRuby");
+}
+
 } // namespace
 
 //------------------------------------------------------------------------------------------------------------------------
@@ -3425,6 +4418,38 @@ QueryProductionEquipmentDescriptors() noexcept
             -1.02,
             0.26,
         },
+        {
+            ProductionEquipmentOrdinal::EllipsoidalSpot,
+            "EllipsoidalSpot",
+            "EllipsoidalSpot.solidarc",
+            "Finned die-cast ellipsoidal lamp housing, rotating 4-blade shutter carrier, meniscus lens tube, gel retainer, piped rear handle",
+            -1.06,
+            0.30,
+        },
+        {
+            ProductionEquipmentOrdinal::RectangularSoftbox,
+            "RectangularSoftbox",
+            "RectangularSoftbox.solidarc",
+            "Finned COB LED head with Bowens speedring, hollow draft-frustum 0.90 x 0.60 skirt, recessed silk baffle, egg-crate grid",
+            -0.98,
+            0.22,
+        },
+        {
+            ProductionEquipmentOrdinal::CenturyStand,
+            "CenturyStand",
+            "CenturyStand.solidarc",
+            "40-inch staggered turtle-leg collar, 3-section chrome riser to knurled baby pin, serrated grip head, 100 cm Hollywood arm",
+            -0.86,
+            0.44,
+        },
+        {
+            ProductionEquipmentOrdinal::PtzBroadcastCamera,
+            "PtzBroadcastCamera",
+            "PtzBroadcastCamera.solidarc",
+            "Ribbed pan drum with twin tilt uprights, centre-hub axle head, stepped zoom barrel, tally strip, dual SDI pack",
+            -2.40,
+            0.20,
+        },
     }};
     return Descriptors;
 }
@@ -3486,6 +4511,18 @@ SketcherDocument ConstructProductionEquipmentDocument(
             break;
         case ProductionEquipmentOrdinal::ParabolicUmbrella:
             ConstructParabolicUmbrellaImpl(Recorder);
+            break;
+        case ProductionEquipmentOrdinal::EllipsoidalSpot:
+            ConstructEllipsoidalSpotImpl(Recorder);
+            break;
+        case ProductionEquipmentOrdinal::RectangularSoftbox:
+            ConstructRectangularSoftboxImpl(Recorder);
+            break;
+        case ProductionEquipmentOrdinal::CenturyStand:
+            ConstructCenturyStandImpl(Recorder);
+            break;
+        case ProductionEquipmentOrdinal::PtzBroadcastCamera:
+            ConstructPtzBroadcastCameraImpl(Recorder);
             break;
         case ProductionEquipmentOrdinal::Count:
             OutFailureDiagnostic = "Invalid ProductionEquipmentOrdinal::Count";

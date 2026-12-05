@@ -36,7 +36,11 @@ enum class ProductionEquipmentOrdinal : uint8_t
     OctabankStrobe          = 9u,  // [-] - Louvered monolight body, Bowens speedring, hollow 8-sided lofted canopy, front silk baffle
     LedRimPanel             = 10u, // [-] - Heatsink-milled CNC slab, opal diffuser, 4-cell honeycomb louver bezel, piped yoke, DMX pack
     ParabolicUmbrella       = 11u, // [-] - Hollow 16-sided deep parabolic bounce canopy, center shaft, inward-aimed monolight strobe
-    Count                   = 12u, // [-] - Total count of parametric commercial production CAD documents
+    EllipsoidalSpot         = 12u, // [-] - Source Four class ellipsoidal profile spot: finned lamp housing, 3-plane shutter carrier, meniscus lens tube, steel yoke
+    RectangularSoftbox      = 13u, // [-] - Bowens-mount COB LED head with speedring, hollow lofted 90 x 60 rectangular skirt, silk baffle, egg-crate grid
+    CenturyStand            = 14u, // [-] - 40-inch staggered turtle-base C-stand: 3-section riser column, serrated grip head, 100 cm Hollywood arm, knurled baby pin
+    PtzBroadcastCamera      = 15u, // [-] - Robotic pan-tilt-zoom broadcast camera: ribbed pan drum, twin tilt uprights, revolved zoom barrel, tally strip, SDI pack
+    Count                   = 16u, // [-] - Total count of parametric commercial production CAD documents
 };
 
 //------------------------------------------------------------------------------------------------------------------------
