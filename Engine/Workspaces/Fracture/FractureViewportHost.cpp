@@ -240,9 +240,20 @@ void FractureViewportHost::ExecuteToolDeckDirective(const ToolDeckDirective& Dir
     const std::string_view Group = Directive.Group->Key;
     const std::string_view Tool  = Directive.Tool->Key;
 
-    if (Group == "select" && Tool == "select")
+    if (Group == "select")
     {
-        Session.AimingImpactTool = false;
+        if (Tool == "select" || Tool == "orbit")
+        {
+            Session.AimingImpactTool   = false;
+            LastSyncedAimingImpact     = false;
+            AimingSyncSeeded           = true;
+        }
+        else if (Tool == "aim-impact")
+        {
+            Session.AimingImpactTool   = true;
+            LastSyncedAimingImpact     = true;
+            AimingSyncSeeded           = true;
+        }
     }
     else if (Group == "partition")
     {
@@ -261,6 +272,10 @@ void FractureViewportHost::ExecuteToolDeckDirective(const ToolDeckDirective& Dir
         {
             Session.ExecuteFracturePartitionOnly();
         }
+        else if (Tool == "simulate")
+        {
+            Session.TogglePlayPause();
+        }
     }
     else if (Group == "inspect")
     {
@@ -276,12 +291,34 @@ void FractureViewportHost::ExecuteToolDeckDirective(const ToolDeckDirective& Dir
         {
             Session.OutlinerFilter = Directive.ToggleOn ? FractureOutlinerFilter::Seams : FractureOutlinerFilter::All;
         }
+        else if (Tool == "wireframe")         Session.RenderOptions.ShowWireframe       = Directive.ToggleOn;
+        else if (Tool == "collision-shapes")  Session.RenderOptions.ShowCollisionShapes = Directive.ToggleOn;
+        else if (Tool == "wavefronts")        Session.RenderOptions.ShowWavefronts      = Directive.ToggleOn;
+        else if (Tool == "ground-grid")       Session.RenderOptions.ShowGroundGrid      = Directive.ToggleOn;
     }
-    else if (Group == "navigate" && Tool == "reset-view")
+    else if (Group == "navigate")
     {
-        Session.ApplyCameraView(0u);
+        if (Tool == "reset-view")      Session.ApplyCameraView(0u);
+        else if (Tool == "view-top")   Session.ApplyCameraView(1u);
+        else if (Tool == "view-front") Session.ApplyCameraView(2u);
+        else if (Tool == "view-right") Session.ApplyCameraView(3u);
     }
     InvalidateRenderCache();
+}
+
+void FractureViewportHost::DismissOverlays() noexcept
+{
+    Deck.DismissOverlays();
+    Chrome.DismissOverlays();
+    ConstructSheetOpen  = false;
+    ProjectionSheetOpen = false;
+    PreviewSheetOpen    = false;
+}
+
+bool FractureViewportHost::QueryAnyOverlayOpen() const noexcept
+{
+    return Deck.QueryOverlayOpen() || Chrome.QueryAnyOverlayOpen() ||
+           ConstructSheetOpen || ProjectionSheetOpen || PreviewSheetOpen;
 }
 
 void FractureViewportHost::AttachRenderer(FractureViewportRenderer* TargetRenderer) noexcept
@@ -354,13 +391,79 @@ void FractureViewportHost::Render(
     PaneInputReading SynthesizedInput{};
     SynthesizedInput.PrimaryPointer = PointerInput;
     SynthesizedInput.WheelDeltaY    = WheelDeltaY;
-    PaneInputReading DeckInput = (FullInput != nullptr) ? *FullInput : SynthesizedInput;
-    PixelSpace& ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
+    PaneInputReading BaseInput = (FullInput != nullptr) ? *FullInput : SynthesizedInput;
+    PixelSpace& ActiveOverlay  = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
 
-    const bool DeckSheetsOpenAtEntry        = Deck.QueryOverlayOpen();
-    const bool OverlayBlocking              = DeckSheetsOpenAtEntry;
+    const bool DeckSheetsOpenAtEntry   = Deck.QueryOverlayOpen();
+    const bool LevelsOpenAtEntry       = Chrome.QueryAnyOverlayOpen();
+    const bool ChromeSheetOpenAtEntry  = ConstructSheetOpen || ProjectionSheetOpen || PreviewSheetOpen;
+    const bool OverlayBlocking         = DeckSheetsOpenAtEntry || LevelsOpenAtEntry || ChromeSheetOpenAtEntry;
+
+    auto MaskPointerOnly = [](PaneInputReading& Target)
+    {
+        Target.PrimaryPointer.Down     = false;
+        Target.PrimaryPointer.Pressed  = false;
+        Target.PrimaryPointer.Released = false;
+        Target.PrimaryPointer.Enabled  = false;
+        Target.SecondaryPressed        = false;
+        Target.WheelDeltaY             = 0.0f;
+    };
+    auto MaskKeyboard = [](PaneInputReading& Target)
+    {
+        const bool Esc = Target.EscapePressed;
+        const float X = Target.PrimaryPointer.X, Y = Target.PrimaryPointer.Y;
+        ControlPointer Ptr = Target.PrimaryPointer;
+        Target = {};
+        Target.PrimaryPointer = Ptr;
+        Target.PrimaryPointer.X = X;
+        Target.PrimaryPointer.Y = Y;
+        Target.EscapePressed = Esc;
+    };
+
+    PaneInputReading ChromeInput = BaseInput;
+    if (DeckSheetsOpenAtEntry || LevelsOpenAtEntry)
+    {
+        MaskPointerOnly(ChromeInput);
+    }
+    PaneInputReading DeckInput = BaseInput;
+    if (ChromeSheetOpenAtEntry)
+    {
+        MaskPointerOnly(DeckInput);
+    }
+    if (LevelsOpenAtEntry)
+    {
+        MaskKeyboard(DeckInput);
+    }
+    PaneInputReading LevelsInput = BaseInput;
+    if (DeckSheetsOpenAtEntry || ChromeSheetOpenAtEntry)
+    {
+        MaskPointerOnly(LevelsInput);
+        MaskKeyboard(LevelsInput);
+    }
+
+    if (!DeckSheetsOpenAtEntry && !LevelsOpenAtEntry)
+    {
+        if (BaseInput.ShortcutAll && !BaseInput.AltHeld)
+        {
+            ConstructSheetOpen  = !ConstructSheetOpen;
+            ProjectionSheetOpen = false;
+            PreviewSheetOpen    = false;
+            Deck.DismissOverlays();
+        }
+        if (BaseInput.ToggleDiagnostics && !BaseInput.ControlHeld && !BaseInput.AltHeld)
+        {
+            Session.DiagnosticsSession.Visible = !Session.DiagnosticsSession.Visible;
+        }
+    }
+    if (BaseInput.EscapePressed && ChromeSheetOpenAtEntry)
+    {
+        ConstructSheetOpen  = false;
+        ProjectionSheetOpen = false;
+        PreviewSheetOpen    = false;
+    }
+
     ControlPointer Pointer = PointerInput;
-    if (OverlayBlocking || Session.ShadingDropdownOpen || Session.DebugDropdownOpen)
+    if (OverlayBlocking)
     {
         Pointer.Enabled  = false;
         Pointer.Down     = false;
@@ -376,220 +479,95 @@ void FractureViewportHost::Render(
         ? Session.SourceGeometryLabel.c_str()
         : ActivePrim.Title;
 
-    // 1. Port-8091 2-Row Viewport Bar (vp-bar)
-    const float Row1Y = Bounds.Y + 4.0f;
-    const float Row2Y = Bounds.Y + 52.0f;
-    {
-        // Row 1 Left: source geometry identity (workspace switching lives in the shared ToolShelf capsule).
-        const float SourceIdentityX = Bounds.X + 14.0f;
-        FractureIcons::DrawPrimitiveIcon(
-            Surface,
-            { SourceIdentityX, Row1Y + 11.0f, 26.0f, 26.0f },
-            Session.UsesExternalSourceNetwork ? FractureIcons::PrimitiveShapeId::Box : Session.ActiveShape,
-            1.0f);
-        Surface.Text({ SourceIdentityX + 35.0f, Row1Y + 9.0f }, 12.2f, ColorRgba { 226u, 226u, 226u, 255u }, ActiveSourceTitle);
+    static constexpr std::array<const char*, 4> ShadingLabels {{ "OpenPBR", "Energy", "Cells", "Normals" }};
+    static constexpr std::array<const char*, 4> CameraLabels  {{ "Perspective", "Top", "Front", "Right" }};
+    const uint32_t ShadingIdx = static_cast<uint32_t>(Session.RenderOptions.RenderMode) % 4u;
+    const uint32_t CameraIdx  = Session.CameraViewIndex % 4u;
 
-        char SubStr[96] {};
+    // 1. Shared ViewportChromeHost Rows 1-3 (140px) + shared ToolShelf (52px) = 192px chrome.
+    ViewportChromeContext ChromeCtx {};
+    {
+        char SubStr[128] {};
         std::snprintf(SubStr, sizeof(SubStr), "%zu fragments · %s · %s",
             Session.PartitionResult.Fragments.size(),
             Session.ActiveMaterialSpec().ShortLabel,
             Session.FormatPrimitiveSubtitle().c_str());
-        Surface.Text({ SourceIdentityX + 35.0f, Row1Y + 25.5f }, 8.8f, ColorRgba { 105u, 105u, 105u, 255u }, SubStr);
-
-        const float SubW   = Surface.MeasureTextWidth(8.8f, SubStr);
-        const float TitleW = Surface.MeasureTextWidth(12.2f, ActiveSourceTitle);
-        const float BadgeX = SourceIdentityX + 44.0f + std::max(TitleW, SubW);
-
-        const bool IsSim = (Session.ExecutionPhase != ExecutionStripPhase::Edit);
-        char BadgeBuf[40] {};
-        if (IsSim)
+        ChromeCtx.LevelSummary       = SubStr;
+        ChromeCtx.PreviewTagLabel    = (Session.ExecutionPhase != ExecutionStripPhase::Edit) ? "SIM"
+                                     : ((Session.MethodMode == FractureMethodMode::Baked) ? "BAKED" : "LIVE");
+        ChromeCtx.ActivePhase        = Session.ExecutionPhase;
+        ChromeCtx.PlayPaused         = !Session.Playing;
+        ChromeCtx.ProjectionLabel    = CameraLabels[CameraIdx];
+        ChromeCtx.ProjectionOpen     = ProjectionSheetOpen;
+        ChromeCtx.SplitVisible       = false;
+        ChromeCtx.DiagnosticsEnabled = Session.DiagnosticsSession.Visible;
+        ChromeCtx.RenderLabel        = "Preview";
+        ChromeCtx.RenderActive       = PreviewSheetOpen || Session.RenderOptions.ExplodeFactor > 0.01f ||
+                                       Session.RenderOptions.ShowWireframe || Session.RenderOptions.ShowCollisionShapes;
+        ChromeCtx.OverlayBlocking    = OverlayBlocking;
+        ChromeCtx.LevelsShielded     = DeckSheetsOpenAtEntry || ChromeSheetOpenAtEntry;
+        ChromeCtx.SelectionPresent   = true;
+        if (Session.RenderOptions.SelectedFragmentIndex >= 0 &&
+            static_cast<std::size_t>(Session.RenderOptions.SelectedFragmentIndex) < Session.PartitionResult.Fragments.size())
         {
-            std::snprintf(BadgeBuf, sizeof(BadgeBuf), "SIMULATED · %.0f MS", Session.LastTimings.TotalMs);
-        }
-        else if (Session.MethodMode == FractureMethodMode::Baked)
-        {
-            std::snprintf(BadgeBuf, sizeof(BadgeBuf), "BAKED · LIVE PREVIEW");
+            char FragTitle[48] {};
+            std::snprintf(FragTitle, sizeof(FragTitle), "Fragment %02d", Session.RenderOptions.SelectedFragmentIndex + 1);
+            ChromeCtx.CategoryCaption = std::string("Fragment · ") + Session.ActiveMaterialSpec().ShortLabel;
+            ChromeCtx.HeadingTitle    = FragTitle;
         }
         else
         {
-            std::snprintf(BadgeBuf, sizeof(BadgeBuf), "LIVE FRACTURE");
-        }
-        const float BadgeW = Surface.MeasureTextWidth(7.8f, BadgeBuf) + 16.0f;
-        const Rectangle2D BadgeRect { BadgeX, Row1Y + 13.0f, BadgeW, 20.0f };
-        Surface.FillRectangle(BadgeRect, IsSim ? ColorRgba { 185u, 151u, 86u, 20u } : ColorRgba { 52u, 199u, 89u, 20u }, 5.0f);
-        Surface.StrokeRectangle(BadgeRect, IsSim ? ColorRgba { 185u, 151u, 86u, 52u } : ColorRgba { 52u, 199u, 89u, 58u }, 5.0f, 0.9f);
-        Surface.TextCentered(BadgeRect, 7.8f, IsSim ? ColorRgba { 191u, 162u, 122u, 255u } : ColorRgba { 91u, 219u, 135u, 255u }, BadgeBuf);
-
-        // Row 1 Right: Edit | Sim | Play segmented strip
-        const float StripW = ExecutionModeStrip::PreferredStripWidth(false);
-        const Rectangle2D StripRect { Bounds.Right() - StripW - 12.0f, Row1Y + 9.0f, StripW, ExecutionModeStrip::RecommendedHeightPx };
-        ExecutionModeStripReading StripRead {};
-        StripRead.ActivePhase          = Session.ExecutionPhase;
-        StripRead.PlayPaused           = !Session.Playing;
-        StripRead.ShowRewindButton     = false;
-        StripRead.ShowPauseWhenPlaying = true;
-        StripRead.EditCaption          = "Edit";
-        StripRead.SimulateCaption      = "Sim";
-        StripRead.PlayCaption          = "Play";
-        const auto StripRes = ExecutionModeStrip::Construct(Surface, StripRect, StripRead, Pointer);
-        if (StripRes.PhaseChanged)
-        {
-            Session.TransitionExecutionPhase(StripRes.SelectedPhase);
+            ChromeCtx.CategoryCaption = Session.UsesExternalSourceNetwork ? "Attached scene geometry" : "Analytical primitive";
+            ChromeCtx.HeadingTitle    = ActiveSourceTitle;
         }
     }
 
-    // Row 2 divider + controls: [Simulate Shift+2] [Frame] [⚡] | [Shading v] [Explode --- 0%] ... [Diag] [Wire] [Seeds] [Grid]
-    Surface.StrokeLine({ Bounds.X + 12.0f, Row2Y - 5.0f }, { Bounds.Right() - 12.0f, Row2Y - 5.0f }, ColorRgba { 255u, 255u, 255u, 10u }, 1.0f);
-
-    static constexpr std::array<const char*, 4> ShadingLabels {{
-        "Material", "Energy", "Cells", "Normals"
-    }};
-    const uint32_t ShadingIdx = static_cast<uint32_t>(Session.RenderOptions.RenderMode) % 4u;
-    Rectangle2D ShadingDropRect {};
-    Rectangle2D DebugDropRect {};
+    const ViewportChromeResult ChromeRes = Chrome.Construct(Surface, Bounds, ChromeCtx, ChromeInput, LevelsInput);
+    auto OpenExclusiveChromeSheet = [&](bool& TargetSheet)
     {
-        float Ax = Bounds.X + 12.0f;
+        const bool Next = !TargetSheet;
+        ConstructSheetOpen  = false;
+        ProjectionSheetOpen = false;
+        PreviewSheetOpen    = false;
+        TargetSheet         = Next;
+        Deck.DismissOverlays();
+        Chrome.DismissOverlays();
+    };
 
-        // Primary white pill: [Simulate  Shift+2] or [Play  Shift+3]
-        const char* PrimTxt = (Session.ExecutionPhase == ExecutionStripPhase::Edit) ? "Simulate" : (Session.Playing ? "Pause" : "Play");
-        const char* KeyTxt  = (Session.ExecutionPhase == ExecutionStripPhase::Edit) ? "Shift+2" : "Shift+3";
-        const float PrimW   = 118.0f;
-        const Rectangle2D PrimBtn { Ax, Row2Y, PrimW, 31.0f };
-        const bool PrimHov = ControlAppearance::QueryPointerOver(PrimBtn, Pointer);
-        Surface.FillRectangle(PrimBtn, PrimHov ? ColorRgba { 242u, 242u, 239u, 255u } : ColorRgba { 222u, 222u, 219u, 255u }, 15.5f);
-        FractureIcons::DrawSimulateGearPlayIcon(Surface, { PrimBtn.X + 9.0f, PrimBtn.Center().Y - 8.5f, 17.0f, 17.0f });
-        Surface.Text({ PrimBtn.X + 31.0f, PrimBtn.Y + 9.5f }, 10.6f, ColorRgba { 34u, 34u, 34u, 255u }, PrimTxt);
-        const Rectangle2D KeyPill { PrimBtn.Right() - 40.0f, PrimBtn.Center().Y - 8.0f, 34.0f, 16.0f };
-        Surface.FillRectangle(KeyPill, ColorRgba { 0u, 0u, 0u, 20u }, 5.0f);
-        Surface.TextCentered(KeyPill, 7.6f, ColorRgba { 88u, 88u, 86u, 255u }, KeyTxt);
-        if (PrimHov && Pointer.Pressed)
-        {
-            Session.TogglePlayPause();
-        }
-        Ax += PrimW + 7.0f;
-
-        // Frame button
-        const Rectangle2D FrameBtn { Ax, Row2Y, 31.0f, 31.0f };
-        const bool FrameHov = ControlAppearance::QueryPointerOver(FrameBtn, Pointer);
-        Surface.FillRectangle(FrameBtn, FrameHov ? ColorRgba { 34u, 34u, 34u, 255u } : ColorRgba { 26u, 26u, 26u, 255u }, 8.0f);
-        FractureIcons::DrawFrameGlyph(Surface, { FrameBtn.Center().X - 7.5f, FrameBtn.Center().Y - 7.5f, 15.0f, 15.0f },
-            FrameHov ? ColorRgba { 228u, 228u, 226u, 255u } : ColorRgba { 147u, 147u, 147u, 255u });
-        if (FrameHov && Pointer.Pressed)
-        {
-            Session.ApplyCameraView(0u);
-        }
-        Ax += 38.0f;
-
-        // Impact tool button
-        const Rectangle2D ImpactBtn { Ax, Row2Y, 31.0f, 31.0f };
-        const bool ImpHov = ControlAppearance::QueryPointerOver(ImpactBtn, Pointer);
-        Surface.FillRectangle(ImpactBtn, Session.AimingImpactTool ? ColorRgba { 191u, 162u, 122u, 28u } : (ImpHov ? ColorRgba { 34u, 34u, 34u, 255u } : ColorRgba { 26u, 26u, 26u, 255u }), 8.0f);
-        if (Session.AimingImpactTool)
-        {
-            Surface.StrokeRectangle(ImpactBtn, ColorRgba { 191u, 162u, 122u, 88u }, 8.0f, 1.0f);
-        }
-        FractureIcons::DrawLightningIcon(Surface, { ImpactBtn.Center().X - 8.0f, ImpactBtn.Center().Y - 8.0f, 16.0f, 16.0f },
-            Session.AimingImpactTool ? ColorRgba { 222u, 193u, 147u, 255u } : ColorRgba { 148u, 160u, 178u, 255u });
-        if (ImpHov && Pointer.Pressed)
-        {
-            Session.AimingImpactTool = !Session.AimingImpactTool;
-        }
-        Ax += 39.0f;
-
-        Surface.StrokeLine({ Ax, Row2Y + 6.0f }, { Ax, Row2Y + 25.0f }, ColorRgba { 255u, 255u, 255u, 14u }, 1.0f);
-        Ax += 9.0f;
-
-        // Shading dropdown [Sphere  Energy  v]
-        ShadingDropRect = { Ax, Row2Y, 114.0f, 31.0f };
-        const bool ShadeHov = ControlAppearance::QueryPointerOver(ShadingDropRect, Pointer);
-        Surface.FillRectangle(ShadingDropRect, ShadeHov ? ColorRgba { 32u, 32u, 33u, 255u } : ColorRgba { 26u, 26u, 26u, 255u }, 9.0f);
-        Surface.StrokeRectangle(ShadingDropRect, ColorRgba { 255u, 255u, 255u, 18u }, 9.0f, 0.9f);
-        FractureIcons::DrawSphereWireGlyph(Surface, { ShadingDropRect.X + 9.0f, ShadingDropRect.Center().Y - 7.0f, 14.0f, 14.0f }, ColorRgba { 145u, 145u, 143u, 255u });
-        Surface.Text({ ShadingDropRect.X + 27.0f, ShadingDropRect.Y + 9.5f }, 10.4f, ColorRgba { 196u, 196u, 194u, 255u }, ShadingLabels[ShadingIdx]);
-        FractureIcons::DrawChevronDownGlyph(Surface, { ShadingDropRect.Right() - 18.0f, ShadingDropRect.Center().Y - 6.0f, 12.0f, 12.0f }, ColorRgba { 138u, 138u, 136u, 255u });
-        if (ShadeHov && Pointer.Pressed)
-        {
-            Session.ShadingDropdownOpen = !Session.ShadingDropdownOpen;
-            Session.DebugDropdownOpen   = false;
-        }
-        Ax = ShadingDropRect.Right() + 7.0f;
-
-        // Debug dropdown [Wire  Debug  v] (Collision shapes, Mesh wireframe, Bonds, Wavefronts, Grid, Diagnostics)
-        DebugDropRect = { Ax, Row2Y, 96.0f, 31.0f };
-        const bool DebugHov    = ControlAppearance::QueryPointerOver(DebugDropRect, Pointer);
-        const bool DebugActive = Session.RenderOptions.ShowCollisionShapes || Session.DebugDropdownOpen;
-        Surface.FillRectangle(DebugDropRect,
-            DebugActive ? ColorRgba { 52u, 199u, 89u, 24u } : (DebugHov ? ColorRgba { 32u, 32u, 33u, 255u } : ColorRgba { 26u, 26u, 26u, 255u }), 9.0f);
-        Surface.StrokeRectangle(DebugDropRect,
-            DebugActive ? ColorRgba { 72u, 214u, 128u, 96u } : ColorRgba { 255u, 255u, 255u, 18u }, 9.0f, 0.95f);
-        FractureIcons::DrawWireCubeGlyph(Surface, { DebugDropRect.X + 9.0f, DebugDropRect.Center().Y - 7.0f, 14.0f, 14.0f },
-            Session.RenderOptions.ShowCollisionShapes ? ColorRgba { 91u, 219u, 135u, 255u } : ColorRgba { 145u, 145u, 143u, 255u });
-        Surface.Text({ DebugDropRect.X + 27.0f, DebugDropRect.Y + 9.5f }, 10.4f,
-            Session.RenderOptions.ShowCollisionShapes ? ColorRgba { 224u, 246u, 232u, 255u } : ColorRgba { 196u, 196u, 194u, 255u }, "Debug");
-        FractureIcons::DrawChevronDownGlyph(Surface, { DebugDropRect.Right() - 18.0f, DebugDropRect.Center().Y - 6.0f, 12.0f, 12.0f }, ColorRgba { 138u, 138u, 136u, 255u });
-        if (DebugHov && Pointer.Pressed)
-        {
-            Session.DebugDropdownOpen   = !Session.DebugDropdownOpen;
-            Session.ShadingDropdownOpen = false;
-        }
-        Ax = DebugDropRect.Right() + 8.0f;
-
-        // Explode pill using Frontier native C++ ScalarSlider capsule component
-        const float ExpW = std::min(196.0f, Bounds.Right() - Ax - 156.0f);
-        if (ExpW > 130.0f)
-        {
-            Surface.Text({ Ax + 2.0f, Row2Y + 9.0f }, 10.6f, ColorRgba { 154u, 154u, 152u, 255u }, "Explode");
-            float UpdatedExplode = Session.RenderOptions.ExplodeFactor * 100.0f;
-            const float SliderLeft = Ax + 52.0f;
-            const float ReadoutW   = 44.0f;
-            const Rectangle2D SliderRect { SliderLeft, Row2Y + 4.0f, std::max(44.0f, ExpW - 52.0f - ReadoutW - 6.0f), 23.0f };
-            const ControlContact SlContact = ScalarSlider::Construct(
-                Surface, SliderRect, 0.0f, 100.0f, UpdatedExplode, ExplodeSliderDrag, Pointer, UpdatedExplode,
-                1.0f, ControlMetrics::SliderHeight * 0.78f, ControlMetrics::SliderThumbDiameter * 0.76f);
-            if (Pointer.Pressed && SlContact.Hovered) ExplodeSliderDrag = true;
-            if (!Pointer.Down) ExplodeSliderDrag = false;
-            if (ExplodeSliderDrag || std::abs(UpdatedExplode - Session.RenderOptions.ExplodeFactor * 100.0f) > 0.05f)
-            {
-                Session.RenderOptions.ExplodeFactor = std::clamp(UpdatedExplode / 100.0f, 0.0f, 1.0f);
-            }
-            char ExpPct[16] {};
-            std::snprintf(ExpPct, sizeof(ExpPct), "%d %%", static_cast<int>(std::lround(Session.RenderOptions.ExplodeFactor * 100.0f)));
-            const Rectangle2D ReadPill { SliderRect.Right() + 6.0f, Row2Y + 4.0f, ReadoutW, 23.0f };
-            Surface.FillRectangle(ReadPill, ColorRgba { 24u, 24u, 26u, 255u }, 11.5f);
-            Surface.StrokeRectangle(ReadPill, ColorRgba { 255u, 255u, 255u, 22u }, 11.5f, 1.0f);
-            Surface.TextCentered(ReadPill, 10.2f, ColorRgba { 214u, 214u, 212u, 255u }, ExpPct);
-        }
-
-        // Right 4 Circular Icon Buttons: [Diag pulse] [Wire] [Seeds] [Grid #]
-        float Rx = Bounds.Right() - 12.0f;
-        auto DrawRoundTool = [&](bool& Active, int GlyphKind)
-        {
-            Rx -= 31.0f;
-            const Rectangle2D Btn { Rx, Row2Y, 31.0f, 31.0f };
-            const bool Hov = ControlAppearance::QueryPointerOver(Btn, Pointer);
-            Surface.FillCircle(Btn.Center(), 15.5f,
-                Active ? ColorRgba { 191u, 162u, 122u, 26u } : (Hov ? ColorRgba { 35u, 35u, 35u, 255u } : ColorRgba { 27u, 27u, 27u, 255u }));
-            Surface.StrokeCircle(Btn.Center(), 15.5f,
-                Active ? ColorRgba { 191u, 162u, 122u, 90u } : ColorRgba { 255u, 255u, 255u, 18u }, 1.0f);
-            const ColorRgba Ink = Active ? ColorRgba { 222u, 193u, 147u, 255u } : ColorRgba { 154u, 154u, 152u, 255u };
-            const Rectangle2D GBox { Btn.Center().X - 7.5f, Btn.Center().Y - 7.5f, 15.0f, 15.0f };
-            if (GlyphKind == 0) FractureIcons::DrawPulseGlyph(Surface, GBox, Ink);
-            else if (GlyphKind == 1) FractureIcons::DrawWireCubeGlyph(Surface, GBox, Ink);
-            else if (GlyphKind == 2) FractureIcons::DrawSeedsDotsGlyph(Surface, GBox, Ink);
-            else FractureIcons::DrawGridGlyph(Surface, GBox, Ink);
-
-            if (Hov && Pointer.Pressed) Active = !Active;
-            Rx -= 6.0f;
-        };
-
-        DrawRoundTool(Session.RenderOptions.ShowGroundGrid, 3);
-        DrawRoundTool(Session.RenderOptions.ShowWavefronts, 2);
-        DrawRoundTool(Session.RenderOptions.ShowWireframe, 1);
-        DrawRoundTool(Session.DiagnosticsSession.Visible, 0);
+    if (ChromeRes.LevelsJustOpened)
+    {
+        Deck.DismissOverlays();
+        ConstructSheetOpen  = false;
+        ProjectionSheetOpen = false;
+        PreviewSheetOpen    = false;
     }
+    if (ChromeRes.PlayToggleRequested)
+    {
+        Session.TogglePlayPause();
+    }
+    else if (ChromeRes.PhaseChanged)
+    {
+        Session.TransitionExecutionPhase(ChromeRes.SelectedPhase);
+    }
+    if (ChromeRes.StopRequested)
+    {
+        Session.TransitionExecutionPhase(ExecutionStripPhase::Edit);
+    }
+    if (ChromeRes.StepRequested)
+    {
+        if (Session.ExecutionPhase == ExecutionStripPhase::Edit)
+        {
+            Session.TransitionExecutionPhase(ExecutionStripPhase::Simulate);
+        }
+        Session.StepSingleFrame();
+    }
+    if (ChromeRes.ConstructClicked)  OpenExclusiveChromeSheet(ConstructSheetOpen);
+    if (ChromeRes.FitClicked)        Session.ApplyCameraView(0u);
+    if (ChromeRes.ProjectionClicked) OpenExclusiveChromeSheet(ProjectionSheetOpen);
+    if (ChromeRes.DiagnosticsClicked) Session.DiagnosticsSession.Visible = !Session.DiagnosticsSession.Visible;
+    if (ChromeRes.RenderClicked)     OpenExclusiveChromeSheet(PreviewSheetOpen);
 
-    // 1c. Shared 52px ToolShelf row below Row 2 (38px band)
-    const Rectangle2D DeckBounds { Bounds.X, Row2Y + 38.0f, Bounds.Width, 52.0f };
+    const Rectangle2D DeckBounds { Bounds.X, Bounds.Y + ViewportChromeHost::PreDeckHeightPx, Bounds.Width, ViewportChromeHost::DeckRowHeightPx };
     if (std::string_view(Deck.QueryActiveWorkspace().Key) == "Fracture")
     {
         ToolShelfExternalReading DeckRead{};
@@ -603,16 +581,28 @@ void FractureViewportHost::Render(
             LastSyncedMethodMode = Session.MethodMode;
             MethodSyncSeeded     = true;
         }
+        if (!AimingSyncSeeded || Session.AimingImpactTool != LastSyncedAimingImpact)
+        {
+            Deck.SelectActiveTool("select", Session.AimingImpactTool ? "aim-impact" : "select");
+            LastSyncedAimingImpact = Session.AimingImpactTool;
+            AimingSyncSeeded       = true;
+        }
         Deck.AssignToolToggle("inspect", "explode", Session.RenderOptions.ExplodeFactor > 0.01f);
         Deck.AssignToolToggle("inspect", "seams", Session.OutlinerFilter == FractureOutlinerFilter::Seams);
+        Deck.AssignToolToggle("inspect", "wireframe", Session.RenderOptions.ShowWireframe);
+        Deck.AssignToolToggle("inspect", "collision-shapes", Session.RenderOptions.ShowCollisionShapes);
+        Deck.AssignToolToggle("inspect", "wavefronts", Session.RenderOptions.ShowWavefronts);
+        Deck.AssignToolToggle("inspect", "ground-grid", Session.RenderOptions.ShowGroundGrid);
     }
     const ToolShelfResult DeckRes = Deck.Construct(Surface, DeckBounds, Bounds, DeckInput, DeltaSeconds, &ActiveOverlay);
-    if (DeckRes.AnyOverlayOpen)
+    if (DeckRes.AnyOverlayOpen && !DeckSheetsOpenAtEntry)
     {
-        Session.ShadingDropdownOpen = false;
-        Session.DebugDropdownOpen   = false;
+        ConstructSheetOpen  = false;
+        ProjectionSheetOpen = false;
+        PreviewSheetOpen    = false;
+        Chrome.DismissOverlays();
     }
-    const bool OverlayCoversWell = OverlayBlocking || DeckRes.AnyOverlayOpen;
+    const bool OverlayCoversWell = OverlayBlocking || DeckRes.AnyOverlayOpen || Chrome.QueryAnyOverlayOpen();
 
     // 2. Well, 52px Playback Bar & 34px Footer
     constexpr float FootH     = 34.0f;
@@ -723,6 +713,12 @@ void FractureViewportHost::Render(
                 std::snprintf(ColDbgBuf, sizeof(ColDbgBuf), "Collision debug · Convex hull (%zu hulls)", Session.PartitionResult.Fragments.size());
             }
             DrawChip(ColDbgBuf, true);
+        }
+        if (Session.RenderOptions.ExplodeFactor > 0.01f)
+        {
+            char ExpBuf[40] {};
+            std::snprintf(ExpBuf, sizeof(ExpBuf), "Explode  %d %%", static_cast<int>(std::lround(Session.RenderOptions.ExplodeFactor * 100.0f)));
+            DrawChip(ExpBuf, false);
         }
     }
 
@@ -893,20 +889,31 @@ void FractureViewportHost::Render(
     Surface.PopClip();
 
     (void)Deck.ConstructOverlays(ActiveOverlay, Bounds, DeckInput, DeltaSeconds);
+    Chrome.ConstructOverlay(ActiveOverlay, Bounds, LevelsInput);
 
-    if (Session.ShadingDropdownOpen)
+    if (ProjectionSheetOpen)
     {
-        uint32_t Chosen = ShadingIdx;
+        uint32_t ChosenView = CameraIdx;
         if (DropdownSelector::ConstructOptionSheet(
-                Surface, ShadingDropRect, ShadingLabels.data(), static_cast<uint32_t>(ShadingLabels.size()),
-                ShadingIdx, Pointer, Chosen).Pressed)
+                ActiveOverlay, ChromeRes.ProjectionButtonBounds, CameraLabels.data(), static_cast<uint32_t>(CameraLabels.size()),
+                CameraIdx, ChromeInput.PrimaryPointer, ChosenView).Clicked)
         {
-            Session.RenderOptions.RenderMode = static_cast<FractureRenderViewMode>(Chosen % 4u);
-            Session.ShadingDropdownOpen = false;
+            Session.ApplyCameraView(ChosenView % 4u);
+            ProjectionSheetOpen = false;
+        }
+        else if (ChromeInput.PrimaryPointer.Pressed &&
+                 !ChromeRes.ProjectionButtonBounds.Contains({ ChromeInput.PrimaryPointer.X, ChromeInput.PrimaryPointer.Y }))
+        {
+            const Rectangle2D BoundsCheck = DropdownSelector::QuerySheetBounds(
+                ActiveOverlay, ChromeRes.ProjectionButtonBounds, CameraLabels.data(), static_cast<uint32_t>(CameraLabels.size()));
+            if (!BoundsCheck.Contains({ ChromeInput.PrimaryPointer.X, ChromeInput.PrimaryPointer.Y }))
+            {
+                ProjectionSheetOpen = false;
+            }
         }
     }
 
-    if (Session.DebugDropdownOpen)
+    if (PreviewSheetOpen)
     {
         struct DebugOptionEntry
         {
@@ -925,71 +932,178 @@ void FractureViewportHost::Render(
             { "Diagnostics (F3)",   &Session.DiagnosticsSession.Visible,        nullptr }
         }};
 
-        constexpr float RowH = 29.0f;
-        const float MenuW    = 236.0f;
-        const float MenuH    = 14.0f + static_cast<float>(DebugItems.size()) * RowH;
+        constexpr float RowH   = 29.0f;
+        constexpr float MenuW  = 248.0f;
+        const float     MenuH  = 64.0f + static_cast<float>(DebugItems.size()) * RowH + 8.0f;
         const Rectangle2D MenuRect {
-            std::min(DebugDropRect.X, Bounds.Right() - MenuW - 8.0f),
-            DebugDropRect.Bottom() + 5.0f,
+            std::clamp(ChromeRes.RenderButtonBounds.Right() - MenuW, Bounds.X + 8.0f, std::max(Bounds.X + 8.0f, Bounds.Right() - MenuW - 8.0f)),
+            ChromeRes.RenderButtonBounds.Bottom() + 6.0f,
             MenuW,
             MenuH
         };
 
-        Surface.FillRectangle(MenuRect, ColorRgba { 22u, 22u, 24u, 246u }, 12.0f);
-        Surface.StrokeRectangle(MenuRect, ColorRgba { 255u, 255u, 255u, 32u }, 12.0f, 1.0f);
+        ActiveOverlay.FillRectangle(MenuRect, ColorRgba { 22u, 22u, 24u, 248u }, 12.0f);
+        ActiveOverlay.StrokeRectangle(MenuRect, ColorRgba { 255u, 255u, 255u, 32u }, 12.0f, 1.0f);
+
+        ControlPointer OverlayPtr = ChromeInput.PrimaryPointer;
+        if (OverlayBlocking && !PreviewSheetOpen)
+        {
+            OverlayPtr.Enabled = false;
+        }
+
+        ActiveOverlay.Text({ MenuRect.X + 14.0f, MenuRect.Y + 12.0f }, 10.6f, ColorRgba { 196u, 196u, 194u, 255u }, "Explode cells");
+        float UpdatedExplode = Session.RenderOptions.ExplodeFactor * 100.0f;
+        const Rectangle2D SliderRect { MenuRect.X + 88.0f, MenuRect.Y + 8.0f, MenuW - 88.0f - 54.0f, 22.0f };
+        (void)ScalarSlider::Construct(
+            ActiveOverlay, SliderRect, 0.0f, 100.0f, UpdatedExplode, ExplodeSliderDrag, OverlayPtr, UpdatedExplode,
+            1.0f, ControlMetrics::SliderHeight * 0.78f, ControlMetrics::SliderThumbDiameter * 0.76f);
+        if (OverlayPtr.Pressed && SliderRect.Contains({ OverlayPtr.X, OverlayPtr.Y })) ExplodeSliderDrag = true;
+        if (!OverlayPtr.Down) ExplodeSliderDrag = false;
+        if (ExplodeSliderDrag || std::abs(UpdatedExplode - Session.RenderOptions.ExplodeFactor * 100.0f) > 0.05f)
+        {
+            Session.RenderOptions.ExplodeFactor = std::clamp(UpdatedExplode / 100.0f, 0.0f, 1.0f);
+            if (Session.RenderOptions.ExplodeFactor > 0.01f)
+            {
+                SavedExplodeFactor = Session.RenderOptions.ExplodeFactor;
+            }
+            InvalidateRenderCache();
+        }
+        char ExpPct[16] {};
+        std::snprintf(ExpPct, sizeof(ExpPct), "%d%%", static_cast<int>(std::lround(Session.RenderOptions.ExplodeFactor * 100.0f)));
+        ActiveOverlay.TextRightAligned(
+            { MenuRect.Right() - 48.0f, MenuRect.Y + 12.0f, 36.0f, 14.0f }, 10.2f, ColorRgba { 222u, 193u, 147u, 255u }, ExpPct);
+        ActiveOverlay.StrokeLine(
+            { MenuRect.X + 10.0f, MenuRect.Y + 40.0f }, { MenuRect.Right() - 10.0f, MenuRect.Y + 40.0f },
+            ColorRgba { 255u, 255u, 255u, 18u }, 1.0f);
 
         for (size_t Idx = 0u; Idx < DebugItems.size(); ++Idx)
         {
             const auto& Item = DebugItems[Idx];
             const Rectangle2D RowRect {
                 MenuRect.X + 6.0f,
-                MenuRect.Y + 7.0f + static_cast<float>(Idx) * RowH,
+                MenuRect.Y + 48.0f + static_cast<float>(Idx) * RowH,
                 MenuRect.Width - 12.0f,
                 RowH - 2.0f
             };
-            const bool RowHov = ControlAppearance::QueryPointerOver(RowRect, Pointer);
+            const bool RowHov = ControlAppearance::QueryPointerOver(RowRect, OverlayPtr);
             const bool Active = (Item.Flag != nullptr) && (*Item.Flag);
             if (RowHov)
             {
-                Surface.FillRectangle(RowRect, ColorRgba { 255u, 255u, 255u, 16u }, 7.0f);
+                ActiveOverlay.FillRectangle(RowRect, ColorRgba { 255u, 255u, 255u, 16u }, 7.0f);
             }
             else if (Active && Idx == 0u)
             {
-                Surface.FillRectangle(RowRect, ColorRgba { 52u, 199u, 89u, 18u }, 7.0f);
+                ActiveOverlay.FillRectangle(RowRect, ColorRgba { 52u, 199u, 89u, 18u }, 7.0f);
             }
 
             const Rectangle2D BoxRect { RowRect.X + 8.0f, RowRect.Center().Y - 7.0f, 14.0f, 14.0f };
-            Surface.FillRectangle(BoxRect, Active ? ColorRgba { 56u, 206u, 108u, 255u } : ColorRgba { 34u, 34u, 36u, 255u }, 4.0f);
-            Surface.StrokeRectangle(BoxRect, Active ? ColorRgba { 88u, 232u, 136u, 255u } : ColorRgba { 255u, 255u, 255u, 34u }, 4.0f, 0.9f);
+            ActiveOverlay.FillRectangle(BoxRect, Active ? ColorRgba { 56u, 206u, 108u, 255u } : ColorRgba { 34u, 34u, 36u, 255u }, 4.0f);
+            ActiveOverlay.StrokeRectangle(BoxRect, Active ? ColorRgba { 88u, 232u, 136u, 255u } : ColorRgba { 255u, 255u, 255u, 34u }, 4.0f, 0.9f);
             if (Active)
             {
-                FractureIcons::DrawCheckGlyph(Surface, { BoxRect.X + 2.5f, BoxRect.Y + 2.5f, 9.0f, 9.0f }, ColorRgba { 11u, 34u, 18u, 255u }, 2.2f);
+                FractureIcons::DrawCheckGlyph(ActiveOverlay, { BoxRect.X + 2.5f, BoxRect.Y + 2.5f, 9.0f, 9.0f }, ColorRgba { 11u, 34u, 18u, 255u }, 2.2f);
             }
 
-            Surface.Text({ BoxRect.Right() + 9.0f, RowRect.Y + 7.0f }, 10.2f,
+            ActiveOverlay.Text({ BoxRect.Right() + 9.0f, RowRect.Y + 7.0f }, 10.2f,
                 Active ? ColorRgba { 236u, 238u, 236u, 255u } : ColorRgba { 166u, 166u, 164u, 255u }, Item.Label);
 
             if (Item.Badge != nullptr)
             {
-                const float Bw = Surface.MeasureTextWidth(8.0f, Item.Badge) + 12.0f;
+                const float Bw = ActiveOverlay.MeasureTextWidth(8.0f, Item.Badge) + 12.0f;
                 const Rectangle2D BadgeRect { RowRect.Right() - Bw - 6.0f, RowRect.Center().Y - 8.5f, Bw, 17.0f };
-                Surface.FillRectangle(BadgeRect,
+                ActiveOverlay.FillRectangle(BadgeRect,
                     ExactColMode ? ColorRgba { 56u, 206u, 108u, 26u } : ColorRgba { 64u, 200u, 255u, 26u }, 6.0f);
-                Surface.TextCentered(BadgeRect, 8.0f,
+                ActiveOverlay.TextCentered(BadgeRect, 8.0f,
                     ExactColMode ? ColorRgba { 98u, 232u, 142u, 255u } : ColorRgba { 116u, 220u, 255u, 255u }, Item.Badge);
             }
 
-            if (RowHov && Pointer.Pressed && Item.Flag != nullptr)
+            if (RowHov && OverlayPtr.Pressed && Item.Flag != nullptr)
             {
                 *Item.Flag = !(*Item.Flag);
+                InvalidateRenderCache();
             }
         }
 
-        if (Pointer.Pressed &&
-            !ControlAppearance::QueryPointerOver(MenuRect, Pointer) &&
-            !ControlAppearance::QueryPointerOver(DebugDropRect, Pointer))
+        if (OverlayPtr.Pressed &&
+            !MenuRect.Contains({ OverlayPtr.X, OverlayPtr.Y }) &&
+            !ChromeRes.RenderButtonBounds.Contains({ OverlayPtr.X, OverlayPtr.Y }))
         {
-            Session.DebugDropdownOpen = false;
+            PreviewSheetOpen = false;
+        }
+    }
+
+    if (ConstructSheetOpen)
+    {
+        const float ExtraRow  = Session.UsesExternalSourceNetwork ? 38.0f : 0.0f;
+        const float SheetW    = 278.0f;
+        const float SheetH    = 34.0f + ExtraRow + static_cast<float>(FractureWorkspaceSession::PrimitiveCount) * 38.0f + 10.0f;
+        const Rectangle2D Sheet {
+            std::clamp(ChromeRes.ConstructButtonBounds.X, Bounds.X + 8.0f, std::max(Bounds.X + 8.0f, Bounds.Right() - SheetW - 8.0f)),
+            ChromeRes.ConstructButtonBounds.Bottom() + 6.0f,
+            SheetW,
+            SheetH
+        };
+        ActiveOverlay.FillRectangle(Sheet, ColorRgba { 23u, 23u, 25u, 248u }, 14.0f);
+        ActiveOverlay.StrokeRectangle(Sheet, ColorRgba { 255u, 255u, 255u, 28u }, 14.0f, 1.0f);
+        ToolCluster::ConstructTrackedCaption(
+            ActiveOverlay, { Sheet.X + 14.0f, Sheet.Y + 10.0f, Sheet.Width - 28.0f, 12.0f }, "Source solids", false, false, 8.0f, 1.2f);
+
+        ControlPointer OverlayPtr = ChromeInput.PrimaryPointer;
+        float Ry = Sheet.Y + 28.0f;
+        auto ConstructSourceRow = [&](Rectangle2D Row, const char* Title, const std::string& Desc, bool SelectedShape, FractureIcons::PrimitiveShapeId Shape) -> bool
+        {
+            const bool Hov = OverlayPtr.Enabled && Row.Contains({ OverlayPtr.X, OverlayPtr.Y });
+            if (SelectedShape)
+            {
+                ActiveOverlay.FillRectangle(Row, ColorRgba { 32u, 32u, 32u, 255u }, 9.0f);
+                ActiveOverlay.StrokeRectangle(Row, ColorRgba { 255u, 255u, 255u, 18u }, 9.0f, 1.0f);
+            }
+            else if (Hov)
+            {
+                ActiveOverlay.FillRectangle(Row, ColorRgba { 255u, 255u, 255u, 12u }, 9.0f);
+            }
+            FractureIcons::DrawPrimitiveIcon(ActiveOverlay, { Row.X + 10.0f, Row.Center().Y - 10.0f, 20.0f, 20.0f }, Shape, SelectedShape ? 1.0f : 0.75f);
+            ActiveOverlay.Text({ Row.X + 40.0f, Row.Y + 5.5f }, 11.4f, ColorRgba { 228u, 228u, 226u, 255u }, Title);
+            ActiveOverlay.Text({ Row.X + 40.0f, Row.Y + 21.0f }, 9.2f, ColorRgba { 130u, 130u, 128u, 255u }, Desc.c_str());
+            if (SelectedShape)
+            {
+                ToolDeckRepository::ConstructSymbol(
+                    ActiveOverlay, "Check", { Row.Right() - 24.0f, Row.Center().Y - 6.0f }, 12.0f,
+                    ColorRgba { 91u, 219u, 135u, 255u }, 1.8f);
+            }
+            return Hov && OverlayPtr.Pressed;
+        };
+
+        if (Session.UsesExternalSourceNetwork)
+        {
+            const Rectangle2D Row { Sheet.X + 6.0f, Ry, Sheet.Width - 12.0f, 36.0f };
+            if (ConstructSourceRow(Row, "Attached scene geometry", Session.SourceGeometryLabel, Session.RenderOptions.SelectedFragmentIndex < 0, FractureIcons::PrimitiveShapeId::Box))
+            {
+                Session.RenderOptions.SelectedFragmentIndex = -1;
+                ConstructSheetOpen = false;
+            }
+            Ry += 38.0f;
+        }
+        for (uint32_t I = 0u; I < FractureWorkspaceSession::PrimitiveCount; ++I)
+        {
+            const auto& Prim = Prims[I];
+            const Rectangle2D Row { Sheet.X + 6.0f, Ry, Sheet.Width - 12.0f, 36.0f };
+            const bool SelectedShape = !Session.UsesExternalSourceNetwork && (Session.ActiveShape == Prim.Shape) &&
+                                       Session.RenderOptions.SelectedFragmentIndex < 0;
+            if (ConstructSourceRow(Row, Prim.Title, Prim.Formula, SelectedShape, Prim.Shape))
+            {
+                Session.RenderOptions.SelectedFragmentIndex = -1;
+                Session.ApplyPrimitiveShape(Prim.Shape);
+                InvalidateRenderCache();
+                ConstructSheetOpen = false;
+            }
+            Ry += 38.0f;
+        }
+        if (OverlayPtr.Pressed &&
+            !Sheet.Contains({ OverlayPtr.X, OverlayPtr.Y }) &&
+            !ChromeRes.ConstructButtonBounds.Contains({ OverlayPtr.X, OverlayPtr.Y }))
+        {
+            ConstructSheetOpen = false;
         }
     }
 

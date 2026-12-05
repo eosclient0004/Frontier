@@ -146,6 +146,7 @@ public:
     void               AssignReturnToProjectBrowserCallback(std::function<void()> Callback);
     void               AssignToolDeckHostRequestCallback(ToolDeckHostRequestCallback Callback);
     void               DrainDeferredToolDeckRequests();
+    void               RequestToolDeckLevelSwitch(const LevelSelectorEntry& Entry);
     [[nodiscard]] bool QueryToolDeckLevelSwitchPending() const noexcept
     {
         return PendingToolDeckLevelSwitch.has_value() || PendingToolDeckAuthoringSwitch.has_value();

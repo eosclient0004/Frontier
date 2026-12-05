@@ -308,6 +308,12 @@ bool EditorLifecycle::EnsureFractureWorkspaceReady()
                 }
                 FractureWorkspaceHostPtr->AccessViewport().AccessToolShelf().ConfigureActiveHost(ToolDeckHostSurface::Fracture);
             });
+        FractureWorkspaceHostPtr->AccessViewport().AccessLevelSelector().ConfigureChosenCallback(
+            [this](const LevelSelectorEntry& Entry)
+            {
+                RequestToolDeckLevelSwitch(Entry);
+            });
+        RefreshToolDeckLevelEntries();
         if (StartupConfig.VulkanDevice != nullptr && StartupConfig.VulkanDevice->Ready() &&
             !StartupConfig.CompiledShaderDirectory.empty())
         {
@@ -955,7 +961,20 @@ void EditorLifecycle::RefreshToolDeckLevelEntries()
     }
 
     Entries.push_back({ "New level", "Project level creation is not yet available", LevelSelectorKind::DisabledEntry, 0u, {}, "FilePlus2", true });
-    Panes->Viewport.AccessLevelSelector().ConfigureEntries(std::move(Entries), ActiveIndex);
+    Panes->Viewport.AccessLevelSelector().ConfigureEntries(Entries, ActiveIndex);
+    if (FractureWorkspaceHostPtr)
+    {
+        FractureWorkspaceHostPtr->AccessViewport().AccessLevelSelector().ConfigureEntries(std::move(Entries), ActiveIndex);
+    }
+}
+
+void EditorLifecycle::RequestToolDeckLevelSwitch(const LevelSelectorEntry& Entry)
+{
+    if (!Entry.Disabled)
+    {
+        PendingToolDeckLevelSwitch = Entry;
+        ++DeferredLevelSwitchCount;
+    }
 }
 
 void EditorLifecycle::ExecuteLevelSelection(const LevelSelectorEntry& Entry)

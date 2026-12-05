@@ -621,11 +621,13 @@ void ToolShelf::ProcessGlobalShortcuts(const PaneInputReading& Input, bool TextE
     }
 
     // Single-key / Ctrl+ tool shortcuts of the active workspace (ToolDeck.jsx Press handler).
-    if (Input.AltHeld || Input.TypedUtf8.empty())
+    if (Input.AltHeld)
     {
         return;
     }
-    std::string Pressed = Input.ControlHeld ? "Ctrl+" : "";
+    const bool ShiftDigitChord = Input.ShiftHeld && !Input.ControlHeld &&
+        Input.TypedUtf8.size() == 1u && Input.TypedUtf8[0] >= '0' && Input.TypedUtf8[0] <= '9';
+    std::string Pressed = Input.ControlHeld ? "Ctrl+" : (ShiftDigitChord ? "Shift+" : "");
     for (const char Ch : Input.TypedUtf8)
     {
         if (Ch == ' ')
@@ -634,12 +636,28 @@ void ToolShelf::ProcessGlobalShortcuts(const PaneInputReading& Input, bool TextE
         }
         else if (static_cast<unsigned char>(Ch) >= 32u && Ch != '`')
         {
+            if (Input.ShiftHeld && Ch >= 'a' && Ch <= 'z')
+            {
+                continue; // Shift+letter produces uppercase TypedUtf8; plain letter tools own it.
+            }
             Pressed += static_cast<char>(std::toupper(static_cast<unsigned char>(Ch)));
         }
     }
     if (Input.DeletePressed)
     {
         Pressed = Input.ControlHeld ? "Ctrl+Del" : "Del";
+    }
+    else if (Input.TabPressed && !Input.ControlHeld)
+    {
+        Pressed = "Tab";
+    }
+    else if (Input.ShortcutUndo)
+    {
+        Pressed = "Ctrl+Z";
+    }
+    else if (Input.ShortcutRedo)
+    {
+        Pressed = "Ctrl+Shift+Z";
     }
     if (Pressed.empty() || Pressed == "Ctrl+")
     {

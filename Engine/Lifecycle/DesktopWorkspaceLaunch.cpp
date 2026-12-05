@@ -714,8 +714,9 @@ int LaunchDesktopWorkspace(
 
     struct ToolDeckHostSwitchRequest
     {
-        ToolDeckHostSurface Surface     = ToolDeckHostSurface::None;
-        std::string         WorkspaceKey {};
+        ToolDeckHostSurface               Surface      = ToolDeckHostSurface::None;
+        std::string                       WorkspaceKey {};
+        std::optional<LevelSelectorEntry> LevelRequest {};
     };
     ToolShelf                              StandaloneDeck             {};
     std::optional<ToolDeckHostSwitchRequest> PendingToolDeckHostSwitch {};
@@ -1156,7 +1157,22 @@ int LaunchDesktopWorkspace(
                 {
                     if (Surface != ToolDeckHostSurface::None)
                     {
-                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key };
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key, {} };
+                    }
+                });
+            std::vector<LevelSelectorEntry> StandaloneLevels {
+                { "Showcase Gallery", "Vehicle & Clear Sky", LevelSelectorKind::BuiltinShowcase, 0u, {}, "Box", false },
+                { "Blank Plane Sky", "Ground Plane & Clear Sky", LevelSelectorKind::BuiltinBlank, 0u, {}, "Square", false },
+                { "Apocalyptic City", "Procedural ruined warzone racing level", LevelSelectorKind::BuiltinCity, 0u, {}, "Flame", false },
+                { "New level", "Project level creation is not yet available", LevelSelectorKind::DisabledEntry, 0u, {}, "FilePlus2", true },
+            };
+            FractureHostPtr->AccessViewport().AccessLevelSelector().ConfigureEntries(StandaloneLevels, 0u);
+            FractureHostPtr->AccessViewport().AccessLevelSelector().ConfigureChosenCallback(
+                [&](const LevelSelectorEntry& Entry)
+                {
+                    if (!Entry.Disabled)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ ToolDeckHostSurface::WorldEditor, "Scene", Entry };
                     }
                 });
             FractureHostReady = true;
@@ -1303,6 +1319,10 @@ int LaunchDesktopWorkspace(
         }
         if (Target == ToolDeckHostSurface::WorldEditor)
         {
+            if (Request.LevelRequest.has_value() && EditorLoopPtr != nullptr)
+            {
+                EditorLoopPtr->RequestToolDeckLevelSwitch(*Request.LevelRequest);
+            }
             if (EditorStackReady && EditorLoopPtr != nullptr)
             {
                 (void)EditorLoopPtr->ActivateAuthoringWorkspace(Lifecycle::EditorAuthoringWorkspace::Scene);

@@ -1,6 +1,6 @@
 # Shared Viewport Shell & Full ToolDeck Logic Wiring Plan
 
-> **Status**: Proposed (`2026-12-04`) — awaiting sign-off before engine changes.
+> **Status**: Approved & In Progress (`2026-12-04`) — all 3 decisions confirmed by user; **M1 (`dcd466f`) and M2 complete**, M3–M8 pending.
 >
 > **Problem observed**:
 > 1. In `Experimental/ProjectZeroEditor/Prototypes/ToolDeck/Preview.jsx`, **every** workspace lives inside the *same* centre viewport shell (`.pv-scene` 50 px level/exec row → `.pv-construct` 44 px row → `.pv-heading` 46 px selection title → `.td-deck` 52 px `ToolShelf` → canvas). In native Frontier, only **Scene** (`ViewportPanel`) uses that 192 px shell; **Fracture** (`FractureViewportHost`) draws its own unrelated 2-row bar, and standalone dock hosts (`UV`, `Pattern`, `Material`, `Paint`, `Bake`, `Stamp`, `Sketcher`, `ComponentEditor`) place a window-wide 52 px strip above all three docks while keeping separate private toolbars inside the viewport.
@@ -76,8 +76,8 @@ Today `DesktopWorkspaceLaunch` sets `StandaloneDeck` support query to `false` fo
 
 ## 3. Execution Milestones (commit + push after each)
 
-1. **M1 — `ViewportChromeHost` extraction (zero visual delta on Scene)**: pull Rows 1–3 out of `ViewportPanel` into `ViewportChromeHost`; `LifecycleValidation` + `WorkspacePanesValidation` confirm `CanvasTopY == 194` and identical `01-EditorLifecycleWorkspace.png`.
-2. **M2 — Fracture on shared 192 px shell**: integrated & standalone Fracture use `ViewportChromeHost` + `ToolShelf`; move Simulate/Explode/Construct/camera presets as specified in A2; add missing Fracture repo tools (`Simulate`, `Aim impact`); update `03-FractureWorkspaceActive.png`.
+1. **[DONE `dcd466f`] M1 — `ViewportChromeHost` extraction (zero visual delta on Scene)**: pull Rows 1–3 out of `ViewportPanel` into `ViewportChromeHost`; `LifecycleValidation` + `WorkspacePanesValidation` confirm `CanvasTopY == 194` and identical `01-EditorLifecycleWorkspace.png`.
+2. **[DONE] M2 — Fracture on shared 192 px shell**: integrated & standalone Fracture use `ViewportChromeHost` + `ToolShelf`; move Simulate/Explode/Construct/camera presets as specified in A2; add missing Fracture repo tools (`Simulate`, `Aim impact`); update `03-FractureWorkspaceActive.png`.
 3. **M3 — UV full 33-tool wiring**: bind all 7 groups to `UVCommandDirective` + selection/gizmo modes + 6 DEBUG channels; move UV's centre column onto `ToolDeckViewportFrame`; verify each directive enqueues the expected `UVCommandDirective`.
 4. **M4 — Paint + Bake full wiring**: bind Paint tools/layers/channels/brush studio + Bake 18 targets/presets/cage/run/export/send-to-paint (+ cooperative `stop`); centre-column shell on both hosts.
 5. **M5 — Pattern & Stamp full wiring**: bind `PatternStampToolCategory`, layer/mask/modifier/channel/colour ops and SVG/PNG/PBR exports; reconcile motif/shape rows with real native tools; centre-column shell.
@@ -92,3 +92,10 @@ Today `DesktopWorkspaceLaunch` sets `StandaloneDeck` support query to `false` fo
 1. **Fracture chrome**: OK to replace Fracture's custom 2-row top bar with the exact same 192 px 4-row chrome as Scene (keeping its bottom 60 px timeline + canvas HUD pills/legend)? *(Recommended: yes — matches `Preview.jsx`.)*
 2. **Repo vs `Decks.js` tool rows**: where `Decks.js` lists tools a native host doesn't have (e.g. Material `Wiring` if no graph editor exists, Paint `smudge/clone`), prefer **(a)** align the toolbar rows to the real native tools of that host *and* add genuinely useful missing ops, or **(b)** keep every `Decks.js` row and implement all missing ops before ungating? *(Recommended: (a) + implement high-value Scene/Bake ops.)*
 3. **Private host toolbars**: OK to collapse duplicate per-pane tool rows (UV Unwrap/Pack capsules, Pattern tool row, Paint tool strip) into the shared `ToolShelf` once two-way sync is live, keeping only non-deck strips (UDIM/layer/ribbon extras)?
+
+---
+
+## 5. Milestone Ledger
+
+- **M1 (`dcd466f`)**: `Engine/Components/Panes/ViewportChromeHost.{h,cpp}` extracted; `ViewportPanel` renders through it; `NavigationDirectiveSink` vocabulary rename; `LifecycleValidation` + `WorkspacePanesValidation` green, `CanvasTopY == 194`.
+- **M2**: `FractureViewportHost` (integrated & standalone) now renders `ViewportChromeHost` + 17-tool `ToolShelf` (`Select`, `Partition` with `simulate`, `Inspect` with `explode` + HUD chip, `Navigate`, `DEBUG`). Construct primitive sheet, Projection presets, Preview render mode, and Fracture level gallery all route through shared Row 1/Row 2 surfaces; `EditorLifecycle::RequestToolDeckLevelSwitch` mirrors Fracture level switches; `ToolShelf` Shift+digit / Tab / undo / redo chords captured in both dock and standalone hosts. `LifecycleValidation`, `WorkspacePanesValidation`, and offscreen `--world` / `--standalone-fracture` PNG smokes green; `03-FractureWorkspaceActive.png` refreshed.

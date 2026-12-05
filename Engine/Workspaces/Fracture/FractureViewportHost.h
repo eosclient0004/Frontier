@@ -12,6 +12,7 @@
 #include "Engine/Components/PixelSpace.h"
 #include "Engine/Components/Controls/ControlAppearance.h"
 #include "Engine/Components/Overlays/ToolShelf.h"
+#include "Engine/Components/Panes/ViewportChromeHost.h"
 #include "Engine/Components/Panes/WorkspaceAppearance.h"
 #include "Engine/Workspaces/Fracture/FractureViewportRenderer.h"
 #include "Engine/Workspaces/Fracture/FractureWorkspaceSession.h"
@@ -46,10 +47,15 @@ public:
     void InvalidateRenderCache() noexcept;
     [[nodiscard]] bool QueryDragCaptureActive() const noexcept
     {
-        return OrbitDragging || ExplodeSliderDrag || Deck.QueryOverlayOpen();
+        return OrbitDragging || ExplodeSliderDrag || Deck.QueryOverlayOpen() || Chrome.QueryAnyOverlayOpen() ||
+               ConstructSheetOpen || ProjectionSheetOpen || PreviewSheetOpen;
     }
     [[nodiscard]] ToolShelf& AccessToolShelf() noexcept { return Deck; }
     [[nodiscard]] const ToolShelf& InspectToolShelf() const noexcept { return Deck; }
+    [[nodiscard]] LevelSelector& AccessLevelSelector() noexcept { return Chrome.AccessLevelSelector(); }
+    [[nodiscard]] const LevelSelector& InspectLevelSelector() const noexcept { return Chrome.InspectLevelSelector(); }
+    void DismissOverlays() noexcept;
+    [[nodiscard]] bool QueryAnyOverlayOpen() const noexcept;
     [[nodiscard]] float QueryLastWellTopY() const noexcept { return LastWellTopY; }
 
     void Render(
@@ -77,13 +83,19 @@ private:
     float                     LastDragX         = 0.0f;
     float                     LastDragY         = 0.0f;
     bool                      ExplodeSliderDrag = false;
+    ViewportChromeHost        Chrome                     {};
     ToolShelf                 Deck                       {};
+    bool                      ConstructSheetOpen         = false;
+    bool                      ProjectionSheetOpen        = false;
+    bool                      PreviewSheetOpen           = false;
     ToolDeckWorkspaceRequestCallback ToolDeckWorkspaceCallback {};
     FractureWorkspaceSession* BoundSession               = nullptr;
     float                     SavedExplodeFactor         = 0.35f;
     float                     LastWellTopY               = 0.0f;
     FractureMethodMode        LastSyncedMethodMode       = FractureMethodMode::Baked;
     bool                      MethodSyncSeeded           = false;
+    bool                      LastSyncedAimingImpact     = false;
+    bool                      AimingSyncSeeded           = false;
 };
 
 } // namespace Frontier::Workspaces::Fracture

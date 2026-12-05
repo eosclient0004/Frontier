@@ -487,24 +487,33 @@ constexpr std::array<const char*, 6u> kDebug_6 = {{
     "Errors",
 }};
 
-constexpr std::array<ToolDeckToolEntry, 2u> kTools_7_0 = {{
+constexpr std::array<ToolDeckToolEntry, 3u> kTools_7_0 = {{
     { "select", "Select", "Inspect fractured cells", "Q", "MousePointer2", ToolDeckToolMode::Tool, false },
+    { "aim-impact", "Aim impact", "Arm impact reticle; click the solid to strike", "", "Zap", ToolDeckToolMode::Tool, false },
     { "orbit", "Orbit", "Drag to orbit the turntable", "", "Orbit", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 3u> kTools_7_1 = {{
+constexpr std::array<ToolDeckToolEntry, 4u> kTools_7_1 = {{
     { "baked", "Baked", "Precomputed partition cells", "", "Box", ToolDeckToolMode::Tool, false },
     { "realtime", "Realtime", "Realtime fracture partition", "", "Sparkles", ToolDeckToolMode::Tool, false },
     { "run-partition", "Run partition", "Execute fracture partition on the active specimen", "Space", "Play", ToolDeckToolMode::Command, false },
+    { "simulate", "Simulate", "Play or pause the Jolt destruction timeline", "Shift+2", "FlaskConical", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 2u> kTools_7_2 = {{
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_7_2 = {{
     { "explode", "Explode cells", "Separate cells to inspect fracture faces", "", "Move3d", ToolDeckToolMode::Toggle, false },
     { "seams", "Cell seams", "Filter Outliner to seam cells", "", "LayoutGrid", ToolDeckToolMode::Toggle, false },
+    { "wireframe", "Wireframe", "Overlay triangle edges on cells", "", "Boxes", ToolDeckToolMode::Toggle, false },
+    { "collision-shapes", "Collision shapes", "Draw Jolt convex hull / exact collider wireframes", "", "Box", ToolDeckToolMode::Toggle, false },
+    { "wavefronts", "Wavefronts", "Draw LEFM crack wavefronts and Voronoi seeds", "", "Sparkles", ToolDeckToolMode::Toggle, false },
+    { "ground-grid", "Ground grid", "Draw the Z=0 studio reference floor grid", "", "Grid2x2", ToolDeckToolMode::Toggle, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 1u> kTools_7_3 = {{
+constexpr std::array<ToolDeckToolEntry, 4u> kTools_7_3 = {{
     { "reset-view", "Reset view", "Reset turntable camera", "F", "ScanSearch", ToolDeckToolMode::Command, false },
+    { "view-top", "Top view", "Align turntable camera from above", "", "ArrowDown", ToolDeckToolMode::Command, false },
+    { "view-front", "Front view", "Align turntable camera from the front", "", "Video", ToolDeckToolMode::Command, false },
+    { "view-right", "Right view", "Align turntable camera from the right side", "", "PanelsLeftRight", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckGroupEntry, 4u> kGroups_7 = {{

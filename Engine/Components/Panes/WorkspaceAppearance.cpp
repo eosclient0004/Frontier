@@ -306,7 +306,13 @@ PaneInputReading CaptureImGuiStandaloneInput(Rectangle2D ScreenBounds, float Sca
     Reading.ShortcutFind      = Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F, false);
     Reading.ShortcutGroup     = Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_G, false);
     Reading.ShortcutDuplicate = Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false);
+    Reading.ShortcutLinked    = Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_L, false);
+    Reading.ShortcutInvert    = Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_I, false);
+    Reading.ShortcutUnwrap    = Io.KeyCtrl && !Io.KeyShift && !Io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_U, false);
     Reading.ShortcutUndo      = Io.KeyCtrl && !Io.KeyShift && !Io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Z, false);
+    Reading.ShortcutRedo      = Io.KeyCtrl && !Io.KeyAlt &&
+                                ((Io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z, false)) ||
+                                 (!Io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Y, false)));
     Reading.ToggleDiagnostics = ImGui::IsKeyPressed(ImGuiKey_F3, false);
     Reading.KeyboardFocused   = !Io.WantTextInput;
 
