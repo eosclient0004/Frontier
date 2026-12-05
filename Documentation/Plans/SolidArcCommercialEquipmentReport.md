@@ -136,8 +136,9 @@ X axis (chain-carrier vertical and single-shaft horizontal-axle patterns), takin
 | `Workbench` | `70` | `9,428` | `1800 x 751 x 1085` | 1.8 m bench, blue engineer's vice with live jaw opening, drawer bank, shelf stores |
 | `TyreCarouselRack` | `196` | `29,092` | `1560 x 1560 x 2378` | Rotating carousel, tyres upright on pegged tiers around a mast, live tier count |
 | `HighBayLight` | `9` | `2,672` | `364 x 364 x 1096` | Finned UFO pendant, opal diffuser, stem suspension, live drop |
-| `VerticalTyreCarousel` | `248` | `30,804` | `2740 x 1380 x 2600` | Rectangular portal frame, chain-driven carriers between top and bottom sprocket shafts (Vidir pattern), six three-tyre cradles, geared motor drive |
-| `HorizontalAxleTyreCarousel` | `164` | `19,624` | `2356 x 2319 x 2560` | Rectangular portal frames, one horizontal X shaft, four diagonal cradle arms with pipe cradles and limiter bars, twelve tyres captive |
+| `VerticalTyreCarousel` | `248` | `30,804` | `2740 x 1380 x 2890` | Rectangular portal frame, chain-driven carriers between top and bottom sprocket shafts (Vidir pattern), six three-tyre cradles, geared motor drive, animated `CarouselRun` loop |
+| `HorizontalAxleTyreCarousel` | `164` | `19,624` | `2356 x 2319 x 2710` | Rectangular portal frames, one horizontal X shaft, four diagonal cradle arms with pipe cradles and limiter bars, twelve tyres captive, animated `Spin` |
+| `TwoPostVehicleLift` | `98` | `9,272` | `3815 x 1779 x 3560` | Rotary-class symmetric two-post lift (SPO12 dimensions), travelling carriages, four two-stage swing arms, overhead beam, power unit; animated `LiftCycle` |
 
 Kernel note from this batch: cylinder/prism/block extrusions sweep from `Start` to `Height` (the `Height`
 argument is the end coordinate, not the length), so every builder here places frame origins at the start of

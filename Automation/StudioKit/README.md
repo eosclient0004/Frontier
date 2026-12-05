@@ -26,7 +26,7 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 | Previews | `Content/Geometry/StudioKit/Previews/*.png` | Plus `StudioKitContactSheet.png`. |
 | Rig | the same `.glb`, plus `Links` and `Clips` in the manifest | One node per joint, one keyframe track per link. |
 
-## The 84 parts
+## The 85 parts
 
 **Camera** — four 2026-generation cine bodies, each a machined block with hard chamfers, a bored locking lens
 mount and a prime that runs down inside it: `CineCameraFlagship` (ALEXA 35 class, 186 x 149 x 132 mm body —
@@ -113,7 +113,15 @@ on 5-inch casters, top drawer open on live slides with screwdrivers and a socket
 ball-peen hammer, pliers and a tape measure laid out on the mat), `Workbench` (1.8 m steel-frame bench —
 blue engineer's vice with a live jaw opening, drawer bank, crate/bottles/toolbox on the lower shelf),
 `TyreCarouselRack` (manual rotating carousel — car tyres with alloy rims and lug nuts stored upright on
-pegged tiers around a mast, live tier count), `HighBayLight` (finned UFO pendant with an opal diffuser,
+pegged tiers around a mast, live tier count), `VerticalTyreCarousel` (rectangular portal frame with
+chain-driven carriers running between top and bottom sprocket shafts — six three-tyre cradles that travel
+around the loop like a Vidir vertical), `HorizontalAxleTyreCarousel` (rectangular portal frames carrying
+one horizontal X shaft with four diagonal cradle arms — twelve tyres captive between pipe cradles and a
+limiter bar, the whole rotor turning about the horizontal axis), `TwoPostVehicleLift` (Rotary-class symmetric
+two-post vehicle lift — safety-yellow columns on anchor-bolted base plates, carriages rising on the inner faces,
+four two-stage swing arms with rubber pads, overhead beam with conduit and pulldown cables, power unit with
+motor and control buttons). All three carousels and the lift are rigged and animated in the viewer
+(`Spin`, `CarouselRun` and `LiftCycle` clips), `HighBayLight` (finned UFO pendant with an opal diffuser,
 stem suspension and safety cable, live drop).
 
 **Aircraft** — three Second World War single-seat fighters, each **rigged**, each drawn from a table of

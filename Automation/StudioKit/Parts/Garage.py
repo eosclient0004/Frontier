@@ -708,51 +708,56 @@ def BuildTyreCarouselRack():
                   (0.185, -0.080), (0.150, -0.055), (0.0, -0.055)]
     Offsets = (0.0, 24.0, 48.0, 12.0)
 
-    for Level in range(Levels):
-        Tag = 'Carousel.Tier%d.' % (Level + 1)
-        DiscTop = FirstTop + Level * Pitch
-        Offset = math.radians(Offsets[Level % len(Offsets)])
+    Kit.Joint('Rotor', (0.0, 0.0, 0.0), (0.0, 0.0, 1.0), Kind='Revolute', Limits=(-720.0, 720.0),
+              Note='all tiers spin about the mast')
+    Spin = Kit.Motion('Spin', 12.0, Note='tiers rotate one full turn, easing in and out')
+    Spin.Track('Rotor', [(0.0, 0.0), (12.0, 360.0)])
+    with Kit.On('Rotor'):
+        for Level in range(Levels):
+            Tag = 'Carousel.Tier%d.' % (Level + 1)
+            DiscTop = FirstTop + Level * Pitch
+            Offset = math.radians(Offsets[Level % len(Offsets)])
 
-        Kit.Cylinder(Tag + 'Disc', 'PowderCoatGrey', FrameAt((0.0, 0.0, DiscTop - 0.035)), 0.640, 0.035, Inner=0.0555, Segments=48)
-        Kit.Cylinder(Tag + 'Hub', 'AnodizedBlack', FrameAt((0.0, 0.0, DiscTop - 0.035)), 0.085, 0.100, Inner=0.0555, Segments=28)
+            Kit.Cylinder(Tag + 'Disc', 'PowderCoatGrey', FrameAt((0.0, 0.0, DiscTop - 0.035)), 0.640, 0.035, Inner=0.0555, Segments=48)
+            Kit.Cylinder(Tag + 'Hub', 'AnodizedBlack', FrameAt((0.0, 0.0, DiscTop - 0.035)), 0.085, 0.100, Inner=0.0555, Segments=28)
 
-        #-- retaining pegs between the tyres, ball caps on top
-        for K in range(5):
-            A = Offset + math.radians((K + 0.5) * 72.0)
-            Px, Py = RingR * math.cos(A), RingR * math.sin(A)
-            Kit.Cylinder(Tag + 'Peg%d' % K, 'MachinedAlloy', FrameAt((Px, Py, DiscTop - 0.010)), 0.016, 0.350, Segments=16)
-            Kit.Cylinder(Tag + 'PegFoot%d' % K, 'MachinedAlloy', FrameAt((Px, Py, DiscTop - 0.002)), 0.027, 0.014, Segments=18)
-            Kit.Revolve(Tag + 'PegCap%d' % K, 'MachinedAlloy', FrameAt((Px, Py, DiscTop + 0.324)),
-                        Lathe([(0.016 * math.sin(math.pi * Step / 8), 0.016 * (1.0 - math.cos(math.pi * Step / 8)))
-                               for Step in range(9)]), 16)
+            #-- retaining pegs between the tyres, ball caps on top
+            for K in range(5):
+                A = Offset + math.radians((K + 0.5) * 72.0)
+                Px, Py = RingR * math.cos(A), RingR * math.sin(A)
+                Kit.Cylinder(Tag + 'Peg%d' % K, 'MachinedAlloy', FrameAt((Px, Py, DiscTop - 0.010)), 0.016, 0.350, Segments=16)
+                Kit.Cylinder(Tag + 'PegFoot%d' % K, 'MachinedAlloy', FrameAt((Px, Py, DiscTop - 0.002)), 0.027, 0.014, Segments=18)
+                Kit.Revolve(Tag + 'PegCap%d' % K, 'MachinedAlloy', FrameAt((Px, Py, DiscTop + 0.324)),
+                            Lathe([(0.016 * math.sin(math.pi * Step / 8), 0.016 * (1.0 - math.cos(math.pi * Step / 8)))
+                                   for Step in range(9)]), 16)
 
-        #-- five wheels standing upright, faces out, each on its own radial axis
-        for K in range(5):
-            A = Offset + math.radians(K * 72.0)
-            Radial = (math.cos(A), math.sin(A), 0.0)
-            Centre = (RingR * math.cos(A), RingR * math.sin(A), DiscTop + TyreR - 0.004)
-            TF = FrameAt(Centre, Radial)
-            W = Tag + 'Tyre%d' % K
-            Kit.Revolve(W, 'GripRubber', TF, Lathe(TyreProfile), 36)
-            Kit.Revolve(W + 'Rim', 'SatinAluminium', TF, Lathe(RimProfile), 32)
-            Kit.Cylinder(W + 'Face', 'MachinedAlloy', FrameAt(TF.Place((0.0, 0.0, 0.085)), Radial), 0.165, 0.008, Segments=32)
-            Kit.Cylinder(W + 'Cap', 'AnodizedBlack', FrameAt(TF.Place((0.0, 0.0, 0.093)), Radial), 0.028, 0.006, Segments=20)
-            for Lug in range(5):
-                LA = Lug * 2.0 * math.pi / 5.0 + 0.3
-                Kit.Cylinder(W + 'Lug%d' % Lug, 'BrushedSteel',
-                             FrameAt(TF.Place((0.055 * math.cos(LA), 0.055 * math.sin(LA), 0.090)), Radial),
-                             0.011, 0.008, Segments=6)
+            #-- five wheels standing upright, faces out, each on its own radial axis
+            for K in range(5):
+                A = Offset + math.radians(K * 72.0)
+                Radial = (math.cos(A), math.sin(A), 0.0)
+                Centre = (RingR * math.cos(A), RingR * math.sin(A), DiscTop + TyreR - 0.004)
+                TF = FrameAt(Centre, Radial)
+                W = Tag + 'Tyre%d' % K
+                Kit.Revolve(W, 'GripRubber', TF, Lathe(TyreProfile), 36)
+                Kit.Revolve(W + 'Rim', 'SatinAluminium', TF, Lathe(RimProfile), 32)
+                Kit.Cylinder(W + 'Face', 'MachinedAlloy', FrameAt(TF.Place((0.0, 0.0, 0.085)), Radial), 0.165, 0.008, Segments=32)
+                Kit.Cylinder(W + 'Cap', 'AnodizedBlack', FrameAt(TF.Place((0.0, 0.0, 0.093)), Radial), 0.028, 0.006, Segments=20)
+                for Lug in range(5):
+                    LA = Lug * 2.0 * math.pi / 5.0 + 0.3
+                    Kit.Cylinder(W + 'Lug%d' % Lug, 'BrushedSteel',
+                                 FrameAt(TF.Place((0.055 * math.cos(LA), 0.055 * math.sin(LA), 0.090)), Radial),
+                                 0.011, 0.008, Segments=6)
 
-        #-- push handle on the top tier only, so the rack can be spun by hand
-        if Level == Levels - 1:
-            Hz = DiscTop + 0.030
-            Kit.Cylinder(Tag + 'Handle', 'MachinedAlloy', FrameAt((0.060, 0.0, Hz), (1.0, 0.0, 0.0)), 0.014, 0.250, Segments=16)
-            Kit.Cylinder(Tag + 'HandleGrip', 'GripRubber', FrameAt((0.170, 0.0, Hz), (1.0, 0.0, 0.0)), 0.0175, 0.150, Segments=16)
-            Kit.Revolve(Tag + 'HandleBall', 'AnodizedBlack', FrameAt((0.310, 0.0, Hz), (1.0, 0.0, 0.0)),
-                        Lathe([(0.0175 * math.sin(math.pi * Step / 10), 0.0175 * (1.0 - math.cos(math.pi * Step / 10)))
-                               for Step in range(11)]), 18)
+            #-- push handle on the top tier only, so the rack can be spun by hand
+            if Level == Levels - 1:
+                Hz = DiscTop + 0.030
+                Kit.Cylinder(Tag + 'Handle', 'MachinedAlloy', FrameAt((0.060, 0.0, Hz), (1.0, 0.0, 0.0)), 0.014, 0.250, Segments=16)
+                Kit.Cylinder(Tag + 'HandleGrip', 'GripRubber', FrameAt((0.170, 0.0, Hz), (1.0, 0.0, 0.0)), 0.0175, 0.150, Segments=16)
+                Kit.Revolve(Tag + 'HandleBall', 'AnodizedBlack', FrameAt((0.310, 0.0, Hz), (1.0, 0.0, 0.0)),
+                            Lathe([(0.0175 * math.sin(math.pi * Step / 10), 0.0175 * (1.0 - math.cos(math.pi * Step / 10)))
+                                   for Step in range(11)]), 18)
 
-        Kit.Weld(Tag + '*')
+            Kit.Weld(Tag + '*')
     return Kit
 
 
@@ -840,15 +845,15 @@ def BuildVerticalTyreCarousel():
     for Sx in (-1.0, 1.0):
         for Sy in (-1.0, 1.0):
             Tag = '%s%s' % ('L' if Sx < 0 else 'R', 'B' if Sy < 0 else 'F')
-            Kit.Block(F + 'Post' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, Sy * 0.550, 0.020)), 0.080, 0.080, 2.580, Round=0.004)
+            Kit.Block(F + 'Post' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, Sy * 0.550, 0.020)), 0.080, 0.080, 2.870, Round=0.004)
             Kit.Block(F + 'Foot' + Tag, 'GripRubber', FrameAt((Sx * 1.100, Sy * 0.550, 0.0)), 0.150, 0.150, 0.020, Round=0.003)
     for Sy in (-1.0, 1.0):
         Tag = 'B' if Sy < 0 else 'F'
-        Kit.Block(F + 'TopRailX' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.550, 2.510)), 2.280, 0.070, 0.090, Round=0.003)
+        Kit.Block(F + 'TopRailX' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.550, 2.800)), 2.280, 0.070, 0.090, Round=0.003)
         Kit.Block(F + 'BottomRailX' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.550, 0.100)), 2.280, 0.070, 0.090, Round=0.003)
     for Sx in (-1.0, 1.0):
         Tag = 'L' if Sx < 0 else 'R'
-        Kit.Block(F + 'TopRailY' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 2.510)), 0.070, 1.180, 0.090, Round=0.003)
+        Kit.Block(F + 'TopRailY' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 2.800)), 0.070, 1.180, 0.090, Round=0.003)
         Kit.Block(F + 'BottomRailY' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 0.100)), 0.070, 1.180, 0.090, Round=0.003)
         Kit.Block(F + 'MidRailY' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 1.260)), 0.070, 1.180, 0.080, Round=0.003)
         Kit.Block(F + 'BearingBeamLow' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 0.220)), 0.090, 1.180, 0.100, Round=0.003)
@@ -864,15 +869,30 @@ def BuildVerticalTyreCarousel():
     Kit.Cylinder(F + 'MotorCap', 'AnodizedBlack', FrameAt((1.540, 0.0, 2.300), (1.0, 0.0, 0.0)), 0.055, 0.025, Segments=20)
     Kit.Weld(F + '*')
 
+    #-- rig: the two sprocket shafts turn about X; each carrier hangs upright from a lift/shift pair
+    #   (prismatic Z parent, prismatic Y child) so the clip can walk it around the chain loop
+    Kit.Joint('BottomShaft', (0.0, 0.0, 0.350), (1.0, 0.0, 0.0), Kind='Revolute', Limits=(-1800.0, 1800.0),
+              Note='bottom sprocket shaft')
+    Kit.Joint('TopShaft', (0.0, 0.0, 2.300), (1.0, 0.0, 0.0), Kind='Revolute', Limits=(-1800.0, 1800.0),
+              Note='top sprocket shaft')
+    for Run in ('F', 'B'):
+        for Ci in range(3):
+            Kit.Joint('Carrier%s%dLift' % (Run, Ci), (0.0, 0.0, 0.0), (0.0, 0.0, 1.0),
+                      Kind='Prismatic', Limits=(-3.0, 3.0), Note='carrier vertical travel')
+            Kit.Joint('Carrier%s%dShift' % (Run, Ci), (0.0, 0.0, 0.0), (0.0, 1.0, 0.0),
+                      Parent='Carrier%s%dLift' % (Run, Ci), Kind='Prismatic', Limits=(-3.0, 3.0),
+                      Note='carrier front-to-back travel')
+
     #-- rotor: two sprocket shafts, four sprockets, front and back chain runs
     for Zi, Z in enumerate((0.350, 2.300)):
-        Kit.Cylinder(R + 'Shaft%d' % Zi, 'BrushedSteel', FrameAt((-1.140, 0.0, Z), (1.0, 0.0, 0.0)), 0.045, 2.280, Segments=20)
-        for Sx in (-1.0, 1.0):
-            Tag = 'L' if Sx < 0 else 'R'
-            Kit.Cylinder(R + 'Sprocket%s%d' % (Tag, Zi), 'AnodizedBlack',
-                         FrameAt((Sx * 0.950 - 0.016, 0.0, Z), (1.0, 0.0, 0.0)), 0.280, 0.032, Segments=36)
-            Kit.Cylinder(R + 'SprocketHub%s%d' % (Tag, Zi), 'MachinedAlloy',
-                         FrameAt((Sx * 0.950 - 0.028, 0.0, Z), (1.0, 0.0, 0.0)), 0.080, 0.056, Segments=20)
+        with Kit.On('BottomShaft' if Zi == 0 else 'TopShaft'):
+            Kit.Cylinder(R + 'Shaft%d' % Zi, 'BrushedSteel', FrameAt((-1.140, 0.0, Z), (1.0, 0.0, 0.0)), 0.045, 2.280, Segments=20)
+            for Sx in (-1.0, 1.0):
+                Tag = 'L' if Sx < 0 else 'R'
+                Kit.Cylinder(R + 'Sprocket%s%d' % (Tag, Zi), 'AnodizedBlack',
+                             FrameAt((Sx * 0.950 - 0.016, 0.0, Z), (1.0, 0.0, 0.0)), 0.280, 0.032, Segments=36)
+                Kit.Cylinder(R + 'SprocketHub%s%d' % (Tag, Zi), 'MachinedAlloy',
+                             FrameAt((Sx * 0.950 - 0.028, 0.0, Z), (1.0, 0.0, 0.0)), 0.080, 0.056, Segments=20)
     for Sx in (-1.0, 1.0):
         for Sy in (-1.0, 1.0):
             Tag = '%s%s' % ('L' if Sx < 0 else 'R', 'B' if Sy < 0 else 'F')
@@ -881,24 +901,65 @@ def BuildVerticalTyreCarousel():
     #-- carriers: cradle pipes tangent to the tread, top limiter bar, end brackets to the chains, three wheels
     for Run, Sg in (('F', 1.0), ('B', -1.0)):
         Yc = Sg * 0.420
-        for Ci, Zc in enumerate((0.700, 1.320, 1.940)):
-            C = R + 'Carrier%s%d.' % (Run, Ci)
-            for Pi, Dy in enumerate((-0.205, 0.205)):
-                Kit.Cylinder(C + 'Pipe%d' % Pi, 'MachinedAlloy',
-                             FrameAt((-0.940, Yc + Dy, Zc - 0.205), (1.0, 0.0, 0.0)), 0.021, 1.880, Segments=16)
-            Kit.Cylinder(C + 'Limiter', 'MachinedAlloy', FrameAt((-0.940, Yc, Zc + 0.290), (1.0, 0.0, 0.0)),
-                         0.018, 1.880, Segments=14)
-            for Sx in (-1.0, 1.0):
-                Tag = 'L' if Sx < 0 else 'R'
-                Kit.Block(C + 'Bracket' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.920, Yc, Zc - 0.250)), 0.040, 0.540, 0.360, Round=0.003)
-                Kit.Block(C + 'Cheek' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.920, Yc, Zc + 0.100)), 0.040, 0.100, 0.200, Round=0.002)
-            for Ti, Tx in enumerate((-0.570, 0.0, 0.570)):
-                _Wheel(Kit, C + 'Tyre%d' % Ti, FrameAt((Tx, Yc, Zc), (0.0, Sg, 0.0)), S)
+        for Ci, Zc in enumerate((0.900, 1.520, 2.140)):
+            with Kit.On('Carrier%s%dShift' % (Run, Ci)):
+                C = R + 'Carrier%s%d.' % (Run, Ci)
+                for Pi, Dy in enumerate((-0.205, 0.205)):
+                    Kit.Cylinder(C + 'Pipe%d' % Pi, 'MachinedAlloy',
+                                 FrameAt((-0.940, Yc + Dy, Zc - 0.205), (1.0, 0.0, 0.0)), 0.021, 1.880, Segments=16)
+                Kit.Cylinder(C + 'Limiter', 'MachinedAlloy', FrameAt((-0.940, Yc, Zc + 0.290), (1.0, 0.0, 0.0)),
+                             0.018, 1.880, Segments=14)
+                for Sx in (-1.0, 1.0):
+                    Tag = 'L' if Sx < 0 else 'R'
+                    Kit.Block(C + 'Bracket' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.920, Yc, Zc - 0.250)), 0.040, 0.540, 0.360, Round=0.003)
+                    Kit.Block(C + 'Cheek' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.920, Yc, Zc + 0.100)), 0.040, 0.100, 0.200, Round=0.002)
+                for Ti, Tx in enumerate((-0.570, 0.0, 0.570)):
+                    _Wheel(Kit, C + 'Tyre%d' % Ti, FrameAt((Tx, Yc, Zc), (0.0, Sg, 0.0)), S)
 
     Kit.Weld(R + '*')
+
+    #-- clip: every carrier rides the full chain loop once (up the front, over the top sprocket,
+    #   down the back, under the bottom), staying upright like a hanger; the shafts turn with the chain
+    RunBottom, RunTop, PathR = 0.850, 2.190, 0.420
+    Straight = RunTop - RunBottom
+    HalfTurn = math.pi * PathR
+    LoopLength = 2.0 * (Straight + HalfTurn)
+    Duration = 24.0
+    Speed = LoopLength / Duration
+
+    def PathPoint(Arc):
+        Arc = Arc % LoopLength
+        if Arc < Straight:
+            return (PathR, RunBottom + Arc)
+        Arc -= Straight
+        if Arc < HalfTurn:
+            A = math.pi * Arc / HalfTurn
+            return (PathR * math.cos(A), RunTop + PathR * math.sin(A))
+        Arc -= HalfTurn
+        if Arc < Straight:
+            return (-PathR, RunTop - Arc)
+        Arc -= Straight
+        A = math.pi + math.pi * Arc / HalfTurn
+        return (PathR * math.cos(A), RunBottom + PathR * math.sin(A))
+
+    Ride = Kit.Motion('CarouselRun', Duration, Note='carriers travel the chain loop once, sprocket shafts turning with them')
+    Samples = 26
+    ShaftKeys = [(Duration * K / Samples, math.degrees(Speed * (Duration * K / Samples) / 0.280)) for K in range(Samples + 1)]
+    Ride.Track('BottomShaft', ShaftKeys)
+    Ride.Track('TopShaft', ShaftKeys)
+    for RunTag, Sg in (('F', 1.0), ('B', -1.0)):
+        for Ci, Zc in enumerate((0.900, 1.520, 2.140)):
+            Start = (Zc - RunBottom) if Sg > 0 else (Straight + HalfTurn + (RunTop - Zc))
+            Y0, Z0 = PathPoint(Start)
+            LiftKeys, ShiftKeys = [], []
+            for K in range(Samples + 1):
+                T = Duration * K / Samples
+                Y, Z = PathPoint(Start + Speed * T)
+                LiftKeys.append((T, Z - Z0))
+                ShiftKeys.append((T, Y - Y0))
+            Ride.Track('Carrier%s%dLift' % (RunTag, Ci), LiftKeys)
+            Ride.Track('Carrier%s%dShift' % (RunTag, Ci), ShiftKeys)
     return Kit
-
-
 def BuildHorizontalAxleTyreCarousel():
     Kit = Part(
         'HorizontalAxleTyreCarousel',
@@ -907,7 +968,7 @@ def BuildHorizontalAxleTyreCarousel():
         'Horizontal-axle tyre carousel: four rotating cradle arms between rectangular portal frames.')
 
     S = 0.87
-    AxleZ = 1.300
+    AxleZ = 1.410
     F = 'Ferris.Frame.'
     R = 'Ferris.Rotor.'
 
@@ -915,49 +976,167 @@ def BuildHorizontalAxleTyreCarousel():
     for Sx in (-1.0, 1.0):
         Tag = 'L' if Sx < 0 else 'R'
         Kit.Block(F + 'FootRail' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.050, 0.0, 0.0)), 0.140, 1.500, 0.060, Round=0.003)
-        Kit.Block(F + 'TopCrossbar' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.050, 0.0, 2.470)), 0.090, 1.330, 0.090, Round=0.003)
-        Kit.Block(F + 'BearingBeam' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.050, 0.0, 1.180)), 0.100, 1.330, 0.120, Round=0.003)
+        Kit.Block(F + 'TopCrossbar' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.050, 0.0, 2.620)), 0.090, 1.330, 0.090, Round=0.003)
+        Kit.Block(F + 'BearingBeam' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.050, 0.0, 1.290)), 0.100, 1.330, 0.120, Round=0.003)
         Kit.Cylinder(F + 'Bearing' + Tag, 'AnodizedBlack', FrameAt((Sx * 1.050 - 0.040, 0.0, AxleZ), (1.0, 0.0, 0.0)),
                      0.075, 0.080, Inner=0.036, Segments=24)
         for Sy in (-1.0, 1.0):
             Kit.Block(F + 'Post%s%s' % (Tag, 'B' if Sy < 0 else 'F'), 'PowderCoatGrey',
-                      FrameAt((Sx * 1.050, Sy * 0.620, 0.060)), 0.090, 0.090, 2.500, Round=0.004)
+                      FrameAt((Sx * 1.050, Sy * 0.620, 0.060)), 0.090, 0.090, 2.650, Round=0.004)
     for Sy in (-1.0, 1.0):
         Tag = 'B' if Sy < 0 else 'F'
-        Kit.Block(F + 'TopRail' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.620, 2.470)), 2.190, 0.070, 0.090, Round=0.003)
+        Kit.Block(F + 'TopRail' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.620, 2.620)), 2.190, 0.070, 0.090, Round=0.003)
         Kit.Block(F + 'BottomRail' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.620, 0.060)), 2.190, 0.070, 0.090, Round=0.003)
     Kit.Weld(F + '*')
 
+    Kit.Joint('Rotor', (0.0, 0.0, AxleZ), (1.0, 0.0, 0.0), Kind='Revolute', Limits=(-720.0, 720.0),
+              Note='hub, arms and axle turn in the portal bearings')
+    with Kit.On('Rotor'):
     #-- rotor: shaft with end caps, bored hub tube, four diagonal cradle arms
-    Kit.Cylinder(R + 'Axle', 'BrushedSteel', FrameAt((-1.160, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.035, 2.320, Segments=20)
-    Kit.Cylinder(R + 'AxleCapR', 'AnodizedBlack', FrameAt((1.160, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.052, 0.018, Segments=20)
-    Kit.Cylinder(R + 'AxleCapL', 'AnodizedBlack', FrameAt((-1.178, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.052, 0.018, Segments=20)
-    Kit.Cylinder(R + 'Hub', 'PowderCoatGrey', FrameAt((-0.920, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.075, 1.840, Inner=0.036, Segments=28)
+        Kit.Cylinder(R + 'Axle', 'BrushedSteel', FrameAt((-1.160, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.035, 2.320, Segments=20)
+        Kit.Cylinder(R + 'AxleCapR', 'AnodizedBlack', FrameAt((1.160, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.052, 0.018, Segments=20)
+        Kit.Cylinder(R + 'AxleCapL', 'AnodizedBlack', FrameAt((-1.178, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.052, 0.018, Segments=20)
+        Kit.Cylinder(R + 'Hub', 'PowderCoatGrey', FrameAt((-0.920, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.075, 1.840, Inner=0.036, Segments=28)
 
-    Rc = 1.020
-    for Ai, Deg in enumerate((45.0, 135.0, 225.0, 315.0)):
-        Phi = math.radians(Deg)
-        Radial = (0.0, math.sin(Phi), math.cos(Phi))
-        Tang = (0.0, math.cos(Phi), -math.sin(Phi))
-        AF = Frame((0.0, 0.0, AxleZ), (1.0, 0.0, 0.0), Tang, Radial)
-        C = R + 'Arm%d.' % Ai
-        Kit.Block(C + 'Spoke', 'PowderCoatGrey', AF.ShiftedLocal((0.0, 0.0, 0.060)), 0.100, 0.070, 0.640, Round=0.004)
-        Kit.Cylinder(C + 'Crossbar', 'MachinedAlloy', FrameAt(AF.Place((-0.880, 0.0, 0.700)), (1.0, 0.0, 0.0)),
-                     0.024, 1.760, Segments=16)
-        for Sx in (-1.0, 1.0):
-            Kit.Cylinder(C + 'CrossbarBoss%s' % ('L' if Sx < 0 else 'R'), 'MachinedAlloy',
-                         FrameAt(AF.Place((Sx * 0.800 - 0.070, 0.0, 0.700)), (1.0, 0.0, 0.0)),
-                         0.050, 0.140, Segments=20)
-        for Sx in (-1.0, 1.0):
-            Kit.Block(C + 'Plate%s' % ('L' if Sx < 0 else 'R'), 'PowderCoatGrey',
-                      AF.ShiftedLocal((Sx * 0.800, 0.0, 0.660)), 0.040, 0.560, 0.700, Round=0.004)
-        for Pi, Dy in enumerate((-0.205, 0.205)):
-            Kit.Cylinder(C + 'Pipe%d' % Pi, 'MachinedAlloy', FrameAt(AF.Place((-0.820, Dy, Rc - 0.205)), (1.0, 0.0, 0.0)),
+        Rc = 1.020
+        for Ai, Deg in enumerate((45.0, 135.0, 225.0, 315.0)):
+            Phi = math.radians(Deg)
+            Radial = (0.0, math.sin(Phi), math.cos(Phi))
+            Tang = (0.0, math.cos(Phi), -math.sin(Phi))
+            AF = Frame((0.0, 0.0, AxleZ), (1.0, 0.0, 0.0), Tang, Radial)
+            C = R + 'Arm%d.' % Ai
+            Kit.Block(C + 'Spoke', 'PowderCoatGrey', AF.ShiftedLocal((0.0, 0.0, 0.060)), 0.100, 0.070, 0.640, Round=0.004)
+            Kit.Cylinder(C + 'Crossbar', 'MachinedAlloy', FrameAt(AF.Place((-0.880, 0.0, 0.700)), (1.0, 0.0, 0.0)),
+                         0.024, 1.760, Segments=16)
+            for Sx in (-1.0, 1.0):
+                Kit.Cylinder(C + 'CrossbarBoss%s' % ('L' if Sx < 0 else 'R'), 'MachinedAlloy',
+                             FrameAt(AF.Place((Sx * 0.800 - 0.070, 0.0, 0.700)), (1.0, 0.0, 0.0)),
+                             0.050, 0.140, Segments=20)
+            for Sx in (-1.0, 1.0):
+                Kit.Block(C + 'Plate%s' % ('L' if Sx < 0 else 'R'), 'PowderCoatGrey',
+                          AF.ShiftedLocal((Sx * 0.800, 0.0, 0.660)), 0.040, 0.560, 0.700, Round=0.004)
+            for Pi, Dy in enumerate((-0.205, 0.205)):
+                Kit.Cylinder(C + 'Pipe%d' % Pi, 'MachinedAlloy', FrameAt(AF.Place((-0.820, Dy, Rc - 0.205)), (1.0, 0.0, 0.0)),
+                             0.021, 1.640, Segments=16)
+            Kit.Cylinder(C + 'TopPipe', 'MachinedAlloy', FrameAt(AF.Place((-0.820, 0.0, Rc + 0.290)), (1.0, 0.0, 0.0)),
                          0.021, 1.640, Segments=16)
-        Kit.Cylinder(C + 'TopPipe', 'MachinedAlloy', FrameAt(AF.Place((-0.820, 0.0, Rc + 0.290)), (1.0, 0.0, 0.0)),
-                     0.021, 1.640, Segments=16)
-        for Ti, Tx in enumerate((-0.570, 0.0, 0.570)):
-            _Wheel(Kit, C + 'Tyre%d' % Ti, FrameAt(AF.Place((Tx, 0.0, Rc)), (1.0, 0.0, 0.0)), S)
+            for Ti, Tx in enumerate((-0.570, 0.0, 0.570)):
+                _Wheel(Kit, C + 'Tyre%d' % Ti, FrameAt(AF.Place((Tx, 0.0, Rc)), (1.0, 0.0, 0.0)), S)
 
     Kit.Weld(R + '*')
+    Spin = Kit.Motion('Spin', 14.0, Note='rotor turns one full turn about the horizontal shaft, easing in and out')
+    Spin.Track('Rotor', [(0.0, 0.0), (14.0, 360.0)])
+    return Kit
+
+
+#------------------------------------------------------------------------------------------------------------------------
+#                                                     TWO-POST VEHICLE LIFT
+#------------------------------------------------------------------------------------------------------------------------
+
+def BuildTwoPostVehicleLift():
+    Kit = Part(
+        'TwoPostVehicleLift',
+        'Two-Post Vehicle Lift',
+        'Symmetric two-post lift · swing arms on travelling carriages · overhead beam with pulldown cables',
+        'Rotary-class two-post vehicle lift: yellow columns, carriages that rise on the inner faces, four swing arms.')
+
+    F = 'Lift.Frame.'
+
+    #-- columns on base plates, overhead beam, conduit, pulldown cables, lock ladders, anchors
+    for Sx in (-1.0, 1.0):
+        Tag = 'L' if Sx < 0 else 'R'
+        Kit.Block(F + 'BasePlate' + Tag, 'CraneYellow', FrameAt((Sx * 1.605, 0.0, 0.0)), 0.580, 0.640, 0.030, Round=0.004)
+        Kit.Block(F + 'Column' + Tag, 'CraneYellow', FrameAt((Sx * 1.605, 0.0, 0.0)), 0.290, 0.360, 3.440, Round=0.006)
+        Kit.Block(F + 'LockStrip' + Tag, 'AnodizedBlack', FrameAt((Sx * 1.605, 0.185, 0.250)), 0.100, 0.015, 3.000, Round=0.002)
+        for Li, Lz in enumerate((1.550, 2.200)):
+            Kit.Block(F + 'Label%s%d' % (Tag, Li), 'PowderCoatWhite', FrameAt((Sx * 1.605, 0.181, Lz)), 0.160, 0.004, 0.220, Round=0.001)
+        Kit.Cylinder(F + 'PulldownCable' + Tag, 'BrushedSteel', FrameAt((Sx * 1.445, 0.0, 2.580), (0.0, 0.0, 1.0)), 0.011, 0.820, Segments=10)
+        Kit.Cylinder(F + 'PulldownGrip' + Tag, 'GripRubber', FrameAt((Sx * 1.445 - 0.080, 0.0, 2.600), (1.0, 0.0, 0.0)), 0.016, 0.160, Segments=12)
+        Kit.Block(F + 'Sheave' + Tag, 'CraneYellow', FrameAt((Sx * 1.460, 0.0, 3.220)), 0.160, 0.200, 0.100, Round=0.004)
+        Kit.Cylinder(F + 'ConduitDrop' + Tag, 'AnodizedBlack', FrameAt((Sx * 1.500, 0.195, 3.200), (0.0, 0.0, 1.0)), 0.018, 0.240, Segments=12)
+        Kit.Cylinder(F + 'ConduitElbow' + Tag, 'AnodizedBlack', FrameAt((Sx * 1.500, 0.135, 3.440), (0.0, 1.0, 0.0)), 0.018, 0.065, Segments=12)
+        for Bi, (Bx, By) in enumerate(((-0.220, -0.240), (-0.220, 0.240), (0.220, -0.240), (0.220, 0.240))):
+            Kit.Cylinder(F + 'AnchorShank%s%d' % (Tag, Bi), 'BrushedSteel',
+                         FrameAt((Sx * 1.605 + Bx, By, 0.030), (0.0, 0.0, 1.0)), 0.013, 0.045, Segments=10)
+            Kit.Prism(F + 'AnchorHead%s%d' % (Tag, Bi), 'AnodizedBlack',
+                      FrameAt((Sx * 1.605 + Bx, By, 0.048)), 0.023, 6, 0.018)
+    Kit.Block(F + 'OverheadBeam', 'CraneYellow', FrameAt((0.0, 0.0, 3.320)), 3.500, 0.240, 0.240, Round=0.006)
+    Kit.Cylinder(F + 'Conduit', 'AnodizedBlack', FrameAt((-1.500, 0.135, 3.440), (1.0, 0.0, 0.0)), 0.018, 3.000, Segments=12)
+
+    #-- power unit on the right column: tank box, motor, control station with buttons, hydraulic hose
+    Kit.Block(F + 'PowerUnit', 'AnodizedBlack', FrameAt((1.820, 0.0, 1.090)), 0.160, 0.340, 0.520, Round=0.006)
+    Kit.Block(F + 'MotorMount', 'AnodizedBlack', FrameAt((1.820, 0.0, 1.585)), 0.200, 0.380, 0.025, Round=0.002)
+    Kit.Cylinder(F + 'Motor', 'AnodizedBlack', FrameAt((1.820, 0.0, 1.610), (0.0, 0.0, 1.0)), 0.085, 0.300, Segments=24)
+    Kit.Cylinder(F + 'MotorCap', 'AnodizedBlack', FrameAt((1.820, 0.0, 1.910), (0.0, 0.0, 1.0)), 0.058, 0.035, Segments=20)
+    Kit.Block(F + 'ControlBox', 'AnodizedBlack', FrameAt((1.820, 0.190, 1.210)), 0.140, 0.050, 0.280, Round=0.004)
+    Kit.Cylinder(F + 'ButtonUp', 'ContainerGreen', FrameAt((1.820, 0.215, 1.420), (0.0, 1.0, 0.0)), 0.018, 0.025, Segments=14)
+    Kit.Cylinder(F + 'ButtonDown', 'SignalRed', FrameAt((1.820, 0.215, 1.300), (0.0, 1.0, 0.0)), 0.018, 0.025, Segments=14)
+    PowerCable(Kit, F + 'Hose', (1.820, 0.0, 1.090), (1.660, 0.120, 0.080), Sag=0.300, Radius=0.016, Material='CableJacket')
+    Kit.Weld(F + '*')
+
+    #-- rig: two travelling carriages (prismatic Z), four swing arms (revolute Z at their pivot pins)
+    Kit.Joint('CarriageL', (0.0, 0.0, 0.0), (0.0, 0.0, 1.0), Kind='Prismatic', Limits=(-1.000, 0.870),
+              Note='left carriage travel on the column face')
+    Kit.Joint('CarriageR', (0.0, 0.0, 0.0), (0.0, 0.0, 1.0), Kind='Prismatic', Limits=(-1.000, 0.870),
+              Note='right carriage travel on the column face')
+    Kit.Joint('ArmLF', (-1.100, 0.130, 0.0), (0.0, 0.0, 1.0), Parent='CarriageL', Kind='Revolute', Limits=(-100.0, 100.0),
+              Note='left front swing arm')
+    Kit.Joint('ArmLR', (-1.100, -0.130, 0.0), (0.0, 0.0, 1.0), Parent='CarriageL', Kind='Revolute', Limits=(-100.0, 100.0),
+              Note='left rear swing arm')
+    Kit.Joint('ArmRF', (1.100, 0.130, 0.0), (0.0, 0.0, 1.0), Parent='CarriageR', Kind='Revolute', Limits=(-100.0, 100.0),
+              Note='right front swing arm')
+    Kit.Joint('ArmRR', (1.100, -0.130, 0.0), (0.0, 0.0, 1.0), Parent='CarriageR', Kind='Revolute', Limits=(-100.0, 100.0),
+              Note='right rear swing arm')
+
+    Stow = {}
+
+    def BuildCarriage(Sx, Side):
+        Tag = 'Carriage' + Side
+        C = 'Lift.' + Tag + '.'
+        with Kit.On(Tag):
+            Kit.Block(C + 'Block', 'CraneYellow', FrameAt((Sx * 1.315, 0.0, 0.990)), 0.290, 0.330, 0.550, Round=0.005)
+            for Pi, Py in enumerate((-0.130, 0.130)):
+                Kit.Block(C + 'CheekLow%d' % Pi, 'CraneYellow', FrameAt((Sx * 1.120, Py, 0.980)), 0.140, 0.110, 0.080, Round=0.003)
+                Kit.Block(C + 'CheekHigh%d' % Pi, 'CraneYellow', FrameAt((Sx * 1.120, Py, 1.160)), 0.140, 0.110, 0.080, Round=0.003)
+                Kit.Cylinder(C + 'Pin%d' % Pi, 'BrushedSteel', FrameAt((Sx * 1.100, Py, 1.000), (0.0, 0.0, 1.0)), 0.028, 0.320, Segments=16)
+                Kit.Cylinder(C + 'PinWasherLow%d' % Pi, 'MachinedAlloy', FrameAt((Sx * 1.100, Py, 0.968), (0.0, 0.0, 1.0)), 0.046, 0.012, Segments=16)
+                Kit.Cylinder(C + 'PinWasherHigh%d' % Pi, 'MachinedAlloy', FrameAt((Sx * 1.100, Py, 1.240), (0.0, 0.0, 1.0)), 0.046, 0.012, Segments=16)
+            Kit.Cylinder(C + 'CableStub', 'CableJacket', FrameAt((Sx * 1.400, 0.0, 1.540), (0.0, 0.0, 1.0)), 0.016, 0.500, Segments=12)
+        Kit.Weld(C + '*')
+
+    def BuildArm(Name, Pivot, Post):
+        Dx, Dy = Post[0] - Pivot[0], Post[1] - Pivot[1]
+        Len = math.hypot(Dx, Dy)
+        Dx, Dy = Dx / Len, Dy / Len
+        Stow[Name] = math.degrees(math.atan2(1.0 if Pivot[1] > 0 else -1.0, 0.0) - math.atan2(Dy, Dx))
+        while Stow[Name] > 180.0:
+            Stow[Name] -= 360.0
+        while Stow[Name] < -180.0:
+            Stow[Name] += 360.0
+        AF = FrameAt((Pivot[0], Pivot[1], 0.0), (0.0, 0.0, 1.0), (Dx, Dy, 0.0))
+        C = 'Lift.' + Name + '.'
+        with Kit.On(Name):
+            Kit.Cylinder(C + 'Hub', 'CraneYellow', FrameAt(AF.Place((0.0, 0.0, 1.060)), (0.0, 0.0, 1.0)), 0.055, 0.100, Inner=0.029, Segments=24)
+            Kit.Block(C + 'Arm', 'CraneYellow', AF.ShiftedLocal((0.315, 0.0, 1.0725)), 0.560, 0.110, 0.075, Round=0.004)
+            Kit.Block(C + 'Bar', 'CraneYellow', AF.ShiftedLocal((0.690, 0.0, 1.085)), 0.420, 0.070, 0.060, Round=0.003)
+            Kit.Block(C + 'Cap', 'AnodizedBlack', AF.ShiftedLocal((0.9125, 0.0, 1.0825)), 0.025, 0.076, 0.065, Round=0.002)
+            Kit.Cylinder(C + 'Post', 'BrushedSteel', FrameAt(AF.Place((0.880, 0.0, 1.100)), (0.0, 0.0, 1.0)), 0.020, 0.075, Segments=16)
+            Kit.Cylinder(C + 'Washer', 'MachinedAlloy', FrameAt(AF.Place((0.880, 0.0, 1.175)), (0.0, 0.0, 1.0)), 0.048, 0.010, Segments=20)
+            Kit.Cylinder(C + 'Pad', 'GripRubber', FrameAt(AF.Place((0.880, 0.0, 1.185)), (0.0, 0.0, 1.0)), 0.058, 0.018, Segments=20)
+        Kit.Weld(C + '*')
+
+    BuildCarriage(-1.0, 'L')
+    BuildCarriage(1.0, 'R')
+    BuildArm('ArmLF', (-1.100, 0.130), (-0.570, 0.830))
+    BuildArm('ArmLR', (-1.100, -0.130), (-0.570, -0.830))
+    BuildArm('ArmRF', (1.100, 0.130), (0.570, 0.830))
+    BuildArm('ArmRR', (1.100, -0.130), (0.570, -0.830))
+
+    #-- clip: arms swing out from their stow, carriages rise to full height, hold, lower, arms stow again
+    Cycle = Kit.Motion('LiftCycle', 16.0, Note='swing arms out, raise to full height, hold, lower, stow arms')
+    Rise = [(0.0, -0.960), (2.400, -0.960), (7.400, 0.830), (9.600, 0.830), (14.600, -0.960), (16.0, -0.960)]
+    Cycle.Track('CarriageL', Rise)
+    Cycle.Track('CarriageR', Rise)
+    for Name, Delta in Stow.items():
+        Cycle.Track(Name, [(0.0, Delta), (1.200, Delta), (2.400, 0.0), (13.800, 0.0), (15.000, Delta), (16.0, Delta)])
     return Kit
