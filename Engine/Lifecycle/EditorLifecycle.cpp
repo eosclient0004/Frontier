@@ -523,6 +523,7 @@ bool EditorLifecycle::ActivateAuthoringWorkspace(EditorAuthoringWorkspace Worksp
         if (WorkspaceSessionPanes* Panes = Workspaces.AccessActivePanes())
         {
             ContentBrowserDrawer.SynchronizeWorkspaceTargets(&Panes->Outliner, &Panes->Inspector);
+            Panes->Viewport.AccessToolShelf().ConfigureActiveHost(ToolDeckHostSurface::WorldEditor);
         }
         ConfigureSceneContentBrowserActivationCallback();
 

@@ -10,6 +10,8 @@
 #include "Engine/Configuration/BuildConfiguration.h"
 #include "Engine/Components/Controls/ControlAppearance.h"
 #include "Engine/Components/Controls/DropdownSelector.h"
+#include "Engine/Components/Overlays/ToolDeckRepository.h"
+#include "Engine/Components/Overlays/ToolShelf.h"
 #include "Engine/Components/PixelSpace.h"
 #include "Engine/Lifecycle/EditorLifecycle.h"
 #include "Engine/Lifecycle/LifecycleSequence.h"
@@ -426,82 +428,194 @@ static_assert(
         return false;
     }
 
-    if (!VerifyCondition(MutablePanes != nullptr, "Scene session panes are available for viewport-selector input"))
+    if (!VerifyCondition(MutablePanes != nullptr, "Scene session panes are available for ToolDeck input"))
     {
         Editor.Finalize();
         ImGui::DestroyContext(Context);
         return false;
     }
 
-    constexpr Frontier::Rectangle2D SelectorViewportBounds { 0.0f, 0.0f, 960.0f, 640.0f };
-    constexpr Frontier::Rectangle2D SelectorButtonBounds  { 12.0f, 10.0f, 166.0f, 31.0f };
-    static constexpr std::array<const char*, 2u> WorkspaceOptions {{ "Scene", "Fracture" }};
-    auto RenderWorkspaceSelectorFrame = [&](float CursorX, float CursorY, bool Down, bool Pressed, bool Released)
+    Editor.PopulateShowcaseGallerySession(640u, 384u);
+    if (!VerifyCondition(
+            MutablePanes->Outliner.QueryTotalCount() > 0u,
+            "Showcase Gallery session populates Outliner entries for ToolDeck directives"))
     {
-        Io.DisplaySize = ImVec2(960.0f, 640.0f);
+        Editor.Finalize();
+        ImGui::DestroyContext(Context);
+        return false;
+    }
+
+    auto RenderViewportStep = [&](Frontier::Rectangle2D Bounds, const Frontier::PaneInputReading& Reading)
+    {
+        Frontier::ControlAppearance::ClearHoveredTooltip();
+        Io.DisplaySize = ImVec2(Bounds.Width, Bounds.Height);
         Io.DeltaTime   = 1.0f / 60.0f;
         ImGui::NewFrame();
         Frontier::PixelSpace Surface(ImGui::GetForegroundDrawList(), { 0.0f, 0.0f }, 1.0f);
-        Frontier::PaneInputReading Reading {};
-        Reading.PrimaryPointer.X        = CursorX;
-        Reading.PrimaryPointer.Y        = CursorY;
-        Reading.PrimaryPointer.Down     = Down;
-        Reading.PrimaryPointer.Pressed  = Pressed;
-        Reading.PrimaryPointer.Released = Released;
-        MutablePanes->Viewport.Render(Surface, SelectorViewportBounds, Reading, 1.0 / 60.0, &Surface);
-        const Frontier::Rectangle2D SheetBounds = Frontier::DropdownSelector::QuerySheetBounds(
-            Surface,
-            SelectorButtonBounds,
-            WorkspaceOptions.data(),
-            static_cast<uint32_t>(WorkspaceOptions.size()));
+        MutablePanes->Viewport.Render(Surface, Bounds, Reading, 1.0 / 60.0, &Surface);
         ImGui::Render();
-        return SheetBounds;
+    };
+    auto ClickViewportAt = [&](Frontier::Rectangle2D Bounds, Frontier::Point2D Target)
+    {
+        Frontier::PaneInputReading Press{};
+        Press.PrimaryPointer.X       = Target.X;
+        Press.PrimaryPointer.Y       = Target.Y;
+        Press.PrimaryPointer.Enabled = true;
+        Press.PrimaryPointer.Down    = true;
+        Press.PrimaryPointer.Pressed = true;
+        RenderViewportStep(Bounds, Press);
+
+        Frontier::PaneInputReading Release{};
+        Release.PrimaryPointer.X        = Target.X;
+        Release.PrimaryPointer.Y        = Target.Y;
+        Release.PrimaryPointer.Enabled  = true;
+        Release.PrimaryPointer.Released = true;
+        RenderViewportStep(Bounds, Release);
+    };
+    auto PulseDeckKey = [&](Frontier::Rectangle2D Bounds, Frontier::PaneInputReading Reading)
+    {
+        Reading.KeyboardFocused        = true;
+        Reading.PrimaryPointer.Enabled = false;
+        RenderViewportStep(Bounds, Reading);
+        RenderViewportStep(Bounds, {});
     };
 
-    (void)RenderWorkspaceSelectorFrame(28.0f, 24.0f, true, true, false);
+    // 1. Four-row 192px chrome + deterministic rank-fold planner.
+    constexpr Frontier::Rectangle2D WideViewportBounds { 0.0f, 0.0f, 1280.0f, 760.0f };
+    RenderViewportStep(WideViewportBounds, {});
+    const Frontier::ToolDeckWorkspaceEntry* SceneWorkspace = Frontier::ToolDeckRepository::FindWorkspace("Scene");
+    const auto WideFoldPlan  = Frontier::ToolCluster::PlanToolFolds(SceneWorkspace->Groups, 2400.0f);
+    const auto TightFoldPlan = Frontier::ToolCluster::PlanToolFolds(SceneWorkspace->Groups, 220.0f);
+    uint32_t TightFoldedCount = 0u;
+    for (uint32_t G = 0u; G < TightFoldPlan.ShownGroupCount; ++G)
+    {
+        if (TightFoldPlan.Folded[G])
+        {
+            ++TightFoldedCount;
+        }
+    }
+
+    constexpr Frontier::Rectangle2D NarrowViewportBounds { 0.0f, 0.0f, 520.0f, 640.0f };
+    RenderViewportStep(NarrowViewportBounds, {});
+    const Frontier::ToolShelfReading NarrowDeckReading = MutablePanes->Viewport.InspectToolShelf().InspectReading();
+    RenderViewportStep(WideViewportBounds, {});
+
     if (!VerifyCondition(
-            MutablePanes->Viewport.QueryWorkspaceDropdownOpen(),
-            "Clicking the Scene viewport-header selector opens workspace options"))
+            SceneWorkspace != nullptr &&
+                MutablePanes->Viewport.QueryLastCanvasTopY() == 194.0f &&
+                MutablePanes->Viewport.QueryLastCanvasPaneBounds().Y == 194.0f,
+            "ViewportPanel renders 50px scene + 44px construct + 46px heading + 52px deck = 192px chrome above canvas") ||
+        !VerifyCondition(
+            WideFoldPlan.ShownGroupCount == SceneWorkspace->Groups.size() &&
+                (TightFoldedCount > 0u || TightFoldPlan.ShownGroupCount < SceneWorkspace->Groups.size()),
+            "PlanToolFolds keeps all 7 Scene groups inline at 2400px and folds/overflows at 220px") ||
+        !VerifyCondition(
+            NarrowDeckReading.FoldedGroupCount > 0u || NarrowDeckReading.ShownGroupCount < SceneWorkspace->Groups.size(),
+            "Narrow 520px viewport folds Scene tool groups via live ToolShelf telemetry"))
     {
         Editor.Finalize();
         ImGui::DestroyContext(Context);
         return false;
     }
 
-    const Frontier::Rectangle2D WorkspaceSheetBounds =
-        RenderWorkspaceSelectorFrame(28.0f, 24.0f, false, false, true);
-    Frontier::Exhibits::SoftwareRasterCanvas SelectorCanvas(960, 640, { 14, 14, 16, 255 });
-    SelectorCanvas.RasterizeImGuiBatches(ImGui::GetDrawData());
+    // 2. Workspace capsule opens 330px picker with all 20 workspaces + 3 default pins.
+    Frontier::ToolShelf& SceneDeck = MutablePanes->Viewport.AccessToolShelf();
+    ClickViewportAt(WideViewportBounds, SceneDeck.QueryWorkspaceCapsuleBounds().Center());
+    Frontier::ToolShelfReading PickerReading = SceneDeck.InspectReading();
     if (!VerifyCondition(
-            SelectorCanvas.WritePngFile(OutputDirectory / "02-SceneWorkspaceDropdown.png"),
-            "02-SceneWorkspaceDropdown.png written with Scene and Fracture options"))
+            PickerReading.PickerOpen && PickerReading.VisiblePickerRows == 20u && PickerReading.PinnedCount == 3u,
+            "Clicking the workspace capsule opens picker with 20 workspace rows and 3 default pins"))
     {
         Editor.Finalize();
         ImGui::DestroyContext(Context);
         return false;
     }
 
-    const float FractureOptionX = WorkspaceSheetBounds.X + WorkspaceSheetBounds.Width * 0.5f;
-    const float FractureOptionY =
-        WorkspaceSheetBounds.Y +
-        2.0f * Frontier::ControlMetrics::DropdownPaddingY +
-        Frontier::ControlMetrics::DropdownOptionHeight +
-        Frontier::ControlMetrics::DropdownRowGap +
-        Frontier::ControlMetrics::DropdownOptionHeight * 0.5f;
-    (void)RenderWorkspaceSelectorFrame(FractureOptionX, FractureOptionY, true, true, false);
-    (void)RenderWorkspaceSelectorFrame(FractureOptionX, FractureOptionY, false, false, true);
-    if (!VerifyCondition(
-            Editor.QueryActiveAuthoringWorkspace() == Frontier::Lifecycle::EditorAuthoringWorkspace::Fracture &&
-                !MutablePanes->Viewport.QueryWorkspaceDropdownOpen(),
-            "Selecting Fracture from the viewport header activates the integrated Fracture workspace"))
     {
-        Editor.Finalize();
-        ImGui::DestroyContext(Context);
-        return false;
+        RenderViewportStep(WideViewportBounds, {});
+        Frontier::Exhibits::SoftwareRasterCanvas PickerCanvas(1280, 760, { 14, 14, 16, 255 });
+        PickerCanvas.RasterizeImGuiBatches(ImGui::GetDrawData());
+        if (!VerifyCondition(
+                PickerCanvas.WritePngFile(OutputDirectory / "02-ToolDeckWorkspacePicker.png"),
+                "02-ToolDeckWorkspacePicker.png written with four-row chrome and 20-row picker"))
+        {
+            Editor.Finalize();
+            ImGui::DestroyContext(Context);
+            return false;
+        }
+    }
+
+    // 3. Unhosted workspace refusal ("hair" -> Hair & fur has ToolDeckHostSurface::None).
+    {
+        Frontier::PaneInputReading TypeHair{};
+        TypeHair.TypedUtf8 = "hair";
+        PulseDeckKey(WideViewportBounds, TypeHair);
+        PickerReading = SceneDeck.InspectReading();
+        for (uint32_t Step = 0u; Step < PickerReading.VisiblePickerRows && PickerReading.CursorWorkspaceKey != "Hair"; ++Step)
+        {
+            Frontier::PaneInputReading Down{};
+            Down.ArrowDownPressed = true;
+            RenderViewportStep(WideViewportBounds, Down);
+            PickerReading = SceneDeck.InspectReading();
+        }
+        Frontier::PaneInputReading Commit{};
+        Commit.EnterPressed = true;
+        PulseDeckKey(WideViewportBounds, Commit);
+        if (!VerifyCondition(
+                PickerReading.CursorWorkspaceKey == "Hair" &&
+                    SceneDeck.InspectReading().PickerOpen &&
+                    SceneDeck.InspectReading().WorkspaceKey == "Scene",
+                "Unhosted Hair workspace row is searchable but Enter refuses activation and keeps Scene active"))
+        {
+            Editor.Finalize();
+            ImGui::DestroyContext(Context);
+            return false;
+        }
+    }
+
+    // 4. Live "frac" search + Enter queues a deferred host switch (never tears down inside ImGui draw).
+    {
+        Frontier::PaneInputReading SelectAll{};
+        SelectAll.ControlHeld = true;
+        SelectAll.ShortcutAll = true;
+        RenderViewportStep(WideViewportBounds, SelectAll);
+
+        Frontier::PaneInputReading TypeFrac{};
+        TypeFrac.TypedUtf8 = "frac";
+        PulseDeckKey(WideViewportBounds, TypeFrac);
+        PickerReading = SceneDeck.InspectReading();
+
+        Frontier::PaneInputReading Commit{};
+        Commit.EnterPressed = true;
+        RenderViewportStep(WideViewportBounds, Commit);
+        if (!VerifyCondition(
+                PickerReading.SearchText == "frac" && PickerReading.VisiblePickerRows == 1u &&
+                    PickerReading.CursorWorkspaceKey == "Fracture",
+                "Live picker search 'frac' narrows 20 workspaces to Fracture") ||
+            !VerifyCondition(
+                !SceneDeck.InspectReading().PickerOpen &&
+                    Editor.QueryActiveAuthoringWorkspace() == Frontier::Lifecycle::EditorAuthoringWorkspace::Scene &&
+                    Editor.QueryToolDeckLevelSwitchPending(),
+                "Enter on Fracture closes picker and defers workspace activation until the next lifecycle tick"))
+        {
+            Editor.Finalize();
+            ImGui::DestroyContext(Context);
+            return false;
+        }
     }
 
     Frontier::ControlAppearance::ClearHoveredTooltip();
     (void)Editor.ExecuteAuthoringTick(1.0 / 60.0);
+    if (!VerifyCondition(
+            Editor.QueryActiveAuthoringWorkspace() == Frontier::Lifecycle::EditorAuthoringWorkspace::Fracture &&
+                !Editor.QueryToolDeckLevelSwitchPending(),
+            "ExecuteAuthoringTick drains the deferred ToolDeck switch into the integrated Fracture workspace"))
+    {
+        Editor.Finalize();
+        ImGui::DestroyContext(Context);
+        return false;
+    }
+
     Io.DisplaySize = ImVec2(1440.0f, 900.0f);
     Io.DeltaTime   = 1.0f / 60.0f;
     ImGui::NewFrame();
@@ -511,7 +625,7 @@ static_assert(
     Canvas.RasterizeImGuiBatches(ImGui::GetDrawData());
     if (!VerifyCondition(
             Canvas.WritePngFile(OutputDirectory / "03-FractureWorkspaceActive.png"),
-            "03-FractureWorkspaceActive.png written after viewport-header selection"))
+            "03-FractureWorkspaceActive.png written after deferred ToolDeck switch"))
     {
         Editor.Finalize();
         ImGui::DestroyContext(Context);
@@ -526,6 +640,118 @@ static_assert(
         Editor.Finalize();
         ImGui::DestroyContext(Context);
         return false;
+    }
+
+    // 5. Global tool shortcuts (W / E) + protected primary-camera delete refusal.
+    {
+        Frontier::PaneInputReading MoveKey{};
+        MoveKey.TypedUtf8        = "w";
+        MoveKey.KeyboardFocused    = true;
+        MoveKey.PrimaryPointer.Enabled = false;
+        RenderViewportStep(WideViewportBounds, MoveKey);
+        const bool MoveConsumed =
+            SceneDeck.InspectReading().ShortcutConsumed &&
+            SceneDeck.InspectReading().ActiveToolLabel == "Move" &&
+            Editor.AccessTransformGizmo().QueryHandleFilter() == Frontier::Editor::GizmoHandleFilter::TranslateOnly;
+
+        Frontier::PaneInputReading RotateKey{};
+        RotateKey.TypedUtf8        = "e";
+        RotateKey.KeyboardFocused    = true;
+        RotateKey.PrimaryPointer.Enabled = false;
+        RenderViewportStep(WideViewportBounds, RotateKey);
+        const bool RotateConsumed =
+            SceneDeck.InspectReading().ShortcutConsumed &&
+            SceneDeck.InspectReading().ActiveToolLabel == "Rotate" &&
+            Editor.AccessTransformGizmo().QueryHandleFilter() == Frontier::Editor::GizmoHandleFilter::RotateOnly;
+
+        const Frontier::OutlinerSlotToken CameraToken = Editor.AccessShowcaseScene()->EditorCameraToken;
+        MutablePanes->Outliner.SelectSingle(CameraToken);
+        const bool DeleteBlocked = !SceneDeck.VerifyToolSupported("edit", "delete");
+        Frontier::PaneInputReading DeleteKey{};
+        DeleteKey.DeletePressed = true;
+        PulseDeckKey(WideViewportBounds, DeleteKey);
+
+        if (!VerifyCondition(MoveConsumed && RotateConsumed, "ToolShelf W / E shortcuts drive TransformGizmo TranslateOnly / RotateOnly") ||
+            !VerifyCondition(
+                DeleteBlocked && MutablePanes->Outliner.FindEntry(CameraToken) != nullptr,
+                "Protected primary editor camera refuses ToolDeck Delete and remains in the Outliner"))
+        {
+            Editor.Finalize();
+            ImGui::DestroyContext(Context);
+            return false;
+        }
+    }
+
+    // 6. LevelSelector sheet: keyboard steering, disabled 'New level' refusal, deferred level switch.
+    {
+        Frontier::LevelSelector& Levels = MutablePanes->Viewport.AccessLevelSelector();
+        RenderViewportStep(WideViewportBounds, {});
+        ClickViewportAt(WideViewportBounds, Levels.QueryButtonBounds().Center());
+        if (!VerifyCondition(
+                Levels.QueryOpen() && Levels.QueryEntryCount() == 4u && Levels.QueryActiveIndex() == 0u,
+                "Clicking the 40px level switcher opens LEVELS sheet with 3 levels + disabled New level footer"))
+        {
+            Editor.Finalize();
+            ImGui::DestroyContext(Context);
+            return false;
+        }
+
+        RenderViewportStep(WideViewportBounds, {});
+        Frontier::Exhibits::SoftwareRasterCanvas LevelCanvas(1280, 760, { 14, 14, 16, 255 });
+        LevelCanvas.RasterizeImGuiBatches(ImGui::GetDrawData());
+        if (!VerifyCondition(
+                LevelCanvas.WritePngFile(OutputDirectory / "04-LevelSelectorSheet.png"),
+                "04-LevelSelectorSheet.png written with LEVELS sheet open"))
+        {
+            Editor.Finalize();
+            ImGui::DestroyContext(Context);
+            return false;
+        }
+
+        Frontier::PaneInputReading WrapUp{};
+        WrapUp.ArrowUpPressed = true;
+        RenderViewportStep(WideViewportBounds, WrapUp);
+        Frontier::PaneInputReading Commit{};
+        Commit.EnterPressed = true;
+        RenderViewportStep(WideViewportBounds, Commit);
+        if (!VerifyCondition(
+                Levels.QueryOpen() && Levels.QueryActiveIndex() == 0u && !Editor.QueryToolDeckLevelSwitchPending(),
+                "Enter on disabled 'New level' footer refuses selection and keeps LEVELS sheet open"))
+        {
+            Editor.Finalize();
+            ImGui::DestroyContext(Context);
+            return false;
+        }
+
+        Frontier::PaneInputReading StepDown{};
+        StepDown.ArrowDownPressed = true;
+        RenderViewportStep(WideViewportBounds, StepDown); // 3 -> 0 (Showcase Gallery)
+        RenderViewportStep(WideViewportBounds, StepDown); // 0 -> 1 (Blank Plane Sky)
+        const uint32_t PreSwitchEntries = MutablePanes->Outliner.QueryTotalCount();
+        RenderViewportStep(WideViewportBounds, Commit);
+        if (!VerifyCondition(
+                !Levels.QueryOpen() && Levels.QueryKeyboardCursor() == 1 &&
+                    Editor.QueryToolDeckLevelSwitchPending() &&
+                    Editor.QueryDeferredLevelSwitchCount() == 1u &&
+                    MutablePanes->Outliner.QueryTotalCount() == PreSwitchEntries,
+                "ArrowDown + Enter on 'Blank Plane Sky' closes sheet and defers scene teardown past ImGui draw"))
+        {
+            Editor.Finalize();
+            ImGui::DestroyContext(Context);
+            return false;
+        }
+
+        (void)Editor.ExecuteAuthoringTick(1.0 / 60.0);
+        if (!VerifyCondition(
+                !Editor.QueryToolDeckLevelSwitchPending() &&
+                    Levels.QueryActiveTitle() == "Blank Plane Sky" &&
+                    MutablePanes->Outliner.QueryTotalCount() > 0u,
+                "ExecuteAuthoringTick applies deferred level switch to Blank Plane Sky and refreshes LEVELS entries"))
+        {
+            Editor.Finalize();
+            ImGui::DestroyContext(Context);
+            return false;
+        }
     }
 
     Editor.AccessContentBrowser().AccessPanel().ConfigureShelfExtent(Frontier::ContentShelfExtent::SplitHalf, true);

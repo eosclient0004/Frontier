@@ -764,8 +764,7 @@ ToolShelfResult ToolShelf::Construct(
             }
             SearchInput.TypedUtf8 = std::move(Filtered);
         }
-        SearchInput.ShortcutAll = false; // Ctrl+A is reserved for Construct in the deck
-        SearchInput.EnterPressed = false; // Enter opens the highlighted workspace row
+        SearchInput.EnterPressed = false; // Enter opens the highlighted workspace row (Construct is gated by ViewportPanel)
         WorkspaceAppearance::ForwardInputToTextBuffer(PickerSearchEditor, SearchInput, DeltaTimeSeconds);
         const std::string Needle = TrimmedLower(PickerSearchEditor.Text);
         if (Needle != LastNeedle)
