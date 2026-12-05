@@ -7,6 +7,8 @@
 #include "Engine/Components/Appearance/TypographyRepository.h"
 #include "Engine/Components/ControlCentre/ControlCentrePanel.h"
 #include "Engine/Components/Docking/WorkspaceDockContainer.h"
+#include "Engine/Components/Overlays/ToolDeckRepository.h"
+#include "Engine/Components/Panes/ToolDeckViewportFrame.h"
 #include "Engine/Components/Panes/WorkspaceAppearance.h"
 #include "Engine/Components/VectorIcons/VectorIconRepository.h"
 #include "Engine/Configuration/EngineConfiguration.h"
@@ -19,6 +21,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <string_view>
@@ -42,13 +45,25 @@ namespace
     Frontier::ControlCentrePanel&                         ControlCentre,
     const std::filesystem::path&                          TargetPngPath,
     uint32_t                                              WidthPx  = 1600u,
-    uint32_t                                              HeightPx = 980u)
+    uint32_t                                              HeightPx = 980u,
+    Frontier::Workspaces::PatternStampWorkspaceHost*      SharedShellHost = nullptr)
 {
     for (int Tick = 0; Tick < 3; ++Tick)
     {
         Io.DisplaySize = ImVec2(static_cast<float>(WidthPx), static_cast<float>(HeightPx));
         Io.DeltaTime   = 1.0f / 60.0f;
         ImGui::NewFrame();
+        if (SharedShellHost != nullptr)
+        {
+            if (!VerifyCondition(
+                    SharedShellHost->PresentSharedCentreShell(
+                        Dock.InspectCentralViewportRegion(Frontier::Components::HostWindowToken{ 0u }),
+                        1.0f, 1.0 / 60.0, false),
+                    "Shared 192px centre shell presented"))
+            {
+                return false;
+            }
+        }
         Dock.PresentWindowImGuiPanes(Frontier::Components::HostWindowToken{ 0u });
         ControlCentre.Render({ 0.0f, 0.0f, static_cast<float>(WidthPx), static_cast<float>(HeightPx) }, 1.0 / 60.0, 60.0f);
         ImGui::Render();
@@ -148,6 +163,201 @@ int main()
             }
         }
         StSess.LoadPresetByIndex(0u);
+    }
+
+
+    // 2b. M5 ToolDeck census + native directive execution + two-way shelf sync (Pattern 44 tools, Stamp 44 tools)
+    {
+        const std::filesystem::path ScratchRoot = std::filesystem::temp_directory_path() / "FrontierM5PatternStampCensus";
+        std::error_code Ec {};
+        std::filesystem::remove_all(ScratchRoot, Ec);
+        std::filesystem::create_directories(ScratchRoot, Ec);
+
+        auto RunCensus = [&](PatternStampWorkspaceHost& Host, ToolDeckHostSurface Surface, uint32_t ExpectedTools) -> bool
+        {
+            Host.ConfigureRepositoryRoot(ScratchRoot);
+            auto& Sess = Host.AccessSession();
+            const ToolDeckWorkspaceEntry* Ws = ToolDeckRepository::FindWorkspaceForHost(Surface);
+            if (!VerifyCondition(Ws != nullptr, "ToolDeck workspace entry found"))
+            {
+                return false;
+            }
+            auto MakeDir = [&](std::string_view Gk, std::string_view Tk) -> ToolDeckDirective
+            {
+                ToolDeckDirective D {};
+                D.Workspace = Ws;
+                for (const auto& G : Ws->Groups)
+                {
+                    if (Gk == G.Key)
+                    {
+                        D.Group = &G;
+                        for (const auto& T : G.Tools)
+                        {
+                            if (Tk == T.Key) { D.Tool = &T; break; }
+                        }
+                        break;
+                    }
+                }
+                return D;
+            };
+
+            uint32_t TotalTools = 0u;
+            for (const auto& G : Ws->Groups)
+            {
+                for (const auto& T : G.Tools)
+                {
+                    ++TotalTools;
+                    Sess.LoadPresetByIndex(0u);
+                    Sess.SelectLayer(Sess.Document.Layers.back().Identity);
+                    if (auto* Sel = Sess.InspectSelectedLayer()) { Sel->Locked = false; }
+                    const auto D = MakeDir(G.Key, T.Key);
+                    if (!VerifyCondition(D.Tool != nullptr, "Directive resolves tool pointer"))
+                    {
+                        return false;
+                    }
+                    const std::string_view Tk = D.Tool->Key;
+                    if (Tk == "undo" || Tk == "redo")
+                    {
+                        if (!VerifyCondition(!Host.VerifyToolDeckSupport(D), "undo/redo gated on fresh preset"))
+                        {
+                            return false;
+                        }
+                        Sess.PushUndoSnapshot();
+                        if (Tk == "redo") { (void)Sess.ApplyUndo(); }
+                        if (!VerifyCondition(Host.VerifyToolDeckSupport(D), "undo/redo supported once history exists"))
+                        {
+                            return false;
+                        }
+                    }
+                    else
+                    {
+                        Sess.AddLayer(PatternStampLayerCategory::Motif); // >=2 layers so delete/move-down are context-valid
+                        if (Tk == "move-up") { Sess.SelectLayer(Sess.Document.Layers.front().Identity); }
+                    }
+                    if (Tk != "undo" && Tk != "redo" && !VerifyCondition(Host.VerifyToolDeckSupport(D), G.Key))
+                    {
+                        std::fprintf(stderr, "[PatternStampWorkspaceUIValidation] unsupported tool %s/%s\n", G.Key, T.Key);
+                        return false;
+                    }
+                    Host.ExecuteToolDeckDirective(D);
+                }
+            }
+            if (!VerifyCondition(TotalTools == ExpectedTools, "Expected ToolDeck tool count"))
+            {
+                std::fprintf(stderr, "[PatternStampWorkspaceUIValidation] expected %u tools, got %u\n", ExpectedTools, TotalTools);
+                return false;
+            }
+
+            // Locked / folder gating
+            Sess.LoadPresetByIndex(0u);
+            Sess.AddLayer(PatternStampLayerCategory::Folder);
+            if (!VerifyCondition(!Host.VerifyToolDeckSupport(MakeDir("modifiers", "grid-array")), "Folder layer rejects modifiers"))
+            {
+                return false;
+            }
+            Sess.SelectLayer(Sess.Document.Layers.front().Identity);
+            if (auto* Sel = Sess.InspectSelectedLayer()) { Sel->Locked = true; }
+            if (!VerifyCondition(!Host.VerifyToolDeckSupport(MakeDir("modifiers", "grid-array")), "Locked layer rejects modifiers") ||
+                !VerifyCondition(!Host.VerifyToolDeckSupport(MakeDir("layers", "delete")), "Locked layer rejects delete"))
+            {
+                return false;
+            }
+            Sess.InspectSelectedLayer()->Locked = false;
+
+            // Native colour ops: swap-colours restores after two invocations; mirror restores after two; randomise changes tints; undo restores
+            const ColorRgba BeforeTintA = Sess.InspectSelectedLayer()->FillTint;
+            if (Surface == ToolDeckHostSurface::Pattern)
+            {
+                Host.ExecuteToolDeckDirective(MakeDir("colour", "randomise"));
+                if (!VerifyCondition(Sess.InspectSelectedLayer()->FillTint.Red != BeforeTintA.Red ||
+                                     Sess.InspectSelectedLayer()->FillTint.Green != BeforeTintA.Green ||
+                                     Sess.InspectSelectedLayer()->FillTint.Blue != BeforeTintA.Blue,
+                                     "randomise changes selected layer fill tint"))
+                {
+                    return false;
+                }
+                const ColorRgba PreSwapA = Sess.InspectSelectedLayer()->FillTint;
+                Host.ExecuteToolDeckDirective(MakeDir("colour", "swap-colours"));
+                Host.ExecuteToolDeckDirective(MakeDir("colour", "swap-colours"));
+                const ColorRgba RestoredA = Sess.InspectSelectedLayer()->FillTint;
+                if (!VerifyCondition(RestoredA.Red == PreSwapA.Red && RestoredA.Green == PreSwapA.Green &&
+                                     RestoredA.Blue == PreSwapA.Blue && RestoredA.Alpha == PreSwapA.Alpha,
+                                     "swap-colours twice restores exact fill tint"))
+                {
+                    return false;
+                }
+                for (const auto& L : Sess.Document.Layers)
+                {
+                    if (L.Category == PatternStampLayerCategory::Motif) { Sess.SelectLayer(L.Identity); break; }
+                }
+                PatternStampWorkspaceSession::SeedMotifCubicSubpathsIfEmpty(*Sess.InspectSelectedLayer());
+                if (!VerifyCondition(!Sess.InspectSelectedLayer()->CubicSubpaths.empty() &&
+                                     !Sess.InspectSelectedLayer()->CubicSubpaths.front().Knots.empty(),
+                                     "Motif layer seeds cubic knots"))
+                {
+                    return false;
+                }
+                const auto BeforeAnchorX = Sess.InspectSelectedLayer()->CubicSubpaths.front().Knots.front().AnchorX;
+                Host.ExecuteToolDeckDirective(MakeDir("colour", "mirror-layer"));
+                Host.ExecuteToolDeckDirective(MakeDir("colour", "mirror-layer"));
+                if (!VerifyCondition(std::fabs(Sess.InspectSelectedLayer()->CubicSubpaths.front().Knots.front().AnchorX - BeforeAnchorX) < 1.0e-3f,
+                                     "mirror-layer twice restores anchor X"))
+                {
+                    return false;
+                }
+            }
+
+            // Debug option round-trip + out-of-set channel -> -1
+            const uint32_t DebugCount = (Surface == ToolDeckHostSurface::Pattern) ? 7u : 6u;
+            for (uint32_t Ord = 0u; Ord < DebugCount; ++Ord)
+            {
+                Host.AssignToolDeckDebugOption(Ord);
+                if (!VerifyCondition(Host.QueryToolDeckDebugOptionIndex() == static_cast<int32_t>(Ord), "Debug ordinal round-trip"))
+                {
+                    return false;
+                }
+            }
+            Sess.ViewChannel = PatternStampViewChannel::Metalness;
+            if (!VerifyCondition(Host.QueryToolDeckDebugOptionIndex() == -1, "Non-pill channel reports -1 debug ordinal"))
+            {
+                return false;
+            }
+            Host.AssignToolDeckDebugOption(0u);
+
+            // Two-way shelf sync: interactor/session -> shelf & shelf toggles -> session
+            Sess.SelectExclusiveCanvasTool(PatternStampToolCategory::Pen);
+            Host.ExecuteToolDeckDirective(MakeDir("modifiers", "domain-warp"));
+            ToolShelf Shelf {};
+            Shelf.ConfigureActiveHost(Surface);
+            Host.SynchronizeToolDeckReading(Shelf);
+            if (!VerifyCondition(Shelf.InspectReading().ActiveToolLabel == "Pen", "Session Pen tool reflected on shelf") ||
+                !VerifyCondition(Shelf.InspectMemory(Ws->Key).ToggleMask != 0ull, "Modifier toggle bit reflected on shelf"))
+            {
+                return false;
+            }
+
+            // Exports produced real files under scratch root
+            bool AnyExportedFile = false;
+            for (const auto& DirEnt : std::filesystem::recursive_directory_iterator(ScratchRoot, Ec))
+            {
+                if (DirEnt.is_regular_file(Ec) && DirEnt.file_size(Ec) > 0u) { AnyExportedFile = true; break; }
+            }
+            if (!VerifyCondition(AnyExportedFile, "Export directives wrote non-empty artifacts"))
+            {
+                return false;
+            }
+            Host.ConfigureRepositoryRoot(RepoRoot);
+            return true;
+        };
+
+        PatternWorkspaceHost CensusPattern {};
+        StampWorkspaceHost   CensusStamp {};
+        if (!RunCensus(CensusPattern, ToolDeckHostSurface::Pattern, 44u) ||
+            !RunCensus(CensusStamp,   ToolDeckHostSurface::Stamp,   44u))
+        {
+            return 1;
+        }
+        std::filesystem::remove_all(ScratchRoot, Ec);
     }
 
     // Initialize Typography + ImGui runtime
@@ -331,6 +541,34 @@ int main()
             return 1;
         }
 
+        // Exhibit 26/27: Shared 192px centre shell on Pattern (private Band 1 + Band 2 folded; rulers begin at Y+192)
+        Theme.ConfigureTheme(ThemePreset::Dark);
+        Components::ConfigureImGuiWorkspaceTheme(Dock.ActiveTabMetrics(), Theme);
+        ControlCentre.AccessDraftAppearance().Theme = ThemePreset::Dark;
+        ControlCentre.ApplyDraftAppearanceImmediate();
+        ControlCentre.AccessNotificationStream().ClearPending();
+        const float PrivateCanvasTopY = PatternHost.AccessToolHeaderPane().QueryLatestCanvasLogicalRect().Y;
+        PatternHost.AccessSession().SelectExclusiveCanvasTool(PatternStampToolCategory::Select);
+        if (!CapturePatternStampWorkspacePng(
+                Io, Dock, ControlCentre, ImageDir / "26-PatternSharedShellMain.png", 1600u, 980u, &PatternHost))
+        {
+            return 1;
+        }
+        if (!VerifyCondition(PatternHost.AccessToolHeaderPane().QuerySharedChromeActive(), "Pattern pane entered shared chrome") ||
+            !VerifyCondition(PatternHost.AccessToolHeaderPane().QueryLatestCanvasLogicalRect().Y < PrivateCanvasTopY - 60.0f,
+                             "Folded private bands reclaim vertical canvas space under 192px shared shell"))
+        {
+            return 1;
+        }
+        PatternHost.AccessSession().SelectExclusiveCanvasTool(PatternStampToolCategory::Hexagon);
+        PatternHost.AssignToolDeckDebugOption(1u); // Seamless 2x2
+        if (!CapturePatternStampWorkspacePng(
+                Io, Dock, ControlCentre, ImageDir / "27-PatternSharedShellSeamless2x2.png", 1600u, 980u, &PatternHost))
+        {
+            return 1;
+        }
+        PatternHost.EnableSharedChromeForViewports(false);
+
         Dock.Finalize();
     }
 
@@ -363,6 +601,20 @@ int main()
         {
             return 1;
         }
+
+        // Exhibit 28/29: Shared 192px centre shell on Stamp (Finish directive + Height relief channel isolate)
+        if (!CapturePatternStampWorkspacePng(
+                Io, Dock, ControlCentre, ImageDir / "28-StampSharedShellMain.png", 1600u, 980u, &StampHost))
+        {
+            return 1;
+        }
+        StampHost.AssignToolDeckDebugOption(2u); // Height relief
+        if (!CapturePatternStampWorkspacePng(
+                Io, Dock, ControlCentre, ImageDir / "29-StampSharedShellHeightRelief.png", 1600u, 980u, &StampHost))
+        {
+            return 1;
+        }
+        StampHost.EnableSharedChromeForViewports(false);
         Dock.Finalize();
     }
 
