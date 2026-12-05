@@ -6,6 +6,7 @@
 
 #include "Engine/Components/ContentBrowser/ContentBrowserPanel.h"
 #include "Engine/Components/Docking/WorkspaceDockContainer.h"
+#include "Engine/Components/Panes/ToolDeckViewportFrame.h"
 #include "Engine/Configuration/BuildConfiguration.h"
 #include "Engine/Configuration/EngineConfiguration.h"
 #include "Engine/Workspaces/Texturing/TexturePaintInspectorPane.h"
@@ -19,6 +20,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string>
 
 namespace Frontier::Workspaces
 {
@@ -59,7 +61,48 @@ public:
 
     [[nodiscard]] uint32_t QueryRegisteredTabCount() const noexcept { return RegisteredTabCount; }
 
+    //--------------------------------------------------------------------------------------------------------------------
+    // Shared ToolDeck bridge (M4)
+    //--------------------------------------------------------------------------------------------------------------------
+    [[nodiscard]] bool VerifyToolDeckSupport(const ToolDeckDirective& Directive) const noexcept;
+    void               ExecuteToolDeckDirective(const ToolDeckDirective& Directive);
+    void               SynchronizeToolDeckReading(ToolShelf& Deck);
+    void               AssignToolDeckDebugOption(uint32_t OptionIndex);
+
+    void ConfigureToolDeckWorkspaceSwitchSink(ToolDeckViewportFrame::WorkspaceSwitchSink Sink);
+    void ConfigureProjectReturnSink(ToolDeckViewportFrame::ProjectReturnSink Sink);
+    [[nodiscard]] bool PresentSharedCentreShell(
+        const Components::CentralViewportRegionReading& CentralRegion,
+        float                                           HostUiScale,
+        double                                          DeltaTimeSeconds,
+        bool                                            ExternalBlocking);
+
+    [[nodiscard]] ToolDeckViewportFrame&       AccessToolDeckFrame() noexcept       { return DeckFrame; }
+    [[nodiscard]] const ToolDeckViewportFrame& InspectToolDeckFrame() const noexcept { return DeckFrame; }
+    void EnableSharedChromeForViewports(bool Enable) noexcept;
+
 private:
+    enum class ChromeSheetKind : uint8_t
+    {
+        None       = 0u,
+        Document   = 1u,
+        Layout     = 2u,
+        Channels   = 3u,
+    };
+
+    void OpenExclusiveChromeSheet(ChromeSheetKind Sheet) noexcept;
+    void PopulateChromeContext(ViewportChromeContext& Context);
+    void HandleChromeResult(const ViewportChromeResult& Result);
+    void PresentChromeOverlays(PixelSpace& OverlaySurface, Rectangle2D PaneBounds, const PaneInputReading& Input, std::vector<Rectangle2D>& OutShieldBounds);
+    void PresentRow1Accessories(PixelSpace& Surface, Rectangle2D RowBounds, const PaneInputReading& Input, std::vector<Rectangle2D>& OutShieldBounds);
+    void RefreshPaintStudyEntries();
+
+    ToolDeckViewportFrame              DeckFrame            {};
+    ChromeSheetKind                    ActiveChromeSheet    = ChromeSheetKind::None;
+    ViewportChromeResult               LastChromeResult     {};
+    std::string                        LastPushedExclusiveTool {};
+    int32_t                            LastSyncedDebugOrdinal = -1;
+    PaintStudyAsset                    CachedStudyEntryKey  = PaintStudyAsset::Count;
     TexturePaintSession               Session            {};
     TexturePaintLayerStackPane        LayerStackPane     {};
     TexturePaintViewportPane          ViewportPane       {};
