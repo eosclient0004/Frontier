@@ -7,6 +7,7 @@
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherDocumentCodec.h"
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherScene.h"
 #include "Engine/Workspaces/ParametricSketcher/Document/SolidArcTrafficCones.h"
+#include "Exhibits/ParametricSketcher/TrafficConePreviewRenderer.h"
 
 #include <algorithm>
 #include <array>
@@ -295,6 +296,16 @@ int main()
     if (!Verify(ComparisonScene.Refusal.empty() && !ComparisonScene.Corners.empty() &&
                 ComparisonScene.Bodies.size() == ExpectedBodyCount,
                 "comparison assembly creates a CPU scene with all separate bodies")) return 1;
+
+    std::string PreviewDiagnostic;
+    const std::filesystem::path HeroPath = ImageDir / "TrafficConeHero.png";
+    if (!Verify(WriteSolidArcTrafficConeComparisonPng(ComparisonScene, Comparison, Cones,
+                                                       HeroPath, PreviewDiagnostic),
+                "rasterize the actual comparison CAD mesh into TrafficConeHero.png"))
+    {
+        std::fprintf(stderr, "  preview refusal: %s\n", PreviewDiagnostic.c_str());
+        return 1;
+    }
 
     const SketcherDocumentFile ParsedComparison = DecodeSketcherDocument(EncodeSketcherDocument(Comparison));
     if (!Verify(ParsedComparison.Refusal.empty() && ParsedComparison.Tree.Parameters.size() == Comparison.Tree.Parameters.size() &&
