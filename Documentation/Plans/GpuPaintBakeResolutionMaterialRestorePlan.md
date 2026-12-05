@@ -1,6 +1,8 @@
 # GPU Texture Paint, Bake Resolution Cap Lift & HTML UI / Dynamic Material Restore Plan
 
-> **Status**: ✅ **Approved Plan (`2026-12-04`) — all 4 decisions confirmed by user (§7); zero C++ / Slang / CMake code changes made in this planning step. Next implementation milestone on go-ahead: C1.**
+> **Status**: ⏸️ **Approved Subject to Phase 0 Prerequisite (`2026-12-04`) — all 4 decisions confirmed by user (§7), but user directed that `UnifiedViewportWorkspaceLayerPlan.md` (`U1..U6`: ONE shared 3D viewport, Sketcher/UV on shared scene geometry in MatCap with PBR toggle, Outliner Workspace Layers + revision-safe Surfel GI) ships BEFORE C1. Zero code changes made in planning.**
+>
+> **Phase 0 Re-Scope Override**: (1) **Track A** no longer builds `PaintSpecimenShadeCompute.slang` — the **unified world render sequence** (`OpenPbrDirect` / `SurfelGi` / `MatCap`) is the 3D preview, and `GpuPaintLayerRasterizer` + `PaintDabSplatCompute` attach per **scene entity in the active Paint layer** (never a standalone teapot scene); (2) **Track B** bakes low/high surfaces from **active Bake layer entities** (`GeometryEntitySlot` / linked high-detail B-rep layer); (3) **Track C** edits live entity materials in the **active Material layer** inside the single shared viewport, C4's GI/Path-Tracer toggles switch the shared `WorldRenderEngine`, and basic SceneWorld dynamic attachment lands earlier in **U4**.
 > **Base Branch**: `arena/5d16e540-frontier` @ `e214411` (Shared Viewport Shell & ToolDeck plan **M1–M8 complete**: `ToolDeckDirectiveValidation` **329 tools = 296 Verified + 33 honest Gated + 0 Noop**, exit 0).
 > **HTML Reference Pin**: `unassignedinbox/Frontier` @ `1828eae92c`, `Experimental/TextureStudio/` (`Engine/{GpuPaintEngine,TexturePaintEngine,WebGpuCompute,GpuBakeEngine}.js`, `Engine/Materials/{animatedVfxCatalog,animatedVfxKernels,FieldSpecification,FieldProjection}.js`, `Workspaces/{TexturePaintWorkspace,BakingWorkspace,MaterialWorkspace}.js`, `TextureStudioValidation.mjs`). Secondary editor chrome reference: `eosclient0001-rgb/Frontier` `arena/d929ef36-frontier` @ `2fd4c624` (`Experimental/ProjectZeroEditor/`, see `ExperimentalEditorUiPortPlan.md`).
 > **Vocabulary Compliance**: Every **new** proposed identifier, file, and directory below obeys `Documentation/BannedWordsVocabulary.md` (`map`, `cache`, `config`, `mesh`, `menu`, `frame`, `state`, `value`, `flag`, `stage`, `pass`, `pipeline`, `studio`, `recipe`, `snapshot`, `data`, `node`, `card`, `badge`, `bridge`, `commit`, `compose`/`composite`, `kernel`, `graph`, `and` inside filenames/identifiers, and `Is*`/`Has*`/`Can*` prefixes are never used in new names). Existing repo identifiers are quoted verbatim only to cite exact audit locations.
@@ -43,7 +45,7 @@
 | `Engine/Shaders/Paint/PaintLayerStackResolveCompute.slang` | Bottom-to-top layer × group stacking honoring per-channel `PaintBlendMethod` (10 methods + Inherit), `ChannelOpacities`, layer opacity, mask multiply, live uncommitted stroke accumulator preview, and `ViewChannelIndex` isolate (7 DEBUG views + Normal) |
 | `Engine/Shaders/Paint/PaintHeightNormalSobelCompute.slang` | Height → tangent-space normal Sobel extraction modulated by `NormalStrength` (HTML `normalMat` parity) |
 | `Engine/Shaders/Paint/PaintUvGutterDilationCompute.slang` | +2 px (configurable) UV gutter dilation on final stacked Albedo / ORMH / extended outputs so mipmapped 3D preview never bleeds background across UV seams |
-| `Engine/Shaders/Paint/PaintSpecimenShadeCompute.slang` *(or visibility-raster reuse)* | Full OpenPBR 1.1 3D specimen shading (`OpenPbrSurfaceScattering.slang` + `StudioEnvironmentRadiance.slang` + LTC softboxes, **zero GI**) sampling the **full-resolution** stacked GPU textures with trilinear mip filtering + wireframe overlay |
+| ~~`PaintSpecimenShadeCompute.slang`~~ **RETIRED BY PHASE 0** | **Not needed**: the unified world `VulkanWorldRenderSequence` / `TieredWorldRenderSequence` (`OpenPbrDirect`, `SurfelGi`, `MatCap`) already shades registered scene entities; its material resolve is extended to sample the active Paint layer entity's full-resolution stacked GPU textures with trilinear mips + wireframe overlay |
 
 ### 2.2 Channel Packing & Memory Budget (Demand-Allocated Per Layer)
 
@@ -178,10 +180,11 @@ Restore **functional** parity, not cosmetic parity: every control that exists in
 
 ---
 
-## 5. Recommended Execution Order & Dependencies
+## 5. Recommended Execution Order & Dependencies (Phase 0 First)
 
 | Order | Milestone | Why First / Dependency |
 | :---: | :--- | :--- |
+| **0** | **`UnifiedViewportWorkspaceLayerPlan.md` U1 → U6** | **Mandatory prerequisite**: one shared 3D viewport/camera/dock, Outliner Workspace Layers + workspace access masks, Sketcher/UV MatCap (PBR toggle) on live registered geometry, all workspace adapters bound to active scene layers, revision-keyed Surfel GI patching |
 | 1 | **C1** — Register dynamic validators + live Material Inspector/KPIs + Preset 12 | Small, surgical; immediately fixes the most misleading "UI moves, pixels don't" defect and installs pixel-delta test scaffolding reused by C2–C6 |
 | 2 | **B1** — Pattern/Stamp true 4096 PNG export | Isolated 2-clamp fix + offscreen surface size; immediate user-visible correctness win with minimal risk |
 | 3 | **B2 → B3** — Sparse bake slots + Jump-Flood dilation → banded 4096/8192 | Self-contained in `GpuTextureBaker`; its UV G-buffer cue rasterization & banded readback are then **reused** by Track A (`PaintStudyCueRasterization`, GPU `send-to-paint`) |
