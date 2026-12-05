@@ -12,7 +12,7 @@
 | **[BannedWordsVocabulary.md](BannedWordsVocabulary.md)** | Canonical vocabulary blacklist, restricted exemptions, approved replacements, chronological rulings |
 | **[CodingStandards.md](CodingStandards.md)** | ISO C++20 (`cxx_std_20`), explicit prototypes, `concept`-constrained templates, 3-profile build macros |
 | **[FolderStructure.md](FolderStructure.md)** | Authoritative repository tree across `Engine/`, `EngineContent/`, `Exhibits/`, `Experimental/`, `Automation/` |
-| **[ImportantNotes.md](ImportantNotes.md)** | Hard invariants (automatic HTML parity gate, Vulkan 1.3 + Right-Hand Rule, `<= 1–5%` delta gate, ImGui 8-patch stack) |
+| **[ImportantNotes.md](ImportantNotes.md)** | Hard invariants (automatic HTML parity gate, Vulkan 1.3 + Right-Hand Rule, `<= 1–5%` delta gate, ImGui 9-patch stack) |
 | **[Tracker.md](Tracker.md)** | Active milestone roadmap across 9 registered workspaces and Phase 6 bringup status |
 | **[Backlog.md](Backlog.md)** | Deferred platform/shader items, naming-compliance refactoring, and ground-up redo queue (`SDF/GI`, `Fluid`, `ForceField`, `Particle`) |
 | **[Plans/README.md](Plans/README.md)** | Index of all architectural plans, implementation reports, `SessionNotes.md`, and `MarkdownStudioViewer.html` |

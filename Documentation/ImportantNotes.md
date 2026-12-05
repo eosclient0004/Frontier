@@ -39,9 +39,9 @@ Durable engineering rules, non-negotiable architectural invariants, and referenc
 
 ---
 
-## 🔴 3. CRUCIAL IMGUI 8-PATCH STACK INVARIANT (`PatchA`–`PatchH`) (2026-11-10)
+## 🔴 3. CRUCIAL IMGUI 9-PATCH STACK INVARIANT (`PatchA`–`PatchI`) (2026-11-10, PatchI added 2026-12-04)
 
-- `ExternalPackages/imgui` (pinned at `3bae66c735670619baf51391eba7f3d90a25d125`) **MUST** have all eight stacked patches in `Automation/Patches/` applied in exact order `A → H` via `Automation/ApplyImGuiPatches.py`:
+- `ExternalPackages/imgui` (pinned at `3bae66c735670619baf51391eba7f3d90a25d125`) **MUST** have all nine stacked patches in `Automation/Patches/` applied in exact order `A → I` via `Automation/ApplyImGuiPatches.py`:
   1. `PatchA-TrapezoidalTabs.patch`
   2. `PatchB-TabOverlapZOrder.patch`
   3. `PatchC-RoundTabButtons.patch`
@@ -50,7 +50,8 @@ Durable engineering rules, non-negotiable architectural invariants, and referenc
   6. `PatchF-TabContentInsets.patch`
   7. `PatchG-AdjacentTabAddButton.patch`
   8. `PatchH-SmoothOverscroll.patch`
-- `CMakeLists.txt` runs `python3 Automation/PrepareDependencies.py --verify` at configure time (which verifies all 8 package pins **and** all 8 ImGui patch tags) and defines `ImDrawIdx=unsigned int` on `FrontierImGui` so dense thumbnail/icon draw lists never overflow 16-bit indices.
+  9. `PatchI-LeadingTabInset.patch`
+- `CMakeLists.txt` runs `python3 Automation/PrepareDependencies.py --verify` at configure time (which verifies all 10 package pins **and** all 9 ImGui patch tags) and defines `ImDrawIdx=unsigned int` on `FrontierImGui` so dense thumbnail/icon draw lists never overflow 16-bit indices.
 - Never edit files inside `ExternalPackages/` manually; any third-party adjustment must be a reproducible script/patch in `Automation/` (such as `ApplyImGuiPatches.py` and `StageThorVG.py`).
 
 ---

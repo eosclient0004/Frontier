@@ -17,7 +17,7 @@ For identifier, file, folder, and comment naming rules enforced across the repos
 | `Documentation/` | Repository governance, `AgenticInstructions/`, `Plans/`, `FolderStructure.md`, `BannedWordsVocabulary.md`, `CodingStandards.md`, `ImportantNotes.md`, `Backlog.md`, and `Tracker.md`. |
 | `Exhibits/` | Validation executables (`*Validation`), `Images/` CPU-rendered `.png` visual snapshots, and `EditorMirror` verification targets. |
 | `Experimental/` | HTML/JS-only reference editor UIs (`ProjectZeroEditor`, `FrontierEditor`) and domain studios (`FractureEditor`, `PhotometricEditor`, `VehicleLab`, `UVEditor`, `TextureStudio`) staged for native C++20 + `.slang` conversion. |
-| `Automation/` | Dependency pinning (`Dependencies.json`), ImGui 8-patch stack (`Patches/`), `.slang` toolchain setup, Markdown Studio tooling, CMake modules, and binary packaging. |
+| `Automation/` | Dependency pinning (`Dependencies.json`), ImGui 9-patch stack (`Patches/`), `.slang` toolchain setup, Markdown Studio tooling, CMake modules, and binary packaging. |
 | `ExternalPackages/` | Checksum-verified third-party packages (`imgui`, `thorvg`, `tomlpp`, `glfw`, `vulkan-headers`, `volk`, `stb`, `JoltPhysics`, `VulkanCompute/`). Git-ignored; populated by `Automation/`. |
 | `_ClaudeScratch/` | Ignored local scratchpad and transient planning notes (excluded from version control). |
 | `Projects/` | Container for concrete user projects (such as `SampleProject/`), keeping project assets and logic isolated from engine source. |
@@ -114,7 +114,7 @@ Frontier/
 ├── Automation/                                    // Build tooling, dependency pinning, patches, and studio server
 │   ├── Dependencies.json                          // SHA-256 pinned C/C++ package manifest
 │   ├── PrepareDependencies.py                     // Checksummed package fetcher & ImGui patch runner
-│   ├── ApplyImGuiPatches.py                       // Stacked PatchA-PatchH applicator and verifier
+│   ├── ApplyImGuiPatches.py                       // Stacked PatchA-PatchI applicator and verifier
 │   ├── PrepareShaderToolchain.py                  // Slang (.slang) compiler & SwiftShader ICD fetcher
 │   ├── PrepareFonts.py                            // OFL font fetcher & PascalCase FontRepository.FontSpace builder
 │   ├── BuildMarkdownViewer.py                     // Frontier-styled Markdown Studio HTML bundle generator
@@ -125,7 +125,7 @@ Frontier/
 │   ├── ThorVGSoftware.cmake                       // Static ThorVG build definition
 │   ├── JoltPhysics.cmake                          // Deterministic x86_64/ARM64 JoltPhysics v5.6.0 definition
 │   ├── WindowsToolchain.cmake                     // Zig 0.13.0 Windows x64 cross-compile toolchain
-│   └── Patches/                                   // Mandatory 8-patch ImGui stack (PatchA through PatchH)
+│   └── Patches/                                   // Mandatory 9-patch ImGui stack (PatchA through PatchI)
 │
 ├── ExternalPackages/                              // Third-party external dependencies (git-ignored)
 │

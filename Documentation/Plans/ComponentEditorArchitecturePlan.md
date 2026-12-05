@@ -196,7 +196,7 @@ To achieve 1:1 visual parity with `Experimental/ComponentViewer/` while strictly
 
 ## 6. 1:1 HTML-to-C++ UI Parity Specification
 
-Every panel, spacing token, colour swatch, and interactive widget maps 1:1 from `Experimental/ComponentViewer/` (`Exhibits/Images/ComponentEditor/HtmlReference/*.png`) into Frontier's `PixelSpace` + ImGui 8-patch UI system (`Engine/Components/`):
+Every panel, spacing token, colour swatch, and interactive widget maps 1:1 from `Experimental/ComponentViewer/` (`Exhibits/Images/ComponentEditor/HtmlReference/*.png`) into Frontier's `PixelSpace` + ImGui 9-patch UI system (`Engine/Components/`):
 
 | Region | HTML Reference Elements | C++ UI Class & Widget Mapping |
 | :--- | :--- | :--- |
