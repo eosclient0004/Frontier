@@ -844,23 +844,30 @@ void GpuTextureBaker::TransitionImageLayout(
 //                                              SURFACE BAKING DISPATCH
 //------------------------------------------------------------------------------------------------------------------------
 
-BakeCompletionSummary GpuTextureBaker::ExecuteSurfaceBake(const SurfaceBakeExecutionSpec& Spec)
+bool GpuTextureBaker::BeginSurfaceBakeDispatch(
+    const SurfaceBakeExecutionSpec& Spec,
+    BakeCompletionSummary&          Summary,
+    VkCommandBuffer&                OutCommand,
+    uint64_t&                       OutTimelineTick)
 {
-    BakeCompletionSummary Summary {};
+    Summary        = {};
+    OutCommand     = VK_NULL_HANDLE;
+    OutTimelineTick = 0ull;
+    SurfaceTexturesReady = false;
     if (!Initialized || !Accel.Ready())
     {
         Summary.DiagnosticText = "Baker or study acceleration structure uninitialized.";
-        return Summary;
+        return false;
     }
 
     const uint32_t ResPx = std::clamp(Spec.ResolutionPx, 64u, 2048u);
     if (!EnsureSurfaceResources(ResPx))
     {
         Summary.DiagnosticText = "Failed allocating GPU surface bake targets.";
-        return Summary;
+        return false;
     }
 
-    const auto T0 = std::chrono::steady_clock::now();
+    SurfaceBakeStartTime = std::chrono::steady_clock::now();
     const BakeAccelerationEngine ActiveBackend = QueryActiveBackend(Spec.PreferComputeBvh4);
     Summary.ExecutedBackend = ActiveBackend;
 
@@ -1036,62 +1043,126 @@ BakeCompletionSummary GpuTextureBaker::ExecuteSurfaceBake(const SurfaceBakeExecu
         CurIndex = 1u - CurIndex;
     }
 
-    ActiveChannelArrayIndex = CurIndex;
-    ArrayImageBundle& FinalArr = (ActiveChannelArrayIndex == 0u) ? ChannelArrayA : ChannelArrayB;
+    PendingChannelArrayIndex = CurIndex;
+    ArrayImageBundle& FinalArr = (PendingChannelArrayIndex == 0u) ? ChannelArrayA : ChannelArrayB;
     TransitionImageLayout(Cmd, FinalArr.ImageHandle, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, SurfaceTargetCount);
 
-    const uint64_t Tick = DeviceOwner->DispatchCommandBufferAsync(Cmd);
-    if (!DeviceOwner->AwaitTimelineTick(Tick, 60000000000ull))
+    OutCommand      = Cmd;
+    OutTimelineTick = DeviceOwner->DispatchCommandBufferAsync(Cmd);
+    return (OutTimelineTick != 0ull);
+}
+
+bool GpuTextureBaker::BeginSurfaceChannelReadback(
+    uint32_t         ChannelLayer,
+    VkCommandBuffer& OutCommand,
+    uint64_t&        OutTimelineTick)
+{
+    OutCommand      = VK_NULL_HANDLE;
+    OutTimelineTick = 0ull;
+    if (!Initialized || ChannelLayer >= SurfaceTargetCount || AllocatedSurfaceResPx == 0u)
     {
-        vkQueueWaitIdle(DeviceOwner->AccessQueue());
-        DeviceOwner->FreeCommandBuffer(Cmd);
-        Summary.DiagnosticText = "GPU surface bake timed out.";
-        return Summary;
+        return false;
     }
-    DeviceOwner->FreeCommandBuffer(Cmd);
+    const uint32_t ResPx = AllocatedSurfaceResPx;
+    ArrayImageBundle& FinalArr = (PendingChannelArrayIndex == 0u) ? ChannelArrayA : ChannelArrayB;
+    VkCommandBuffer CopyCmd = DeviceOwner->BeginSingleTimeCommands();
+    VkBufferImageCopy CopyRegion {};
+    CopyRegion.imageSubresource.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
+    CopyRegion.imageSubresource.baseArrayLayer = ChannelLayer;
+    CopyRegion.imageSubresource.layerCount     = 1u;
+    CopyRegion.imageExtent                     = { ResPx, ResPx, 1u };
+    vkCmdCopyImageToBuffer(
+        CopyCmd,
+        FinalArr.ImageHandle,
+        VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        ChannelReadbackBuffer.BufferHandle,
+        1u,
+        &CopyRegion);
+    OutCommand      = CopyCmd;
+    OutTimelineTick = DeviceOwner->DispatchCommandBufferAsync(CopyCmd);
+    return (OutTimelineTick != 0ull);
+}
 
-    // 4. Readback all 17 channel layers cleanly for interactive inspection & instant PNG export
-    const uint64_t LayerBytes = static_cast<uint64_t>(ResPx) * ResPx * 4ull;
-    for (uint32_t Layer = 0u; Layer < SurfaceTargetCount; ++Layer)
+void GpuTextureBaker::CompleteSurfaceChannelReadback(uint32_t ChannelLayer) noexcept
+{
+    if (ChannelLayer >= SurfaceTargetCount || AllocatedSurfaceResPx == 0u)
     {
-        VkCommandBuffer CopyCmd = DeviceOwner->BeginSingleTimeCommands();
-        VkBufferImageCopy CopyRegion {};
-        CopyRegion.imageSubresource.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
-        CopyRegion.imageSubresource.baseArrayLayer = Layer;
-        CopyRegion.imageSubresource.layerCount     = 1u;
-        CopyRegion.imageExtent                     = { ResPx, ResPx, 1u };
-        vkCmdCopyImageToBuffer(
-            CopyCmd,
-            FinalArr.ImageHandle,
-            VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            ChannelReadbackBuffer.BufferHandle,
-            1u,
-            &CopyRegion);
-        const uint64_t CopyTick = DeviceOwner->DispatchCommandBufferAsync(CopyCmd);
-        (void)DeviceOwner->AwaitTimelineTick(CopyTick);
-        DeviceOwner->FreeCommandBuffer(CopyCmd);
-
-        CachedSurfaceChannelsRgba8[Layer].resize(static_cast<std::size_t>(LayerBytes));
-        if (ChannelReadbackBuffer.HostAddress != nullptr)
-        {
-            std::memcpy(CachedSurfaceChannelsRgba8[Layer].data(), ChannelReadbackBuffer.HostAddress, static_cast<std::size_t>(LayerBytes));
-        }
+        return;
     }
+    const std::size_t LayerBytes = static_cast<std::size_t>(AllocatedSurfaceResPx) * AllocatedSurfaceResPx * 4u;
+    CachedSurfaceChannelsRgba8[ChannelLayer].resize(LayerBytes);
+    if (ChannelReadbackBuffer.HostAddress != nullptr)
+    {
+        std::memcpy(CachedSurfaceChannelsRgba8[ChannelLayer].data(), ChannelReadbackBuffer.HostAddress, LayerBytes);
+    }
+}
 
-    // Leave active array in SHADER_READ_ONLY_OPTIMAL so 3D PBR Preview shader samples it cleanly
+void GpuTextureBaker::FinalizeSurfaceBakeReadback(BakeCompletionSummary& Summary)
+{
+    ArrayImageBundle& FinalArr = (PendingChannelArrayIndex == 0u) ? ChannelArrayA : ChannelArrayB;
     VkCommandBuffer LayoutCmd = DeviceOwner->BeginSingleTimeCommands();
     TransitionImageLayout(LayoutCmd, FinalArr.ImageHandle, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, SurfaceTargetCount);
     const uint64_t LayoutTick = DeviceOwner->DispatchCommandBufferAsync(LayoutCmd);
     (void)DeviceOwner->AwaitTimelineTick(LayoutTick);
     DeviceOwner->FreeCommandBuffer(LayoutCmd);
 
-    const auto T1 = std::chrono::steady_clock::now();
+    ActiveChannelArrayIndex  = PendingChannelArrayIndex;
+    const auto T1            = std::chrono::steady_clock::now();
     SurfaceTexturesReady     = true;
     Summary.SurfaceSucceeded = true;
-    Summary.SurfaceElapsedMs = std::chrono::duration<double, std::milli>(T1 - T0).count();
-    Summary.DiagnosticText   = (ActiveBackend == BakeAccelerationEngine::RtxHardwareRayQuery)
+    Summary.SurfaceElapsedMs = std::chrono::duration<double, std::milli>(T1 - SurfaceBakeStartTime).count();
+    Summary.DiagnosticText   = (Summary.ExecutedBackend == BakeAccelerationEngine::RtxHardwareRayQuery)
         ? "RTX RayQuery Surface Bake Complete"
         : "GTX BVH4 Compute Surface Bake Complete";
+}
+
+void GpuTextureBaker::AbortInFlightSurfaceCommand(VkCommandBuffer Command) noexcept
+{
+    if (DeviceOwner == nullptr)
+    {
+        return;
+    }
+    vkQueueWaitIdle(DeviceOwner->AccessQueue());
+    if (Command != VK_NULL_HANDLE)
+    {
+        DeviceOwner->FreeCommandBuffer(Command);
+    }
+}
+
+BakeCompletionSummary GpuTextureBaker::ExecuteSurfaceBake(const SurfaceBakeExecutionSpec& Spec)
+{
+    BakeCompletionSummary Summary {};
+    VkCommandBuffer Cmd = VK_NULL_HANDLE;
+    uint64_t Tick = 0ull;
+    if (!BeginSurfaceBakeDispatch(Spec, Summary, Cmd, Tick))
+    {
+        return Summary;
+    }
+    if (!DeviceOwner->AwaitTimelineTick(Tick, 60000000000ull))
+    {
+        AbortInFlightSurfaceCommand(Cmd);
+        Summary.DiagnosticText = "GPU surface bake timed out.";
+        return Summary;
+    }
+    DeviceOwner->FreeCommandBuffer(Cmd);
+
+    for (uint32_t Layer = 0u; Layer < SurfaceTargetCount; ++Layer)
+    {
+        if (Spec.CancelToken != nullptr && Spec.CancelToken->load(std::memory_order_relaxed))
+        {
+            break;
+        }
+        VkCommandBuffer CopyCmd = VK_NULL_HANDLE;
+        uint64_t CopyTick = 0ull;
+        if (!BeginSurfaceChannelReadback(Layer, CopyCmd, CopyTick))
+        {
+            break;
+        }
+        (void)DeviceOwner->AwaitTimelineTick(CopyTick);
+        DeviceOwner->FreeCommandBuffer(CopyCmd);
+        CompleteSurfaceChannelReadback(Layer);
+    }
+    FinalizeSurfaceBakeReadback(Summary);
     return Summary;
 }
 

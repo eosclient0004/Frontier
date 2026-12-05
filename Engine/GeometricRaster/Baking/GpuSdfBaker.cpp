@@ -452,16 +452,21 @@ void GpuSdfBaker::TransitionImageLayout(
 //                                             VOLUME SDF BAKING & SECTION
 //------------------------------------------------------------------------------------------------------------------------
 
-BakeCompletionSummary GpuSdfBaker::ExecuteVolumeSdfBake(
+bool GpuSdfBaker::BeginVolumeSdfDispatch(
     const BakingAccelerationStructure& Accel,
     const PreparedStudyPair&           Study,
-    const VolumeBakeExecutionSpec&     Spec)
+    const VolumeBakeExecutionSpec&     Spec,
+    BakeCompletionSummary&             Summary,
+    VkCommandBuffer&                   OutCommand,
+    uint64_t&                           OutTimelineTick)
 {
-    BakeCompletionSummary Summary {};
+    Summary         = {};
+    OutCommand      = VK_NULL_HANDLE;
+    OutTimelineTick = 0ull;
     if (!Initialized || !Accel.Ready())
     {
         Summary.DiagnosticText = "SDF baker or study acceleration structure uninitialized.";
-        return Summary;
+        return false;
     }
 
     const uint32_t Dim       = std::clamp(Spec.GridDim, 16u, 128u);
@@ -469,11 +474,12 @@ BakeCompletionSummary GpuSdfBaker::ExecuteVolumeSdfBake(
     if (!EnsureVolumeResources(Dim, SectionPx))
     {
         Summary.DiagnosticText = "Failed allocating GPU 3D volume SDF buffers.";
-        return Summary;
+        return false;
     }
 
-    const auto T0 = std::chrono::steady_clock::now();
+    VolumeBakeStartTime = std::chrono::steady_clock::now();
     const bool UseRtx = (!Spec.PreferComputeBvh4 && Accel.QueryHardwareAccelReady() && RtxProgramsLoaded);
+    PendingUseRtx = UseRtx;
     Summary.ExecutedBackend = UseRtx
         ? BakeAccelerationEngine::RtxHardwareRayQuery
         : BakeAccelerationEngine::GtxComputeBvh4;
@@ -588,16 +594,15 @@ BakeCompletionSummary GpuSdfBaker::ExecuteVolumeSdfBake(
     CopyRegion.imageExtent                 = { SectionPx, SectionPx, 1u };
     vkCmdCopyImageToBuffer(Cmd, SectionRgba8Image.ImageHandle, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, SectionReadbackBuffer.BufferHandle, 1u, &CopyRegion);
 
-    const uint64_t Tick = DeviceOwner->DispatchCommandBufferAsync(Cmd);
-    if (!DeviceOwner->AwaitTimelineTick(Tick, 60000000000ull))
-    {
-        vkQueueWaitIdle(DeviceOwner->AccessQueue());
-        DeviceOwner->FreeCommandBuffer(Cmd);
-        Summary.DiagnosticText = "GPU volume SDF bake timed out.";
-        return Summary;
-    }
-    DeviceOwner->FreeCommandBuffer(Cmd);
+    OutCommand      = Cmd;
+    OutTimelineTick = DeviceOwner->DispatchCommandBufferAsync(Cmd);
+    return (OutTimelineTick != 0ull);
+}
 
+void GpuSdfBaker::CompleteVolumeSdfReadback(BakeCompletionSummary& Summary)
+{
+    const uint32_t Dim       = AllocatedVolumeDim;
+    const uint32_t SectionPx = AllocatedSectionPx;
     const std::size_t VoxelCount = static_cast<std::size_t>(Dim) * Dim * Dim;
     CachedVolumeDistances.resize(VoxelCount);
     if (VolumeDistanceBuffer.HostAddress != nullptr)
@@ -614,10 +619,33 @@ BakeCompletionSummary GpuSdfBaker::ExecuteVolumeSdfBake(
 
     const auto T1 = std::chrono::steady_clock::now();
     Summary.VolumeSucceeded = true;
-    Summary.VolumeElapsedMs = std::chrono::duration<double, std::milli>(T1 - T0).count();
-    Summary.DiagnosticText  = UseRtx
+    Summary.VolumeElapsedMs = std::chrono::duration<double, std::milli>(T1 - VolumeBakeStartTime).count();
+    Summary.DiagnosticText  = PendingUseRtx
         ? "RTX RayQuery 3D SDF Bake Complete"
         : "GTX BVH4 Compute 3D SDF Bake Complete";
+}
+
+BakeCompletionSummary GpuSdfBaker::ExecuteVolumeSdfBake(
+    const BakingAccelerationStructure& Accel,
+    const PreparedStudyPair&           Study,
+    const VolumeBakeExecutionSpec&     Spec)
+{
+    BakeCompletionSummary Summary {};
+    VkCommandBuffer Cmd = VK_NULL_HANDLE;
+    uint64_t Tick = 0ull;
+    if (!BeginVolumeSdfDispatch(Accel, Study, Spec, Summary, Cmd, Tick))
+    {
+        return Summary;
+    }
+    if (!DeviceOwner->AwaitTimelineTick(Tick, 60000000000ull))
+    {
+        vkQueueWaitIdle(DeviceOwner->AccessQueue());
+        DeviceOwner->FreeCommandBuffer(Cmd);
+        Summary.DiagnosticText = "GPU volume SDF bake timed out.";
+        return Summary;
+    }
+    DeviceOwner->FreeCommandBuffer(Cmd);
+    CompleteVolumeSdfReadback(Summary);
     return Summary;
 }
 

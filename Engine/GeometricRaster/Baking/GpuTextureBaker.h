@@ -14,7 +14,9 @@
 #include "Engine/GeometricRaster/VulkanInterchange.h"
 
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <chrono>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -37,6 +39,7 @@ struct SurfaceBakeExecutionSpec
     uint32_t EdgePaddingPx           = 6u;
     uint32_t ActiveTargetBitmask     = 0xFFFFFFFFu;
     bool     PreferComputeBvh4       = false;
+    const std::atomic<bool>* CancelToken = nullptr; // [-] - Cooperative stop checked between GPU timeline slices
 };
 
 struct BakeCompletionSummary
@@ -73,6 +76,20 @@ public:
     [[nodiscard]] bool UploadStudyGeometry(const PreparedStudyPair& Study);
 
     [[nodiscard]] BakeCompletionSummary ExecuteSurfaceBake(const SurfaceBakeExecutionSpec& Spec);
+
+    // Non-blocking cooperative slices (single main-thread Vulkan queue; poll via QueryTimelineReached)
+    [[nodiscard]] bool BeginSurfaceBakeDispatch(
+        const SurfaceBakeExecutionSpec& Spec,
+        BakeCompletionSummary&          InOutSummary,
+        VkCommandBuffer&                OutCommand,
+        uint64_t&                       OutTimelineTick);
+    [[nodiscard]] bool BeginSurfaceChannelReadback(
+        uint32_t         ChannelLayer,
+        VkCommandBuffer& OutCommand,
+        uint64_t&        OutTimelineTick);
+    void               CompleteSurfaceChannelReadback(uint32_t ChannelLayer) noexcept;
+    void               FinalizeSurfaceBakeReadback(BakeCompletionSummary& InOutSummary);
+    void               AbortInFlightSurfaceCommand(VkCommandBuffer Command) noexcept;
 
     [[nodiscard]] bool ExportSurfaceChannelPng(
         uint32_t                     ChannelSlot,
@@ -194,6 +211,8 @@ private:
     uint32_t                    AllocatedSurfaceResPx   = 0u;
     uint32_t                    ActiveChannelArrayIndex = 0u;
     bool                        SurfaceTexturesReady    = false;
+    uint32_t                    PendingChannelArrayIndex = 0u;
+    std::chrono::steady_clock::time_point SurfaceBakeStartTime {};
 
     std::array<std::vector<uint8_t>, SurfaceTargetCount> CachedSurfaceChannelsRgba8 {};
 };

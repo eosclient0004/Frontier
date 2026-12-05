@@ -14,6 +14,7 @@
 #include "Engine/GeometricRaster/Baking/StudyGeometryBuilder.h"
 #include "Engine/GeometricRaster/VulkanInterchange.h"
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -61,6 +62,15 @@ public:
         const PreparedStudyPair&           Study,
         const VolumeBakeExecutionSpec&     Spec);
 
+    [[nodiscard]] bool BeginVolumeSdfDispatch(
+        const BakingAccelerationStructure& Accel,
+        const PreparedStudyPair&           Study,
+        const VolumeBakeExecutionSpec&     Spec,
+        BakeCompletionSummary&             InOutSummary,
+        VkCommandBuffer&                   OutCommand,
+        uint64_t&                          OutTimelineTick);
+    void               CompleteVolumeSdfReadback(BakeCompletionSummary& InOutSummary);
+
     [[nodiscard]] bool UpdateSdfSectionPreview(
         uint32_t SectionAxis,
         float    SectionDepthNormalized,
@@ -91,6 +101,8 @@ private:
         VkPipelineStageFlags SrcStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
         VkPipelineStageFlags DstStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT) const noexcept;
 
+    std::chrono::steady_clock::time_point VolumeBakeStartTime {};
+    bool                  PendingUseRtx               = false;
     VulkanInterchange*    DeviceOwner                 = nullptr;
     bool                  Initialized                 = false;
     bool                  RtxProgramsLoaded           = false;
