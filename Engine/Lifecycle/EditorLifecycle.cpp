@@ -3035,21 +3035,25 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
         if (ImGui::IsKeyPressed(ImGuiKey_W, false))
         {
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
+            Panes->Viewport.AccessToolShelf().SelectActiveTool("transform", "move");
             GizmoOverlayOnly = true;
         }
         else if (ImGui::IsKeyPressed(ImGuiKey_E, false))
         {
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::RotateOnly);
+            Panes->Viewport.AccessToolShelf().SelectActiveTool("transform", "rotate");
             GizmoOverlayOnly = true;
         }
         else if (ImGui::IsKeyPressed(ImGuiKey_R, false))
         {
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::ScaleOnly);
+            Panes->Viewport.AccessToolShelf().SelectActiveTool("transform", "scale");
             GizmoOverlayOnly = true;
         }
         else if (ImGui::IsKeyPressed(ImGuiKey_U, false) || ImGui::IsKeyPressed(ImGuiKey_Q, false))
         {
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
+            Panes->Viewport.AccessToolShelf().SelectActiveTool("transform", "universal");
             GizmoOverlayOnly = true;
         }
         else if (ImGui::IsKeyPressed(ImGuiKey_X, false))

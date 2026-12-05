@@ -1,6 +1,6 @@
 # ToolDeck Workspace & Level Switcher Native Parity Plan
 
-> **Status**: Active implementation (`2026-12-04`) — 1:1 native C++20 / `PixelSpace` port of `Experimental/ProjectZeroEditor/Prototypes/ToolDeck/` (`ToolDeck.jsx`, `ToolDeck.css`, `Preview.jsx` `LevelSwitcher`, `Preview.css` `.pv-scene` / `.pv-construct` / `.pv-heading`, `Decks.js`, `TyrePlugin.js`).
+> **Status**: Implemented & validated (`2026-12-04`) — 1:1 native C++20 / `PixelSpace` port of `Experimental/ProjectZeroEditor/Prototypes/ToolDeck/` (`ToolDeck.jsx`, `ToolDeck.css`, `Preview.jsx` `LevelSwitcher`, `Preview.css` `.pv-scene` / `.pv-construct` / `.pv-heading`, `Decks.js`, `TyrePlugin.js`).
 
 ## 1. Scope & Locked Decisions
 
@@ -18,7 +18,8 @@
 | Row 1 `.pv-scene` | `50 px` | `LevelSelector` 40 px button (`margin-left: -5px` inside 12 px pad → `x + 7`, r = 12, hover/open `#1a1a1a`), 30×30 cube tile (r = 9, `#1b1b1b`), 13 px title + 9 px `#6a6a6a` summary (`N constructed · M visible`), rotating 12 px chevron (`#666` → `#3b82f6`), right `ExecutionModeStrip` (Edit / Sim / Play + transport reserve). |
 | Row 2 `.pv-construct` | `44 px` | 32 px controls at `y + 6`, gap 8: cream Construct capsule (132×32, r = 16, 16×12 blob r = `6 6 6 2`, `Construct` + `Ctrl+A`), 32×32 Fit square (`LayoutGrid`), Perspective capsule (clamped 96..190 px, r = 10, `Video` + `ChevronDown`), right 32 px circular Split (`Columns2`), Diagnostics (`ChartColumn`, `F3`), Render (`SlidersHorizontal` / settings). |
 | Heading `.pv-heading` | `46 px` | `padding: 6px 14px 0`, gap 3: 8 px tracked (`1.2 px`) uppercase category (`#6e6e6e`, `NOTHING SELECTED` when empty) + 19 px title (selected Outliner entry title `#e8e8e8`, else active level title `#6a6a6a`). |
-| Row 3 `.td-deck` | `52 px` | `padding: 4px 12px 0 10px`, gap 12; 1 px accent sweep on workspace change (0.70 s). Workspace capsule 36 px, r = 11, max-w 168 px (`#1a1a1a`, hover `#202020`, open `#3b82f6` stroke), label hidden `≤ 700 px` (44 px capsule). Divider 1×28 px (`#ffffff10`). |
+| Row 3 `.td-deck` (WorldEditor / Fracture) | `52 px` | `padding: 4px 12px 0 10px`, gap 12; 1 px accent sweep on workspace change (0.70 s). Workspace capsule 36 px, r = 11, max-w 168 px (`#1a1a1a`, hover `#202020`, open `#3b82f6` stroke), label hidden `≤ 700 px` (44 px capsule). Divider 1×28 px (`#ffffff10`). |
+| Standalone `.td-deck` header | `52 px` reserved top inset | UV, Material, Baking, Pattern, Stamp, Sketcher, Texture Paint and Component Editor standalone hosts reserve `52 px * HostUiScale` above the dock region (`HeadlessWorkspaceDockContainer::PresentWindowImGuiPanes(..., TopInsetPx)` / `TexturePaintWorkspaceHost::PresentDockedLayout` / `ComponentWorkspaceHost::RenderWorkspace` offset), rendering a full-width `ToolShelf` + 1 px rule + `Projects` return capsule (84×30 px). `ControlCentre` host bounds shift below the bar so its pull-tab never overlaps deck groups. Standalone Fracture keeps its embedded 52 px viewport deck and places an 82×22 px `Projects` capsule in its Viewport dock tab bar. |
 | Capsules & tools | 36 px capsule / 30 px button | `GroupWidth(N) = 6 + 30N + 2(N-1)`, r = 11 capsule `#161616` (`#ffffff0a` inset), r = 8 tool `#a9a9a9` (hover `#242424` / `#f0f0f0`), exclusive lit `#3b82f6` fill, toggle lit 16% accent fill + 45% stroke + 4 px corner dot, command ring 0.45 s scale `0.9 → 1.35`. |
 | Captions | 10 px line box | 7.5 px uppercase, tracking 1.1 px, `#575757` (`#d6d6d6` when group holds active tool); folded stack captions span 48 px into adjacent gaps. |
 | Readout `.td-readout` | 196 px | Hidden `≤ 1040 px`; 1 px left rule `#ffffff0d`, 6 px accent dot + 12 px active tool + keycap, 9.5 px `#727272` hint. |
@@ -78,3 +79,9 @@
 ## 7. Validation Gate
 
 `Exhibits/LifecycleValidation` exercises: full 4-row chrome render, picker open via capsule click, 20-row picker census, live `"frac"` search filtering + Enter commit, unhosted-workspace refusal, narrow-width fold planner (`FoldedGroupCount > 0`), deferred host switch into Fracture, level sheet open + ArrowDown/Enter + disabled `New level` refusal + deferred level switch, and unthrottled fresh-tick footer FPS telemetry (`500 fps` → `125 fps`).
+
+## 8. Verification Record
+
+- `Build/Editor/LifecycleValidation` — all `LifecycleSequence`, `RuntimeLifecycle`, `WorkspaceLifecycle` and `EditorLifecycle` checks pass; regenerates `Exhibits/Images/Lifecycle/{01-EditorLifecycleWorkspace,02-ToolDeckWorkspacePicker,03-FractureWorkspaceActive,04-LevelSelectorSheet}.png`.
+- `Build/Editor/WorkspacePanesValidation` — Outliner / LayerStack, Inspector and Viewport checks pass.
+- `Build/Editor/Frontier` (SwiftShader, `SDL_VIDEODRIVER=offscreen`, `--frames=6 --capture-png=...`): `--world`, `--standalone-fracture`, `--standalone-uv` and `--standalone-pattern` launch and render cleanly with zero chrome collisions.

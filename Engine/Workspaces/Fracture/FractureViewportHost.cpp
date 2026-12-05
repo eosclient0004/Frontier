@@ -293,7 +293,6 @@ void FractureViewportHost::AttachRenderer(FractureViewportRenderer* TargetRender
 void FractureViewportHost::ConfigureWorkspaceSwitchCallback(WorkspaceSwitchCallback Callback)
 {
     WorkspaceSelectionCallback = std::move(Callback);
-    WorkspaceDropdownOpen = false;
 }
 
 void FractureViewportHost::InvalidateRenderCache() noexcept
@@ -358,9 +357,8 @@ void FractureViewportHost::Render(
     PaneInputReading DeckInput = (FullInput != nullptr) ? *FullInput : SynthesizedInput;
     PixelSpace& ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
 
-    const bool WorkspaceDropdownOpenAtEntry = WorkspaceDropdownOpen;
     const bool DeckSheetsOpenAtEntry        = Deck.QueryOverlayOpen();
-    const bool OverlayBlocking              = WorkspaceDropdownOpenAtEntry || DeckSheetsOpenAtEntry;
+    const bool OverlayBlocking              = DeckSheetsOpenAtEntry;
     ControlPointer Pointer = PointerInput;
     if (OverlayBlocking || Session.ShadingDropdownOpen || Session.DebugDropdownOpen)
     {
@@ -370,14 +368,6 @@ void FractureViewportHost::Render(
         Pointer.Released = false;
         WheelDeltaY = 0.0f;
     }
-    if (WorkspaceDropdownOpenAtEntry)
-    {
-        DeckInput.PrimaryPointer.Enabled  = false;
-        DeckInput.PrimaryPointer.Down     = false;
-        DeckInput.PrimaryPointer.Pressed  = false;
-        DeckInput.PrimaryPointer.Released = false;
-    }
-
     Surface.FillRectangle(Bounds, ColorRgba { 18u, 18u, 18u, 255u }, 0.0f);
 
     const auto& Prims = FractureWorkspaceSession::InspectPrimitives();
@@ -385,7 +375,6 @@ void FractureViewportHost::Render(
     const char* ActiveSourceTitle = Session.UsesExternalSourceNetwork
         ? Session.SourceGeometryLabel.c_str()
         : ActivePrim.Title;
-    static constexpr std::array<const char*, 2u> WorkspaceOptions {{ "Scene", "Fracture" }};
 
     // 1. Port-8091 2-Row Viewport Bar (vp-bar)
     const float Row1Y = Bounds.Y + 4.0f;
@@ -393,12 +382,6 @@ void FractureViewportHost::Render(
     {
         // Row 1 Left: source geometry identity (workspace switching lives in the shared ToolShelf capsule).
         const float SourceIdentityX = Bounds.X + 14.0f;
-        WorkspaceButtonBounds = {};
-        if (!WorkspaceSelectionCallback)
-        {
-            WorkspaceDropdownOpen = false;
-        }
-
         FractureIcons::DrawPrimitiveIcon(
             Surface,
             { SourceIdentityX, Row1Y + 11.0f, 26.0f, 26.0f },
@@ -1007,32 +990,6 @@ void FractureViewportHost::Render(
             !ControlAppearance::QueryPointerOver(DebugDropRect, Pointer))
         {
             Session.DebugDropdownOpen = false;
-        }
-    }
-
-    if (WorkspaceDropdownOpen && WorkspaceSelectionCallback)
-    {
-        const Rectangle2D WorkspaceSheetBounds = DropdownSelector::QuerySheetBounds(
-            Surface, WorkspaceButtonBounds, WorkspaceOptions.data(), static_cast<uint32_t>(WorkspaceOptions.size()));
-        uint32_t ChosenWorkspace = 1u;
-        const ControlContact Choice = DropdownSelector::ConstructOptionSheet(
-            Surface,
-            WorkspaceButtonBounds,
-            WorkspaceOptions.data(),
-            static_cast<uint32_t>(WorkspaceOptions.size()),
-            1u,
-            PointerInput,
-            ChosenWorkspace);
-        if (Choice.Clicked && ChosenWorkspace < WorkspaceOptions.size())
-        {
-            WorkspaceDropdownOpen = false;
-            WorkspaceSelectionCallback(ChosenWorkspace);
-        }
-        else if (PointerInput.Pressed &&
-                 !WorkspaceSheetBounds.Contains({ PointerInput.X, PointerInput.Y }) &&
-                 !WorkspaceButtonBounds.Contains({ PointerInput.X, PointerInput.Y }))
-        {
-            WorkspaceDropdownOpen = false;
         }
     }
 

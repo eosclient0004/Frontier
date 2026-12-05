@@ -376,7 +376,6 @@ void ViewportPanel::ConfigureSceneTitle(std::string_view Title)
 void ViewportPanel::ConfigureWorkspaceSwitchCallback(WorkspaceSwitchCallback Callback)
 {
     WorkspaceSelectionCallback = std::move(Callback);
-    WorkspaceDropdownOpen = false;
 }
 
 void ViewportPanel::ConfigureToolDeckSupportQuery(ToolSupportPredicate Query)
@@ -386,13 +385,12 @@ void ViewportPanel::ConfigureToolDeckSupportQuery(ToolSupportPredicate Query)
 
 bool ViewportPanel::QueryAnyOverlayOpen() const noexcept
 {
-    return WorkspaceDropdownOpen || ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen ||
+    return ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen ||
            ProjectionDropdownOpen || HeaderDebugDropdownOpen || Deck.QueryOverlayOpen() || Levels.QueryOpen();
 }
 
 void ViewportPanel::DismissOverlays() noexcept
 {
-    WorkspaceDropdownOpen      = false;
     ConstructSheetOpen         = false;
     RenderSettingsSheetOpen    = false;
     RenderMenuOpen             = false;
@@ -458,7 +456,6 @@ void ViewportPanel::ConfigureRenderSettingsSheetOpen(bool Open) noexcept
     {
         ConstructSheetOpen      = false;
         ProjectionDropdownOpen  = false;
-        WorkspaceDropdownOpen   = false;
         HeaderDebugDropdownOpen = false;
         Deck.DismissOverlays();
         Levels.Dismiss();
@@ -472,7 +469,6 @@ void ViewportPanel::ConfigureConstructSheetOpen(bool Open) noexcept
     {
         RenderSettingsSheetOpen = false;
         ProjectionDropdownOpen  = false;
-        WorkspaceDropdownOpen   = false;
         HeaderDebugDropdownOpen = false;
         Deck.DismissOverlays();
         Levels.Dismiss();
@@ -2924,9 +2920,8 @@ void ViewportPanel::Render(
         return;
     }
 
-    const bool WorkspaceDropdownOpenAtEntry = WorkspaceDropdownOpen;
     const bool PaneSheetsOpenAtEntry =
-        WorkspaceDropdownOpenAtEntry || ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen ||
+        ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen ||
         ProjectionDropdownOpen || HeaderDebugDropdownOpen;
     const bool DeckSheetsOpenAtEntry  = Deck.QueryOverlayOpen();
     const bool LevelsOpenAtEntry      = Levels.QueryOpen();
@@ -3017,13 +3012,6 @@ void ViewportPanel::Render(
     const float ToolbarLeft  = Bounds.X + 12.0f;
     const float ToolbarRight = Bounds.Right() - 12.0f;
     const float HeadingY     = Bounds.Y;
-
-    static constexpr std::array<const char*, 2u> WorkspaceOptions {{ "Scene", "Fracture" }};
-    WorkspaceButtonBounds = {};
-    if (!WorkspaceSelectionCallback)
-    {
-        WorkspaceDropdownOpen = false;
-    }
 
     const float StripTotalW = ExecutionModeStrip::PreferredStripWidth(false);
     const Rectangle2D StripBounds{ ToolbarRight - StripTotalW, HeadingY + 10.0f, StripTotalW, ExecutionModeStrip::RecommendedHeightPx };
@@ -3338,6 +3326,8 @@ void ViewportPanel::Render(
     ToolShelfExternalReading DeckReading{};
     if (std::string_view(Deck.QueryActiveWorkspace().Key) == "Scene")
     {
+        DeckReading.CoordinateSpaceOrdinal = static_cast<int32_t>(DisplaySettings.GizmoCoordinateSpaceIndex % 3u);
+        DeckReading.GridSnapEnabled        = StickyGridSnap ? static_cast<int8_t>(1) : static_cast<int8_t>(0);
         const auto DebugEntries = CollectDebugEntriesForEngine(DisplaySettings.RenderEngineIndex);
         for (uint32_t Row = 0u; Row < static_cast<uint32_t>(DebugEntries.size()); ++Row)
         {
@@ -3638,30 +3628,6 @@ void ViewportPanel::Render(
     (void)Deck.ConstructOverlays(ActiveOverlay, Bounds, DeckInput, Δt);
     Levels.ConstructOverlay(ActiveOverlay, Bounds, LevelsInput);
 
-    if (WorkspaceDropdownOpen && WorkspaceSelectionCallback)
-    {
-        const Rectangle2D WorkspaceSheetBounds = DropdownSelector::QuerySheetBounds(
-            ActiveOverlay, WorkspaceButtonBounds, WorkspaceOptions.data(), static_cast<uint32_t>(WorkspaceOptions.size()));
-        uint32_t ChosenWorkspace = 0u;
-        const ControlContact Choice = DropdownSelector::ConstructOptionSheet(
-            ActiveOverlay,
-            WorkspaceButtonBounds,
-            WorkspaceOptions.data(),
-            static_cast<uint32_t>(WorkspaceOptions.size()),
-            0u,
-            IncomingInput.PrimaryPointer,
-            ChosenWorkspace);
-        if (Choice.Clicked && ChosenWorkspace < WorkspaceOptions.size())
-        {
-            WorkspaceDropdownOpen = false;
-            WorkspaceSelectionCallback(ChosenWorkspace);
-        }
-        else if (IncomingInput.PrimaryPointer.Pressed &&
-                 !WorkspaceSheetBounds.Contains(Cursor) && !WorkspaceButtonBounds.Contains(Cursor))
-        {
-            WorkspaceDropdownOpen = false;
-        }
-    }
 }
 
 void ViewportPanel::PresentInImGuiPane(double Δt, float ScaleFactor)

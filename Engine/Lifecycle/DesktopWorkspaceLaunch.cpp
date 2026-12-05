@@ -1146,6 +1146,11 @@ int LaunchDesktopWorkspace(
             FractureHostPtr->AttachContentBrowserPanel(&FractureBrowserPtr->AccessPanel());
             FractureHostPtr->AttachVulkanDevice(DeviceInterchange, CompiledShaderDir);
             FractureHostPtr->AccessViewport().ConfigureWorkspaceSwitchCallback({});
+            FractureHostPtr->ConfigureProjectReturnCallback(
+                [&]()
+                {
+                    PendingProjectBrowserReturn = true;
+                });
             FractureHostPtr->AccessViewport().ConfigureToolDeckWorkspaceRequestCallback(
                 [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
                 {
@@ -1567,6 +1572,96 @@ int LaunchDesktopWorkspace(
 
     uint32_t ExecutedSteps          = 0u;
     uint32_t SettleTicksRemaining   = 6u;
+
+#if FRONTIER_EDITOR_ENABLED
+    constexpr float kStandaloneDeckHeightLogical = 52.0f;
+    auto QueryStandaloneDeckInset = [&]() -> float
+    {
+        if (InitialOptions.IsolateStandaloneWorkspace ||
+            CurrentSurface == ActiveHostSurface::WorldEditorSurface ||
+            CurrentSurface == ActiveHostSurface::ProjectBrowserSurface ||
+            CurrentSurface == ActiveHostSurface::FractureWorkspaceSurface)
+        {
+            return 0.0f;
+        }
+        const float HostUiScale = std::clamp(StandaloneControlCentre.QueryInterfaceScaleFactor(), 0.75f, 2.0f);
+        return kStandaloneDeckHeightLogical * HostUiScale;
+    };
+    auto ShiftHostBoundsBelowDeck = [&](Rectangle2D Bounds) -> Rectangle2D
+    {
+        const float Inset = std::min(QueryStandaloneDeckInset(), std::max(0.0f, Bounds.Height - 120.0f));
+        return { Bounds.X, Bounds.Y + Inset, Bounds.Width, Bounds.Height - Inset };
+    };
+    auto PresentStandaloneDeckBar = [&](Rectangle2D FullBounds, float HostUiScale, double Dt)
+    {
+        if (QueryStandaloneDeckInset() <= 0.0f)
+        {
+            StandaloneDeck.DismissOverlays();
+            return;
+        }
+        PixelSpace TopOverlay(ImGui::GetForegroundDrawList(), Point2D{ 0.0f, 0.0f }, HostUiScale);
+        const float LogicalW = FullBounds.Width / HostUiScale;
+        const float LogicalH = FullBounds.Height / HostUiScale;
+        PaneInputReading DeckInput = WorkspaceAppearance::CaptureImGuiStandaloneInput(FullBounds, HostUiScale);
+        if (StandaloneControlCentre.QueryOpen())
+        {
+            StandaloneDeck.DismissOverlays();
+            DeckInput.PrimaryPointer.Enabled  = false;
+            DeckInput.PrimaryPointer.Down     = false;
+            DeckInput.PrimaryPointer.Pressed  = false;
+            DeckInput.PrimaryPointer.Released = false;
+            DeckInput.WheelDeltaY             = 0.0f;
+            DeckInput.TypedUtf8.clear();
+        }
+        // Keep global single-key tool shortcuts out of docked panes while allowing ` / Ctrl+] / Ctrl+[ / Ctrl+1..9.
+        if (DeckInput.PinnedSlotPressed == 0u && !DeckInput.CyclePinnedNext && !DeckInput.CyclePinnedPrev &&
+            !DeckInput.BackquotePressed && !DeckInput.EscapePressed)
+        {
+            DeckInput.TypedUtf8.clear();
+        }
+
+        const float ProjectsW = 84.0f;
+        const float ProjectsX = std::max(220.0f, LogicalW - ProjectsW - 12.0f);
+        const Rectangle2D BarBounds { 0.0f, 0.0f, LogicalW, kStandaloneDeckHeightLogical };
+        TopOverlay.FillRectangle(BarBounds, ColorRgba{ 16u, 16u, 16u, 255u }, 0.0f);
+        TopOverlay.StrokeLine(
+            { BarBounds.X, BarBounds.Bottom() - 0.5f }, { BarBounds.Right(), BarBounds.Bottom() - 0.5f },
+            ColorRgba{ 255u, 255u, 255u, 16u }, 1.0f);
+        TopOverlay.StrokeLine(
+            { ProjectsX - 8.0f, 12.0f }, { ProjectsX - 8.0f, kStandaloneDeckHeightLogical - 12.0f },
+            ColorRgba{ 255u, 255u, 255u, 16u }, 1.0f);
+
+        StandaloneDeck.ConfigureActiveHost(QueryToolDeckHostForSurface(CurrentSurface));
+        const Rectangle2D DeckBounds { 0.0f, 0.0f, std::max(140.0f, ProjectsX - 16.0f), kStandaloneDeckHeightLogical };
+        const Rectangle2D PaneBounds { 0.0f, 0.0f, LogicalW, LogicalH };
+        const ToolShelfResult DeckRes = StandaloneDeck.Construct(
+            TopOverlay, DeckBounds, PaneBounds, DeckInput, Dt, &TopOverlay);
+        (void)StandaloneDeck.ConstructOverlays(TopOverlay, PaneBounds, DeckInput, Dt);
+        if (DeckRes.AnyOverlayOpen || DeckRes.Animating)
+        {
+            SettleTicksRemaining = std::max(SettleTicksRemaining, 2u);
+        }
+
+        ControlPointer Ptr = DeckInput.PrimaryPointer;
+        if (DeckRes.AnyOverlayOpen || StandaloneControlCentre.QueryOpen())
+        {
+            Ptr.Enabled  = false;
+            Ptr.Pressed  = false;
+            Ptr.Down     = false;
+            Ptr.Released = false;
+        }
+        ButtonDescriptor ProjectsDesc {};
+        ProjectsDesc.Label    = "Projects";
+        ProjectsDesc.Tone     = ButtonTone::Secondary;
+        ProjectsDesc.FontSize = 10.5f;
+        ProjectsDesc.PaddingX = 12.0f;
+        if (CapsuleButton::Construct(
+                TopOverlay, { ProjectsX, 11.0f, ProjectsW, 30.0f }, ProjectsDesc, Ptr).Pressed)
+        {
+            PendingProjectBrowserReturn = true;
+        }
+    };
+#endif
     uint32_t LastPresentedSurfaceW  = 0u;
     uint32_t LastPresentedSurfaceH  = 0u;
     float    LastPresentedDpiScale  = 0.0f;
@@ -1916,6 +2011,7 @@ int LaunchDesktopWorkspace(
         else if (CurrentSurface == ActiveHostSurface::ComponentEditorWorkspaceSurface && ComponentEditorHostPtr)
         {
             const float HostUiScale = std::clamp(StandaloneControlCentre.QueryInterfaceScaleFactor(), 0.75f, 2.0f);
+            const Rectangle2D ContentHostBounds = ShiftHostBoundsBelowDeck(FullBounds);
             ControlAppearance::ConfigureTheme(StandaloneControlCentre.QueryThemeRepository());
             PixelSpace StudioSurface(ImGui::GetForegroundDrawList(), Point2D{ 0.0f, 0.0f }, HostUiScale);
             const Point2D MouseLogical = StudioSurface.QueryMousePosition();
@@ -1941,14 +2037,16 @@ int LaunchDesktopWorkspace(
                 PtrInput.ControlHeld             = Io.KeyCtrl;
                 PtrInput.AltHeld                 = Io.KeyAlt;
             }
+            const float DeckInsetLogical = QueryStandaloneDeckInset() / HostUiScale;
             const Rectangle2D LogicalBounds {
                 0.0f,
-                0.0f,
+                DeckInsetLogical,
                 FullBounds.Width / HostUiScale,
-                FullBounds.Height / HostUiScale,
+                std::max(120.0f, FullBounds.Height / HostUiScale - DeckInsetLogical),
             };
             ComponentEditorHostPtr->RenderWorkspace(StudioSurface, LogicalBounds, PtrInput, Dt);
-            StandaloneControlCentre.Render(FullBounds, Dt, static_cast<float>(1.0 / Dt));
+            StandaloneControlCentre.Render(ContentHostBounds, Dt, static_cast<float>(1.0 / Dt));
+            PresentStandaloneDeckBar(FullBounds, HostUiScale, Dt);
         }
         else if (CurrentSurface == ActiveHostSurface::SketcherWorkspaceSurface && SketcherHostPtr && SketcherDockPtr && SketcherBrowserPtr)
         {
@@ -1961,7 +2059,8 @@ int LaunchDesktopWorkspace(
                 StandaloneControlCentre.QueryThemeRepository());
             auto& SketcherBrowserPanel = SketcherBrowserPtr->AccessPanel();
             SketcherBrowserPanel.SynchronizeHostBounds(FullBounds, HostUiScale);
-            StandaloneControlCentre.SynchronizeHostBounds(FullBounds, HostUiScale);
+            const Rectangle2D ContentHostBounds = ShiftHostBoundsBelowDeck(FullBounds);
+            StandaloneControlCentre.SynchronizeHostBounds(ContentHostBounds, HostUiScale);
             if (StandaloneControlCentre.QueryFullScreenBlocking() || SketcherBrowserPanel.QueryShelfDragging())
             {
                 WorkspaceAppearance::AssignOverlayPointerShield(FullBounds);
@@ -1977,16 +2076,17 @@ int LaunchDesktopWorkspace(
             SketcherHostPtr->BeginFrame(Dt);
             if (SketcherHostPtr->QueryViewportMaximized())
             {
-                SketcherHostPtr->RenderFullscreenViewport(FullBounds.Width, FullBounds.Height);
+                SketcherHostPtr->RenderFullscreenViewport(FullBounds.Width, FullBounds.Height, QueryStandaloneDeckInset());
             }
             else
             {
-                SketcherDockPtr->PresentWindowImGuiPanes(Components::HostWindowToken{ 0u });
+                SketcherDockPtr->PresentWindowImGuiPanes(Components::HostWindowToken{ 0u }, nullptr, false, QueryStandaloneDeckInset());
             }
             SketcherHostPtr->EndFrame(Dt, true, true);
             WorkspaceAppearance::ClearOverlayPointerShield();
             SketcherBrowserPtr->Render(FullBounds, Dt, HostUiScale);
-            StandaloneControlCentre.Render(FullBounds, Dt, static_cast<float>(1.0 / Dt));
+            StandaloneControlCentre.Render(ContentHostBounds, Dt, static_cast<float>(1.0 / Dt));
+            PresentStandaloneDeckBar(FullBounds, HostUiScale, Dt);
         }
         else if (CurrentSurface == ActiveHostSurface::TexturePaintWorkspaceSurface && TexturePaintHostPtr && TexturePaintBrowserPtr)
         {
@@ -1994,7 +2094,8 @@ int LaunchDesktopWorkspace(
             ControlAppearance::ConfigureTheme(StandaloneControlCentre.QueryThemeRepository());
             auto& PaintBrowserPanel = TexturePaintBrowserPtr->AccessPanel();
             PaintBrowserPanel.SynchronizeHostBounds(FullBounds, HostUiScale);
-            StandaloneControlCentre.SynchronizeHostBounds(FullBounds, HostUiScale);
+            const Rectangle2D ContentHostBounds = ShiftHostBoundsBelowDeck(FullBounds);
+            StandaloneControlCentre.SynchronizeHostBounds(ContentHostBounds, HostUiScale);
             if (StandaloneControlCentre.QueryFullScreenBlocking() || PaintBrowserPanel.QueryShelfDragging())
             {
                 WorkspaceAppearance::AssignOverlayPointerShield(FullBounds);
@@ -2007,10 +2108,11 @@ int LaunchDesktopWorkspace(
                 WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryShadePhysicalBounds());
                 WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryTabPhysicalBounds());
             }
-            TexturePaintHostPtr->PresentDockedLayout(Dt);
+            TexturePaintHostPtr->PresentDockedLayout(Dt, QueryStandaloneDeckInset());
             WorkspaceAppearance::ClearOverlayPointerShield();
             TexturePaintBrowserPtr->Render(FullBounds, Dt, HostUiScale);
-            StandaloneControlCentre.Render(FullBounds, Dt, static_cast<float>(1.0 / Dt));
+            StandaloneControlCentre.Render(ContentHostBounds, Dt, static_cast<float>(1.0 / Dt));
+            PresentStandaloneDeckBar(FullBounds, HostUiScale, Dt);
         }
         else
         {
@@ -2031,7 +2133,8 @@ int LaunchDesktopWorkspace(
                 StandaloneControlCentre.QueryThemeRepository());
             auto& ActiveBrowserPanel = ActiveBrowser.AccessPanel();
             ActiveBrowserPanel.SynchronizeHostBounds(FullBounds, HostUiScale);
-            StandaloneControlCentre.SynchronizeHostBounds(FullBounds, HostUiScale);
+            const Rectangle2D ContentHostBounds = ShiftHostBoundsBelowDeck(FullBounds);
+            StandaloneControlCentre.SynchronizeHostBounds(ContentHostBounds, HostUiScale);
             if (CurrentSurface == ActiveHostSurface::MaterialWorkspaceSurface && MaterialHostPtr)
             {
                 MaterialHostPtr->SynchronizeContentBrowserOcclusion(HostUiScale);
@@ -2048,67 +2151,12 @@ int LaunchDesktopWorkspace(
                 WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryShadePhysicalBounds());
                 WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryTabPhysicalBounds());
             }
-            ActiveDock.PresentWindowImGuiPanes(Components::HostWindowToken{ 0u });
+            ActiveDock.PresentWindowImGuiPanes(Components::HostWindowToken{ 0u }, nullptr, false, QueryStandaloneDeckInset());
             WorkspaceAppearance::ClearOverlayPointerShield();
             ActiveBrowser.Render(FullBounds, Dt, HostUiScale);
-            StandaloneControlCentre.Render(FullBounds, Dt, static_cast<float>(1.0 / Dt));
+            StandaloneControlCentre.Render(ContentHostBounds, Dt, static_cast<float>(1.0 / Dt));
 
-            if (!StandaloneControlCentre.QueryOpen() && !InitialOptions.IsolateStandaloneWorkspace)
-            {
-                PixelSpace TopOverlay(ImGui::GetForegroundDrawList(), Point2D{ 0.0f, 0.0f }, HostUiScale);
-                const float LogicalW = FullBounds.Width / HostUiScale;
-                const float LogicalH = FullBounds.Height / HostUiScale;
-                PaneInputReading DeckInput = WorkspaceAppearance::CaptureImGuiStandaloneInput(FullBounds, HostUiScale);
-                // Keep global single-key tool shortcuts out of docked panes while allowing ` / Ctrl+] / Ctrl+[ / Ctrl+1..9.
-                if (DeckInput.PinnedSlotPressed == 0u && !DeckInput.CyclePinnedNext && !DeckInput.CyclePinnedPrev &&
-                    !DeckInput.BackquotePressed && !DeckInput.EscapePressed)
-                {
-                    DeckInput.TypedUtf8.clear();
-                }
-
-                const float DeckX = std::max(260.0f, LogicalW * 0.5f - 60.0f);
-                const float ProjectsW = 82.0f;
-                const float ProjectsX = std::max(DeckX + 200.0f, LogicalW - ProjectsW - 12.0f);
-                const Rectangle2D BarBounds { DeckX - 8.0f, 0.0f, std::max(160.0f, ProjectsX - DeckX - 4.0f), 44.0f };
-                TopOverlay.FillRectangle(BarBounds, ColorRgba{ 16u, 16u, 16u, 242u }, 0.0f);
-                TopOverlay.StrokeLine(
-                    { BarBounds.X, BarBounds.Bottom() }, { BarBounds.Right(), BarBounds.Bottom() },
-                    ColorRgba{ 255u, 255u, 255u, 16u }, 1.0f);
-
-                StandaloneDeck.ConfigureActiveHost(QueryToolDeckHostForSurface(CurrentSurface));
-                const Rectangle2D DeckBounds { DeckX, 0.0f, std::max(140.0f, BarBounds.Width - 12.0f), 44.0f };
-                const Rectangle2D PaneBounds { 0.0f, 0.0f, LogicalW, LogicalH };
-                const ToolShelfResult DeckRes = StandaloneDeck.Construct(
-                    TopOverlay, DeckBounds, PaneBounds, DeckInput, Dt, &TopOverlay);
-                (void)StandaloneDeck.ConstructOverlays(TopOverlay, PaneBounds, DeckInput, Dt);
-                if (DeckRes.AnyOverlayOpen)
-                {
-                    SettleTicksRemaining = std::max(SettleTicksRemaining, 2u);
-                }
-
-                ControlPointer Ptr = DeckInput.PrimaryPointer;
-                if (DeckRes.AnyOverlayOpen)
-                {
-                    Ptr.Enabled  = false;
-                    Ptr.Pressed  = false;
-                    Ptr.Down     = false;
-                    Ptr.Released = false;
-                }
-                ButtonDescriptor ProjectsDesc {};
-                ProjectsDesc.Label    = "Projects";
-                ProjectsDesc.Tone     = ButtonTone::Secondary;
-                ProjectsDesc.FontSize = 10.5f;
-                ProjectsDesc.PaddingX = 12.0f;
-                if (CapsuleButton::Construct(
-                        TopOverlay, { ProjectsX, 10.0f, ProjectsW, 24.0f }, ProjectsDesc, Ptr).Pressed)
-                {
-                    PendingProjectBrowserReturn = true;
-                }
-            }
-            else
-            {
-                StandaloneDeck.DismissOverlays();
-            }
+            PresentStandaloneDeckBar(FullBounds, HostUiScale, Dt);
         }
 
 #else

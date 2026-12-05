@@ -64,7 +64,8 @@ void PresentHostWindowImGuiDockRegion(
     bool                                           RebuildLayout,
     const std::vector<ImGuiPanePresentationEntry> &PanesInWindow,
     uint32_t                                      *OutAddButtonClickedCount,
-    bool                                           RespectMainViewportWorkArea)
+    bool                                           RespectMainViewportWorkArea,
+    float                                          TopInsetPx)
 {
     if (SurfaceWidthPx <= 1.0f || SurfaceHeightPx <= 1.0f)
         return;
@@ -87,6 +88,13 @@ void PresentHostWindowImGuiDockRegion(
             RootPosition = MainViewport->WorkPos;
             RootSize     = MainViewport->WorkSize;
         }
+    }
+
+    if (TopInsetPx > 0.0f)
+    {
+        const float AppliedInset = std::min(TopInsetPx, std::max(0.0f, RootSize.y - 120.0f));
+        RootPosition.y += AppliedInset;
+        RootSize.y     -= AppliedInset;
     }
 
     ImGui::SetNextWindowPos(RootPosition, ImGuiCond_Always);

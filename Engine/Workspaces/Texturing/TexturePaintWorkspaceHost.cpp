@@ -96,13 +96,16 @@ void TexturePaintWorkspaceHost::RegisterDockPanes(Components::HeadlessWorkspaceD
     ++RegisteredTabCount;
 }
 
-void TexturePaintWorkspaceHost::PresentDockedLayout(double DeltaSeconds)
+void TexturePaintWorkspaceHost::PresentDockedLayout(double DeltaSeconds, float TopInsetPx)
 {
     ImGuiViewport* MainViewport = ImGui::GetMainViewport();
     if (MainViewport == nullptr)
     {
         return;
     }
+    const float  AppliedInset = std::clamp(TopInsetPx, 0.0f, std::max(0.0f, MainViewport->WorkSize.y - 120.0f));
+    const ImVec2 HostPos { MainViewport->WorkPos.x, MainViewport->WorkPos.y + AppliedInset };
+    const ImVec2 HostSize { MainViewport->WorkSize.x, std::max(1.0f, MainViewport->WorkSize.y - AppliedInset) };
 
     const ImGuiID DockspaceId = ImGui::GetID("FrontierTexturePaintDockSpace");
     if (!DockSpaceConfigured)
@@ -110,7 +113,7 @@ void TexturePaintWorkspaceHost::PresentDockedLayout(double DeltaSeconds)
         DockSpaceConfigured = true;
         ImGui::DockBuilderRemoveNode(DockspaceId);
         ImGui::DockBuilderAddNode(DockspaceId, ImGuiDockNodeFlags_DockSpace);
-        ImGui::DockBuilderSetNodeSize(DockspaceId, MainViewport->WorkSize);
+        ImGui::DockBuilderSetNodeSize(DockspaceId, HostSize);
 
         ImGuiID CenterNode = DockspaceId;
         ImGuiID LeftNode   = ImGui::DockBuilderSplitNode(CenterNode, ImGuiDir_Left, 0.22f, nullptr, &CenterNode);
@@ -122,8 +125,8 @@ void TexturePaintWorkspaceHost::PresentDockedLayout(double DeltaSeconds)
         ImGui::DockBuilderFinish(DockspaceId);
     }
 
-    ImGui::SetNextWindowPos(MainViewport->WorkPos);
-    ImGui::SetNextWindowSize(MainViewport->WorkSize);
+    ImGui::SetNextWindowPos(HostPos);
+    ImGui::SetNextWindowSize(HostSize);
     ImGui::SetNextWindowViewport(MainViewport->ID);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     const ImGuiWindowFlags HostFlags =

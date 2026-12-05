@@ -34,7 +34,7 @@ public:
 
     void Initialize(const Configuration::EngineConfiguration* Config = nullptr) noexcept;
     void Shutdown() noexcept;
-    void PresentDockedLayout(double DeltaSeconds);
+    void PresentDockedLayout(double DeltaSeconds, float TopInsetPx = 0.0f);
 
     void ConfigureLaunchPolicy(const Configuration::EngineConfiguration& Config) noexcept;
     void AttachContentBrowserPanel(ContentBrowserPanel* TargetPanel);

@@ -46,7 +46,7 @@ public:
     void InvalidateRenderCache() noexcept;
     [[nodiscard]] bool QueryDragCaptureActive() const noexcept
     {
-        return OrbitDragging || ExplodeSliderDrag || WorkspaceDropdownOpen || Deck.QueryOverlayOpen();
+        return OrbitDragging || ExplodeSliderDrag || Deck.QueryOverlayOpen();
     }
     [[nodiscard]] ToolShelf& AccessToolShelf() noexcept { return Deck; }
     [[nodiscard]] const ToolShelf& InspectToolShelf() const noexcept { return Deck; }
@@ -73,8 +73,6 @@ private:
     uint32_t                  CachedWidthPx     = 0u;
     uint32_t                  CachedHeightPx    = 0u;
     bool                      OrbitDragging     = false;
-    bool                      WorkspaceDropdownOpen       = false;
-    Rectangle2D               WorkspaceButtonBounds       {};
     WorkspaceSwitchCallback   WorkspaceSelectionCallback {};
     float                     LastDragX         = 0.0f;
     float                     LastDragY         = 0.0f;

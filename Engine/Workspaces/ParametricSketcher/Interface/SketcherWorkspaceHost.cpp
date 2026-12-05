@@ -192,11 +192,12 @@ void SketcherWorkspaceHost::BeginFrame(double DeltaSeconds)
     Sketcher::BeginSketcherHostedFrame(State);
 }
 
-void SketcherWorkspaceHost::RenderFullscreenViewport(float WidthPx, float HeightPx)
+void SketcherWorkspaceHost::RenderFullscreenViewport(float WidthPx, float HeightPx, float TopInsetPx)
 {
     const float FullW = std::max(120.0f, WidthPx);
-    const float FullH = std::max(120.0f, HeightPx);
-    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+    const float Inset = std::clamp(TopInsetPx, 0.0f, std::max(0.0f, HeightPx - 120.0f));
+    const float FullH = std::max(120.0f, HeightPx - Inset);
+    ImGui::SetNextWindowPos(ImVec2(0.0f, Inset), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(FullW, FullH), ImGuiCond_Always);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);

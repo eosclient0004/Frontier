@@ -10,6 +10,7 @@
 //------------------------------------------------------------------------------------------------------------------------
 
 #include "Engine/Components/ContentBrowser/ContentBrowserPanel.h"
+#include <functional>
 #include "Engine/Components/Controls/ControlAppearance.h"
 #include "Engine/Components/Docking/WorkspaceTabStrip.h"
 #include "Engine/Components/PixelSpace.h"
@@ -39,6 +40,7 @@ public:
         const std::filesystem::path&        CompiledShaderDirectory) noexcept;
 
     void AttachContentBrowserPanel(ContentBrowserPanel* TargetPanel) noexcept;
+    void ConfigureProjectReturnCallback(std::function<void()> Callback) { ProjectReturnSink = std::move(Callback); }
 
     void Tick(double DeltaSeconds);
 
@@ -75,6 +77,7 @@ private:
     FractureViewportHost     Viewport     {};
     FractureInspectorPanel   Inspector    {};
     ContentBrowserPanel*     BoundBrowser = nullptr;
+    std::function<void()>    ProjectReturnSink {};
 };
 
 } // namespace Frontier::Workspaces::Fracture

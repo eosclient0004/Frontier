@@ -1188,7 +1188,7 @@ bool ToolShelf::ConstructOverlays(
         {
             OverlaySurface.PushClip(InputRect);
             OverlaySurface.Text(
-                { InputRect.X + 6.0f, FindBox.Y + 10.5f }, 12.0f,
+                { InputRect.X + (PickerSearchEditor.Active ? 8.0f : 6.0f), FindBox.Y + 10.5f }, 12.0f,
                 ColorRgba{ 98u, 98u, 98u, 255u }, "Find a workspace or tool");
             OverlaySurface.PopClip();
         }

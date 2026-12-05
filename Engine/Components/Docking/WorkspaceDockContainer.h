@@ -155,7 +155,8 @@ void PresentHostWindowImGuiDockRegion(
     bool                                           RebuildLayout,
     const std::vector<ImGuiPanePresentationEntry> &PanesInWindow,
     uint32_t                                      *OutAddButtonClickedCount = nullptr,
-    bool                                           RespectMainViewportWorkArea = false);
+    bool                                           RespectMainViewportWorkArea = false,
+    float                                          TopInsetPx = 0.0f);
 
 template <Windowing::PlatformWindowSurface WindowSurfaceType = Windowing::HeadlessPlatformWindow>
 class WorkspaceDockContainer
@@ -422,7 +423,8 @@ public:
     void PresentWindowImGuiPanes(
         HostWindowToken WindowToken,
         uint32_t      *OutAddButtonClicks = nullptr,
-        bool           RespectMainViewportWorkArea = false)
+        bool           RespectMainViewportWorkArea = false,
+        float          TopInsetPx = 0.0f)
     {
         if (WindowToken.SlotIndex >= HostWindows.size() ||
             !HostWindows[WindowToken.SlotIndex] ||
@@ -454,7 +456,7 @@ public:
 
         PresentHostWindowImGuiDockRegion(
             OwningDomain, WindowToken, static_cast<float>(Extent.PixelWidth), static_cast<float>(Extent.PixelHeight),
-            Slot.LayoutDirty, WindowPanes, OutAddButtonClicks, RespectMainViewportWorkArea);
+            Slot.LayoutDirty, WindowPanes, OutAddButtonClicks, RespectMainViewportWorkArea, TopInsetPx);
 
         Slot.LayoutDirty = false;
         RetireDetachedWindowIfEmpty(WindowToken);

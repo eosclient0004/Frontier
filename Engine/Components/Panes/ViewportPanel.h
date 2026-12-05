@@ -299,7 +299,6 @@ public:
     [[nodiscard]] ConstructCategoryRail          QueryConstructRail() const noexcept { return ConstructRail; }
     [[nodiscard]] ConstructModalStage            QueryConstructStage() const noexcept { return ConstructStage; }
     [[nodiscard]] bool                           QueryProjectionDropdownOpen() const noexcept;
-    [[nodiscard]] bool                           QueryWorkspaceDropdownOpen() const noexcept { return WorkspaceDropdownOpen; }
     [[nodiscard]] bool                           QueryAnyOverlayOpen() const noexcept;
     [[nodiscard]] bool                           QueryStickyGridSnap() const noexcept { return StickyGridSnap; }
     [[nodiscard]] float                          QueryLastCanvasTopY() const noexcept { return LastCanvasTopY; }
@@ -358,8 +357,6 @@ private:
     Rectangle2D                RenderMenuButtonBounds      {};                                        // [px]  - Header Render menu button bounds
     bool                       ConstructSheetOpen      = false;                                   // [-]   - Construct dialog open
     bool                       ProjectionDropdownOpen  = false;                                   // [-]   - Projection selector open
-    bool                       WorkspaceDropdownOpen       = false;                           // [-]   - Workspace selector open
-    Rectangle2D                WorkspaceButtonBounds       {};                                // [px]  - Workspace selector trigger bounds
     WorkspaceSwitchCallback    WorkspaceSelectionCallback {};                                // [-]   - Scene/Fracture transition callback
     ToolShelf                  Deck                      {};                                // [-]   - Shared 52px ToolDeck row + picker/flyout/hint sheets
     LevelSelector              Levels                    {};                                // [-]   - 40px level switcher header + 270px LEVELS sheet

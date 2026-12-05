@@ -4,6 +4,7 @@
 // 🧩 Implementation of FractureWorkspaceHost: Project Zero 3-column dock shell (#090909 / #121212, 3px gap, WorkspaceTabStrip)
 
 #include "Engine/Workspaces/Fracture/FractureWorkspaceHost.h"
+#include "Engine/Components/Controls/CapsuleButton.h"
 
 #include <algorithm>
 #include <array>
@@ -165,6 +166,27 @@ void FractureWorkspaceHost::RenderStudio(
         if (CloseClicked)
         {
             Session.ViewportMaximized = !Session.ViewportMaximized;
+        }
+        if (ProjectReturnSink)
+        {
+            ButtonDescriptor ProjectsDesc {};
+            ProjectsDesc.Label    = "Projects";
+            ProjectsDesc.Tone     = ButtonTone::Secondary;
+            ProjectsDesc.FontSize = 10.0f;
+            ProjectsDesc.PaddingX = 10.0f;
+            ControlPointer ProjectsPtr = Pointer;
+            if (InputShielded)
+            {
+                ProjectsPtr.Enabled  = false;
+                ProjectsPtr.Pressed  = false;
+                ProjectsPtr.Down     = false;
+                ProjectsPtr.Released = false;
+            }
+            if (CapsuleButton::Construct(
+                    Surface, { ViewportDock.X + 128.0f, ViewportDock.Y + 5.0f, 82.0f, 22.0f }, ProjectsDesc, ProjectsPtr).Pressed)
+            {
+                ProjectReturnSink();
+            }
         }
 
         const Rectangle2D ViewportBody {

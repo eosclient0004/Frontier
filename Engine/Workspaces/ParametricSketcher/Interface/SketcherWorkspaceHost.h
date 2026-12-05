@@ -47,7 +47,7 @@ public:
     void RegisterDockPanes(Components::HeadlessWorkspaceDockContainer& DockContainer);
 
     void BeginFrame(double DeltaSeconds);
-    void RenderFullscreenViewport(float WidthPx, float HeightPx);
+    void RenderFullscreenViewport(float WidthPx, float HeightPx, float TopInsetPx = 0.0f);
     void EndFrame(double DeltaSeconds, bool DrawFloatingOverlays = true, bool HostedOverlayMode = true);
     bool OpenDocumentPath(const std::string& DocumentPath, std::string* OutDiagnostic = nullptr);
     bool IntakeExternalFileDrop(const std::string& FilePath, std::string* OutDiagnostic = nullptr);
