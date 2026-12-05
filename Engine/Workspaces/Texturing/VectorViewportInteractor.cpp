@@ -599,9 +599,10 @@ void VectorViewportInteractor::RouteKeyboardShortcuts(
             { Input::InputLogicalKey::X, PatternStampToolCategory::TextBlock     },
             { Input::InputLogicalKey::H, PatternStampToolCategory::HandPan       },
         };
+        const bool DeckConsumedToolKey = DeckShortcutConsumedQuery && DeckShortcutConsumedQuery();
         for (const auto& Entry : ToolShortcuts)
         {
-            if (Snapshot.QueryKeyPressed(Entry.Key, false))
+            if (!DeckConsumedToolKey && Snapshot.QueryKeyPressed(Entry.Key, false))
             {
                 if (PenAuthoringActive && Entry.Tool != PatternStampToolCategory::Pen && Entry.Tool != PatternStampToolCategory::Curve)
                 {

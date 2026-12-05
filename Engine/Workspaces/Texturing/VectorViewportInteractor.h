@@ -77,6 +77,7 @@ public:
     void AttachSession(PatternStampWorkspaceSession* TargetSession) noexcept;
     void AttachRasterizer(GeometricRaster::VectorCanvasRasterizer* TargetRasterizer) noexcept;
     void AssignSvgPasteRequestCallback(std::function<bool(std::string_view, float, float)> Callback);
+    void ConfigureDeckShortcutConsumedQuery(std::function<bool()> Query) noexcept { DeckShortcutConsumedQuery = std::move(Query); }
 
     void SynchronizeGizmoAnchor() noexcept;
     void ProcessViewportInput(const ViewportInteractionReading& Reading);
@@ -125,6 +126,7 @@ private:
     GeometricRaster::VectorCanvasRasterizer*               Rasterizer             = nullptr;
     Editor::TransformGizmo                                 Gizmo2D                {};
     std::function<bool(std::string_view, float, float)>    SvgPasteCallback       {};
+    std::function<bool()>                                  DeckShortcutConsumedQuery {};
     uint32_t                                               LastViewportW          = 720u;
     uint32_t                                               LastViewportH          = 720u;
 

@@ -7,6 +7,7 @@
 #include "Engine/Workspaces/Texturing/PatternStampToolHeaderPane.h"
 
 #include "Engine/Components/Appearance/TypographyRepository.h"
+#include "Engine/Components/Panes/ToolDeckViewportFrame.h"
 #include "Engine/Components/Panes/WorkspaceAppearance.h"
 #include "Engine/Components/VectorIcons/VectorIconRepository.h"
 #include "Engine/Constants/MathConstants.h"
@@ -268,13 +269,27 @@ void PatternStampToolHeaderPane::CloseAllSheets() noexcept
     ToolStudioModalOpen = false;
 }
 
+void PatternStampToolHeaderPane::ConfigureSharedChromeActive(bool Active) noexcept
+{
+    SharedChromeActive = Active;
+    if (Active)
+    {
+        CloseAllSheets();
+        NameEditBuffer.Active = false;
+    }
+}
+
 void PatternStampToolHeaderPane::PresentInImGuiPane(double DeltaSeconds, float ScaleFactor)
 {
-    const float  SafeScale = std::max(0.25f, ScaleFactor);
+    const float SafeScale = std::max(0.25f, ScaleFactor);
+    if (SharedChromeActive)
+    {
+        ImGui::Dummy(ImVec2(0.0f, ToolDeckViewportFrame::ShellHeightPx * SafeScale));
+    }
     const ImVec2 WinPos    = ImGui::GetWindowPos();
     const ImVec2 WinSize   = ImGui::GetWindowSize();
     const ImVec2 CursorPos = ImGui::GetCursorScreenPos();
-    const float  TopY      = CursorPos.y - ImGui::GetStyle().WindowPadding.y;
+    const float  TopY      = SharedChromeActive ? CursorPos.y : (CursorPos.y - ImGui::GetStyle().WindowPadding.y);
     const float  PaneH     = std::max(1.0f, (WinPos.y + WinSize.y) - TopY);
 
     ImGui::InvisibleButton(
@@ -331,24 +346,39 @@ void PatternStampToolHeaderPane::Render(
 
     const Point2D Cursor    { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
     const bool    Pressed   = Input.PrimaryPointer.Pressed;
+    if (SharedChromeActive)
+    {
+        CloseAllSheets();
+        NameEditBuffer.Active = false;
+    }
     const bool    SheetLock = MoreToolsSheetOpen || PresetsSheetOpen || ResolutionSheetOpen || ViewSheetOpen || SaveSheetOpen || SnapSheetOpen;
 
-    // 1. Top Band 1 (Document Title + Starter Presets Selector + Editable Resolution Combo)
-    const float Band1H = 54.0f;
-    const float Band2H = 44.0f;
+    // 1. Top Band 1 (Document Title + Starter Presets Selector + Editable Resolution Combo) — folded under shared 192px shell
+    const float Band1H = SharedChromeActive ? 0.0f : 54.0f;
+    const float Band2H = SharedChromeActive ? 0.0f : 44.0f;
     const float PadX   = 18.0f;
     const Rectangle2D Band1Rect{ Bounds.X, Bounds.Y, Bounds.Width, Band1H };
     const Rectangle2D Band2Rect{ Bounds.X, Bounds.Y + Band1H, Bounds.Width, Band2H };
+    const auto& Tools = PatternStampWorkspaceSession::InspectToolDescriptors();
+    const bool  PatternModeActive = (Session->Mode == PatternStampWorkspaceMode::Pattern);
 
-    Surface.FillRectangle(Band1Rect, Theme.PaneBackground);
-    Surface.FillRectangle(Band2Rect, Theme.PaneBackground);
-    Surface.StrokeLine({ Band2Rect.X, Band2Rect.Bottom() }, { Band2Rect.Right(), Band2Rect.Bottom() }, Theme.BorderSubtle, 1.0f);
-
-    // Editable document name on left of Band 1 + Presets selector + Resolution combo on right
+    // Keep anchor rectangles live even when folded so sheet layout maths stays well-defined.
     const Rectangle2D ResComboRect{ Bounds.Right() - PadX - 186.0f, Band1Rect.Y + 11.0f, 186.0f, 32.0f };
     const Rectangle2D PresetsBtnRect{ ResComboRect.X - 116.0f, Band1Rect.Y + 11.0f, 106.0f, 32.0f };
     const float NameMaxW = std::max(140.0f, PresetsBtnRect.X - (Bounds.X + PadX) - 18.0f);
     const Rectangle2D NameRect{ Bounds.X + PadX - 4.0f, Band1Rect.Y + 9.0f, NameMaxW, 36.0f };
+    const float ToolY = Band2Rect.Y + 7.0f;
+    std::size_t PrimaryToolCount = 0u;
+    for (const auto& Tool : Tools) { if (Tool.PrimaryBar) ++PrimaryToolCount; }
+    const Rectangle2D MoreBtnRect{ Bounds.X + PadX + static_cast<float>(PrimaryToolCount) * 34.0f + 2.0f, ToolY, 76.0f, 30.0f };
+    const Rectangle2D SaveRect{ Bounds.Right() - PadX - 330.0f, ToolY, 76.0f, 30.0f };
+    const Rectangle2D ViewRect{ SaveRect.X - 66.0f - 134.0f, ToolY, 134.0f, 30.0f };
+
+    if (!SharedChromeActive)
+    {
+    Surface.FillRectangle(Band1Rect, Theme.PaneBackground);
+    Surface.FillRectangle(Band2Rect, Theme.PaneBackground);
+    Surface.StrokeLine({ Band2Rect.X, Band2Rect.Bottom() }, { Band2Rect.Right(), Band2Rect.Bottom() }, Theme.BorderSubtle, 1.0f);
 
     if (Pressed && !SheetLock)
     {
@@ -427,8 +457,6 @@ void PatternStampToolHeaderPane::Render(
 
     // 2. Band 2: Circular Vector Tool Dock + "More tools" + "| VIEW [...] | Undo | Redo | Save v | Tile on Material | Use in Paint / Use Stamp"
     float ToolX = Bounds.X + PadX;
-    const float ToolY = Band2Rect.Y + 7.0f;
-    const auto& Tools = PatternStampWorkspaceSession::InspectToolDescriptors();
     for (const auto& Tool : Tools)
     {
         if (!Tool.PrimaryBar)
@@ -457,7 +485,6 @@ void PatternStampToolHeaderPane::Render(
         ToolX += 34.0f;
     }
 
-    const Rectangle2D MoreBtnRect{ ToolX + 2.0f, ToolY, 76.0f, 30.0f };
     if (ConstructCapsuleButtonControl(
             Surface, MoreBtnRect, "More tools", Theme, Cursor, Pressed, MoreToolsSheetOpen, false, ControlIcon::Count, 9.6f))
     {
@@ -467,7 +494,6 @@ void PatternStampToolHeaderPane::Render(
     }
 
     // Right-aligned toolbar tail
-    const bool  PatternModeActive    = (Session->Mode == PatternStampWorkspaceMode::Pattern);
     const char* PrimaryLabel = PatternModeActive ? "Use in Paint" : "Use Stamp";
     const float PrimaryW     = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 9.8f, PrimaryLabel) + 34.0f;
     const float MatBridgeW   = PatternModeActive ? (WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 9.8f, "Tile on Material") + 34.0f) : 0.0f;
@@ -486,29 +512,29 @@ void PatternStampToolHeaderPane::Render(
         TailRightX    = MatBridgeRect.X - 6.0f;
     }
 
-    const Rectangle2D SaveRect{ TailRightX - SaveW, ToolY, SaveW, 30.0f };
-    TailRightX = SaveRect.X - 6.0f;
+    const Rectangle2D Band2SaveRect{ TailRightX - SaveW, ToolY, SaveW, 30.0f };
+    TailRightX = Band2SaveRect.X - 6.0f;
     const Rectangle2D RedoRect{ TailRightX - UndoRedoW, ToolY, UndoRedoW, 30.0f };
     TailRightX = RedoRect.X - 4.0f;
     const Rectangle2D UndoRect{ TailRightX - UndoRedoW, ToolY, UndoRedoW, 30.0f };
     TailRightX = UndoRect.X - 6.0f;
-    const Rectangle2D ViewRect{ TailRightX - ViewW, ToolY, ViewW, 30.0f };
+    const Rectangle2D Band2ViewRect{ TailRightX - ViewW, ToolY, ViewW, 30.0f };
 
-    if (ViewRect.X > MoreBtnRect.Right() + 8.0f)
+    if (Band2ViewRect.X > MoreBtnRect.Right() + 8.0f)
     {
-        Surface.StrokeLine({ ViewRect.X - 6.0f, ToolY + 4.0f }, { ViewRect.X - 6.0f, ToolY + 26.0f }, Theme.BorderSubtle, 1.0f);
+        Surface.StrokeLine({ Band2ViewRect.X - 6.0f, ToolY + 4.0f }, { Band2ViewRect.X - 6.0f, ToolY + 26.0f }, Theme.BorderSubtle, 1.0f);
 
-        Surface.FillRectangle(ViewRect, Theme.RaisedSurface, 15.0f);
-        Surface.StrokeRectangle(ViewRect, ViewSheetOpen ? Theme.HighlightFill : Theme.BorderSubtle, 15.0f, 1.0f);
+        Surface.FillRectangle(Band2ViewRect, Theme.RaisedSurface, 15.0f);
+        Surface.StrokeRectangle(Band2ViewRect, ViewSheetOpen ? Theme.HighlightFill : Theme.BorderSubtle, 15.0f, 1.0f);
         WorkspaceAppearance::ConstructWeightedText(
-            Surface, FontWeightClass::Medium, { ViewRect.X + 10.0f, ViewRect.Y + 9.0f }, 8.6f, Theme.TextFaint, "VIEW");
+            Surface, FontWeightClass::Medium, { Band2ViewRect.X + 10.0f, Band2ViewRect.Y + 9.0f }, 8.6f, Theme.TextFaint, "VIEW");
         const auto& ViewLabels = PatternStampWorkspaceSession::InspectViewChannelLabels();
         const std::size_t VIdx = static_cast<std::size_t>(Session->ViewChannel) % ViewLabels.size();
         WorkspaceAppearance::ConstructTruncatedText(
-            Surface, FontWeightClass::Regular, { ViewRect.X + 40.0f, ViewRect.Y + 9.0f }, ViewRect.Width - 60.0f, 9.2f, Theme.TextPrimary, ViewLabels[VIdx]);
+            Surface, FontWeightClass::Regular, { Band2ViewRect.X + 40.0f, Band2ViewRect.Y + 9.0f }, Band2ViewRect.Width - 60.0f, 9.2f, Theme.TextPrimary, ViewLabels[VIdx]);
         VectorIconRepository::ConstructControl(
-            Surface, ControlIcon::ChevronDown, VectorIconPlacement{ ViewRect.Right() - 18.0f, ViewRect.Y + 10.0f, 10.0f, Theme.TextMuted, 1.6f });
-        if (Pressed && ViewRect.Contains(Cursor))
+            Surface, ControlIcon::ChevronDown, VectorIconPlacement{ Band2ViewRect.Right() - 18.0f, Band2ViewRect.Y + 10.0f, 10.0f, Theme.TextMuted, 1.6f });
+        if (Pressed && Band2ViewRect.Contains(Cursor))
         {
             const bool NextOpen = !ViewSheetOpen;
             CloseAllSheets();
@@ -537,7 +563,7 @@ void PatternStampToolHeaderPane::Render(
     }
 
     if (ConstructCapsuleButtonControl(
-            Surface, SaveRect, "Save", Theme, Cursor, Pressed, SaveSheetOpen, false, ControlIcon::SaveDisk, 9.6f))
+            Surface, Band2SaveRect, "Save", Theme, Cursor, Pressed, SaveSheetOpen, false, ControlIcon::SaveDisk, 9.6f))
     {
         const bool NextOpen = !SaveSheetOpen;
         CloseAllSheets();
@@ -568,6 +594,8 @@ void PatternStampToolHeaderPane::Render(
             BridgeCallback(PatternModeActive ? "bridge.paint_pattern" : "bridge.paint_stamp");
         }
     }
+
+    } // !SharedChromeActive (Band 1 + Band 2 folded)
 
     // 3. Pixel Ruler Chrome (zoom/pan-synchronized with VectorCanvasRasterizer::ComputeTileLayoutMetrics) + GPU Canvas Region
     const float TopRulerY = Band2Rect.Bottom();
@@ -627,7 +655,7 @@ void PatternStampToolHeaderPane::Render(
 
     if (Rasterizer != nullptr)
     {
-        const bool AllowCanvasInput = !SheetLock && !NameEditBuffer.Active && !ZoomBox.Contains(Cursor);
+        const bool AllowCanvasInput = !SheetLock && !ToolStudioModalOpen && !NameEditBuffer.Active && !ZoomBox.Contains(Cursor);
         ProjectionPane.RenderViewportCanvas(Surface, CanvasRegion, Input, AllowCanvasInput, &LatestCanvasLogicalRect);
 
         // Viewport-placed Linear Gradient handle line & Point Field numbered pins (fill-linear-scene.png & fill-point-field.png parity)

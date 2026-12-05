@@ -12,6 +12,7 @@
 
 #include "Engine/Components/ContentBrowser/ContentBrowserPanel.h"
 #include "Engine/Components/Docking/WorkspaceDockContainer.h"
+#include "Engine/Components/Panes/ToolDeckViewportFrame.h"
 #include "Engine/Configuration/BuildConfiguration.h"
 #include "Engine/Configuration/EngineConfiguration.h"
 #include "Engine/GeometricRaster/Vector/VectorCanvasRasterizer.h"
@@ -81,7 +82,43 @@ public:
     [[nodiscard]] uint32_t                                   QueryRegisteredTabCount() const noexcept { return RegisteredTabCount; }
     [[nodiscard]] GeometricRaster::VectorCanvasRasterizer*   QueryAttachedRasterizer() const noexcept { return BoundRasterizer; }
 
+    //--------------------------------------------------------------------------------------------------------------------
+    // Shared ToolDeck wiring (M5)
+    //--------------------------------------------------------------------------------------------------------------------
+    [[nodiscard]] bool    VerifyToolDeckSupport(const ToolDeckDirective& Directive) const noexcept;
+    void                  ExecuteToolDeckDirective(const ToolDeckDirective& Directive);
+    void                  SynchronizeToolDeckReading(ToolShelf& Deck);
+    [[nodiscard]] int32_t QueryToolDeckDebugOptionIndex() const noexcept;
+    void                  AssignToolDeckDebugOption(uint32_t OptionIndex);
+
+    void ConfigureToolDeckWorkspaceSwitchSink(ToolDeckViewportFrame::WorkspaceSwitchSink Sink);
+    void ConfigureProjectReturnSink(ToolDeckViewportFrame::ProjectReturnSink Sink);
+    [[nodiscard]] bool PresentSharedCentreShell(
+        const Components::CentralViewportRegionReading& CentralRegion,
+        float                                           HostUiScale,
+        double                                          DeltaTimeSeconds,
+        bool                                            ExternalBlocking);
+
+    [[nodiscard]] ToolDeckViewportFrame&       AccessToolDeckFrame() noexcept       { return DeckFrame; }
+    [[nodiscard]] const ToolDeckViewportFrame& InspectToolDeckFrame() const noexcept { return DeckFrame; }
+    void EnableSharedChromeForViewports(bool Enable) noexcept;
+
 private:
+    enum class ChromeSheetKind : uint8_t
+    {
+        None     = 0u,
+        Document = 1u,
+        View     = 2u,
+        Channels = 3u,
+        Export   = 4u,
+    };
+
+    void OpenExclusiveChromeSheet(ChromeSheetKind Sheet) noexcept;
+    void PopulateChromeContext(ViewportChromeContext& Context);
+    void HandleChromeResult(const ViewportChromeResult& Result);
+    void PresentRow1Accessories(PixelSpace& Surface, Rectangle2D RowBounds, const PaneInputReading& Input, std::vector<Rectangle2D>& OutShieldBounds);
+    void PresentChromeOverlays(PixelSpace& OverlaySurface, Rectangle2D PaneBounds, const PaneInputReading& Input, std::vector<Rectangle2D>& OutShieldBounds);
+    void RefreshPresetLevelEntries();
     void BindPaneCallbacks();
     void SynchronizeDropTargetBounds(Rectangle2D CanvasWindowLogicalBounds) noexcept;
     void ExecuteCanvasCommandBridge(std::string_view CommandTag);
@@ -102,6 +139,14 @@ private:
     uint32_t                                   RegisteredTabCount = 0u;
     GeometricRaster::VectorCanvasRasterizer*   BoundRasterizer    = nullptr;
     ContentBrowserPanel*                       BoundBrowserPanel  = nullptr;
+    ToolDeckViewportFrame                      DeckFrame            {};
+    ChromeSheetKind                            ActiveChromeSheet    = ChromeSheetKind::None;
+    ViewportChromeResult                       LastChromeResult     {};
+    int32_t                                    LastSyncedDebugOrdinal = -2;
+    int8_t                                     LastSyncedSnapEnabled  = -1;
+    std::string                                LastPushedExclusiveTool {};
+    PatternStampWorkspaceMode                  CachedPresetMode     = PatternStampWorkspaceMode::Pattern;
+    std::size_t                                CachedPresetCount    = 0u;
 #if FRONTIER_EDITOR_ENABLED
     Editor::Explorer::ContentBrowser*          BoundBrowser       = nullptr;
 #endif

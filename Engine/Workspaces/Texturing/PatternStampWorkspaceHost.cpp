@@ -4,6 +4,11 @@
 // 🧩 Implementation of shared 3-column Pattern Studio & Stamp Studio workspace host + Vulkan VectorCanvasRasterizer + ContentBrowser bridge.
 
 #include "Engine/Workspaces/Texturing/PatternStampWorkspaceHost.h"
+#include "Engine/Components/Controls/DropdownSelector.h"
+#include "Engine/Workspaces/Texturing/TexturingPaneAppearance.h"
+
+#include <imgui.h>
+#include <cstdio>
 
 #include "Engine/Codecs/FontCodec.h"
 #include "Engine/Codecs/VectorCodec.h"
@@ -15,6 +20,8 @@
 #include <cctype>
 #include <cmath>
 #include <fstream>
+#include <initializer_list>
+#include <utility>
 #include <vector>
 
 namespace Frontier::Workspaces
@@ -46,11 +53,53 @@ namespace
 
 PatternStampWorkspaceHost::PatternStampWorkspaceHost(PatternStampWorkspaceMode InitialMode)
     : Session(InitialMode)
+    , CachedPresetMode(InitialMode)
 {
     LayerStackPane.AttachSession(&Session);
     ToolHeaderPane.AttachSession(&Session);
     InspectorPane.AttachSession(&Session);
     BindPaneCallbacks();
+
+    ToolHeaderPane.ConfigureShortcutConsumedQuery([this]() { return DeckFrame.QueryShortcutConsumed(); });
+
+    DeckFrame.ConfigureActiveHost(
+        (InitialMode == PatternStampWorkspaceMode::Stamp) ? ToolDeckHostSurface::Stamp : ToolDeckHostSurface::Pattern);
+    DeckFrame.ConfigureSupportQuery([this](const ToolDeckDirective& D) { return VerifyToolDeckSupport(D); });
+    DeckFrame.ConfigureDirectiveSink([this](const ToolDeckDirective& D) { ExecuteToolDeckDirective(D); });
+    DeckFrame.ConfigureReadingSyncSink([this](ToolShelf& Deck) { SynchronizeToolDeckReading(Deck); });
+    DeckFrame.ConfigureDebugSelectionSink(
+        [this](const ToolDeckWorkspaceEntry&, uint32_t OptionIndex, std::string_view)
+        {
+            AssignToolDeckDebugOption(OptionIndex);
+        });
+    DeckFrame.ConfigureChromeContextSink([this](ViewportChromeContext& Ctx) { PopulateChromeContext(Ctx); });
+    DeckFrame.ConfigureChromeResultSink([this](const ViewportChromeResult& Res) { HandleChromeResult(Res); });
+    DeckFrame.ConfigureHostSheetOpenQuery([this]() { return ActiveChromeSheet != ChromeSheetKind::None; });
+    DeckFrame.ConfigureRow1AccessorySink(
+        [this](PixelSpace& Surf, Rectangle2D Row, const PaneInputReading& In, std::vector<Rectangle2D>& Shields)
+        {
+            PresentRow1Accessories(Surf, Row, In, Shields);
+        });
+    DeckFrame.ConfigureHostOverlaySink(
+        [this](PixelSpace& Surf, Rectangle2D Pane, const PaneInputReading& In, std::vector<Rectangle2D>& Shields)
+        {
+            PresentChromeOverlays(Surf, Pane, In, Shields);
+        });
+    DeckFrame.ConfigureExternalTextFocusQuery(
+        []()
+        {
+            return ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput;
+        });
+    DeckFrame.ConfigureLevelChosenSink(
+        [this](const LevelSelectorEntry& Entry)
+        {
+            if (Entry.VariantIndex < Session.QueryPresetDirectory().size())
+            {
+                Session.LoadPresetByIndex(Entry.VariantIndex);
+                ToolHeaderPane.AccessInteractor().ResetActiveTools();
+                ToolHeaderPane.AccessInteractor().SynchronizeGizmoAnchor();
+            }
+        });
 }
 
 void PatternStampWorkspaceHost::BindPaneCallbacks()
@@ -91,6 +140,11 @@ void PatternStampWorkspaceHost::ConfigureMode(PatternStampWorkspaceMode TargetMo
     ToolHeaderPane.AttachSession(&Session);
     InspectorPane.AttachSession(&Session);
     ToolHeaderPane.AttachVulkanRasterizer(BoundRasterizer);
+    DeckFrame.ConfigureActiveHost(
+        (TargetMode == PatternStampWorkspaceMode::Stamp) ? ToolDeckHostSurface::Stamp : ToolDeckHostSurface::Pattern);
+    CachedPresetCount = 0u;
+    LastPushedExclusiveTool.clear();
+    LastSyncedDebugOrdinal = -2;
     if (BoundBrowserPanel != nullptr)
     {
         AttachContentBrowserPanel(BoundBrowserPanel);
@@ -815,6 +869,799 @@ void PatternStampWorkspaceHost::RegisterDockPanes(Components::HeadlessWorkspaceD
         PaneDirectiveMask::StandardPaneDirectives,
         [this]() { InspectorPane.PresentInImGuiPane(1.0 / 60.0, 1.0f); },
     });
+}
+
+
+//------------------------------------------------------------------------------------------------------------------------
+//                                           SHARED TOOLDECK WIRING (M5)
+//------------------------------------------------------------------------------------------------------------------------
+
+namespace
+{
+
+[[nodiscard]] std::string_view PatternStampExclusiveToolKey(PatternStampToolCategory Category, bool PatternMode) noexcept
+{
+    switch (Category)
+    {
+        case PatternStampToolCategory::Select:        return "select/select";
+        case PatternStampToolCategory::HandPan:       return "select/pan";
+        case PatternStampToolCategory::Curve:         return "select/curve";
+        case PatternStampToolCategory::Pen:           return "select/pen";
+        case PatternStampToolCategory::EditPoints:    return "select/edit-points";
+        case PatternStampToolCategory::PointGradient: return "select/point-gradient";
+        case PatternStampToolCategory::Square:        return PatternMode ? "shapes/square"   : "tip/square";
+        case PatternStampToolCategory::Circle:        return PatternMode ? "shapes/circle"   : "tip/circle";
+        case PatternStampToolCategory::Diamond:       return PatternMode ? "shapes/diamond"  : "tip/diamond";
+        case PatternStampToolCategory::Triangle:      return PatternMode ? "shapes/triangle" : "tip/triangle";
+        case PatternStampToolCategory::Star:          return PatternMode ? "shapes/star"     : "tip/star";
+        case PatternStampToolCategory::Hexagon:       return PatternMode ? "shapes/hexagon"  : "tip/hexagon";
+        case PatternStampToolCategory::Stripe:        return PatternMode ? "shapes/stripe"   : "tip/stripe";
+        case PatternStampToolCategory::TextBlock:     return PatternMode ? "shapes/text"     : "tip/text";
+        default:                                      return "select/select";
+    }
+}
+
+[[nodiscard]] bool ResolveModifierKey(std::string_view Key, PatternStampModifierCategory& OutCategory) noexcept
+{
+    if      (Key == "noise-scale")  OutCategory = PatternStampModifierCategory::NoiseScale;
+    else if (Key == "grid-array")   OutCategory = PatternStampModifierCategory::GridArray;
+    else if (Key == "radial-array") OutCategory = PatternStampModifierCategory::RadialArray;
+    else if (Key == "mirror")       OutCategory = PatternStampModifierCategory::MirrorSymmetry;
+    else if (Key == "inset-echo")   OutCategory = PatternStampModifierCategory::InsetEcho;
+    else if (Key == "scatter")      OutCategory = PatternStampModifierCategory::ScatterDropout;
+    else if (Key == "domain-warp")  OutCategory = PatternStampModifierCategory::DomainWarp;
+    else if (Key == "bevel-wear")   OutCategory = PatternStampModifierCategory::BevelEdgeWear;
+    else return false;
+    return true;
+}
+
+[[nodiscard]] bool ResolveFinishKey(std::string_view Key, PatternStampFinishPreset& OutPreset) noexcept
+{
+    if      (Key == "printed-dye")     OutPreset = PatternStampFinishPreset::PrintedDye;
+    else if (Key == "woven-cotton")    OutPreset = PatternStampFinishPreset::WovenCotton;
+    else if (Key == "cut-pile-wool")   OutPreset = PatternStampFinishPreset::CutPileWool;
+    else if (Key == "glazed-ceramic")  OutPreset = PatternStampFinishPreset::GlazedCeramic;
+    else if (Key == "metal-inlay")     OutPreset = PatternStampFinishPreset::MetalInlay;
+    else if (Key == "embossed-rubber") OutPreset = PatternStampFinishPreset::EmbossedRubber;
+    else return false;
+    return true;
+}
+
+struct VectorViewChannelChoice
+{
+    PatternStampViewChannel Channel;
+    const char*             Label;
+};
+
+constexpr std::array<VectorViewChannelChoice, 12u> kShellViewChannels {{
+    { PatternStampViewChannel::VectorSVG,      "Vector / SVG"      },
+    { PatternStampViewChannel::Seamless2x2,    "Seamless 2x2"      },
+    { PatternStampViewChannel::StackedPbrTile, "Stacked PBR tile"  },
+    { PatternStampViewChannel::Albedo,         "Albedo"            },
+    { PatternStampViewChannel::Roughness,      "Roughness"         },
+    { PatternStampViewChannel::Metalness,      "Metalness"         },
+    { PatternStampViewChannel::Height,         "Height relief"     },
+    { PatternStampViewChannel::Normal,         "Normal"            },
+    { PatternStampViewChannel::Occlusion,      "Occlusion"         },
+    { PatternStampViewChannel::Opacity,        "Opacity"           },
+    { PatternStampViewChannel::Emissive,       "Emissive"          },
+    { PatternStampViewChannel::Clearcoat,      "Clearcoat"         },
+}};
+
+} // namespace
+
+void PatternStampWorkspaceHost::ConfigureToolDeckWorkspaceSwitchSink(ToolDeckViewportFrame::WorkspaceSwitchSink Sink)
+{
+    DeckFrame.ConfigureWorkspaceSwitchSink(std::move(Sink));
+}
+
+void PatternStampWorkspaceHost::ConfigureProjectReturnSink(ToolDeckViewportFrame::ProjectReturnSink Sink)
+{
+    DeckFrame.ConfigureProjectReturnSink(std::move(Sink));
+}
+
+void PatternStampWorkspaceHost::EnableSharedChromeForViewports(bool Enable) noexcept
+{
+    ToolHeaderPane.ConfigureSharedChromeActive(Enable);
+    if (!Enable)
+    {
+        ActiveChromeSheet = ChromeSheetKind::None;
+        DeckFrame.DismissOverlays();
+    }
+}
+
+bool PatternStampWorkspaceHost::VerifyToolDeckSupport(const ToolDeckDirective& Directive) const noexcept
+{
+    const std::string_view G = (Directive.Group != nullptr) ? std::string_view(Directive.Group->Key) : std::string_view{};
+    const std::string_view T = (Directive.Tool != nullptr) ? std::string_view(Directive.Tool->Key) : std::string_view{};
+    const auto* Sel = Session.InspectSelectedLayer();
+    const bool EditableSel    = (Sel != nullptr) && !Sel->Locked;
+    const bool EditableVector = EditableSel && (Sel->Category != PatternStampLayerCategory::Folder);
+
+    if (G == "select" || G == "shapes" || G == "tip")
+    {
+        return true;
+    }
+    if (G == "modifiers" || G == "finish")
+    {
+        return EditableVector;
+    }
+    if (G == "colour")
+    {
+        if (T == "mirror-layer")
+        {
+            return EditableVector && Sel->Category != PatternStampLayerCategory::Typographic;
+        }
+        return EditableVector;
+    }
+    if (G == "layers")
+    {
+        if (T == "add-motif" || T == "add-type" || T == "add-wash" || T == "add-folder")
+        {
+            return Session.Document.Layers.size() < PatternStampWorkspaceSession::MaxLayerLimit;
+        }
+        if (T == "undo") return Session.QueryCanUndo();
+        if (T == "redo") return Session.QueryCanRedo();
+        if (T == "duplicate") return EditableSel && Session.Document.Layers.size() < PatternStampWorkspaceSession::MaxLayerLimit;
+        if (T == "delete")    return EditableSel && Session.Document.Layers.size() > 1u;
+        if (T == "move-up" || T == "move-down")
+        {
+            if (!EditableSel) return false;
+            const auto It = std::find_if(
+                Session.Document.Layers.begin(), Session.Document.Layers.end(),
+                [&](const PatternStampLayerSpec& L) { return L.Identity == Sel->Identity; });
+            if (It == Session.Document.Layers.end()) return false;
+            const std::ptrdiff_t Idx = std::distance(Session.Document.Layers.begin(), It);
+            return (T == "move-up")
+                ? (static_cast<std::size_t>(Idx + 1) < Session.Document.Layers.size())
+                : (Idx > 0);
+        }
+        return EditableVector;
+    }
+    if (G == "output" || G == "library")
+    {
+        if (T == "tile-preview" || T == "ghost-tiles")
+        {
+            return Session.Mode == PatternStampWorkspaceMode::Pattern;
+        }
+        return true;
+    }
+    return false;
+}
+
+void PatternStampWorkspaceHost::ExecuteToolDeckDirective(const ToolDeckDirective& Directive)
+{
+    const std::string_view G = (Directive.Group != nullptr) ? std::string_view(Directive.Group->Key) : std::string_view{};
+    const std::string_view T = (Directive.Tool != nullptr) ? std::string_view(Directive.Tool->Key) : std::string_view{};
+    const bool PatternMode = (Session.Mode == PatternStampWorkspaceMode::Pattern);
+    const auto* SelConst = Session.InspectSelectedLayer();
+    const bool EditableVector = (SelConst != nullptr) && !SelConst->Locked && (SelConst->Category != PatternStampLayerCategory::Folder);
+
+    if (G == "select")
+    {
+        if      (T == "select")         Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Select);
+        else if (T == "pan")            Session.SelectExclusiveCanvasTool(PatternStampToolCategory::HandPan);
+        else if (T == "curve")          Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Curve);
+        else if (T == "pen")            Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Pen);
+        else if (T == "edit-points")    Session.SelectExclusiveCanvasTool(PatternStampToolCategory::EditPoints);
+        else if (T == "point-gradient") Session.SelectExclusiveCanvasTool(PatternStampToolCategory::PointGradient);
+    }
+    else if ((PatternMode && G == "shapes") || (!PatternMode && G == "tip"))
+    {
+        if      (T == "square")   Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Square);
+        else if (T == "circle")   Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Circle);
+        else if (T == "diamond")  Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Diamond);
+        else if (T == "triangle") Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Triangle);
+        else if (T == "star")     Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Star);
+        else if (T == "hexagon")  Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Hexagon);
+        else if (T == "stripe")   Session.SelectExclusiveCanvasTool(PatternStampToolCategory::Stripe);
+        else if (T == "text")     Session.SelectExclusiveCanvasTool(PatternStampToolCategory::TextBlock);
+    }
+    else if (G == "modifiers")
+    {
+        PatternStampModifierCategory Category = PatternStampModifierCategory::NoiseScale;
+        if (EditableVector && ResolveModifierKey(T, Category))
+        {
+            (void)Session.ToggleModifierOnSelectedLayer(Category);
+        }
+    }
+    else if (G == "finish")
+    {
+        PatternStampFinishPreset Preset = PatternStampFinishPreset::PrintedDye;
+        if (EditableVector && ResolveFinishKey(T, Preset))
+        {
+            Session.ApplyFinishPresetToSelectedLayer(Preset);
+            const auto& Labels = PatternStampWorkspaceSession::InspectFinishLabels();
+            const std::size_t Ord = static_cast<std::size_t>(Preset);
+            Session.StatusNotice = std::string("Applied finish: ") + (Ord < Labels.size() ? Labels[Ord] : "Custom");
+        }
+    }
+    else if (G == "colour")
+    {
+        if (!EditableVector)
+        {
+            return;
+        }
+        if (T == "fill")
+        {
+            if (auto* Sel = Session.InspectSelectedLayer())
+            {
+                Session.PushUndoSnapshot();
+                Sel->FillEnabled = !Sel->FillEnabled;
+                Session.BumpRevision();
+                Session.StatusNotice = Sel->FillEnabled ? "Layer fill enabled" : "Layer fill disabled";
+            }
+        }
+        else if (T == "mirror-layer")  (void)Session.MirrorSelectedLayerHorizontally();
+        else if (T == "swap-colours")  (void)Session.SwapSelectedLayerTints();
+        else if (T == "randomise")     (void)Session.RandomiseSelectedLayerPalette();
+        else if (T == "mask")          Session.ToggleSelectedLayerMask();
+    }
+    else if (G == "layers")
+    {
+        if      (T == "add-motif")  Session.AddLayer(PatternStampLayerCategory::Motif);
+        else if (T == "add-type")   Session.AddLayer(PatternStampLayerCategory::Typographic);
+        else if (T == "add-wash")   Session.AddLayer(PatternStampLayerCategory::GradientWash);
+        else if (T == "add-folder") Session.AddLayer(PatternStampLayerCategory::Folder);
+        else if (T == "duplicate" && VerifyToolDeckSupport(Directive)) (void)Session.DuplicateSelectedLayer();
+        else if (T == "delete" && VerifyToolDeckSupport(Directive))    (void)Session.DeleteSelectedLayer();
+        else if (T == "mask" && EditableVector)                        Session.ToggleSelectedLayerMask();
+        else if (T == "swap-colours" && EditableVector)                (void)Session.SwapSelectedLayerTints();
+        else if ((T == "move-up" || T == "move-down") && VerifyToolDeckSupport(Directive))
+        {
+            (void)Session.MoveLayerStep(Session.Document.SelectedLayerId, (T == "move-up") ? 1 : -1);
+        }
+        else if (T == "undo") (void)Session.ApplyUndo();
+        else if (T == "redo") (void)Session.ApplyRedo();
+        ToolHeaderPane.AccessInteractor().SynchronizeGizmoAnchor();
+    }
+    else if (G == "output" || G == "library")
+    {
+        if (T == "resolution") Session.CycleResolution();
+        else if (T == "tile-preview" && PatternMode)
+        {
+            Session.ViewChannel = (Session.ViewChannel == PatternStampViewChannel::Seamless2x2)
+                ? PatternStampViewChannel::VectorSVG
+                : PatternStampViewChannel::Seamless2x2;
+        }
+        else if (T == "ghost-tiles" && PatternMode)
+        {
+            Session.Document.ShowGhostTileBorders = !Session.Document.ShowGhostTileBorders;
+        }
+        else if (T == "save-vectorspace" || T == "save-stamp") ExecuteCanvasCommandBridge("save.vectorspace");
+        else if (T == "export-svg")                            ExecuteCanvasCommandBridge("save.svg");
+        else if (T == "export-png")                            ExecuteCanvasCommandBridge("save.png");
+        else if (T == "browse")                                ExecuteCanvasCommandBridge("save.open");
+        else if (T == "send-paint")                            ExecuteCanvasCommandBridge("bridge.paint_pattern");
+        else if (T == "use-stamp")                             ExecuteCanvasCommandBridge("bridge.paint_stamp");
+        else if (T == "tile-material")                         ExecuteCanvasCommandBridge("bridge.material");
+    }
+}
+
+void PatternStampWorkspaceHost::SynchronizeToolDeckReading(ToolShelf& Deck)
+{
+    const bool PatternMode = (Session.Mode == PatternStampWorkspaceMode::Pattern);
+    const std::string_view ExpectedWorkspace = PatternMode ? std::string_view("Pattern") : std::string_view("Stamp");
+    if (std::string_view(Deck.QueryActiveWorkspace().Key) != ExpectedWorkspace)
+    {
+        return;
+    }
+
+    const std::string_view Composite = PatternStampExclusiveToolKey(Session.ActiveTool, PatternMode);
+    if (Composite != LastPushedExclusiveTool)
+    {
+        const std::size_t Slash = Composite.find('/');
+        if (Slash != std::string_view::npos)
+        {
+            Deck.SelectActiveTool(Composite.substr(0u, Slash), Composite.substr(Slash + 1u));
+        }
+        LastPushedExclusiveTool = Composite;
+    }
+
+    static constexpr std::array<std::pair<PatternStampModifierCategory, const char*>, 8u> kModifierSync {{
+        { PatternStampModifierCategory::NoiseScale,     "noise-scale"  },
+        { PatternStampModifierCategory::GridArray,      "grid-array"   },
+        { PatternStampModifierCategory::RadialArray,    "radial-array" },
+        { PatternStampModifierCategory::MirrorSymmetry, "mirror"       },
+        { PatternStampModifierCategory::InsetEcho,      "inset-echo"   },
+        { PatternStampModifierCategory::ScatterDropout, "scatter"      },
+        { PatternStampModifierCategory::DomainWarp,     "domain-warp"  },
+        { PatternStampModifierCategory::BevelEdgeWear,  "bevel-wear"   },
+    }};
+    for (const auto& [Category, Key] : kModifierSync)
+    {
+        Deck.AssignToolToggle("modifiers", Key, Session.QueryModifierActiveOnSelectedLayer(Category));
+    }
+
+    const auto* Sel = Session.InspectSelectedLayer();
+    const bool FillOn = (Sel != nullptr) && Sel->FillEnabled;
+    const bool MaskOn = (Sel != nullptr) && Sel->Mask.Enabled;
+    if (PatternMode)
+    {
+        Deck.AssignToolToggle("colour", "fill",         FillOn);
+        Deck.AssignToolToggle("colour", "mask",         MaskOn);
+        Deck.AssignToolToggle("output", "tile-preview", Session.ViewChannel == PatternStampViewChannel::Seamless2x2);
+        Deck.AssignToolToggle("output", "ghost-tiles",  Session.Document.ShowGhostTileBorders);
+    }
+    else
+    {
+        Deck.AssignToolToggle("layers", "mask", MaskOn);
+    }
+
+    const int32_t DebugOrd = QueryToolDeckDebugOptionIndex();
+    const int8_t  SnapOn   = (Session.SnapStepPx > 0) ? static_cast<int8_t>(1) : static_cast<int8_t>(0);
+    if (DebugOrd != LastSyncedDebugOrdinal || SnapOn != LastSyncedSnapEnabled)
+    {
+        ToolShelfExternalReading Reading {};
+        Reading.ActiveDebugOrdinal = DebugOrd;
+        Reading.GridSnapEnabled    = SnapOn;
+        Deck.ApplyExternalReading(Reading);
+        LastSyncedDebugOrdinal = DebugOrd;
+        LastSyncedSnapEnabled  = SnapOn;
+    }
+}
+
+int32_t PatternStampWorkspaceHost::QueryToolDeckDebugOptionIndex() const noexcept
+{
+    if (Session.Mode == PatternStampWorkspaceMode::Pattern)
+    {
+        switch (Session.ViewChannel)
+        {
+            case PatternStampViewChannel::VectorSVG:      return 0;
+            case PatternStampViewChannel::Seamless2x2:    return 1;
+            case PatternStampViewChannel::StackedPbrTile: return 2;
+            case PatternStampViewChannel::Albedo:         return 3;
+            case PatternStampViewChannel::Roughness:      return 4;
+            case PatternStampViewChannel::Height:         return 5;
+            case PatternStampViewChannel::Normal:         return 6;
+            default:                                      return -1;
+        }
+    }
+    switch (Session.ViewChannel)
+    {
+        case PatternStampViewChannel::VectorSVG: return 0;
+        case PatternStampViewChannel::Albedo:    return 1;
+        case PatternStampViewChannel::Height:    return 2;
+        case PatternStampViewChannel::Opacity:   return 3;
+        case PatternStampViewChannel::Normal:    return 4;
+        case PatternStampViewChannel::Roughness: return 5;
+        default:                                 return -1;
+    }
+}
+
+void PatternStampWorkspaceHost::AssignToolDeckDebugOption(uint32_t OptionIndex)
+{
+    if (Session.Mode == PatternStampWorkspaceMode::Pattern)
+    {
+        static constexpr PatternStampViewChannel kChannelByOrdinal[7] = {
+            PatternStampViewChannel::VectorSVG,
+            PatternStampViewChannel::Seamless2x2,
+            PatternStampViewChannel::StackedPbrTile,
+            PatternStampViewChannel::Albedo,
+            PatternStampViewChannel::Roughness,
+            PatternStampViewChannel::Height,
+            PatternStampViewChannel::Normal,
+        };
+        if (OptionIndex < 7u)
+        {
+            Session.ViewChannel = kChannelByOrdinal[OptionIndex];
+        }
+    }
+    else
+    {
+        static constexpr PatternStampViewChannel kChannelByOrdinal[6] = {
+            PatternStampViewChannel::VectorSVG,
+            PatternStampViewChannel::Albedo,
+            PatternStampViewChannel::Height,
+            PatternStampViewChannel::Opacity,
+            PatternStampViewChannel::Normal,
+            PatternStampViewChannel::Roughness,
+        };
+        if (OptionIndex < 6u)
+        {
+            Session.ViewChannel = kChannelByOrdinal[OptionIndex];
+        }
+    }
+}
+
+void PatternStampWorkspaceHost::RefreshPresetLevelEntries()
+{
+    const auto& Presets = Session.QueryPresetDirectory();
+    if (CachedPresetMode == Session.Mode && CachedPresetCount == Presets.size() && !Presets.empty())
+    {
+        return;
+    }
+    CachedPresetMode  = Session.Mode;
+    CachedPresetCount = Presets.size();
+    std::vector<LevelSelectorEntry> Entries;
+    Entries.reserve(Presets.size());
+    const bool PatternMode = (Session.Mode == PatternStampWorkspaceMode::Pattern);
+    for (std::size_t Idx = 0u; Idx < Presets.size(); ++Idx)
+    {
+        LevelSelectorEntry E {};
+        E.Title        = Presets[Idx].Title;
+        E.Summary      = Presets[Idx].Subtitle;
+        E.Kind         = LevelSelectorKind::ProjectVariant;
+        E.VariantIndex = static_cast<uint32_t>(Idx);
+        E.Symbol       = PatternMode ? "LayoutGrid" : "Stamp";
+        Entries.push_back(std::move(E));
+    }
+    DeckFrame.ConfigureLevelEntries(std::move(Entries), static_cast<uint32_t>(Session.QueryActivePresetIndex()));
+}
+
+void PatternStampWorkspaceHost::PopulateChromeContext(ViewportChromeContext& Context)
+{
+    RefreshPresetLevelEntries();
+    const auto* Sel = Session.InspectSelectedLayer();
+    const bool PatternMode = (Session.Mode == PatternStampWorkspaceMode::Pattern);
+
+    char Summary[112] {};
+    std::snprintf(
+        Summary, sizeof(Summary), "%u px · %zu layers · %d instances · %d%% coverage",
+        Session.ResolutionPx, Session.Document.Layers.size(), Session.InstancesEvaluated, Session.SurfaceFractionPct);
+    Context.LevelSummary       = Summary;
+    Context.ShowPreviewTag     = true;
+    Context.PreviewTagLabel    = (BoundRasterizer != nullptr) ? "GPU VECTOR" : "LOCAL";
+    Context.ShowExecutionStrip = false;
+
+    Context.ConstructEnabled       = true;
+    Context.ConstructLabel         = "Document";
+    Context.ConstructShortcutLabel = "";
+    Context.FitEnabled             = true;
+
+    Context.ProjectionLabel   = (Session.SnapStepPx > 0)
+        ? ("View · Snap " + std::to_string(Session.SnapStepPx))
+        : std::string("View · Snap off");
+    Context.ProjectionSymbol  = "LayoutGrid";
+    Context.ProjectionEnabled = true;
+    Context.ProjectionOpen    = (ActiveChromeSheet == ChromeSheetKind::View);
+
+    Context.SplitVisible       = false;
+    Context.DiagnosticsVisible = true;
+    Context.DiagnosticsEnabled = (ActiveChromeSheet == ChromeSheetKind::View) || !Session.ShowGrid || !Session.ShowAxes;
+
+    const auto& ChLabels = PatternStampWorkspaceSession::InspectViewChannelLabels();
+    const std::size_t ChOrd = static_cast<std::size_t>(Session.ViewChannel);
+    Context.RenderVisible = true;
+    Context.RenderLabel   = (ChOrd < ChLabels.size()) ? ChLabels[ChOrd] : "Vector / SVG";
+    Context.RenderActive  = (ActiveChromeSheet == ChromeSheetKind::Channels);
+
+    Context.CategoryCaption  = (Sel != nullptr)
+        ? (PatternMode ? "PATTERN LAYER · " : "STAMP LAYER · ") + std::to_string(Sel->Channels.size()) + " CHANNELS"
+        : (PatternMode ? "PATTERN DOCUMENT" : "STAMP DOCUMENT");
+    Context.HeadingTitle     = (Sel != nullptr) ? Sel->Name : Session.Document.DocumentName;
+    Context.SelectionPresent = (Sel != nullptr);
+}
+
+void PatternStampWorkspaceHost::OpenExclusiveChromeSheet(ChromeSheetKind Sheet) noexcept
+{
+    ActiveChromeSheet = (ActiveChromeSheet == Sheet) ? ChromeSheetKind::None : Sheet;
+    DeckFrame.DismissOverlays();
+}
+
+void PatternStampWorkspaceHost::HandleChromeResult(const ViewportChromeResult& Result)
+{
+    LastChromeResult = Result;
+    if (Result.LevelsJustOpened)
+    {
+        ActiveChromeSheet = ChromeSheetKind::None;
+    }
+    if (Result.ConstructClicked)   OpenExclusiveChromeSheet(ChromeSheetKind::Document);
+    if (Result.FitClicked)
+    {
+        Session.ZoomFraction = 1.0f;
+        Session.PanOffsetU   = 0.0f;
+        Session.PanOffsetV   = 0.0f;
+        Session.StatusNotice = "Zoom fit 100%";
+    }
+    if (Result.ProjectionClicked)  OpenExclusiveChromeSheet(ChromeSheetKind::View);
+    if (Result.DiagnosticsClicked) OpenExclusiveChromeSheet(ChromeSheetKind::View);
+    if (Result.RenderClicked)      OpenExclusiveChromeSheet(ChromeSheetKind::Channels);
+}
+
+void PatternStampWorkspaceHost::PresentRow1Accessories(
+    PixelSpace&                Surface,
+    Rectangle2D                RowBounds,
+    const PaneInputReading&    Input,
+    std::vector<Rectangle2D>&  OutShieldBounds)
+{
+    const auto Theme = TexturingAppearance::QueryTexturingThemeColors();
+    const ControlPointer Cursor = Input.PrimaryPointer;
+    const bool Pressed = Cursor.Pressed;
+    const float CapH   = 28.0f;
+    const float CapY   = RowBounds.Y + (RowBounds.Height - CapH) * 0.5f;
+    float RightX       = LastChromeResult.ConstructButtonBounds.X - 10.0f;
+    if (RightX < RowBounds.X + 40.0f)
+    {
+        RightX = RowBounds.Right() - 12.0f;
+    }
+
+    const Rectangle2D StudioRect { RightX - 104.0f, CapY, 104.0f, CapH };
+    OutShieldBounds.push_back(StudioRect);
+    if (TexturingAppearance::ConstructCapsuleButtonControl(
+            Surface, StudioRect, "Tool Studio", Theme, { Cursor.X, Cursor.Y }, Pressed,
+            ToolHeaderPane.ToolStudioModalOpen, false, ControlIcon::Count, 9.8f, -1.0f,
+            OptionalTooltip::FromText("Open Tool Studio library, shape parameters and channels.")))
+    {
+        ToolHeaderPane.ToolStudioModalOpen = !ToolHeaderPane.ToolStudioModalOpen;
+        ActiveChromeSheet = ChromeSheetKind::None;
+        DeckFrame.DismissOverlays();
+    }
+    RightX = StudioRect.X - 6.0f;
+
+    const Rectangle2D ResRect { RightX - 84.0f, CapY, 84.0f, CapH };
+    OutShieldBounds.push_back(ResRect);
+    char ResLabel[24] {};
+    std::snprintf(ResLabel, sizeof(ResLabel), "%u px", Session.ResolutionPx);
+    if (TexturingAppearance::ConstructCapsuleButtonControl(
+            Surface, ResRect, ResLabel, Theme, { Cursor.X, Cursor.Y }, Pressed,
+            false, false, ControlIcon::Count, 9.8f, -1.0f,
+            OptionalTooltip::FromText("Cycle document resolution 256 / 512 / 1024 / 2048 / 4096 px.")))
+    {
+        Session.CycleResolution();
+    }
+    RightX = ResRect.X - 6.0f;
+
+    const Rectangle2D ExportRect { RightX - 74.0f, CapY, 74.0f, CapH };
+    OutShieldBounds.push_back(ExportRect);
+    if (TexturingAppearance::ConstructCapsuleButtonControl(
+            Surface, ExportRect, "Export", Theme, { Cursor.X, Cursor.Y }, Pressed,
+            ActiveChromeSheet == ChromeSheetKind::Export, false, ControlIcon::Count, 9.8f, -1.0f,
+            OptionalTooltip::FromText("Save .VectorSpace, export SVG/PNG or publish to Paint.")))
+    {
+        OpenExclusiveChromeSheet(ChromeSheetKind::Export);
+    }
+}
+
+void PatternStampWorkspaceHost::PresentChromeOverlays(
+    PixelSpace&                OverlaySurface,
+    Rectangle2D                PaneBounds,
+    const PaneInputReading&    Input,
+    std::vector<Rectangle2D>&  OutShieldBounds)
+{
+    if (ActiveChromeSheet == ChromeSheetKind::None)
+    {
+        return;
+    }
+    const ControlPointer Ptr = Input.PrimaryPointer;
+    auto ClampSheet = [&](Rectangle2D Sheet) -> Rectangle2D
+    {
+        Sheet.X = std::clamp(Sheet.X, PaneBounds.X + 6.0f, std::max(PaneBounds.X + 6.0f, PaneBounds.Right() - Sheet.Width - 6.0f));
+        if (Sheet.Bottom() > PaneBounds.Bottom() - 6.0f)
+        {
+            Sheet.Y = std::max(6.0f, PaneBounds.Bottom() - 6.0f - Sheet.Height);
+        }
+        return Sheet;
+    };
+    auto DismissOnOutsidePress = [&](Rectangle2D Sheet, std::initializer_list<Rectangle2D> Anchors)
+    {
+        if (!Ptr.Pressed || Sheet.Contains({ Ptr.X, Ptr.Y }))
+        {
+            return;
+        }
+        for (const Rectangle2D& Anchor : Anchors)
+        {
+            if (Anchor.Contains({ Ptr.X, Ptr.Y }))
+            {
+                return;
+            }
+        }
+        ActiveChromeSheet = ChromeSheetKind::None;
+    };
+
+    const bool PatternMode = (Session.Mode == PatternStampWorkspaceMode::Pattern);
+
+    if (ActiveChromeSheet == ChromeSheetKind::Document)
+    {
+        struct Action { const char* Label; ControlIcon Icon; uint32_t Op; uint32_t Value; };
+        static constexpr std::array<Action, 9u> Actions {{
+            { "DOCUMENT", ControlIcon::Count, 0u, 0u },
+            { "Reset to starter preset", ControlIcon::RefreshCycle, 1u, 0u },
+            { "RESOLUTION", ControlIcon::Count, 0u, 0u },
+            { "256 x 256 px", ControlIcon::Count, 2u, 256u },
+            { "512 x 512 px", ControlIcon::Count, 2u, 512u },
+            { "1024 x 1024 px", ControlIcon::Count, 2u, 1024u },
+            { "2048 x 2048 px", ControlIcon::Count, 2u, 2048u },
+            { "4096 x 4096 px", ControlIcon::Count, 2u, 4096u },
+            { "Ground backdrop", ControlIcon::LayoutGrid, 3u, 0u },
+        }};
+        std::vector<DropdownDirectiveEntry> Entries;
+        Entries.reserve(Actions.size());
+        for (const auto& A : Actions)
+        {
+            DropdownDirectiveEntry E {};
+            E.Label = A.Label; E.LeadingIcon = A.Icon;
+            if (A.Op == 0u) E.SectionCaption = true;
+            if (A.Op == 2u) E.Selected = (Session.ResolutionPx == A.Value);
+            if (A.Op == 3u) { E.Selected = Session.Document.GroundEnabled; E.DividerAbove = true; }
+            Entries.push_back(E);
+        }
+        Rectangle2D Sheet = DropdownSelector::QueryDirectiveSheetBounds(
+            { LastChromeResult.ConstructButtonBounds.X, LastChromeResult.ConstructButtonBounds.Bottom() + 6.0f }, 228.0f, Entries);
+        Sheet = ClampSheet(Sheet);
+        OutShieldBounds.push_back(Sheet);
+        int32_t Chosen = -1;
+        if (DropdownSelector::ConstructDirectiveSheet(OverlaySurface, Sheet, Entries, Ptr, Chosen).Clicked &&
+            Chosen >= 0 && Chosen < static_cast<int32_t>(Actions.size()))
+        {
+            const auto& A = Actions[static_cast<std::size_t>(Chosen)];
+            if (A.Op == 1u)
+            {
+                Session.LoadPresetByIndex(Session.QueryActivePresetIndex());
+                ToolHeaderPane.AccessInteractor().ResetActiveTools();
+                ActiveChromeSheet = ChromeSheetKind::None;
+            }
+            else if (A.Op == 2u)
+            {
+                Session.AssignResolution(A.Value);
+                ActiveChromeSheet = ChromeSheetKind::None;
+            }
+            else if (A.Op == 3u)
+            {
+                Session.PushUndoSnapshot();
+                Session.Document.GroundEnabled = !Session.Document.GroundEnabled;
+                Session.BumpRevision();
+            }
+        }
+        DismissOnOutsidePress(Sheet, { LastChromeResult.ConstructButtonBounds });
+    }
+    else if (ActiveChromeSheet == ChromeSheetKind::View)
+    {
+        struct Action { const char* Label; const char* Hint; ControlIcon Icon; uint32_t Op; int32_t Value; };
+        static constexpr std::array<Action, 11u> Actions {{
+            { "CANVAS GUIDES", "", ControlIcon::Count, 0u, 0 },
+            { "Show pixel grid", "", ControlIcon::LayoutGrid, 1u, 0 },
+            { "Show origin axes", "", ControlIcon::EditFocus, 2u, 0 },
+            { "Ghost tile borders", "", ControlIcon::PatternTile, 3u, 0 },
+            { "SNAP STEP", "", ControlIcon::Count, 0u, 0 },
+            { "Snap off", "", ControlIcon::CloseCross, 4u, 0 },
+            { "Snap 8 px", "", ControlIcon::Count, 4u, 8 },
+            { "Snap 16 px", "", ControlIcon::Count, 4u, 16 },
+            { "Snap 32 px", "", ControlIcon::Count, 4u, 32 },
+            { "Snap 64 px", "", ControlIcon::Count, 4u, 64 },
+            { "Fit canvas 100%", "Ctrl+0", ControlIcon::MoveArrows, 5u, 0 },
+        }};
+        std::vector<DropdownDirectiveEntry> Entries;
+        Entries.reserve(Actions.size());
+        for (const auto& A : Actions)
+        {
+            DropdownDirectiveEntry E {};
+            E.Label = A.Label; E.ShortcutHint = A.Hint; E.LeadingIcon = A.Icon;
+            if (A.Op == 0u) E.SectionCaption = true;
+            if (A.Op == 1u) E.Selected = Session.ShowGrid;
+            if (A.Op == 2u) E.Selected = Session.ShowAxes;
+            if (A.Op == 3u)
+            {
+                E.Selected = PatternMode && Session.Document.ShowGhostTileBorders;
+                E.Disabled = !PatternMode;
+                E.DisabledReason = "Ghost tile borders apply to Pattern Studio tiling.";
+            }
+            if (A.Op == 4u) E.Selected = (Session.SnapStepPx == A.Value);
+            if (A.Op == 5u) E.DividerAbove = true;
+            Entries.push_back(E);
+        }
+        Rectangle2D Sheet = DropdownSelector::QueryDirectiveSheetBounds(
+            { LastChromeResult.ProjectionButtonBounds.X, LastChromeResult.ProjectionButtonBounds.Bottom() + 6.0f }, 224.0f, Entries);
+        Sheet = ClampSheet(Sheet);
+        OutShieldBounds.push_back(Sheet);
+        int32_t Chosen = -1;
+        if (DropdownSelector::ConstructDirectiveSheet(OverlaySurface, Sheet, Entries, Ptr, Chosen).Clicked &&
+            Chosen >= 0 && Chosen < static_cast<int32_t>(Actions.size()))
+        {
+            const auto& A = Actions[static_cast<std::size_t>(Chosen)];
+            if (A.Op == 1u) Session.ShowGrid = !Session.ShowGrid;
+            else if (A.Op == 2u) Session.ShowAxes = !Session.ShowAxes;
+            else if (A.Op == 3u && PatternMode) Session.Document.ShowGhostTileBorders = !Session.Document.ShowGhostTileBorders;
+            else if (A.Op == 4u) { Session.SnapStepPx = A.Value; ActiveChromeSheet = ChromeSheetKind::None; }
+            else if (A.Op == 5u)
+            {
+                Session.ZoomFraction = 1.0f; Session.PanOffsetU = 0.0f; Session.PanOffsetV = 0.0f;
+                ActiveChromeSheet = ChromeSheetKind::None;
+            }
+        }
+        DismissOnOutsidePress(Sheet, { LastChromeResult.ProjectionButtonBounds });
+    }
+    else if (ActiveChromeSheet == ChromeSheetKind::Channels)
+    {
+        std::array<const char*, kShellViewChannels.size()> Labels {};
+        for (std::size_t Idx = 0u; Idx < kShellViewChannels.size(); ++Idx)
+        {
+            Labels[Idx] = kShellViewChannels[Idx].Label;
+        }
+        uint32_t Current = 0u;
+        for (uint32_t Idx = 0u; Idx < kShellViewChannels.size(); ++Idx)
+        {
+            if (kShellViewChannels[Idx].Channel == Session.ViewChannel) { Current = Idx; break; }
+        }
+        uint32_t Chosen = Current;
+        Rectangle2D Anchor = LastChromeResult.RenderButtonBounds;
+        Anchor.X = std::max(8.0f, Anchor.Right() - 190.0f);
+        Anchor.Width = 190.0f;
+        Rectangle2D Sheet = DropdownSelector::QuerySheetBounds(
+            OverlaySurface, Anchor, Labels.data(), static_cast<uint32_t>(Labels.size()));
+        Sheet = ClampSheet(Sheet);
+        OutShieldBounds.push_back(Sheet);
+        if (DropdownSelector::ConstructOptionSheet(
+                OverlaySurface, Sheet, Labels.data(), static_cast<uint32_t>(Labels.size()), Current, Ptr, Chosen).Clicked &&
+            Chosen < kShellViewChannels.size())
+        {
+            Session.ViewChannel = kShellViewChannels[Chosen].Channel;
+            ActiveChromeSheet = ChromeSheetKind::None;
+        }
+        DismissOnOutsidePress(Sheet, { LastChromeResult.RenderButtonBounds });
+    }
+    else if (ActiveChromeSheet == ChromeSheetKind::Export)
+    {
+        struct Action { const char* Label; const char* Hint; ControlIcon Icon; const char* Command; };
+        const Action PatternActions[7] = {
+            { "Save .VectorSpace", "", ControlIcon::SaveDisk, "save.vectorspace" },
+            { "Export SVG vector", "", ControlIcon::VectorCurve, "save.svg" },
+            { "Export RGBA PNG", "", ControlIcon::ImageTile, "save.png" },
+            { "Export all (.VectorSpace + SVG + PNG)", "", ControlIcon::DownloadExport, "save.pbr" },
+            { "Open vector library", "", ControlIcon::FolderOpen, "save.open" },
+            { "Use in Paint", "", ControlIcon::BrushTool, "bridge.paint_pattern" },
+            { "Tile on Material", "", ControlIcon::MaterialSphere, "bridge.material" },
+        };
+        const Action StampActions[6] = {
+            { "Save stamp .VectorSpace", "", ControlIcon::SaveDisk, "save.vectorspace" },
+            { "Export SVG vector", "", ControlIcon::VectorCurve, "save.svg" },
+            { "Export RGBA PNG", "", ControlIcon::ImageTile, "save.png" },
+            { "Export all (.VectorSpace + SVG + PNG)", "", ControlIcon::DownloadExport, "save.pbr" },
+            { "Open stamp library", "", ControlIcon::FolderOpen, "save.open" },
+            { "Use Stamp in Paint", "", ControlIcon::StampTool, "bridge.paint_stamp" },
+        };
+        const Action* ActionsPtr = PatternMode ? PatternActions : StampActions;
+        const std::size_t ActionCount = PatternMode ? 7u : 6u;
+        std::vector<DropdownDirectiveEntry> Entries;
+        Entries.reserve(ActionCount);
+        for (std::size_t Idx = 0u; Idx < ActionCount; ++Idx)
+        {
+            DropdownDirectiveEntry E {};
+            E.Label = ActionsPtr[Idx].Label;
+            E.ShortcutHint = ActionsPtr[Idx].Hint;
+            E.LeadingIcon = ActionsPtr[Idx].Icon;
+            E.DividerAbove = (Idx == 4u) || (Idx == 5u);
+            Entries.push_back(E);
+        }
+        const float AnchorX = LastChromeResult.ConstructButtonBounds.X - 200.0f;
+        Rectangle2D Sheet = DropdownSelector::QueryDirectiveSheetBounds(
+            { AnchorX, LastChromeResult.ConstructButtonBounds.Bottom() + 6.0f }, 268.0f, Entries);
+        Sheet = ClampSheet(Sheet);
+        OutShieldBounds.push_back(Sheet);
+        int32_t Chosen = -1;
+        if (DropdownSelector::ConstructDirectiveSheet(OverlaySurface, Sheet, Entries, Ptr, Chosen).Clicked &&
+            Chosen >= 0 && static_cast<std::size_t>(Chosen) < ActionCount)
+        {
+            ExecuteCanvasCommandBridge(ActionsPtr[static_cast<std::size_t>(Chosen)].Command);
+            ActiveChromeSheet = ChromeSheetKind::None;
+        }
+        DismissOnOutsidePress(Sheet, {});
+    }
+}
+
+bool PatternStampWorkspaceHost::PresentSharedCentreShell(
+    const Components::CentralViewportRegionReading& CentralRegion,
+    float                                           HostUiScale,
+    double                                          DeltaTimeSeconds,
+    bool                                            ExternalBlocking)
+{
+    if (!ExternalBlocking && !DeckFrame.QueryAnyOverlayOpen() &&
+        ImGui::GetCurrentContext() != nullptr && !ImGui::GetIO().WantTextInput &&
+        ImGui::IsKeyPressed(ImGuiKey_F3, false))
+    {
+        OpenExclusiveChromeSheet(ChromeSheetKind::View);
+    }
+
+    const bool Presented = DeckFrame.PresentCentreShell(CentralRegion, HostUiScale, DeltaTimeSeconds, ExternalBlocking);
+    if (Presented)
+    {
+        EnableSharedChromeForViewports(true);
+        if (DeckFrame.AccessDeck().QueryOverlayOpen())
+        {
+            ActiveChromeSheet = ChromeSheetKind::None;
+        }
+    }
+    return Presented;
 }
 
 } // namespace Frontier::Workspaces

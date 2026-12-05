@@ -15,6 +15,7 @@
 #include "Engine/Components/ContentBrowser/ContentBrowserPanel.h"
 #include "Engine/Components/ControlCentre/ControlCentrePanel.h"
 #include "Engine/Components/Diagnostics/ViewportTimingTelemetry.h"
+#include "Engine/Components/Controls/DropdownSelector.h"
 #include "Engine/Components/Docking/WorkspaceDockContainer.h"
 #include "Engine/Components/Panes/WorkspaceAppearance.h"
 #include "Engine/GeometricRaster/VulkanInterchange.h"
@@ -366,14 +367,14 @@ int LaunchDesktopWorkspace(
             InitialOptions.DefaultLaunchMode  = Configuration::HostLaunchMode::StandaloneWorkspace;
             InitialOptions.WindowTitle        = "Frontier Texture Paint";
         }
-        else if (Arg == "--standalone-pattern" || Arg == "--standalone=pattern" || Arg == "--workspace=pattern" || Arg == "--mode=pattern")
+        else if (Arg == "--standalone-pattern" || Arg == "--standalone=pattern" || Arg == "--workspace=pattern" || Arg == "--mode=pattern" || Arg == "--pattern")
         {
             RequestedVectorMode               = Workspaces::PatternStampWorkspaceMode::Pattern;
             InitialOptions.OpenWorldEditor    = false;
             InitialOptions.OpenProjectBrowser = false;
             InitialOptions.WindowTitle        = "Frontier Pattern";
         }
-        else if (Arg == "--standalone-stamp" || Arg == "--standalone=stamp" || Arg == "--workspace=stamp" || Arg == "--mode=stamp")
+        else if (Arg == "--standalone-stamp" || Arg == "--standalone=stamp" || Arg == "--workspace=stamp" || Arg == "--mode=stamp" || Arg == "--stamp")
         {
             RequestedVectorMode               = Workspaces::PatternStampWorkspaceMode::Stamp;
             InitialOptions.OpenWorldEditor    = false;
@@ -993,6 +994,19 @@ int LaunchDesktopWorkspace(
                 true);
             (void)PatternBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Vectors);
             PatternHostPtr->RegisterDockPanes(PatternDock);
+            PatternHostPtr->ConfigureToolDeckWorkspaceSwitchSink(
+                [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+                {
+                    if (Surface != ToolDeckHostSurface::None)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key, {} };
+                    }
+                });
+            PatternHostPtr->ConfigureProjectReturnSink(
+                [&]()
+                {
+                    PendingProjectBrowserReturn = true;
+                });
             PatternHostReady = true;
         }
         const std::filesystem::path PathToLoad = VectorPath.empty() ? InitialOptions.StartupImportPath : VectorPath;
@@ -1037,6 +1051,19 @@ int LaunchDesktopWorkspace(
                 true);
             (void)StampBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Vectors);
             StampHostPtr->RegisterDockPanes(StampDock);
+            StampHostPtr->ConfigureToolDeckWorkspaceSwitchSink(
+                [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+                {
+                    if (Surface != ToolDeckHostSurface::None)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key, {} };
+                    }
+                });
+            StampHostPtr->ConfigureProjectReturnSink(
+                [&]()
+                {
+                    PendingProjectBrowserReturn = true;
+                });
             StampHostReady = true;
         }
         const std::filesystem::path PathToLoad = VectorPath.empty() ? InitialOptions.StartupImportPath : VectorPath;
@@ -1661,7 +1688,9 @@ int LaunchDesktopWorkspace(
             CurrentSurface == ActiveHostSurface::FractureWorkspaceSurface ||
             CurrentSurface == ActiveHostSurface::UvWorkspaceSurface ||
             CurrentSurface == ActiveHostSurface::TexturePaintWorkspaceSurface ||
-            CurrentSurface == ActiveHostSurface::BakingWorkspaceSurface)
+            CurrentSurface == ActiveHostSurface::BakingWorkspaceSurface ||
+            CurrentSurface == ActiveHostSurface::PatternWorkspaceSurface ||
+            CurrentSurface == ActiveHostSurface::StampWorkspaceSurface)
         {
             return 0.0f;
         }
@@ -1785,7 +1814,16 @@ int LaunchDesktopWorkspace(
                  (CurrentSurface == ActiveHostSurface::TexturePaintWorkspaceSurface && TexturePaintHostPtr &&
                   TexturePaintHostPtr->InspectToolDeckFrame().QueryAnimating()) ||
                  (CurrentSurface == ActiveHostSurface::UvWorkspaceSurface && UVHostPtr &&
-                  UVHostPtr->InspectToolDeckFrame().QueryAnimating()))
+                  UVHostPtr->InspectToolDeckFrame().QueryAnimating()) ||
+                 ((CurrentSurface == ActiveHostSurface::PatternWorkspaceSurface ||
+                   CurrentSurface == ActiveHostSurface::StampWorkspaceSurface) &&
+                  ((CurrentSurface == ActiveHostSurface::PatternWorkspaceSurface && PatternHostPtr &&
+                    (PatternHostPtr->InspectToolDeckFrame().QueryAnimating() ||
+                     PatternHostPtr->AccessToolHeaderPane().InspectInteractor().QueryDragCaptureActive())) ||
+                   (CurrentSurface == ActiveHostSurface::StampWorkspaceSurface && StampHostPtr &&
+                    (StampHostPtr->InspectToolDeckFrame().QueryAnimating() ||
+                     StampHostPtr->AccessToolHeaderPane().InspectInteractor().QueryDragCaptureActive())))) ||
+                 DropdownSelector::QueryAnyScrollAnimating())
         {
             ContinuousRefreshRequired = true;
         }
@@ -2267,6 +2305,22 @@ int LaunchDesktopWorkspace(
                     Dt,
                     StandaloneControlCentre.QueryOpen());
             }
+            else if (CurrentSurface == ActiveHostSurface::PatternWorkspaceSurface && PatternHostPtr)
+            {
+                (void)PatternHostPtr->PresentSharedCentreShell(
+                    ActiveDock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }),
+                    HostUiScale,
+                    Dt,
+                    StandaloneControlCentre.QueryOpen());
+            }
+            else if (CurrentSurface == ActiveHostSurface::StampWorkspaceSurface && StampHostPtr)
+            {
+                (void)StampHostPtr->PresentSharedCentreShell(
+                    ActiveDock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }),
+                    HostUiScale,
+                    Dt,
+                    StandaloneControlCentre.QueryOpen());
+            }
             ActiveDock.PresentWindowImGuiPanes(Components::HostWindowToken{ 0u }, nullptr, false, QueryStandaloneDeckInset());
             WorkspaceAppearance::ClearOverlayPointerShield();
             ActiveBrowser.Render(FullBounds, Dt, HostUiScale);
@@ -2293,6 +2347,14 @@ int LaunchDesktopWorkspace(
                 StandaloneBrowserPanel.QueryNotchPhysicalBounds());
             WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryShadePhysicalBounds());
             WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryTabPhysicalBounds());
+        }
+        if (StandaloneVectorLaunch)
+        {
+            (void)ActiveDevVectorHost.PresentSharedCentreShell(
+                StandaloneDock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }),
+                HostUiScale,
+                Dt,
+                StandaloneControlCentre.QueryOpen());
         }
         StandaloneDock.PresentWindowImGuiPanes(Components::HostWindowToken{ 0u });
         WorkspaceAppearance::ClearOverlayPointerShield();
@@ -2411,10 +2473,12 @@ int LaunchDesktopWorkspace(
     }
     if (PatternHostReady)
     {
+        if (PatternHostPtr) PatternHostPtr->EnableSharedChromeForViewports(false);
         PatternDock.Finalize();
     }
     if (StampHostReady)
     {
+        if (StampHostPtr) StampHostPtr->EnableSharedChromeForViewports(false);
         StampDock.Finalize();
     }
     if (BakingHostReady && BakingHostPtr)

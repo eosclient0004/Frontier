@@ -415,8 +415,16 @@ public:
 
     bool AddModifierToSelectedLayer(PatternStampModifierCategory Category) noexcept;
     bool RemoveModifierFromSelectedLayer(std::size_t ModifierIndex) noexcept;
+    bool ToggleModifierOnSelectedLayer(PatternStampModifierCategory Category) noexcept;
+    [[nodiscard]] bool QueryModifierActiveOnSelectedLayer(PatternStampModifierCategory Category) const noexcept;
+
+    bool MirrorSelectedLayerHorizontally() noexcept;
+    bool SwapSelectedLayerTints() noexcept;
+    bool RandomiseSelectedLayerPalette() noexcept;
+    void SelectExclusiveCanvasTool(PatternStampToolCategory Tool) noexcept;
 
     void AssignResolution(uint32_t TargetResolutionPx) noexcept;
+    void CycleResolution() noexcept;
     void PushUndoSnapshot() noexcept;
     bool ApplyUndo() noexcept;
     bool ApplyRedo() noexcept;

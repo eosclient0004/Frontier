@@ -1422,11 +1422,212 @@ bool PatternStampWorkspaceSession::RemoveModifierFromSelectedLayer(std::size_t M
     return true;
 }
 
+bool PatternStampWorkspaceSession::ToggleModifierOnSelectedLayer(PatternStampModifierCategory Category) noexcept
+{
+    PatternStampLayerSpec* Sel = InspectSelectedLayer();
+    if (Sel == nullptr || Sel->Locked)
+    {
+        return false;
+    }
+    for (PatternStampModifierSpec& Mod : Sel->Modifiers)
+    {
+        if (Mod.Category == Category)
+        {
+            PushUndoSnapshot();
+            Mod.Enabled = !Mod.Enabled;
+            BumpRevision();
+            RecomputeSummaryMetrics();
+            const auto& Labels = InspectModifierLabels();
+            const std::size_t Ord = static_cast<std::size_t>(Category);
+            StatusNotice = std::string(Ord < Labels.size() ? Labels[Ord] : "Modifier") + (Mod.Enabled ? " enabled" : " disabled");
+            return true;
+        }
+    }
+    return AddModifierToSelectedLayer(Category);
+}
+
+bool PatternStampWorkspaceSession::QueryModifierActiveOnSelectedLayer(PatternStampModifierCategory Category) const noexcept
+{
+    const PatternStampLayerSpec* Sel = InspectSelectedLayer();
+    if (Sel == nullptr)
+    {
+        return false;
+    }
+    for (const PatternStampModifierSpec& Mod : Sel->Modifiers)
+    {
+        if (Mod.Category == Category && Mod.Enabled)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool PatternStampWorkspaceSession::MirrorSelectedLayerHorizontally() noexcept
+{
+    PatternStampLayerSpec* Sel = InspectSelectedLayer();
+    if (Sel == nullptr || Sel->Locked || Sel->Category == PatternStampLayerCategory::Folder ||
+        Sel->Category == PatternStampLayerCategory::Typographic)
+    {
+        return false;
+    }
+    PushUndoSnapshot();
+    SeedMotifCubicSubpathsIfEmpty(*Sel);
+    for (GeometricRaster::VectorCubicSubpath& Sub : Sel->CubicSubpaths)
+    {
+        for (GeometricRaster::VectorCubicKnot& Knot : Sub.Knots)
+        {
+            Knot.AnchorX    = -Knot.AnchorX;
+            Knot.InHandleX  = -Knot.InHandleX;
+            Knot.OutHandleX = -Knot.OutHandleX;
+            std::swap(Knot.InHandleX, Knot.OutHandleX);
+            std::swap(Knot.InHandleY, Knot.OutHandleY);
+        }
+        if (Sub.ClosedLoop && Sub.Knots.size() > 2u)
+        {
+            std::reverse(Sub.Knots.begin() + 1, Sub.Knots.end());
+        }
+    }
+    for (PointFieldPinSpec& Pin : Sel->PointFieldPins)
+    {
+        Pin.NormX = 1.0f - Pin.NormX;
+    }
+    Sel->GradientAngleDeg = std::fmod(180.0f - Sel->GradientAngleDeg + 360.0f, 360.0f);
+    ActiveKnotIndex = -1;
+    BumpRevision();
+    RecomputeSummaryMetrics();
+    StatusNotice = "Mirrored " + Sel->Name + " horizontally";
+    return true;
+}
+
+bool PatternStampWorkspaceSession::SwapSelectedLayerTints() noexcept
+{
+    PatternStampLayerSpec* Sel = InspectSelectedLayer();
+    if (Sel == nullptr || Sel->Locked || Sel->Category == PatternStampLayerCategory::Folder)
+    {
+        return false;
+    }
+    PushUndoSnapshot();
+    std::swap(Sel->FillTint, Sel->FillTintB);
+    if (Sel->FillStops.size() >= 2u)
+    {
+        std::reverse(Sel->FillStops.begin(), Sel->FillStops.end());
+        for (PatternStampGradientStop& Stop : Sel->FillStops)
+        {
+            Stop.Offset = 1.0f - Stop.Offset;
+        }
+    }
+    if (Sel->FillSource == PatternStampFillSourceMode::PointField && Sel->PointFieldPins.size() >= 2u)
+    {
+        std::swap(Sel->PointFieldPins[0u].Tint, Sel->PointFieldPins[1u].Tint);
+    }
+    if (PatternStampSurfaceChannelEntry* Alb = FindChannelEntry(*Sel, PatternStampSurfaceChannelKey::Albedo))
+    {
+        Alb->Tint = Sel->FillTint;
+    }
+    BumpRevision();
+    StatusNotice = "Swapped primary and secondary fill tints";
+    return true;
+}
+
+bool PatternStampWorkspaceSession::RandomiseSelectedLayerPalette() noexcept
+{
+    PatternStampLayerSpec* Sel = InspectSelectedLayer();
+    if (Sel == nullptr || Sel->Locked || Sel->Category == PatternStampLayerCategory::Folder)
+    {
+        return false;
+    }
+    PushUndoSnapshot();
+    uint32_t Rng = (GeometryRevision * 2654435761u) ^ (Sel->Identity * 2246822519u) ^ 0x9e3779b9u;
+    auto NextUnit = [&Rng]() -> float
+    {
+        Rng = Rng * 1664525u + 1013904223u;
+        return static_cast<float>((Rng >> 8u) & 0x00ffffffu) / 16777215.0f;
+    };
+    auto HsvToRgba = [](float HueDeg, float Sat, float Val) -> ColorRgba
+    {
+        const float H = std::fmod(std::max(0.0f, HueDeg), 360.0f) / 60.0f;
+        const float C = Val * Sat;
+        const float X = C * (1.0f - std::fabs(std::fmod(H, 2.0f) - 1.0f));
+        const float M = Val - C;
+        float R = 0.0f, G = 0.0f, B = 0.0f;
+        const int32_t Sector = static_cast<int32_t>(H) % 6;
+        if (Sector == 0)      { R = C; G = X; }
+        else if (Sector == 1) { R = X; G = C; }
+        else if (Sector == 2) { G = C; B = X; }
+        else if (Sector == 3) { G = X; B = C; }
+        else if (Sector == 4) { R = X; B = C; }
+        else                  { R = C; B = X; }
+        auto Quant = [M](float Ch) -> uint8_t
+        {
+            return static_cast<uint8_t>(std::clamp(std::lround((Ch + M) * 255.0f), 0l, 255l));
+        };
+        return { Quant(R), Quant(G), Quant(B), 255u };
+    };
+
+    const float BaseHue = NextUnit() * 360.0f;
+    const float AnalogousHue = BaseHue + 24.0f + NextUnit() * 42.0f;
+    Sel->FillTint  = HsvToRgba(BaseHue,      0.48f + NextUnit() * 0.34f, 0.72f + NextUnit() * 0.24f);
+    Sel->FillTintB = HsvToRgba(AnalogousHue, 0.36f + NextUnit() * 0.30f, 0.28f + NextUnit() * 0.30f);
+    if (Sel->FillStops.size() >= 2u)
+    {
+        Sel->FillStops.front().Tint = Sel->FillTint;
+        Sel->FillStops.back().Tint  = Sel->FillTintB;
+    }
+    for (std::size_t PinIdx = 0u; PinIdx < 4u && PinIdx < Sel->PointFieldPins.size(); ++PinIdx)
+    {
+        Sel->PointFieldPins[PinIdx].Tint = HsvToRgba(BaseHue + static_cast<float>(PinIdx) * 22.0f, 0.55f, 0.92f - static_cast<float>(PinIdx) * 0.12f);
+    }
+    if (PatternStampSurfaceChannelEntry* Alb = FindChannelEntry(*Sel, PatternStampSurfaceChannelKey::Albedo))
+    {
+        Alb->Tint = Sel->FillTint;
+    }
+    BumpRevision();
+    StatusNotice = "Randomised palette on " + Sel->Name;
+    return true;
+}
+
+void PatternStampWorkspaceSession::SelectExclusiveCanvasTool(PatternStampToolCategory Tool) noexcept
+{
+    ActiveTool = Tool;
+    if (Tool != PatternStampToolCategory::EditPoints)
+    {
+        ActiveKnotIndex = -1;
+    }
+    if (Tool != PatternStampToolCategory::PointGradient)
+    {
+        ActivePointPinIndex = -1;
+    }
+    for (const PatternStampToolDescriptor& Desc : InspectToolDescriptors())
+    {
+        if (Desc.Category == Tool)
+        {
+            StatusNotice = std::string(Desc.Label) + " tool";
+            break;
+        }
+    }
+}
+
 void PatternStampWorkspaceSession::AssignResolution(uint32_t TargetResolutionPx) noexcept
 {
     ResolutionPx = std::clamp(TargetResolutionPx, 64u, 4096u);
     StatusNotice = "Resolution set to " + std::to_string(ResolutionPx) + " x " + std::to_string(ResolutionPx) + "px";
     BumpRevision();
+}
+
+void PatternStampWorkspaceSession::CycleResolution() noexcept
+{
+    static constexpr uint32_t Steps[5] = { 256u, 512u, 1024u, 2048u, 4096u };
+    uint32_t Next = 1024u;
+    for (std::size_t Idx = 0u; Idx < 5u; ++Idx)
+    {
+        if (ResolutionPx <= Steps[Idx])
+        {
+            Next = Steps[(Idx + 1u) % 5u];
+            break;
+        }
+    }
+    AssignResolution(Next);
 }
 
 void PatternStampWorkspaceSession::PushUndoSnapshot() noexcept

@@ -53,6 +53,13 @@ public:
         double                  DeltaSeconds);
 
     void PresentInImGuiPane(double DeltaSeconds, float ScaleFactor = 1.0f);
+    void ConfigureSharedChromeActive(bool Active) noexcept;
+    [[nodiscard]] bool QuerySharedChromeActive() const noexcept { return SharedChromeActive; }
+    void ConfigureShortcutConsumedQuery(std::function<bool()> Query) noexcept
+    {
+        ShortcutConsumedQuery = std::move(Query);
+        Interactor.ConfigureDeckShortcutConsumedQuery(ShortcutConsumedQuery);
+    }
 
     [[nodiscard]] VectorViewportInteractor&       AccessInteractor() noexcept       { return Interactor; }
     [[nodiscard]] const VectorViewportInteractor& InspectInteractor() const noexcept { return Interactor; }
@@ -79,6 +86,8 @@ private:
     VectorViewportInteractor                               Interactor                    {};
     std::function<void(std::string_view CommandTag)>       BridgeCallback                {};
     std::function<void(Rectangle2D WindowLogicalBounds)>   CanvasBoundsCallback          {};
+    std::function<bool()>                                  ShortcutConsumedQuery         {};
+    bool                                                   SharedChromeActive            = false;
     TextEditBuffer                                         NameEditBuffer                {};
     float                                                  ViewSheetScrollY              = 0.0f;
     std::vector<uint8_t>                                   LatestCanvasRGBA              {};

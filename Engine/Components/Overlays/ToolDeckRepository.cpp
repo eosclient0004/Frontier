@@ -339,103 +339,165 @@ constexpr std::array<const char*, 7u> kDebug_3 = {{
     "Wireframe",
 }};
 
-constexpr std::array<ToolDeckToolEntry, 5u> kTools_4_0 = {{
-    { "pick-motif", "Pick motif", "Click a motif in the library", "Q", "MousePointer2", ToolDeckToolMode::Tool, false },
-    { "weave", "Weave", "Over-under weave motif", "", "LayoutGrid", ToolDeckToolMode::Tool, false },
-    { "tiles", "Tiles", "Diamond tile motif", "", "Grid2x2", ToolDeckToolMode::Tool, false },
-    { "braid", "Braid", "Interlocked braid motif", "", "Spline", ToolDeckToolMode::Tool, false },
-    { "lattice", "Lattice", "Honeycomb lattice motif", "", "Hexagon", ToolDeckToolMode::Tool, false },
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_4_0 = {{
+    { "select", "Select", "Select, move and marquee vector layers", "V", "MousePointer2", ToolDeckToolMode::Tool, false },
+    { "pan", "Pan", "Pan the pattern canvas", "H", "Hand", ToolDeckToolMode::Tool, false },
+    { "curve", "Curve", "Draw smooth cubic spline contours", "U", "Spline", ToolDeckToolMode::Tool, false },
+    { "pen", "Pen", "Author Bezier knots and handles", "P", "PenTool", ToolDeckToolMode::Tool, false },
+    { "edit-points", "Edit points", "Edit anchors and handles on the selected path", "A", "PenLine", ToolDeckToolMode::Tool, false },
+    { "point-gradient", "Point gradient", "Place and weight numbered point-field pins", "F", "Pipette", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_4_1 = {{
-    { "scale", "Scale", "Size the motif", "", "Scaling", ToolDeckToolMode::Tool, false },
-    { "rotate", "Rotate", "Turn the motif", "", "RotateCw", ToolDeckToolMode::Tool, false },
-    { "offset", "Offset", "Slide the tiling", "", "Move", ToolDeckToolMode::Tool, false },
-    { "mirror", "Mirror", "Mirror alternate tiles", "", "FlipHorizontal2", ToolDeckToolMode::Toggle, false },
+constexpr std::array<ToolDeckToolEntry, 8u> kTools_4_1 = {{
+    { "square", "Rectangle", "Draw a rectangle motif layer", "R", "Square", ToolDeckToolMode::Tool, false },
+    { "circle", "Circle", "Draw an ellipse or circle motif layer", "O", "Circle", ToolDeckToolMode::Tool, false },
+    { "diamond", "Diamond", "Draw a diamond motif layer", "D", "Diamond", ToolDeckToolMode::Tool, false },
+    { "triangle", "Triangle", "Draw a triangle motif layer", "T", "TriangleRight", ToolDeckToolMode::Tool, false },
+    { "star", "Star", "Draw a five-point star motif layer", "S", "Sparkles", ToolDeckToolMode::Tool, false },
+    { "hexagon", "Hexagon", "Draw a hexagon motif layer", "G", "Hexagon", ToolDeckToolMode::Tool, false },
+    { "stripe", "Stripe", "Draw a linear stripe bar motif layer", "L", "RectangleHorizontal", ToolDeckToolMode::Tool, false },
+    { "text", "Text block", "Author a typographic vector layer", "X", "Type", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 3u> kTools_4_2 = {{
-    { "recolour", "Recolour", "Pick a colour from the surface", "I", "Pipette", ToolDeckToolMode::Tool, false },
-    { "swap-colours", "Swap colours", "Swap motif and ground", "", "ArrowLeftRight", ToolDeckToolMode::Command, false },
-    { "randomise", "Randomise", "Reroll the palette", "", "Dices", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 8u> kTools_4_2 = {{
+    { "noise-scale", "Noise scale", "Toggle FBM/Perlin scale and tint modulation on the selected layer", "", "AudioWaveform", ToolDeckToolMode::Toggle, false },
+    { "grid-array", "Grid array", "Toggle grid, brick, hex or half-drop array on the selected layer", "", "Grid2x2", ToolDeckToolMode::Toggle, false },
+    { "radial-array", "Radial array", "Toggle radial ring repetition on the selected layer", "", "Orbit", ToolDeckToolMode::Toggle, false },
+    { "mirror", "Mirror symmetry", "Toggle X/Y/quad mirror symmetry on the selected layer", "", "FlipHorizontal2", ToolDeckToolMode::Toggle, false },
+    { "inset-echo", "Inset echo", "Toggle inset echo copies on the selected layer", "", "CircleDot", ToolDeckToolMode::Toggle, false },
+    { "scatter", "Scatter", "Toggle position/rotation jitter and dropout on the selected layer", "", "Dices", ToolDeckToolMode::Toggle, false },
+    { "domain-warp", "Domain warp", "Toggle wave/swirl/curl/pinch warp on the selected layer", "", "Waves", ToolDeckToolMode::Toggle, false },
+    { "bevel-wear", "Bevel wear", "Toggle bevel and edge chip wear relief on the selected layer", "", "Shield", ToolDeckToolMode::Toggle, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_4_3 = {{
-    { "new-pattern", "New pattern", "Add a pattern layer", "", "LayoutGrid", ToolDeckToolMode::Command, false },
-    { "fill", "Fill", "Add a fill layer", "", "PaintBucket", ToolDeckToolMode::Command, false },
-    { "mask", "Mask", "Mask the active layer", "", "SquareDashed", ToolDeckToolMode::Command, false },
-    { "merge-down", "Merge down", "Merge into the layer below", "", "Merge", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 5u> kTools_4_3 = {{
+    { "fill", "Fill enabled", "Toggle interior fill on the selected vector layer", "", "PaintBucket", ToolDeckToolMode::Toggle, false },
+    { "mirror-layer", "Flip layer", "Mirror the selected layer geometry across its horizontal centreline", "", "FlipHorizontal", ToolDeckToolMode::Command, false },
+    { "swap-colours", "Swap colours", "Swap primary and secondary fill tints on the selected layer", "", "ArrowLeftRight", ToolDeckToolMode::Command, false },
+    { "randomise", "Randomise", "Reroll a harmonious fill palette on the selected layer", "", "Dices", ToolDeckToolMode::Command, false },
+    { "mask", "Layer mask", "Toggle the procedural mask on the selected layer", "", "SquareDashed", ToolDeckToolMode::Toggle, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 3u> kTools_4_4 = {{
-    { "resolution", "Resolution", "Pattern texture size", "", "Scan", ToolDeckToolMode::Tool, false },
-    { "tile-preview", "Tile preview", "Preview a 3 ? 3 tile", "", "Grid2x2", ToolDeckToolMode::Toggle, false },
-    { "export", "Export", "Write the pattern", "", "Download", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 10u> kTools_4_4 = {{
+    { "add-motif", "Motif layer", "Append a motif layer to the stack", "", "Plus", ToolDeckToolMode::Command, false },
+    { "add-type", "Type layer", "Append a typographic layer to the stack", "", "Type", ToolDeckToolMode::Command, false },
+    { "add-wash", "Gradient wash", "Append a gradient wash layer to the stack", "", "Droplet", ToolDeckToolMode::Command, false },
+    { "add-folder", "Folder", "Append a stack folder", "", "Folder", ToolDeckToolMode::Command, false },
+    { "duplicate", "Duplicate", "Duplicate the selected layer", "", "Copy", ToolDeckToolMode::Command, false },
+    { "move-up", "Raise layer", "Move the selected layer up in the visual stack", "", "ChevronUp", ToolDeckToolMode::Command, false },
+    { "move-down", "Lower layer", "Move the selected layer down in the visual stack", "", "ChevronDown", ToolDeckToolMode::Command, false },
+    { "delete", "Delete layer", "Remove the selected layer", "", "Trash2", ToolDeckToolMode::Command, false },
+    { "undo", "Undo", "Step back through vector history", "", "RotateCcw", ToolDeckToolMode::Command, false },
+    { "redo", "Redo", "Step forward through vector history", "", "RotateCw", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<ToolDeckGroupEntry, 5u> kGroups_4 = {{
-    { "motif", "Motif", 1, kTools_4_0 },
-    { "arrange", "Arrange", 1, kTools_4_1 },
-    { "colour", "Colour", 2, kTools_4_2 },
-    { "layers", "Layers", 2, kTools_4_3 },
-    { "output", "Output", 3, kTools_4_4 },
+constexpr std::array<ToolDeckToolEntry, 7u> kTools_4_5 = {{
+    { "resolution", "Resolution", "Cycle document resolution 512 / 1024 / 2048 / 4096 px", "", "Scaling", ToolDeckToolMode::Command, false },
+    { "tile-preview", "Seamless 2x2", "Preview the seamless 2x2 tiled composite", "", "Grid2x2", ToolDeckToolMode::Toggle, false },
+    { "ghost-tiles", "Tile borders", "Show ghost tile borders on the canvas", "", "SquareDashed", ToolDeckToolMode::Toggle, false },
+    { "save-vectorspace", "Save .VectorSpace", "Persist the editable vector document", "", "Save", ToolDeckToolMode::Command, false },
+    { "export-svg", "Export SVG", "Write the vector document to SVG", "", "FileImage", ToolDeckToolMode::Command, false },
+    { "export-png", "Export PNG", "Rasterize the document to an RGBA PNG", "", "Image", ToolDeckToolMode::Command, false },
+    { "send-paint", "Use in Paint", "Publish the pattern tile to Texture Paint", "", "Paintbrush", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<const char*, 5u> kDebug_4 = {{
-    "Final",
-    "Motif",
-    "Tiling",
-    "Mask",
-    "Colours",
+constexpr std::array<ToolDeckGroupEntry, 6u> kGroups_4 = {{
+    { "select", "Vector", 1, kTools_4_0 },
+    { "shapes", "Motifs", 1, kTools_4_1 },
+    { "modifiers", "Modifiers", 2, kTools_4_2 },
+    { "colour", "Colour", 2, kTools_4_3 },
+    { "layers", "Layers", 3, kTools_4_4 },
+    { "output", "Output", 3, kTools_4_5 },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_5_0 = {{
-    { "stamp", "Stamp", "Stamp the shape at each dab", "B", "Stamp", ToolDeckToolMode::Tool, false },
-    { "eraser", "Eraser", "Erase stamped paint", "E", "Eraser", ToolDeckToolMode::Tool, false },
-    { "smudge", "Smudge", "Push stamps along the stroke", "", "Fingerprint", ToolDeckToolMode::Tool, false },
-    { "clone", "Clone", "Stamp from a source point", "", "Copy", ToolDeckToolMode::Tool, false },
+constexpr std::array<const char*, 7u> kDebug_4 = {{
+    "Vector / SVG",
+    "Seamless 2x2",
+    "Stacked PBR tile",
+    "Albedo",
+    "Roughness",
+    "Height",
+    "Normal",
 }};
 
-constexpr std::array<ToolDeckToolEntry, 5u> kTools_5_1 = {{
-    { "round", "Round", "Soft round stamp", "", "Circle", ToolDeckToolMode::Tool, false },
-    { "square", "Square", "Hard square stamp", "", "Square", ToolDeckToolMode::Tool, false },
-    { "star", "Star", "Faceted star stamp", "", "Diamond", ToolDeckToolMode::Tool, false },
-    { "splatter", "Splatter", "Splatter stamp", "", "SprayCan", ToolDeckToolMode::Tool, false },
-    { "custom", "Custom", "Stamp an imported image", "", "Image", ToolDeckToolMode::Tool, false },
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_5_0 = {{
+    { "select", "Select", "Select, move and marquee stamp vector layers", "V", "MousePointer2", ToolDeckToolMode::Tool, false },
+    { "pan", "Pan", "Pan the stamp canvas", "H", "Hand", ToolDeckToolMode::Tool, false },
+    { "curve", "Curve", "Draw smooth cubic stamp contours", "U", "Spline", ToolDeckToolMode::Tool, false },
+    { "pen", "Pen", "Author Bezier stamp outlines", "P", "PenTool", ToolDeckToolMode::Tool, false },
+    { "edit-points", "Edit points", "Edit anchors and handles on the selected stamp path", "A", "PenLine", ToolDeckToolMode::Tool, false },
+    { "point-gradient", "Point gradient", "Place point-field gradient pins on the stamp", "F", "Pipette", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_5_2 = {{
-    { "size", "Size", "Stamp size", "", "Scaling", ToolDeckToolMode::Tool, false },
-    { "angle", "Angle", "Stamp angle", "", "Rotate3d", ToolDeckToolMode::Tool, false },
-    { "spacing", "Spacing", "Gap between dabs", "", "Ruler", ToolDeckToolMode::Tool, false },
-    { "scatter", "Scatter", "Jitter each dab", "", "Dices", ToolDeckToolMode::Toggle, false },
+constexpr std::array<ToolDeckToolEntry, 8u> kTools_5_1 = {{
+    { "square", "Rectangle", "Draw a rectangular stamp tip", "R", "Square", ToolDeckToolMode::Tool, false },
+    { "circle", "Circle", "Draw a round or elliptical stamp tip", "O", "Circle", ToolDeckToolMode::Tool, false },
+    { "diamond", "Diamond", "Draw a diamond stamp tip", "D", "Diamond", ToolDeckToolMode::Tool, false },
+    { "triangle", "Triangle", "Draw a triangular stamp tip", "T", "TriangleRight", ToolDeckToolMode::Tool, false },
+    { "star", "Star", "Draw a faceted star stamp tip", "S", "Sparkles", ToolDeckToolMode::Tool, false },
+    { "hexagon", "Hexagon", "Draw a hexagonal fastener stamp tip", "G", "Hexagon", ToolDeckToolMode::Tool, false },
+    { "stripe", "Stripe", "Draw a stencil stripe bar", "L", "RectangleHorizontal", ToolDeckToolMode::Tool, false },
+    { "text", "Text block", "Author a typographic stamp", "X", "Type", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 3u> kTools_5_3 = {{
-    { "colour", "Colour", "Stamp into albedo", "", "Droplet", ToolDeckToolMode::Toggle, false },
-    { "roughness", "Roughness", "Stamp into roughness", "", "CircleDashed", ToolDeckToolMode::Toggle, false },
-    { "height", "Height", "Stamp into height", "", "Mountain", ToolDeckToolMode::Toggle, false },
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_5_2 = {{
+    { "printed-dye", "Printed dye", "Matte pigment surface channels", "", "Droplet", ToolDeckToolMode::Command, false },
+    { "woven-cotton", "Woven cotton", "Dry woven textile roughness and relief", "", "LayoutGrid", ToolDeckToolMode::Command, false },
+    { "cut-pile-wool", "Cut-pile wool", "Soft high-roughness fibrous relief", "", "Waves", ToolDeckToolMode::Command, false },
+    { "glazed-ceramic", "Glazed ceramic", "Clearcoat ceramic glaze channels", "", "Disc", ToolDeckToolMode::Command, false },
+    { "metal-inlay", "Metal inlay", "Metallic stamped foil channels", "", "Gem", ToolDeckToolMode::Command, false },
+    { "embossed-rubber", "Embossed rubber", "Raised matte rubber relief", "", "Layers", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 3u> kTools_5_4 = {{
-    { "save-stamp", "Save stamp", "Keep the current shape as a stamp", "", "Save", ToolDeckToolMode::Command, false },
-    { "browse", "Browse", "Open the stamp library", "", "Library", ToolDeckToolMode::Command, false },
-    { "import-image", "Import image", "Use an image as a stamp", "", "FileImage", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 8u> kTools_5_3 = {{
+    { "noise-scale", "Noise scale", "Toggle grain modulation on the stamp layer", "", "AudioWaveform", ToolDeckToolMode::Toggle, false },
+    { "grid-array", "Grid array", "Toggle stamp tip array repetition", "", "Grid2x2", ToolDeckToolMode::Toggle, false },
+    { "radial-array", "Radial array", "Toggle radial rosette repetition", "", "Orbit", ToolDeckToolMode::Toggle, false },
+    { "mirror", "Mirror symmetry", "Toggle symmetric crest mirroring", "", "FlipHorizontal2", ToolDeckToolMode::Toggle, false },
+    { "inset-echo", "Inset echo", "Toggle concentric inset outline echoes", "", "CircleDot", ToolDeckToolMode::Toggle, false },
+    { "scatter", "Scatter", "Toggle distressed scatter and dropout", "", "Dices", ToolDeckToolMode::Toggle, false },
+    { "domain-warp", "Domain warp", "Toggle organic warp distortion", "", "Waves", ToolDeckToolMode::Toggle, false },
+    { "bevel-wear", "Bevel wear", "Toggle bevel and edge chip wear", "", "Shield", ToolDeckToolMode::Toggle, false },
 }};
 
-constexpr std::array<ToolDeckGroupEntry, 5u> kGroups_5 = {{
-    { "stamp", "Stamp", 1, kTools_5_0 },
-    { "shape", "Shape", 1, kTools_5_1 },
-    { "placement", "Placement", 2, kTools_5_2 },
-    { "channels", "Channels", 2, kTools_5_3 },
-    { "library", "Library", 3, kTools_5_4 },
+constexpr std::array<ToolDeckToolEntry, 10u> kTools_5_4 = {{
+    { "add-motif", "Motif layer", "Append a stamp motif layer", "", "Plus", ToolDeckToolMode::Command, false },
+    { "add-type", "Type layer", "Append a typographic stamp layer", "", "Type", ToolDeckToolMode::Command, false },
+    { "add-wash", "Gradient wash", "Append a gradient wash layer", "", "Droplet", ToolDeckToolMode::Command, false },
+    { "add-folder", "Folder", "Append a stack folder", "", "Folder", ToolDeckToolMode::Command, false },
+    { "duplicate", "Duplicate", "Duplicate the selected layer", "", "Copy", ToolDeckToolMode::Command, false },
+    { "mask", "Layer mask", "Toggle the procedural mask on the selected layer", "", "SquareDashed", ToolDeckToolMode::Toggle, false },
+    { "swap-colours", "Swap colours", "Swap primary and secondary fill tints", "", "ArrowLeftRight", ToolDeckToolMode::Command, false },
+    { "delete", "Delete layer", "Remove the selected layer", "", "Trash2", ToolDeckToolMode::Command, false },
+    { "undo", "Undo", "Step back through stamp history", "", "RotateCcw", ToolDeckToolMode::Command, false },
+    { "redo", "Redo", "Step forward through stamp history", "", "RotateCw", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<const char*, 4u> kDebug_5 = {{
-    "Final",
-    "Stamp",
-    "Spacing",
-    "Mask",
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_5_5 = {{
+    { "resolution", "Resolution", "Cycle stamp resolution 512 / 1024 / 2048 / 4096 px", "", "Scaling", ToolDeckToolMode::Command, false },
+    { "save-stamp", "Save stamp", "Persist the editable .VectorSpace stamp", "", "Save", ToolDeckToolMode::Command, false },
+    { "export-svg", "Export SVG", "Write the stamp outline to SVG", "", "FileImage", ToolDeckToolMode::Command, false },
+    { "export-png", "Export PNG", "Rasterize the stamp tip to an RGBA PNG", "", "Image", ToolDeckToolMode::Command, false },
+    { "browse", "Browse library", "Open starter stamps and SVG files in Content Browser", "", "Library", ToolDeckToolMode::Command, false },
+    { "use-stamp", "Use Stamp", "Publish the stamp tip to Texture Paint", "", "Stamp", ToolDeckToolMode::Command, false },
+}};
+
+constexpr std::array<ToolDeckGroupEntry, 6u> kGroups_5 = {{
+    { "select", "Vector", 1, kTools_5_0 },
+    { "tip", "Tip shapes", 1, kTools_5_1 },
+    { "finish", "Finish", 2, kTools_5_2 },
+    { "modifiers", "Modifiers", 2, kTools_5_3 },
+    { "layers", "Layers", 3, kTools_5_4 },
+    { "library", "Library", 3, kTools_5_5 },
+}};
+
+constexpr std::array<const char*, 6u> kDebug_5 = {{
+    "Vector / Stamp tip",
+    "Albedo",
+    "Height relief",
+    "Opacity silhouette",
+    "Normal",
+    "Roughness",
 }};
 
 constexpr std::array<ToolDeckToolEntry, 5u> kTools_6_0 = {{
