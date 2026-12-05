@@ -183,8 +183,31 @@ PaneInputReading CaptureImGuiPaneInput(Rectangle2D ScreenBounds, float ScaleFact
     Reading.TabPressed        = Snapshot.QueryKeyPressed(Input::InputLogicalKey::Tab, false);
     Reading.ArrowLeftPressed  = Snapshot.QueryKeyPressed(Input::InputLogicalKey::LeftArrow, true);
     Reading.ArrowRightPressed = Snapshot.QueryKeyPressed(Input::InputLogicalKey::RightArrow, true);
+    Reading.ArrowUpPressed    = Snapshot.QueryKeyPressed(Input::InputLogicalKey::UpArrow, true);
+    Reading.ArrowDownPressed  = Snapshot.QueryKeyPressed(Input::InputLogicalKey::DownArrow, true);
     Reading.HomePressed       = Snapshot.QueryKeyPressed(Input::InputLogicalKey::Home, false);
     Reading.EndPressed        = Snapshot.QueryKeyPressed(Input::InputLogicalKey::End, false);
+    Reading.BackquotePressed  = !Snapshot.ControlHeld && !Snapshot.AltHeld &&
+                                Snapshot.QueryKeyPressed(Input::InputLogicalKey::GraveAccent, false);
+    Reading.CyclePinnedNext   = Snapshot.ControlHeld && !Snapshot.AltHeld &&
+                                Snapshot.QueryKeyPressed(Input::InputLogicalKey::RightBracket, false);
+    Reading.CyclePinnedPrev   = Snapshot.ControlHeld && !Snapshot.AltHeld &&
+                                Snapshot.QueryKeyPressed(Input::InputLogicalKey::LeftBracket, false);
+    if (Snapshot.ControlHeld && !Snapshot.AltHeld)
+    {
+        for (uint32_t Slot = 1u; Slot <= 9u; ++Slot)
+        {
+            const auto LogicalKey = static_cast<Input::InputLogicalKey>(
+                static_cast<uint8_t>(Input::InputLogicalKey::Digit1) + static_cast<uint8_t>(Slot - 1u));
+            const auto KeypadKey = static_cast<Input::InputLogicalKey>(
+                static_cast<uint8_t>(Input::InputLogicalKey::Keypad1) + static_cast<uint8_t>(Slot - 1u));
+            if (Snapshot.QueryKeyPressed(LogicalKey, false) || Snapshot.QueryKeyPressed(KeypadKey, false))
+            {
+                Reading.PinnedSlotPressed = Slot;
+                break;
+            }
+        }
+    }
 
     Reading.ShortcutAll       = Snapshot.ControlHeld && Snapshot.QueryKeyPressed(Input::InputLogicalKey::A, false);
     Reading.ShortcutFind      = Snapshot.ControlHeld && Snapshot.QueryKeyPressed(Input::InputLogicalKey::F, false);
@@ -384,10 +407,10 @@ void ResetAllPanePointerOwnership() noexcept
     Reg.OwnerStaleEnforceTicks  = 0u;
 }
 
-void ForwardInputToTextBuffer(TextEditBuffer& Buffer, const PaneInputReading& Input, double Δt) noexcept
+void ForwardInputToTextBuffer(TextEditBuffer& Buffer, const PaneInputReading& Input, double DeltaSeconds) noexcept
 {
     Buffer.BlinkPhase = std::fmod(
-        Buffer.BlinkPhase + static_cast<float>(std::max(0.0, Δt)),
+        Buffer.BlinkPhase + static_cast<float>(std::max(0.0, DeltaSeconds)),
         ControlMetrics::CaretBlinkSeconds);
     if (!Buffer.Active)
     {

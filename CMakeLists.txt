@@ -316,6 +316,10 @@ set(FRONTIER_UI_COMPONENT_SOURCES
     Engine/Components/Controls/PolarDirectionDial.cpp
     Engine/Components/Docking/WorkspaceTabStrip.cpp
     Engine/Components/Docking/WorkspaceDockContainer.cpp
+    Engine/Components/Overlays/ToolDeckRepository.cpp
+    Engine/Components/Overlays/ToolCluster.cpp
+    Engine/Components/Overlays/ToolShelf.cpp
+    Engine/Components/Overlays/LevelSelector.cpp
     Engine/Components/Panes/WorkspaceAppearance.cpp
     Engine/Components/Panes/ExecutionSequencePane.cpp
     Engine/Components/Panes/OutlinerPanel.cpp

@@ -188,8 +188,14 @@ struct PaneInputReading
     bool           TabPressed        = false;// [-] - Tab key pressed
     bool           ArrowLeftPressed  = false;// [-] - Left arrow pressed
     bool           ArrowRightPressed = false;// [-] - Right arrow pressed
+    bool           ArrowUpPressed    = false;// [-] - Up arrow pressed (picker steering)
+    bool           ArrowDownPressed  = false;// [-] - Down arrow pressed (picker steering)
     bool           HomePressed       = false;// [-] - Home key pressed
     bool           EndPressed        = false;// [-] - End key pressed
+    bool           BackquotePressed  = false;// [-] - Unmodified ` workspace picker toggle pulse
+    bool           CyclePinnedNext   = false;// [-] - Ctrl+] cycle pinned workspace pulse
+    bool           CyclePinnedPrev   = false;// [-] - Ctrl+[ cycle pinned workspace pulse
+    uint32_t       PinnedSlotPressed = 0u;   // [1-9] - Ctrl+1..9 pinned workspace slot pulse (0 = none)
     bool           ShortcutAll       = false;// [-] - Ctrl+A shortcut pulse
     bool           ShortcutFind      = false;// [-] - Ctrl+F shortcut pulse
     bool           ShortcutGroup     = false;// [-] - Ctrl+G shortcut pulse
@@ -231,7 +237,7 @@ void UpdatePanePointerOwnership(
 void ReleasePanePointerOwnership(const void* PaneIdentity) noexcept;
 void ResetAllPanePointerOwnership() noexcept;
 
-void ForwardInputToTextBuffer(TextEditBuffer& Buffer, const PaneInputReading& Input, double Δt) noexcept;
+void ForwardInputToTextBuffer(TextEditBuffer& Buffer, const PaneInputReading& Input, double DeltaSeconds) noexcept;
 
 [[nodiscard]] ImFont* ResolveWeightedFont(FontWeightClass Weight, bool Monospace = false) noexcept;
 
