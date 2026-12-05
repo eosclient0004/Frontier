@@ -620,14 +620,11 @@ void ToolShelf::ProcessGlobalShortcuts(const PaneInputReading& Input, bool TextE
         return;
     }
 
-    // Single-key / Ctrl+ tool shortcuts of the active workspace (ToolDeck.jsx Press handler).
-    if (Input.AltHeld)
-    {
-        return;
-    }
-    const bool ShiftDigitChord = Input.ShiftHeld && !Input.ControlHeld &&
+    // Single-key / Ctrl+ / Alt+ tool shortcuts of the active workspace (ToolDeck.jsx Press handler).
+    const bool AltOnlyChord = Input.AltHeld && !Input.ControlHeld;
+    const bool ShiftDigitChord = Input.ShiftHeld && !Input.ControlHeld && !Input.AltHeld &&
         Input.TypedUtf8.size() == 1u && Input.TypedUtf8[0] >= '0' && Input.TypedUtf8[0] <= '9';
-    std::string Pressed = Input.ControlHeld ? "Ctrl+" : (ShiftDigitChord ? "Shift+" : "");
+    std::string Pressed = Input.ControlHeld ? "Ctrl+" : (AltOnlyChord ? "Alt+" : (ShiftDigitChord ? "Shift+" : ""));
     for (const char Ch : Input.TypedUtf8)
     {
         if (Ch == ' ')
@@ -659,7 +656,7 @@ void ToolShelf::ProcessGlobalShortcuts(const PaneInputReading& Input, bool TextE
     {
         Pressed = "Ctrl+Shift+Z";
     }
-    if (Pressed.empty() || Pressed == "Ctrl+")
+    if (Pressed.empty() || Pressed == "Ctrl+" || Pressed == "Alt+")
     {
         return;
     }

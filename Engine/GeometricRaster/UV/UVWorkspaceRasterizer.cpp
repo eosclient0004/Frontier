@@ -766,6 +766,24 @@ void UVWorkspaceRasterizer::ConfigureLayerSwatches(
     }
 }
 
+float UVWorkspaceRasterizer::EvaluateFaceTexelDensity(
+    const GeometrySpace::PolygonNetwork& Network,
+    uint32_t                             FaceIndex,
+    uint32_t                             TileResolutionPx) noexcept
+{
+    if (FaceIndex >= Network.Faces.size())
+    {
+        return 0.0f;
+    }
+    const float Area3D = Network.EvaluateFaceArea3D(FaceIndex);
+    const float AreaUV = std::abs(Network.EvaluateFaceSignedAreaUV(FaceIndex));
+    if (Area3D <= 1.0e-10f || AreaUV <= 1.0e-12f)
+    {
+        return 0.0f;
+    }
+    return std::sqrt(AreaUV / Area3D) * static_cast<float>(std::max(256u, TileResolutionPx));
+}
+
 bool UVWorkspaceRasterizer::UploadPolygonNetwork(
     const GeometrySpace::PolygonNetwork& Network,
     uint32_t                             InstanceSlot)
@@ -781,6 +799,111 @@ bool UVWorkspaceRasterizer::UploadPolygonNetwork(
     if (CachedFaceStretch.size() != UploadedFaceCount)
     {
         CachedFaceStretch.assign(UploadedFaceCount, 1.0f);
+    }
+
+    if (DiagnosticMetric != UVDiagnosticMetric::IsometricL2)
+    {
+        DiagnosticFaceMetric.assign(UploadedFaceCount, 1.0f);
+        double Total3D = 0.0;
+        double TotalUV = 0.0;
+        if (DiagnosticMetric == UVDiagnosticMetric::AreaRatio)
+        {
+            for (uint32_t FIdx = 0u; FIdx < UploadedFaceCount; ++FIdx)
+            {
+                Total3D += static_cast<double>(Network.EvaluateFaceArea3D(FIdx));
+                TotalUV += static_cast<double>(std::abs(Network.EvaluateFaceSignedAreaUV(FIdx)));
+            }
+        }
+        const double MeanUVPer3D = (Total3D > 1.0e-10) ? (TotalUV / Total3D) : 1.0;
+        const float  SafeTarget  = std::max(16.0f, DiagnosticTargetTexelsPerM);
+        constexpr float kDegToRamp = 0.5f / 45.0f;
+        constexpr float kPi        = 3.14159265358979323846f;
+
+        for (uint32_t FIdx = 0u; FIdx < UploadedFaceCount; ++FIdx)
+        {
+            const auto& Face = Network.Faces[FIdx];
+            if (Face.CornerCount < 3u)
+            {
+                continue;
+            }
+            if (DiagnosticMetric == UVDiagnosticMetric::AreaRatio || DiagnosticMetric == UVDiagnosticMetric::TexelDensity)
+            {
+                const float A3  = Network.EvaluateFaceArea3D(FIdx);
+                const float AUV = std::abs(Network.EvaluateFaceSignedAreaUV(FIdx));
+                float       Err = 0.0f;
+                if (DiagnosticMetric == UVDiagnosticMetric::AreaRatio)
+                {
+                    const double Ratio = (A3 > 1.0e-10f && MeanUVPer3D > 1.0e-14)
+                        ? ((static_cast<double>(AUV) / static_cast<double>(A3)) / MeanUVPer3D)
+                        : 1.0;
+                    Err = (Ratio > 1.0e-8) ? std::min(0.5f, static_cast<float>(std::abs(std::log2(Ratio))) * 0.25f) : 0.5f;
+                }
+                else
+                {
+                    const float Density = EvaluateFaceTexelDensity(Network, FIdx, DiagnosticTileResolutionPx);
+                    Err = (Density > 1.0e-6f)
+                        ? std::min(0.5f, std::abs(std::log2(Density / SafeTarget)) * 0.25f)
+                        : 0.5f;
+                }
+                DiagnosticFaceMetric[FIdx] = 1.0f + Err;
+            }
+            else // AngleShear
+            {
+                std::vector<uint32_t> Loop;
+                Loop.reserve(Face.CornerCount);
+                uint32_t Cur = Face.BoundaryLoopEdgeIndex;
+                for (uint16_t C = 0u; C < Face.CornerCount && Cur < Network.Edges.size(); ++C)
+                {
+                    Loop.push_back(Cur);
+                    Cur = Network.Edges[Cur].NextEdgeIndex;
+                }
+                float MaxDiffDeg = 0.0f;
+                const std::size_t N = Loop.size();
+                if (N >= 3u)
+                {
+                    for (std::size_t C = 0u; C < N; ++C)
+                    {
+                        const auto& E0 = Network.Edges[Loop[(C + N - 1u) % N]];
+                        const auto& E1 = Network.Edges[Loop[C]];
+                        const auto& E2 = Network.Edges[Loop[(C + 1u) % N]];
+                        if (E0.OriginVertexIndex >= Network.Vertices.size() ||
+                            E1.OriginVertexIndex >= Network.Vertices.size() ||
+                            E2.OriginVertexIndex >= Network.Vertices.size())
+                        {
+                            continue;
+                        }
+                        const auto P0 = Network.Vertices[E0.OriginVertexIndex].Axes;
+                        const auto P1 = Network.Vertices[E1.OriginVertexIndex].Axes;
+                        const auto P2 = Network.Vertices[E2.OriginVertexIndex].Axes;
+                        const auto U0 = E0.ParameterUV;
+                        const auto U1 = E1.ParameterUV;
+                        const auto U2 = E2.ParameterUV;
+
+                        const auto D3A = P0 - P1;
+                        const auto D3B = P2 - P1;
+                        const float L3A = Mathematics::EvaluateLength(D3A);
+                        const float L3B = Mathematics::EvaluateLength(D3B);
+                        const float UAx = U0.U - U1.U, UAy = U0.V - U1.V;
+                        const float UBx = U2.U - U1.U, UBy = U2.V - U1.V;
+                        const float LUA = std::sqrt(UAx * UAx + UAy * UAy);
+                        const float LUB = std::sqrt(UBx * UBx + UBy * UBy);
+                        if (L3A <= 1.0e-8f || L3B <= 1.0e-8f || LUA <= 1.0e-8f || LUB <= 1.0e-8f)
+                        {
+                            continue;
+                        }
+                        const float Cos3 = std::clamp(Mathematics::EvaluateDot(D3A, D3B) / (L3A * L3B), -1.0f, 1.0f);
+                        const float CosU = std::clamp((UAx * UBx + UAy * UBy) / (LUA * LUB), -1.0f, 1.0f);
+                        const float DiffDeg = std::abs(std::acos(Cos3) - std::acos(CosU)) * (180.0f / kPi);
+                        MaxDiffDeg = std::max(MaxDiffDeg, DiffDeg);
+                    }
+                }
+                DiagnosticFaceMetric[FIdx] = 1.0f + std::min(0.5f, MaxDiffDeg * kDegToRamp);
+            }
+        }
+    }
+    else
+    {
+        DiagnosticFaceMetric.clear();
     }
 
     // 1. Pack FacePackedAttributes & SelectionBitmask
@@ -923,7 +1046,9 @@ bool UVWorkspaceRasterizer::UploadPolygonNetwork(
         }
 
         const float SignedUV = Network.EvaluateFaceSignedAreaUV(FaceIdx);
-        const float Stretch  = FaceIdx < CachedFaceStretch.size() ? CachedFaceStretch[FaceIdx] : 1.0f;
+        const float Stretch  = (DiagnosticMetric != UVDiagnosticMetric::IsometricL2 && FaceIdx < DiagnosticFaceMetric.size())
+            ? DiagnosticFaceMetric[FaceIdx]
+            : (FaceIdx < CachedFaceStretch.size() ? CachedFaceStretch[FaceIdx] : 1.0f);
 
         for (std::size_t Tri = 1u; Tri + 1u < LoopEdges.size(); ++Tri)
         {

@@ -1673,7 +1673,7 @@ bool UVWorkspaceSession::ExecuteDirective(
         case UVCommandDirective::PinSelectedUVs:
         {
             uint32_t Pinned = 0u;
-            const auto SelFaces = SelectionMask.CollectSelectedFaces();
+            const auto SelFaces = CollectEffectiveTransformFaces();
             if (!SelFaces.empty())
             {
                 Pinned = UVAuthoringOperations::AssignPinLockOnFaces(Asset.Network, SelFaces, true);
@@ -1697,7 +1697,7 @@ bool UVWorkspaceSession::ExecuteDirective(
         case UVCommandDirective::UnpinSelectedUVs:
         {
             uint32_t Unpinned = 0u;
-            const auto SelFaces = SelectionMask.CollectSelectedFaces();
+            const auto SelFaces = CollectEffectiveTransformFaces();
             if (!SelFaces.empty())
             {
                 Unpinned = UVAuthoringOperations::AssignPinLockOnFaces(Asset.Network, SelFaces, false);
@@ -1732,14 +1732,19 @@ bool UVWorkspaceSession::ExecuteDirective(
         }
         case UVCommandDirective::SplitSelectedIsland:
         {
-            const uint32_t SplitCount = UVAuthoringOperations::SplitFacesIntoDetachedIsland(Asset.Network, SelectionMask);
+            GeometrySpace::ComponentSelectionMask EffectiveMask = SelectionMask;
+            if (EffectiveMask.CollectSelectedFaces().empty() && SelectionMode == UVSelectionMode::Layers)
+            {
+                EffectiveMask.SelectFacesFromList(CollectEffectiveTransformFaces(), false);
+            }
+            const uint32_t SplitCount = UVAuthoringOperations::SplitFacesIntoDetachedIsland(Asset.Network, EffectiveMask);
             std::snprintf(Msg, sizeof(Msg), "Detached %u Faces into New UV Island", SplitCount);
             RecordUVRevisionStep("SplitSelectedIsland");
             break;
         }
         case UVCommandDirective::RectifySelectedQuads:
         {
-            const uint32_t Rectified = UVAuthoringOperations::RectifySelectedQuadFaces(Asset.Network, SelectionMask.CollectSelectedFaces());
+            const uint32_t Rectified = UVAuthoringOperations::RectifySelectedQuadFaces(Asset.Network, CollectEffectiveTransformFaces());
             std::snprintf(Msg, sizeof(Msg), "Rectified %u Quad Faces", Rectified);
             RecordUVRevisionStep("RectifySelectedQuads");
             break;
@@ -1946,17 +1951,154 @@ bool UVWorkspaceSession::ExecuteDirective(
             break;
         }
         case UVCommandDirective::MirrorSelectedHorizontal:
-        {
-            UVAuthoringOperations::MirrorSelectedFaceUVs(Asset.Network, SelectionMask.CollectSelectedFaces(), true);
-            std::snprintf(Msg, sizeof(Msg), "Mirrored Selected Face UVs Horizontally");
-            RecordUVRevisionStep("MirrorSelectedHorizontal");
-            break;
-        }
         case UVCommandDirective::MirrorSelectedVertical:
         {
-            UVAuthoringOperations::MirrorSelectedFaceUVs(Asset.Network, SelectionMask.CollectSelectedFaces(), false);
-            std::snprintf(Msg, sizeof(Msg), "Mirrored Selected Face UVs Vertically");
-            RecordUVRevisionStep("MirrorSelectedVertical");
+            const bool Horizontal = (Directive == UVCommandDirective::MirrorSelectedHorizontal);
+            const auto Faces = CollectEffectiveTransformFaces();
+            if (!Faces.empty())
+            {
+                UVAuthoringOperations::MirrorSelectedFaceUVs(Asset.Network, Faces, Horizontal);
+            }
+            else
+            {
+                const auto Corners = CollectEffectiveTransformCorners();
+                if (Corners.empty())
+                {
+                    return false;
+                }
+                Mathematics::UVAxes MinUV {  1.0e9f,  1.0e9f };
+                Mathematics::UVAxes MaxUV { -1.0e9f, -1.0e9f };
+                for (const uint32_t CIdx : Corners)
+                {
+                    const auto UV = Asset.Network.Edges[CIdx].ParameterUV;
+                    MinUV.U = std::min(MinUV.U, UV.U); MaxUV.U = std::max(MaxUV.U, UV.U);
+                    MinUV.V = std::min(MinUV.V, UV.V); MaxUV.V = std::max(MaxUV.V, UV.V);
+                }
+                const Mathematics::UVAxes Pivot { 0.5f * (MinUV.U + MaxUV.U), 0.5f * (MinUV.V + MaxUV.V) };
+                const Mathematics::Scalar2D FlipScale { Horizontal ? -1.0f : 1.0f, Horizontal ? 1.0f : -1.0f };
+                UVAuthoringOperations::TransformSelectedCornerUVs(Asset.Network, Corners, Pivot, { 0.0f, 0.0f }, 0.0f, FlipScale);
+            }
+            std::snprintf(Msg, sizeof(Msg), "%s", Horizontal ? "Mirrored Selected UVs Horizontally" : "Mirrored Selected UVs Vertically");
+            RecordUVRevisionStep(Horizontal ? "MirrorSelectedHorizontal" : "MirrorSelectedVertical");
+            break;
+        }
+        case UVCommandDirective::TurnSelectedUVsQuarter:
+        {
+            const auto Corners = CollectEffectiveTransformCorners();
+            if (Corners.empty())
+            {
+                return false;
+            }
+            Mathematics::UVAxes MinUV {  1.0e9f,  1.0e9f };
+            Mathematics::UVAxes MaxUV { -1.0e9f, -1.0e9f };
+            for (const uint32_t CIdx : Corners)
+            {
+                const auto UV = Asset.Network.Edges[CIdx].ParameterUV;
+                MinUV.U = std::min(MinUV.U, UV.U); MaxUV.U = std::max(MaxUV.U, UV.U);
+                MinUV.V = std::min(MinUV.V, UV.V); MaxUV.V = std::max(MaxUV.V, UV.V);
+            }
+            const Mathematics::UVAxes Pivot { 0.5f * (MinUV.U + MaxUV.U), 0.5f * (MinUV.V + MaxUV.V) };
+            constexpr float kQuarterTurn = 1.57079632679489661923f;
+            UVAuthoringOperations::TransformSelectedCornerUVs(
+                Asset.Network, Corners, Pivot, { 0.0f, 0.0f }, kQuarterTurn, { 1.0f, 1.0f });
+            std::snprintf(Msg, sizeof(Msg), "Rotated %zu UV Corners 90 deg", Corners.size());
+            RecordUVRevisionStep("TurnSelectedUVsQuarter");
+            break;
+        }
+        case UVCommandDirective::AlignSelectedIslands:
+        {
+            const auto Faces = CollectEffectiveTransformFaces();
+            if (Faces.empty())
+            {
+                // Vertex/edge selection aligns corners along U directly.
+                return ExecuteDirective(UVCommandDirective::AlignSelectedUVsU, OptionalChannels);
+            }
+            std::vector<uint8_t> SelectedFaceBits(Asset.Network.Faces.size(), 0u);
+            for (const uint32_t FIdx : Faces)
+            {
+                if (FIdx < SelectedFaceBits.size())
+                {
+                    SelectedFaceBits[FIdx] = 1u;
+                }
+            }
+            const auto Islands = SeamCutGenerator::PartitionConnectedUVIslands(Asset.Network);
+            std::vector<const UVIslandPartition*> Matched;
+            std::vector<float> MinUs;
+            for (const auto& Isl : Islands)
+            {
+                bool Touches = false;
+                for (const uint32_t FIdx : Isl.FaceIndices)
+                {
+                    if (FIdx < SelectedFaceBits.size() && SelectedFaceBits[FIdx] != 0u)
+                    {
+                        Touches = true;
+                        break;
+                    }
+                }
+                if (Touches)
+                {
+                    Matched.push_back(&Isl);
+                    MinUs.push_back(Isl.BoundsMinUV.U);
+                }
+            }
+            if (Matched.empty())
+            {
+                return false;
+            }
+            std::sort(MinUs.begin(), MinUs.end());
+            const float TargetMinU = MinUs[MinUs.size() / 2u];
+            for (const UVIslandPartition* Isl : Matched)
+            {
+                const float DeltaU = TargetMinU - Isl->BoundsMinUV.U;
+                for (const uint32_t CIdx : Isl->CornerEdgeIndices)
+                {
+                    if (CIdx < Asset.Network.Edges.size())
+                    {
+                        Asset.Network.Edges[CIdx].ParameterUV.U += DeltaU;
+                    }
+                }
+            }
+            ++Asset.Network.UVRevision;
+            std::snprintf(Msg, sizeof(Msg), "Aligned %zu UV Islands to U=%.3f", Matched.size(), TargetMinU);
+            RecordUVRevisionStep("AlignSelectedIslands");
+            break;
+        }
+        case UVCommandDirective::StraightenSelectedEdges:
+        {
+            const auto SelEdges = SelectionMask.CollectSelectedEdges();
+            const auto SelVerts = SelectionMask.CollectSelectedVertices();
+            if (SelEdges.empty() && SelVerts.empty())
+            {
+                return ExecuteDirective(UVCommandDirective::RectifySelectedQuads, OptionalChannels);
+            }
+            const auto Corners = CollectEffectiveTransformCorners();
+            if (Corners.empty())
+            {
+                return false;
+            }
+            Mathematics::UVAxes MinUV {  1.0e9f,  1.0e9f };
+            Mathematics::UVAxes MaxUV { -1.0e9f, -1.0e9f };
+            for (const uint32_t CIdx : Corners)
+            {
+                const auto UV = Asset.Network.Edges[CIdx].ParameterUV;
+                MinUV.U = std::min(MinUV.U, UV.U); MaxUV.U = std::max(MaxUV.U, UV.U);
+                MinUV.V = std::min(MinUV.V, UV.V); MaxUV.V = std::max(MaxUV.V, UV.V);
+            }
+            // Dominant horizontal strip snaps V; dominant vertical strip snaps U.
+            const UVAlignAxis Axis = ((MaxUV.U - MinUV.U) >= (MaxUV.V - MinUV.V))
+                ? UVAlignAxis::VerticalV
+                : UVAlignAxis::HorizontalU;
+            if (!SelEdges.empty())
+            {
+                UVAuthoringOperations::AlignSelectedEdgeUVs(Asset.Network, SelEdges, Axis);
+            }
+            else
+            {
+                UVAuthoringOperations::AlignSelectedVertexUVs(Asset.Network, SelVerts, Axis);
+            }
+            ++Asset.Network.UVRevision;
+            std::snprintf(Msg, sizeof(Msg), "Straightened Selection Along %s", (Axis == UVAlignAxis::VerticalV) ? "V (Horizontal)" : "U (Vertical)");
+            RecordUVRevisionStep("StraightenSelectedEdges");
             break;
         }
         case UVCommandDirective::SelectLinkedIsland:
@@ -1989,6 +2131,153 @@ bool UVWorkspaceSession::ExecuteDirective(
     StatusBannerText  = Msg;
     FramebuffersDirty = true;
     return true;
+}
+
+std::vector<uint32_t> UVWorkspaceSession::CollectEffectiveTransformFaces() const
+{
+    std::vector<uint32_t> Faces = SelectionMask.CollectSelectedFaces();
+    if (!Faces.empty() || SelectionMode != UVSelectionMode::Layers || SelectedLayerOrdinal == 0u)
+    {
+        return Faces;
+    }
+    for (uint32_t FIdx = 0u; FIdx < Asset.Network.Faces.size(); ++FIdx)
+    {
+        if (Asset.Network.Faces[FIdx].PriorityLayerOrdinal == SelectedLayerOrdinal)
+        {
+            Faces.push_back(FIdx);
+        }
+    }
+    return Faces;
+}
+
+std::vector<uint32_t> UVWorkspaceSession::CollectEffectiveTransformCorners() const
+{
+    const auto Faces = CollectEffectiveTransformFaces();
+    if (Faces.empty())
+    {
+        return UVAuthoringOperations::CollectTransformableCornerEdges(Asset.Network, SelectionMask);
+    }
+    std::vector<uint32_t> Corners {};
+    for (const uint32_t FIdx : Faces)
+    {
+        if (FIdx >= Asset.Network.Faces.size())
+        {
+            continue;
+        }
+        const auto& Face = Asset.Network.Faces[FIdx];
+        uint32_t Cur = Face.BoundaryLoopEdgeIndex;
+        for (uint16_t C = 0u; C < Face.CornerCount && Cur < Asset.Network.Edges.size(); ++C)
+        {
+            Corners.push_back(Cur);
+            Cur = Asset.Network.Edges[Cur].NextEdgeIndex;
+        }
+    }
+    return Corners;
+}
+
+bool UVWorkspaceSession::VerifyComponentSelectionPresent() const noexcept
+{
+    return SelectionMask.CountSelectedFaces() > 0u ||
+           SelectionMask.CountSelectedEdges() > 0u ||
+           SelectionMask.CountSelectedVertices() > 0u ||
+           (SelectionMode == UVSelectionMode::Layers && SelectedLayerOrdinal != 0u);
+}
+
+void UVWorkspaceSession::ClearExclusiveDeckTools() noexcept
+{
+    ActiveRegionTool        = UVRegionSelectTool::Inactive;
+    SeamBrushActive         = false;
+    SeamBrushClearMode      = false;
+    EdgeLoopSelectActive    = false;
+    TexelDensityProbeActive = false;
+}
+
+void UVWorkspaceSession::ApplyToolDeckDebugView(uint32_t ViewOrdinal)
+{
+    ActiveDebugViewOrdinal = std::min(ViewOrdinal, 5u);
+    StretchOverlayLatched  = false;
+    auto& Prefs = WorkspaceConfig.AccessUVPreferences();
+
+    GeometricRaster::UVDiagnosticMetric Metric = GeometricRaster::UVDiagnosticMetric::IsometricL2;
+    switch (ActiveDebugViewOrdinal)
+    {
+        case 0u: // Checker
+            RenderOptions3D.DisplayMode  = GeometricRaster::SurfaceDisplayMode::UDIMCheckerPreview;
+            RenderOptions2D.DisplayMode  = GeometricRaster::UVCanvasDisplayMode::PriorityLayerFill;
+            Prefs.CheckerOverlayEnabled  = true;
+            StatusBannerText             = "Debug View: UDIM Checker";
+            break;
+        case 1u: // Islands
+            RenderOptions3D.DisplayMode  = GeometricRaster::SurfaceDisplayMode::PriorityLayerTint;
+            RenderOptions2D.DisplayMode  = GeometricRaster::UVCanvasDisplayMode::PriorityLayerFill;
+            StatusBannerText             = "Debug View: Islands / Priority Layers";
+            break;
+        case 2u: // Stretch - angle
+            RenderOptions3D.DisplayMode  = GeometricRaster::SurfaceDisplayMode::StretchHeatmap;
+            RenderOptions2D.DisplayMode  = GeometricRaster::UVCanvasDisplayMode::StretchHeatmap;
+            Metric                       = GeometricRaster::UVDiagnosticMetric::AngleShear;
+            StatusBannerText             = "Debug View: Angle Shear (0-45 deg corner error)";
+            break;
+        case 3u: // Stretch - area
+            RenderOptions3D.DisplayMode  = GeometricRaster::SurfaceDisplayMode::StretchHeatmap;
+            RenderOptions2D.DisplayMode  = GeometricRaster::UVCanvasDisplayMode::StretchHeatmap;
+            Metric                       = GeometricRaster::UVDiagnosticMetric::AreaRatio;
+            StatusBannerText             = "Debug View: Area Stretch (log2 local vs mean density)";
+            break;
+        case 4u: // Texel density
+            RenderOptions3D.DisplayMode  = GeometricRaster::SurfaceDisplayMode::StretchHeatmap;
+            RenderOptions2D.DisplayMode  = GeometricRaster::UVCanvasDisplayMode::StretchHeatmap;
+            Metric                       = GeometricRaster::UVDiagnosticMetric::TexelDensity;
+            StatusBannerText             = "Debug View: Texel Density Deviation from Target";
+            break;
+        case 5u: // Overlaps & flipped winding
+            RenderOptions3D.DisplayMode  = GeometricRaster::SurfaceDisplayMode::SurfaceMaterial;
+            RenderOptions2D.DisplayMode  = GeometricRaster::UVCanvasDisplayMode::WindingOverlap;
+            Prefs.WireframeOverlayEnabled = true;
+            StatusBannerText             = "Debug View: Overlaps & Flipped Winding (Crimson = Flipped, Amber = Overlap)";
+            QueueDirective(UVCommandDirective::ValidateDistortionGPU);
+            break;
+        default:
+            break;
+    }
+
+    if (Rasterizer != nullptr)
+    {
+        Rasterizer->AssignDiagnosticMetric(Metric, Prefs.TargetTexelDensity, QueryUDIMTileSetting(ActiveUDIMNumber).ResolutionPx);
+    }
+    SyncNetworkToGPU();
+    FramebuffersDirty = true;
+}
+
+void UVWorkspaceSession::AssignStretchOverlayToggle(bool Enabled)
+{
+    StretchOverlayLatched = Enabled;
+    auto& Prefs = WorkspaceConfig.InspectUVPreferences();
+    if (Enabled)
+    {
+        RenderOptions3D.DisplayMode = GeometricRaster::SurfaceDisplayMode::StretchHeatmap;
+        RenderOptions2D.DisplayMode = GeometricRaster::UVCanvasDisplayMode::StretchHeatmap;
+        if (Rasterizer != nullptr)
+        {
+            Rasterizer->AssignDiagnosticMetric(
+                GeometricRaster::UVDiagnosticMetric::IsometricL2,
+                Prefs.TargetTexelDensity,
+                QueryUDIMTileSetting(ActiveUDIMNumber).ResolutionPx);
+        }
+        SyncNetworkToGPU();
+        StatusBannerText = "Isometric L2 Stretch Overlay Enabled";
+        FramebuffersDirty = true;
+    }
+    else
+    {
+        ApplyToolDeckDebugView(ActiveDebugViewOrdinal);
+    }
+}
+
+float UVWorkspaceSession::QueryFaceTexelDensity(uint32_t FaceIndex) const noexcept
+{
+    return GeometricRaster::UVWorkspaceRasterizer::EvaluateFaceTexelDensity(
+        Asset.Network, FaceIndex, QueryUDIMTileSetting(ActiveUDIMNumber).ResolutionPx);
 }
 
 bool UVWorkspaceSession::DispatchDirectiveAsync(

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
+#include <cstring>
 
 namespace Frontier::Components
 {
@@ -65,7 +66,9 @@ void PresentHostWindowImGuiDockRegion(
     const std::vector<ImGuiPanePresentationEntry> &PanesInWindow,
     uint32_t                                      *OutAddButtonClickedCount,
     bool                                           RespectMainViewportWorkArea,
-    float                                          TopInsetPx)
+    float                                          TopInsetPx,
+    CentralViewportRegionReading                  *OutCentralRegion,
+    Rectangle2D                                    TopCenterReservedPhysicalBounds)
 {
     if (SurfaceWidthPx <= 1.0f || SurfaceHeightPx <= 1.0f)
         return;
@@ -212,6 +215,105 @@ void PresentHostWindowImGuiDockRegion(
     }
 
     ImGui::DockSpace(RootDockId, RootSize, ImGuiDockNodeFlags_None, &ApplicationDockClass);
+
+    if (OutCentralRegion != nullptr)
+    {
+        CentralViewportRegionReading Reading {};
+        Reading.TopCenterReservedPhysicalBounds = TopCenterReservedPhysicalBounds;
+        if (ImGuiDockNode *RootNode = ImGui::DockBuilderGetNode(RootDockId))
+        {
+            float MinX = 1.0e9f, MinY = 1.0e9f, MaxX = -1.0e9f, MaxY = -1.0e9f;
+            float PrimaryLeft = 1.0e9f;
+            auto AccumulateLeaf = [&](auto &&Self, ImGuiDockNode *Node) -> void
+            {
+                if (Node == nullptr || !Node->IsVisible)
+                    return;
+                if (Node->IsSplitNode())
+                {
+                    Self(Self, Node->ChildNodes[0]);
+                    Self(Self, Node->ChildNodes[1]);
+                    return;
+                }
+                if (Node->Windows.empty())
+                    return;
+
+                // Identify whether this leaf hosts registered central viewports by exact unique pane label.
+                bool CentralLeaf  = false;
+                bool PrimaryGroup = false;
+                for (const auto &Entry : PanesInWindow)
+                {
+                    if (Entry.Placement != DockPlacementDirection::CenterTabGroup &&
+                        Entry.Placement != DockPlacementDirection::CenterSplitRight)
+                        continue;
+                    char PaneLabel[160]{};
+                    FormatUniquePaneLabel(PaneLabel, sizeof(PaneLabel), Entry.TitleText, DomainToken, Entry.PaneIdentifier);
+                    for (ImGuiWindow *Win : Node->Windows)
+                    {
+                        if (Win != nullptr && std::strcmp(Win->Name, PaneLabel) == 0)
+                        {
+                            CentralLeaf = true;
+                            if (Entry.Placement == DockPlacementDirection::CenterTabGroup)
+                                PrimaryGroup = true;
+                            break;
+                        }
+                    }
+                }
+                if (!CentralLeaf)
+                    return;
+
+                // [FRONTIER PATCH I] Keep this strip's leading tab run clear of the top-centre Frontier notch.
+                const Rectangle2D &Notch = TopCenterReservedPhysicalBounds;
+                float LeadingInset = 0.0f;
+                if (Notch.Width > 1.0f && Node->Pos.y <= Notch.Bottom() + 0.5f && Node->Pos.y + 28.0f > Notch.Y)
+                {
+                    const float TabsRun = (Node->TabBar != nullptr && Node->TabBar->WidthAllTabs > 1.0f)
+                        ? Node->TabBar->WidthAllTabs
+                        : (118.0f * static_cast<float>(Node->Windows.Size) + 28.0f);
+                    if (Node->Pos.x < Notch.Right() + 18.0f && Node->Pos.x + TabsRun > Notch.X - 10.0f)
+                    {
+                        const float FitLimit = std::max(0.0f, Node->Size.x - TabsRun - 20.0f);
+                        LeadingInset = std::min((Notch.Right() + 18.0f) - Node->Pos.x, FitLimit);
+                    }
+                }
+                ImGui::DockNodeSetLeadingTabInset(Node->ID, LeadingInset);
+
+                const float ContentTop = (Node->TabBar != nullptr && Node->TabBar->BarRect.GetHeight() > 1.0f)
+                    ? Node->TabBar->BarRect.Max.y
+                    : Node->Pos.y;
+                MinX = std::min(MinX, Node->Pos.x);
+                MinY = std::min(MinY, ContentTop);
+                MaxX = std::max(MaxX, Node->Pos.x + Node->Size.x);
+                MaxY = std::max(MaxY, Node->Pos.y + Node->Size.y);
+                Reading.Valid = true;
+                if (Node->TabBar != nullptr &&
+                    ((PrimaryGroup && Node->Pos.x < PrimaryLeft) ||
+                     (!Reading.PrimaryTabBarPhysicalBounds.Width && Node->Pos.x < PrimaryLeft)))
+                {
+                    if (PrimaryGroup || Reading.PrimaryTabBarPhysicalBounds.Width <= 0.0f)
+                        PrimaryLeft = Node->Pos.x;
+                    Reading.PrimaryTabBarPhysicalBounds = {
+                        Node->TabBar->BarRect.Min.x, Node->TabBar->BarRect.Min.y,
+                        Node->TabBar->BarRect.GetWidth(), Node->TabBar->BarRect.GetHeight() };
+                    const ImRect &AddR = Node->FrontierAddRect;
+                    if (AddR.GetWidth() > 1.0f && AddR.GetHeight() > 1.0f)
+                    {
+                        Reading.PrimaryAddButtonPhysicalBounds = {
+                            AddR.Min.x, AddR.Min.y, AddR.GetWidth(), AddR.GetHeight() };
+                    }
+                    else
+                    {
+                        Reading.PrimaryAddButtonPhysicalBounds = {};
+                    }
+                }
+            };
+            AccumulateLeaf(AccumulateLeaf, RootNode);
+            if (Reading.Valid && MaxX > MinX && MaxY > MinY)
+                Reading.ContentPhysicalBounds = { MinX, MinY, MaxX - MinX, MaxY - MinY };
+            else
+                Reading.Valid = false;
+        }
+        *OutCentralRegion = Reading;
+    }
     ImGui::End();
 
     uint32_t ClickedAddTotal = 0u;

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Engine/Components/Docking/WorkspaceTabStrip.h"
+#include "Engine/Components/PixelSpace.h"
 #include "Engine/Windowing/PlatformWindow.h"
 
 #include <cstddef>
@@ -25,6 +26,15 @@ struct ApplicationDockDomainToken
 
     [[nodiscard]] constexpr bool Valid() const noexcept { return Identifier != 0; }
     [[nodiscard]] constexpr bool operator==(const ApplicationDockDomainToken &) const noexcept = default;
+};
+
+struct CentralViewportRegionReading
+{
+    Rectangle2D ContentPhysicalBounds         {}; // [px] - Union of visible central dock panes below their tab strips
+    Rectangle2D PrimaryTabBarPhysicalBounds   {}; // [px] - Leftmost central tab strip (seats Projects capsule)
+    Rectangle2D PrimaryAddButtonPhysicalBounds{}; // [px] - Trailing '+' disc on the primary central tab strip
+    Rectangle2D TopCenterReservedPhysicalBounds{};// [px] - Reserved top-centre notch bounds (Projects capsule avoids it)
+    bool        Valid = false;
 };
 
 struct HostWindowToken
@@ -156,7 +166,9 @@ void PresentHostWindowImGuiDockRegion(
     const std::vector<ImGuiPanePresentationEntry> &PanesInWindow,
     uint32_t                                      *OutAddButtonClickedCount = nullptr,
     bool                                           RespectMainViewportWorkArea = false,
-    float                                          TopInsetPx = 0.0f);
+    float                                          TopInsetPx = 0.0f,
+    CentralViewportRegionReading                  *OutCentralRegion = nullptr,
+    Rectangle2D                                    TopCenterReservedPhysicalBounds = {});
 
 template <Windowing::PlatformWindowSurface WindowSurfaceType = Windowing::HeadlessPlatformWindow>
 class WorkspaceDockContainer
@@ -456,10 +468,20 @@ public:
 
         PresentHostWindowImGuiDockRegion(
             OwningDomain, WindowToken, static_cast<float>(Extent.PixelWidth), static_cast<float>(Extent.PixelHeight),
-            Slot.LayoutDirty, WindowPanes, OutAddButtonClicks, RespectMainViewportWorkArea, TopInsetPx);
+            Slot.LayoutDirty, WindowPanes, OutAddButtonClicks, RespectMainViewportWorkArea, TopInsetPx,
+            &Slot.CentralRegion, TopCenterReservedBounds);
 
         Slot.LayoutDirty = false;
         RetireDetachedWindowIfEmpty(WindowToken);
+    }
+
+    void ConfigureTopCenterReservedBounds(Rectangle2D PhysicalBounds) noexcept { TopCenterReservedBounds = PhysicalBounds; }
+
+    [[nodiscard]] CentralViewportRegionReading InspectCentralViewportRegion(HostWindowToken WindowToken) const noexcept
+    {
+        if (WindowToken.SlotIndex < HostWindows.size() && HostWindows[WindowToken.SlotIndex])
+            return HostWindows[WindowToken.SlotIndex]->CentralRegion;
+        return {};
     }
 
     [[nodiscard]] ApplicationDockDomainToken DomainToken() const noexcept            { return OwningDomain; }
@@ -540,6 +562,7 @@ private:
         bool                       Primary     = false;
         bool                       Active      = false;
         bool                       LayoutDirty = true;
+        CentralViewportRegionReading CentralRegion {};
     };
 
     struct PaneEntry
@@ -629,6 +652,7 @@ private:
     std::vector<std::unique_ptr<HostWindowEntry>> HostWindows{};
     std::vector<PaneEntry>                        Panes{};
     ApplicationDockDomainToken                    OwningDomain{};
+    Rectangle2D                 TopCenterReservedBounds{};
     WorkspaceTabMetrics                           TabMetrics{};
     uint32_t                                      NextPaneId             = 1u;
     uint32_t                                      RejectedTransfers      = 0u;

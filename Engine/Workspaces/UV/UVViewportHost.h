@@ -10,6 +10,8 @@
 //------------------------------------------------------------------------------------------------------------------------
 
 #include "Engine/Components/Panes/ViewportProjectionPane.h"
+
+#include <functional>
 #include "Engine/Workspaces/UV/UVViewportInteractor.h"
 #include "Engine/Workspaces/UV/UVWorkspaceSession.h"
 
@@ -40,6 +42,9 @@ public:
 
     void AttachSession(UVWorkspaceSession* TargetSession) noexcept;
     void ConfigureHostRole(UVViewportHostMode Role) noexcept;
+    void ConfigureSharedChromeActive(bool Active) noexcept { SharedChromeActive = Active; }
+    [[nodiscard]] bool QuerySharedChromeActive() const noexcept { return SharedChromeActive; }
+    void ConfigureShortcutConsumedQuery(std::function<bool()> Query) { ShortcutConsumedQuery = std::move(Query); }
     [[nodiscard]] UVViewportHostMode QueryHostRole() const noexcept { return HostRole; }
 
     [[nodiscard]] ViewportProjectionPane&       AccessProjectionPane() noexcept { return ProjectionPane; }
@@ -62,6 +67,8 @@ private:
 
     UVWorkspaceSession*         Session                 = nullptr;
     UVViewportHostMode          HostRole                = UVViewportHostMode::DualCombined;
+    bool                        SharedChromeActive      = false;
+    std::function<bool()>       ShortcutConsumedQuery   {};
     UVViewportInteractor        Interactor              {};
     ViewportProjectionPane      ProjectionPane          {};
     bool                        MoreShelfExpanded       = false;

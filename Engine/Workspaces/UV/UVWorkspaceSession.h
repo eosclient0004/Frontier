@@ -122,6 +122,9 @@ enum class UVCommandDirective : uint8_t
     SelectAllComponents      = 35u,
     InvertComponentSelection = 36u,
     ClearComponentSelection  = 37u,
+    TurnSelectedUVsQuarter   = 38u,
+    AlignSelectedIslands     = 39u,
+    StraightenSelectedEdges  = 40u,
 };
 
 //------------------------------------------------------------------------------------------------------------------------
@@ -195,6 +198,15 @@ public:
     void FitPlanarSelectionOrNetwork() noexcept;
     void FitSpatialSelectionOrNetwork() noexcept;
 
+    // 🧩 Shared-shell ToolDeck bridge support: mode-aware selection & 6 DEBUG display channels.
+    [[nodiscard]] std::vector<uint32_t> CollectEffectiveTransformFaces() const;
+    [[nodiscard]] std::vector<uint32_t> CollectEffectiveTransformCorners() const;
+    [[nodiscard]] bool                  VerifyComponentSelectionPresent() const noexcept;
+    void                                ClearExclusiveDeckTools() noexcept;
+    void                                ApplyToolDeckDebugView(uint32_t ViewOrdinal);
+    void                                AssignStretchOverlayToggle(bool Enabled);
+    [[nodiscard]] float                 QueryFaceTexelDensity(uint32_t FaceIndex) const noexcept;
+
     void                             QueueDirective(UVCommandDirective Directive) noexcept;
     [[nodiscard]] UVCommandDirective ConsumePendingDirective() noexcept;
 
@@ -256,6 +268,11 @@ public:
     bool                                     FillPocketsEnabled      = true;
     bool                                     LiveUnwrapEnabled       = false;
     bool                                     SeamBrushActive         = false;
+    bool                                     SeamBrushClearMode      = false;
+    bool                                     EdgeLoopSelectActive    = false;
+    bool                                     TexelDensityProbeActive = false;
+    bool                                     StretchOverlayLatched   = false;
+    uint32_t                                 ActiveDebugViewOrdinal  = 0u; // kDebug_1: 0 = Checker
     bool                                     SpatialSelectionActive  = true;
     float                                    SharpAngleThreshold     = 55.0f;
     uint32_t                                 RelaxIterations      = 12u;

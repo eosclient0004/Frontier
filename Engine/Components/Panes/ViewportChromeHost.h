@@ -31,6 +31,7 @@ struct ViewportChromeContext
     bool           ShowPreviewTag          = true;        // [-]   - Gold PREVIEW tag right of level switcher
     std::string    PreviewTagLabel         = "PREVIEW";   // [-]   - Tag caption (8px weighted text)
 
+    bool           ShowExecutionStrip      = true;        // [-]   - Edit/Simulate/Play strip (false on non-simulated hosts)
     ExecutionStripPhase ActivePhase        = ExecutionStripPhase::Edit; // [idx] - Edit / Simulate / Play
     bool           PlayPaused              = false;       // [-]   - Play transport paused
     bool           EnableTransportControls = true;        // [-]   - Stop / Step capsules beside strip outside Edit

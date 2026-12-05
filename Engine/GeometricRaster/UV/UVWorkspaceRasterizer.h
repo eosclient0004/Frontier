@@ -49,6 +49,14 @@ enum class UVCanvasDisplayMode : uint32_t
     WindingOverlap  = 2u, // [-] - Flipped-winding crimson & overlap amber validator
 };
 
+enum class UVDiagnosticMetric : uint8_t
+{
+    IsometricL2  = 0u, // [-] - GPU-readback singular-value L2 stretch (1.0 = isometric)
+    AngleShear   = 1u, // [-] - Max corner interior-angle deviation 3D vs UV (0..45 deg -> ramp)
+    AreaRatio    = 2u, // [-] - Log2 local UV/3D area ratio against mesh mean density
+    TexelDensity = 3u, // [-] - Log2 physical texel density deviation from target px/m
+};
+
 enum class GPUSelectionOperation : uint32_t
 {
     ClearAll          = 0u,
@@ -147,6 +155,19 @@ public:
         uint32_t                             InstanceSlot = 1u);
 
     void ConfigureLayerSwatches(std::span<const GeometrySpace::PriorityAllocationLayer> Layers) noexcept;
+    void AssignDiagnosticMetric(UVDiagnosticMetric Metric, float TargetTexelsPerMeter, uint32_t TileResolutionPx) noexcept
+    {
+        DiagnosticMetric             = Metric;
+        DiagnosticTargetTexelsPerM   = TargetTexelsPerMeter;
+        DiagnosticTileResolutionPx   = TileResolutionPx;
+    }
+    [[nodiscard]] UVDiagnosticMetric QueryDiagnosticMetric() const noexcept { return DiagnosticMetric; }
+
+    // 🧩 Physical texel density (px/m) of one face at the given UDIM tile resolution.
+    [[nodiscard]] static float EvaluateFaceTexelDensity(
+        const GeometrySpace::PolygonNetwork& Network,
+        uint32_t                             FaceIndex,
+        uint32_t                             TileResolutionPx) noexcept;
     [[nodiscard]] uint32_t Query3DWidthPx() const noexcept { return Target3D.WidthPx; }
     [[nodiscard]] uint32_t Query3DHeightPx() const noexcept { return Target3D.HeightPx; }
     [[nodiscard]] uint32_t Query2DWidthPx() const noexcept { return Target2D.WidthPx; }
@@ -280,6 +301,10 @@ private:
     uint32_t                GroundGridVertexCount   = 6u;
     uint32_t                UVCanvasVertexCount     = 0u;
     std::vector<float>      CachedFaceStretch       {};
+    std::vector<float>      DiagnosticFaceMetric    {};
+    UVDiagnosticMetric      DiagnosticMetric           = UVDiagnosticMetric::IsometricL2;
+    float                   DiagnosticTargetTexelsPerM = 512.0f;
+    uint32_t                DiagnosticTileResolutionPx = 2048u;
     std::array<std::array<float, 4u>, 16u> LayerSwatches {{
         { 0.420f, 0.450f, 0.510f, 1.0f },
         { 0.937f, 0.957f, 0.812f, 1.0f }, // #EFF4CF Ivory

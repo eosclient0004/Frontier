@@ -77,6 +77,7 @@ ViewportChromeResult ViewportChromeHost::Construct(
     }
 
     // 1b. ExecutionModeStrip + Stop/Step transport capsules.
+    if (Context.ShowExecutionStrip)
     {
         ExecutionModeStripReading StripReading {};
         StripReading.ActivePhase          = Context.ActivePhase;
@@ -170,18 +171,21 @@ ViewportChromeResult ViewportChromeHost::Construct(
             WorkspaceSurfaceColors::ConstructDarkInk,
             Context.ConstructLabel.c_str());
 
-        Surface.StrokeLine(
-            { ConstructBtn.X + 91.0f, ConstructBtn.Y + 8.0f },
-            { ConstructBtn.X + 91.0f, ConstructBtn.Bottom() - 8.0f },
-            ColorRgba{ 0, 0, 0, 36 },
-            1.0f);
-        WorkspaceAppearance::ConstructWeightedText(
-            Surface,
-            FontWeightClass::Regular,
-            { ConstructBtn.X + 98.0f, ConstructBtn.Y + 10.0f },
-            9.0f,
-            ColorRgba{ 112, 112, 112, 255 },
-            Context.ConstructShortcutLabel.c_str());
+        if (!Context.ConstructShortcutLabel.empty())
+        {
+            Surface.StrokeLine(
+                { ConstructBtn.X + 91.0f, ConstructBtn.Y + 8.0f },
+                { ConstructBtn.X + 91.0f, ConstructBtn.Bottom() - 8.0f },
+                ColorRgba{ 0, 0, 0, 36 },
+                1.0f);
+            WorkspaceAppearance::ConstructWeightedText(
+                Surface,
+                FontWeightClass::Regular,
+                { ConstructBtn.X + 98.0f, ConstructBtn.Y + 10.0f },
+                9.0f,
+                ColorRgba{ 112, 112, 112, 255 },
+                Context.ConstructShortcutLabel.c_str());
+        }
 
         if (Context.ConstructEnabled && !OverlayOpenBefore && Hovered && Input.PrimaryPointer.Pressed)
         {

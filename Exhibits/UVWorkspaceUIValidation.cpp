@@ -16,6 +16,8 @@
 #include "Engine/GeometricRaster/VulkanInterchange.h"
 #include "Engine/GeometricRaster/UV/UVWorkspaceRasterizer.h"
 #include "Engine/Workspaces/UV/UVWorkspaceHost.h"
+#include "Engine/Components/Overlays/ToolDeckRepository.h"
+#include "Engine/Components/Overlays/ToolShelf.h"
 #include "Exhibits/SoftwareCanvasRasterizer.h"
 
 #include <imgui.h>
@@ -340,6 +342,142 @@ int main()
             return 1;
         }
         SuiteDock.Finalize();
+    }
+
+
+    // 3. Validate M3 Shared ToolDeck Bridge against real UV session state
+    {
+        UVWorkspaceHost BridgeHost {};
+        if (!VerifyCondition(BridgeHost.AttachVulkanRasterizer(&Rasterizer), "Attached Vulkan rasterizer to BridgeHost"))
+        {
+            return 1;
+        }
+        auto &BridgeSession = BridgeHost.AccessSession();
+        BridgeSession.LoadSamplePreset(GeometrySpace::SampleAssetPreset::ControlledIntegrator);
+
+        const ToolDeckWorkspaceEntry *UVWorkspace = ToolDeckRepository::FindWorkspaceForHost(ToolDeckHostSurface::Uv);
+        if (!VerifyCondition(UVWorkspace != nullptr, "UV ToolDeck workspace entry registered"))
+        {
+            return 1;
+        }
+
+        auto MakeDirective = [UVWorkspace](std::string_view GroupKey, std::string_view ToolKey, bool ToggleOn = false)
+        {
+            ToolDeckDirective D {};
+            D.Workspace = UVWorkspace;
+            for (const auto &G : UVWorkspace->Groups)
+            {
+                if (G.Key == GroupKey)
+                {
+                    D.Group = &G;
+                    for (const auto &T : G.Tools)
+                    {
+                        if (T.Key == ToolKey)
+                        {
+                            D.Tool = &T;
+                            break;
+                        }
+                    }
+                    break;
+                }
+            }
+            D.ToggleOn = ToggleOn;
+            return D;
+        };
+
+        uint32_t TotalTools = 0u;
+        for (const auto &G : UVWorkspace->Groups)
+        {
+            for (const auto &T : G.Tools)
+            {
+                ++TotalTools;
+                const auto D = MakeDirective(G.Key, T.Key, true);
+                if (!VerifyCondition(D.Tool != nullptr && BridgeHost.VerifyToolDeckSupport(D),
+                                     "All UV repository tools supported on populated default layer"))
+                {
+                    return 1;
+                }
+            }
+        }
+
+        auto PumpDirectives = [&]()
+        {
+            for (int Guard = 0; Guard < 8; ++Guard)
+            {
+                const UVCommandDirective Pending = BridgeSession.ConsumePendingDirective();
+                if (Pending == UVCommandDirective::None)
+                {
+                    break;
+                }
+                BridgeSession.ExecuteDirective(Pending, nullptr);
+            }
+        };
+
+        if (!VerifyCondition(TotalTools == 33u, "UV ToolDeck repository exposes all 33 tools"))
+        {
+            return 1;
+        }
+
+        BridgeSession.AssignSelectionMode(UVSelectionMode::Faces);
+        BridgeSession.ExecuteDirective(UVCommandDirective::ClearComponentSelection);
+        const auto TurnDir = MakeDirective("transform", "turn-90");
+        if (!VerifyCondition(TurnDir.Tool != nullptr && !BridgeHost.VerifyToolDeckSupport(TurnDir),
+                             "turn-90 gates out when face selection is empty"))
+        {
+            return 1;
+        }
+        const uint64_t RevBeforeEmptyTurn = BridgeSession.Asset.Network.UVRevision;
+        BridgeHost.ExecuteToolDeckDirective(TurnDir);
+        PumpDirectives();
+        if (!VerifyCondition(BridgeSession.Asset.Network.UVRevision == RevBeforeEmptyTurn &&
+                                 !BridgeSession.StatusBannerText.empty(),
+                             "Empty-selection turn-90 leaves UVs untouched and reports status"))
+        {
+            return 1;
+        }
+
+        BridgeSession.ExecuteDirective(UVCommandDirective::SelectAllComponents);
+        const uint64_t RevBeforeTurn = BridgeSession.Asset.Network.UVRevision;
+        BridgeHost.ExecuteToolDeckDirective(TurnDir);
+        PumpDirectives();
+        if (!VerifyCondition(BridgeSession.Asset.Network.UVRevision > RevBeforeTurn, "turn-90 mutates UVRevision"))
+        {
+            return 1;
+        }
+
+        const uint64_t RevBeforeUnwrap = BridgeSession.Asset.Network.UVRevision;
+        BridgeHost.ExecuteToolDeckDirective(MakeDirective("unwrap", "auto-unwrap"));
+        PumpDirectives();
+        if (!VerifyCondition(BridgeSession.Asset.Network.UVRevision > RevBeforeUnwrap, "auto-unwrap mutates UVRevision"))
+        {
+            return 1;
+        }
+
+        BridgeHost.ExecuteToolDeckDirective(MakeDirective("seams", "mark-seam", true));
+        BridgeHost.ExecuteToolDeckDirective(MakeDirective("texel", "checker", true));
+        BridgeHost.ExecuteToolDeckDirective(MakeDirective("texel", "stretch", true));
+        BridgeHost.AssignToolDeckDebugOption(2u); // AngleShear
+
+        ToolShelf Shelf {};
+        Shelf.ConfigureActiveHost(ToolDeckHostSurface::Uv);
+        BridgeHost.SynchronizeToolDeckReading(Shelf);
+        const auto &Mem = Shelf.InspectMemory(UVWorkspace->Key);
+        if (!VerifyCondition(Shelf.InspectReading().ActiveToolLabel == "Mark seam",
+                             "SynchronizeToolDeckReading pushes armed seam brush as active exclusive tool"))
+        {
+            return 1;
+        }
+        if (!VerifyCondition(Rasterizer.QueryDiagnosticMetric() == GeometricRaster::UVDiagnosticMetric::AngleShear &&
+                                 BridgeSession.RenderOptions2D.DisplayMode == GeometricRaster::UVCanvasDisplayMode::StretchHeatmap,
+                             "Debug option 2 drives AngleShear stretch metric + heatmap canvas"))
+        {
+            return 1;
+        }
+        if (!VerifyCondition(Mem.ToggleMask != 0ull, "checker/stretch toggles pushed into ToolShelf memory"))
+        {
+            return 1;
+        }
+
     }
 
     TypographyRepository::AssignCurrent(nullptr);

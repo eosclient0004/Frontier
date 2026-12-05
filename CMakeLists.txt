@@ -326,6 +326,7 @@ set(FRONTIER_UI_COMPONENT_SOURCES
     Engine/Components/Panes/InspectorPanel.cpp
     Engine/Components/Panes/BotanicalInspectorSection.cpp
     Engine/Components/Panes/ViewportChromeHost.cpp
+    Engine/Components/Panes/ToolDeckViewportFrame.cpp
     Engine/Components/Panes/ViewportPanel.cpp
     Engine/Components/Panes/ViewportProjectionPane.cpp
     Engine/Components/Panes/DeterministicPathTracerPane.cpp
@@ -1832,6 +1833,12 @@ if(BUILD_TESTING)
         frontier_register_exhibit(StandaloneInspectorsValidation        Exhibits/StandaloneInspectorsValidation.cpp)
         frontier_register_exhibit(GeometryInspectorThemeValidation      Exhibits/GeometryInspectorThemeValidation.cpp)
         frontier_register_exhibit(LifecycleValidation                   Exhibits/LifecycleValidation.cpp)
+        frontier_register_exhibit(UVWorkspaceUIValidation               Exhibits/UVWorkspaceUIValidation.cpp)
+        frontier_register_exhibit(UVAuthoringChaosValidation            Exhibits/UVAuthoringChaosValidation.cpp)
+        frontier_register_exhibit(UVInteractiveAuthoringValidation      Exhibits/UVInteractiveAuthoringValidation.cpp)
+        frontier_register_exhibit(UVParameterizationValidation          Exhibits/UVParameterizationValidation.cpp)
+        frontier_register_exhibit(UVBoundaryValidation                  Exhibits/UVBoundaryValidation.cpp)
+        frontier_register_exhibit(UVRasterPickingGizmoValidation        Exhibits/UVRasterPickingGizmoValidation.cpp)
     endif()
     frontier_register_exhibit(WorkspaceRevisionValidation               Exhibits/WorkspaceRevisionValidation.cpp)
     if(FRONTIER_PROFILE STREQUAL "Editor")

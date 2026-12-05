@@ -11,6 +11,7 @@
 
 #include "Engine/Components/ContentBrowser/ContentBrowserPanel.h"
 #include "Engine/Components/Docking/WorkspaceDockContainer.h"
+#include "Engine/Components/Panes/ToolDeckViewportFrame.h"
 #include "Engine/Configuration/BuildConfiguration.h"
 #include "Engine/Configuration/EngineConfiguration.h"
 #include "Engine/Workspaces/UV/UVInspectorPanel.h"
@@ -56,8 +57,55 @@ public:
     [[nodiscard]] UVInspectorPanel&         AccessInspector() noexcept     { return Inspector; }
     [[nodiscard]] uint32_t                  QueryRegisteredTabCount() const noexcept { return RegisteredTabCount; }
 
+    //--------------------------------------------------------------------------------------------------------------------
+    // Shared ToolDeck bridge (used by standalone centre shell AND headless directive validation)
+    //--------------------------------------------------------------------------------------------------------------------
+    [[nodiscard]] bool VerifyToolDeckSupport(const ToolDeckDirective& Directive) const noexcept;
+    void               ExecuteToolDeckDirective(const ToolDeckDirective& Directive);
+    void               SynchronizeToolDeckReading(ToolShelf& Deck);
+    void               AssignToolDeckDebugOption(uint32_t OptionIndex);
+
+    void ConfigureToolDeckWorkspaceSwitchSink(ToolDeckViewportFrame::WorkspaceSwitchSink Sink);
+    void ConfigureProjectReturnSink(ToolDeckViewportFrame::ProjectReturnSink Sink);
+    [[nodiscard]] bool PresentSharedCentreShell(
+        const Components::CentralViewportRegionReading& CentralRegion,
+        float                                           HostUiScale,
+        double                                          DeltaTimeSeconds,
+        bool                                            ExternalBlocking);
+
+    [[nodiscard]] ToolDeckViewportFrame&       AccessToolDeckFrame() noexcept       { return DeckFrame; }
+    [[nodiscard]] const ToolDeckViewportFrame& InspectToolDeckFrame() const noexcept { return DeckFrame; }
+    void EnableSharedChromeForViewports(bool Enable) noexcept;
+
 private:
+    enum class ChromeSheetKind : uint8_t
+    {
+        None        = 0u,
+        Construct   = 1u,
+        Projection  = 2u,
+        Diagnostics = 3u,
+        Surface     = 4u,
+    };
+
+    void OpenExclusiveChromeSheet(ChromeSheetKind Sheet) noexcept;
+    void PopulateChromeContext(ViewportChromeContext& Context);
+    void HandleChromeResult(const ViewportChromeResult& Result);
+    void PresentChromeOverlays(PixelSpace& OverlaySurface, Rectangle2D PaneBounds, const PaneInputReading& Input, std::vector<Rectangle2D>& OutShieldBounds);
+    void PresentRow1Accessories(PixelSpace& Surface, Rectangle2D RowBounds, const PaneInputReading& Input, std::vector<Rectangle2D>& OutShieldBounds);
+    void RefreshUDIMLevelEntries();
+
     Configuration::EngineConfiguration ActiveEngineConfig {};
+    ToolDeckViewportFrame              DeckFrame          {};
+    ChromeSheetKind                    ActiveChromeSheet  = ChromeSheetKind::None;
+    ViewportChromeResult               LastChromeResult   {};
+
+    std::string                        LastPushedExclusiveTool {};
+    int32_t                            LastSyncedDebugOrdinal  = -1;
+    std::vector<uint32_t>              CachedLevelUDIMTiles    {};
+    uint32_t                           CachedActiveUDIMTile    = 0u;
+    uint32_t                           CachedLevelTileResPx    = 0u;
+    uint64_t                           CachedChromeUVRevision  = UINT64_MAX;
+    uint32_t                           CachedChromeChartCount  = 0u;
     UVWorkspaceSession                 Session            {};
     UVOutlinerPanel                    Outliner           {};
     UVViewportHost                     ViewportHost2D     {};

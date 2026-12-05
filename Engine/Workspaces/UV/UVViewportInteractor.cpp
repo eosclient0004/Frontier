@@ -733,6 +733,7 @@ void UVViewportInteractor::ProcessKeyboardShortcuts(
                 LassoPointsLogical.clear();
                 if (Session->SeamBrushActive)
                 {
+                    Session->SeamBrushClearMode = false;
                     Session->WorkspaceConfig.AccessUVPreferences().SeamOverlayEnabled = true;
                     Session->RenderOptions2D.SeamOverlayEnabled = true;
                     Session->RenderOptions3D.SeamOverlayEnabled = true;
@@ -1709,7 +1710,7 @@ void UVViewportInteractor::ProcessGizmoSurfaceInteraction(
         const uint32_t Modified = UVAuthoringOperations::ApplySeamBrushStroke(
             Session->Asset.Network,
             Hit.DirectedEdgeIndex,
-            Input.ControlHeld,
+            Input.ControlHeld || Session->SeamBrushClearMode,
             Input.AltHeld);
         if (Modified > 0u)
         {
@@ -1879,10 +1880,10 @@ void UVViewportInteractor::ApplySurfaceHitSelection(
         Session->RenderOptions2D.ActiveLayerOrdinal = Session->SelectedLayerOrdinal;
     }
 
-    // Alt + Click = Edge Loop (or Vertex Loop in Vertices mode); Ctrl + Alt + Click = Edge Ring
-    if (Input.AltHeld && Hit.DirectedEdgeIndex != GeometrySpace::InvalidNetworkIndex)
+    // Alt + Click (or armed deck Loop tool) = Edge Loop; Ctrl + Alt + Click = Edge Ring
+    if ((Input.AltHeld || Session->EdgeLoopSelectActive) && Hit.DirectedEdgeIndex != GeometrySpace::InvalidNetworkIndex)
     {
-        const auto LoopOrRing = Input.ControlHeld
+        const auto LoopOrRing = (Input.AltHeld && Input.ControlHeld)
             ? GeometrySpace::GeometrySelection::EvaluateEdgeRing(Net, Hit.DirectedEdgeIndex)
             : GeometrySpace::GeometrySelection::EvaluateEdgeLoop(Net, Hit.DirectedEdgeIndex);
         if (Session->SelectionMode == UVSelectionMode::Vertices)

@@ -13,6 +13,7 @@
 #include "Engine/Components/Controls/CapsuleButton.h"
 #include "Engine/Components/Controls/ControlTooltip.h"
 #include "Engine/Components/Controls/DropdownSelector.h"
+#include "Engine/Components/Panes/ToolDeckViewportFrame.h"
 #include "Engine/Workspaces/UV/Solvers/SeamCutGenerator.h"
 #include "Engine/Workspaces/UV/UVPaneAppearance.h"
 
@@ -255,7 +256,10 @@ void UVViewportHost::Render(
     bool        OverlayCapturedClick = false;
     bool        TriggerUnwrapMenuFromButton = false;
     Rectangle2D UnwrapBtnBounds {};
+    float CanvasTopY = SharedChromeActive ? (Bounds.Y + 8.0f) : 0.0f;
 
+    if (!SharedChromeActive)
+    {
     //--------------------------------------------------------------------------------------------------------------------
     // 1. Row 1: .pz-viewport canvas-header (Scene Cube + Document Title + Role badge | Split / 2D UV / 3D Surface Capsule)
     //--------------------------------------------------------------------------------------------------------------------
@@ -631,7 +635,7 @@ void UVViewportHost::Render(
         }
     }
 
-    float CanvasTopY = StripY + 39.0f;
+    CanvasTopY = StripY + 39.0f;
 
     // Optional collapsible quick-ops shelf (.pz-collapsible-ops)
     if (MoreShelfExpanded)
@@ -741,6 +745,7 @@ void UVViewportHost::Render(
 
         CanvasTopY += 38.0f;
     }
+    } // !SharedChromeActive
 
     auto ResolveDropdownSheetAnchor = [&](
         bool&        SheetOpen,
@@ -749,7 +754,7 @@ void UVViewportHost::Render(
         Rectangle2D& OutAnchor,
         Rectangle2D& OutSheetBounds) noexcept
     {
-        if (ButtonBounds.Width <= 0.0f)
+        if (SharedChromeActive || ButtonBounds.Width <= 0.0f)
         {
             SheetOpen = false;
             return;
@@ -797,17 +802,19 @@ void UVViewportHost::Render(
     // capsules never leak through into 2D/3D GPU picking or empty-space deselection!
     constexpr uint32_t RailToolCount   = 12u;
     const float        HorizontalRailW = std::min(CanvasBounds.Width - 20.0f, 354.0f);
-    const Rectangle2D  RailBounds      = BottomToolRailEnabled
-        ? Rectangle2D{
-              CanvasBounds.X + (CanvasBounds.Width - HorizontalRailW) * 0.5f,
-              CanvasBounds.Bottom() - 48.0f,
-              HorizontalRailW,
-              38.0f }
-        : Rectangle2D{
-              CanvasBounds.X + 10.0f,
-              CanvasBounds.Y + 10.0f,
-              38.0f,
-              std::min(CanvasBounds.Height - 20.0f, 352.0f) };
+    const Rectangle2D  RailBounds      = SharedChromeActive
+        ? Rectangle2D{}
+        : (BottomToolRailEnabled
+            ? Rectangle2D{
+                  CanvasBounds.X + (CanvasBounds.Width - HorizontalRailW) * 0.5f,
+                  CanvasBounds.Bottom() - 48.0f,
+                  HorizontalRailW,
+                  38.0f }
+            : Rectangle2D{
+                  CanvasBounds.X + 10.0f,
+                  CanvasBounds.Y + 10.0f,
+                  38.0f,
+                  std::min(CanvasBounds.Height - 20.0f, 352.0f) });
 
     Rectangle2D ExpectedPlanarRect  {};
     Rectangle2D ExpectedSpatialRect {};
@@ -970,7 +977,7 @@ void UVViewportHost::Render(
         !ViewportDragCaptured && (
             OverlayCapturedClick ||
             SheetCapturedClick ||
-            RailBounds.Contains(Cursor) ||
+            (RailBounds.Width > 1.0f && RailBounds.Contains(Cursor)) ||
             (PrePlanarNavCapsule.Width > 0.0f && PrePlanarNavCapsule.Contains(Cursor)) ||
             (PreSpatialNavCapsule.Width > 0.0f && PreSpatialNavCapsule.Contains(Cursor)));
     if (PointerOverOverlayControls)
@@ -1127,7 +1134,8 @@ void UVViewportHost::Render(
         WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { CornerTag.X + 9.0f, CornerTag.Y + 4.5f }, 9.0f, ColorRgba{ 226, 226, 226, 255 }, ShaderIndicator);
     }
 
-    // 3a. Authoring Tool Rail (Left vertical rail by default; toggleable to Bottom horizontal dock via More shelf)
+    // 3a. Authoring Tool Rail (folded into shared ToolShelf when SharedChromeActive)
+    if (!SharedChromeActive)
     {
         auto SyncActiveRailSlotFromState = [&]() noexcept
         {
@@ -1374,7 +1382,7 @@ void UVViewportHost::Render(
     if (PlanarRect.Width >= 340.0f)
     {
         const auto Anchor2D = Session->Gizmo2D.QueryPivotOrigin();
-        const float ReadoutX = BottomToolRailEnabled ? (PlanarRect.X + 12.0f) : (PlanarRect.X + 56.0f);
+        const float ReadoutX = (SharedChromeActive || BottomToolRailEnabled) ? (PlanarRect.X + 12.0f) : (PlanarRect.X + 56.0f);
         const float ReadoutY = BottomToolRailEnabled ? (PlanarRect.Bottom() - 80.0f) : (PlanarRect.Bottom() - 34.0f);
         const Rectangle2D ReadoutBox{ ReadoutX, ReadoutY, 266.0f, 24.0f };
 
@@ -1418,13 +1426,35 @@ void UVViewportHost::Render(
         // Right-aligned live status readout
         if (FootRect.Width >= 380.0f)
         {
-            char RightStats[128]{};
-            std::snprintf(
-                RightStats,
-                sizeof(RightStats),
-                "Ready · Stretch: %.2f · Flips: %u",
-                Session->LatestMetrics.MeanL2Stretch,
-                Session->LatestMetrics.FlippedFaceCount);
+            char RightStats[192]{};
+            if (Session->TexelDensityProbeActive && Session->LastHoverHit.HitSurfaceFace())
+            {
+                const float PxPerM = Session->QueryFaceTexelDensity(Session->LastHoverHit.FaceIndex);
+                std::snprintf(
+                    RightStats,
+                    sizeof(RightStats),
+                    "Texel Density · Face %u: %.1f px/m (Target %.0f)",
+                    Session->LastHoverHit.FaceIndex,
+                    PxPerM,
+                    Session->WorkspaceConfig.InspectUVPreferences().TargetTexelDensity);
+            }
+            else if (Session->TexelDensityProbeActive)
+            {
+                std::snprintf(
+                    RightStats,
+                    sizeof(RightStats),
+                    "Texel Density Probe · Hover a face (Target %.0f px/m)",
+                    Session->WorkspaceConfig.InspectUVPreferences().TargetTexelDensity);
+            }
+            else
+            {
+                std::snprintf(
+                    RightStats,
+                    sizeof(RightStats),
+                    "Ready · Stretch: %.2f · Flips: %u",
+                    Session->LatestMetrics.MeanL2Stretch,
+                    Session->LatestMetrics.FlippedFaceCount);
+            }
             const float RW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 9.5f, RightStats);
             if (FootRect.Right() - RW > FootRect.X + 200.0f)
             {
@@ -1563,11 +1593,15 @@ void UVViewportHost::Render(
 
 void UVViewportHost::PresentInImGuiPane(double Δt, float ScaleFactor)
 {
-    const float  SafeScale = std::max(0.25f, ScaleFactor);
+    const float SafeScale = std::max(0.25f, ScaleFactor);
+    if (SharedChromeActive)
+    {
+        ImGui::Dummy(ImVec2(0.0f, ToolDeckViewportFrame::ShellHeightPx * SafeScale));
+    }
     const ImVec2 WinPos    = ImGui::GetWindowPos();
     const ImVec2 WinSize   = ImGui::GetWindowSize();
     const ImVec2 CursorPos = ImGui::GetCursorScreenPos();
-    const float  TopY      = CursorPos.y - ImGui::GetStyle().WindowPadding.y;
+    const float  TopY      = SharedChromeActive ? CursorPos.y : (CursorPos.y - ImGui::GetStyle().WindowPadding.y);
     const float  PaneH     = std::max(1.0f, (WinPos.y + WinSize.y) - TopY);
 
     const char* CanvasWidgetId = (HostRole == UVViewportHostMode::Dedicated2D)
@@ -1586,6 +1620,11 @@ void UVViewportHost::PresentInImGuiPane(double Δt, float ScaleFactor)
     PixelSpace       Surface(ImGui::GetWindowDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
     PaneInputReading Input = WorkspaceAppearance::CaptureImGuiPaneInput(ScreenBounds, SafeScale);
     WorkspaceAppearance::EnforcePanePointerOwnership(this, Input);
+    if (SharedChromeActive && ShortcutConsumedQuery && ShortcutConsumedQuery())
+    {
+        Input.TypedUtf8.clear();
+        Input.ShortcutUnwrap = false;
+    }
 
     const bool HostDragActive = Interactor.QueryDragCaptureActive() || ProjectionPane.QuerySplitterDragActive();
     if (Session != nullptr && !HostDragActive)

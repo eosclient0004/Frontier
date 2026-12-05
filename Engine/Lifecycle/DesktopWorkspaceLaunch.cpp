@@ -927,6 +927,19 @@ int LaunchDesktopWorkspace(
                 true);
             (void)StandaloneBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Colours);
             UVHostPtr->RegisterDockPanes(StandaloneDock);
+            UVHostPtr->ConfigureToolDeckWorkspaceSwitchSink(
+                [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+                {
+                    if (Surface != ToolDeckHostSurface::None)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key, {} };
+                    }
+                });
+            UVHostPtr->ConfigureProjectReturnSink(
+                [&]()
+                {
+                    PendingProjectBrowserReturn = true;
+                });
             UvHostReady = true;
         }
         const std::filesystem::path PathToLoad = GeometryPath.empty() ? InitialOptions.StartupImportPath : GeometryPath;
@@ -1600,7 +1613,8 @@ int LaunchDesktopWorkspace(
         if (InitialOptions.IsolateStandaloneWorkspace ||
             CurrentSurface == ActiveHostSurface::WorldEditorSurface ||
             CurrentSurface == ActiveHostSurface::ProjectBrowserSurface ||
-            CurrentSurface == ActiveHostSurface::FractureWorkspaceSurface)
+            CurrentSurface == ActiveHostSurface::FractureWorkspaceSurface ||
+            CurrentSurface == ActiveHostSurface::UvWorkspaceSurface)
         {
             return 0.0f;
         }
@@ -2170,6 +2184,15 @@ int LaunchDesktopWorkspace(
                     ActiveBrowserPanel.QueryNotchPhysicalBounds());
                 WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryShadePhysicalBounds());
                 WorkspaceAppearance::AppendOverlayPointerShield(StandaloneControlCentre.QueryTabPhysicalBounds());
+            }
+            ActiveDock.ConfigureTopCenterReservedBounds(StandaloneControlCentre.QueryTabPhysicalBounds());
+            if (CurrentSurface == ActiveHostSurface::UvWorkspaceSurface && UVHostPtr)
+            {
+                (void)UVHostPtr->PresentSharedCentreShell(
+                    ActiveDock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }),
+                    HostUiScale,
+                    Dt,
+                    StandaloneControlCentre.QueryOpen());
             }
             ActiveDock.PresentWindowImGuiPanes(Components::HostWindowToken{ 0u }, nullptr, false, QueryStandaloneDeckInset());
             WorkspaceAppearance::ClearOverlayPointerShield();

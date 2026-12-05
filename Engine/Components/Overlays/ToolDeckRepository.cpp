@@ -118,12 +118,13 @@ constexpr std::array<const char*, 7u> kDebug_0 = {{
     "Overdraw",
 }};
 
-constexpr std::array<ToolDeckToolEntry, 5u> kTools_1_0 = {{
-    { "island", "Island", "Select whole islands", "Q", "MousePointer2", ToolDeckToolMode::Tool, false },
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_1_0 = {{
+    { "island", "Island", "Select whole UV islands (4)", "Q", "MousePointer2", ToolDeckToolMode::Tool, false },
     { "face", "Face", "Select faces", "3", "Square", ToolDeckToolMode::Tool, false },
     { "edge", "Edge", "Select edges", "2", "Slash", ToolDeckToolMode::Tool, false },
     { "vertex", "Vertex", "Select vertices", "1", "CircleDot", ToolDeckToolMode::Tool, false },
-    { "loop", "Loop", "Select an edge loop", "", "IterationCw", ToolDeckToolMode::Tool, false },
+    { "layer", "Layer", "Select priority layers", "5", "Layers", ToolDeckToolMode::Tool, false },
+    { "loop", "Loop", "Click an edge to select its quad loop", "", "IterationCw", ToolDeckToolMode::Tool, false },
 }};
 
 constexpr std::array<ToolDeckToolEntry, 5u> kTools_1_1 = {{
@@ -131,7 +132,7 @@ constexpr std::array<ToolDeckToolEntry, 5u> kTools_1_1 = {{
     { "rotate", "Rotate", "Rotate islands", "E", "RotateCw", ToolDeckToolMode::Tool, false },
     { "scale", "Scale", "Scale islands", "R", "Scale3d", ToolDeckToolMode::Tool, false },
     { "flip", "Flip", "Mirror the selected islands", "", "FlipHorizontal2", ToolDeckToolMode::Command, false },
-    { "turn-90-", "Turn 90?", "Quarter turn", "", "RotateCwSquare", ToolDeckToolMode::Command, false },
+    { "turn-90", "Turn 90°", "Rotate selected UVs a quarter turn around their pivot", "", "RotateCwSquare", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckToolEntry, 5u> kTools_1_2 = {{
@@ -143,15 +144,15 @@ constexpr std::array<ToolDeckToolEntry, 5u> kTools_1_2 = {{
 }};
 
 constexpr std::array<ToolDeckToolEntry, 5u> kTools_1_3 = {{
-    { "mark-seam", "Mark seam", "Click edges to cut there", "", "Scissors", ToolDeckToolMode::Tool, false },
-    { "clear-seam", "Clear seam", "Click seams to remove them", "", "Eraser", ToolDeckToolMode::Tool, false },
+    { "mark-seam", "Mark seam", "Drag across edges to cut seams", "K", "Scissors", ToolDeckToolMode::Tool, false },
+    { "clear-seam", "Clear seam", "Drag across seams to remove & weld them", "", "Eraser", ToolDeckToolMode::Tool, false },
     { "seams-from-islands", "Seams from islands", "Turn island borders into seams", "", "Waypoints", ToolDeckToolMode::Command, false },
-    { "weld", "Weld", "Join two islands along an edge", "", "Merge", ToolDeckToolMode::Command, false },
-    { "split", "Split", "Split islands at the selection", "", "Split", ToolDeckToolMode::Command, false },
+    { "weld", "Weld", "Stitch selected seam boundaries together", "V", "Merge", ToolDeckToolMode::Command, false },
+    { "split", "Split", "Split islands at the selection", "Y", "Split", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckToolEntry, 5u> kTools_1_4 = {{
-    { "pack", "Pack", "Pack all islands into the square", "P", "LayoutGrid", ToolDeckToolMode::Command, false },
+    { "pack", "Pack", "Pack all islands into the square", "Ctrl+P", "LayoutGrid", ToolDeckToolMode::Command, false },
     { "align", "Align", "Line islands up", "", "AlignVerticalJustifyCenter", ToolDeckToolMode::Command, false },
     { "distribute", "Distribute", "Space islands evenly", "", "AlignHorizontalSpaceBetween", ToolDeckToolMode::Command, false },
     { "straighten", "Straighten", "Straighten an edge strip", "", "MoveHorizontal", ToolDeckToolMode::Command, false },
@@ -166,8 +167,8 @@ constexpr std::array<ToolDeckToolEntry, 4u> kTools_1_5 = {{
 }};
 
 constexpr std::array<ToolDeckToolEntry, 3u> kTools_1_6 = {{
-    { "pin", "Pin", "Pin vertices so relax keeps them", "", "Pin", ToolDeckToolMode::Tool, false },
-    { "unpin", "Unpin", "Release pinned vertices", "", "PinOff", ToolDeckToolMode::Tool, false },
+    { "pin", "Pin", "Pin selected UVs so relax keeps them", "P", "Pin", ToolDeckToolMode::Command, false },
+    { "unpin", "Unpin", "Release pinned UVs", "Alt+P", "PinOff", ToolDeckToolMode::Command, false },
     { "relax", "Relax", "Even out stretch around the pins", "", "Waves", ToolDeckToolMode::Command, false },
 }};
 

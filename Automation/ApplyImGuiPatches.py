@@ -1,7 +1,7 @@
 #============================================================================================================================================
 #                                                       APPLYIMGUIPATCHES.PY
 #============================================================================================================================================
-# 🧩 Apply, verify, or revert the 8-patch ImGui stack (PatchA through PatchH) against ExternalPackages/imgui in strict dependency order.
+# 🧩 Apply, verify, or revert the 9-patch ImGui stack (PatchA through PatchI) against ExternalPackages/imgui in strict dependency order.
 
 import os
 import subprocess
@@ -11,7 +11,7 @@ RepositoryRoot = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ImGuiRoot      = os.path.join(RepositoryRoot, 'ExternalPackages', 'imgui')
 PatchRoot      = os.path.join(RepositoryRoot, 'Automation', 'Patches')
 
-# 📝 Stacking order is mandatory: PatchB context depends on PatchA lines, so patches apply A->H and revert H->A.
+# 📝 Stacking order is mandatory: PatchB context depends on PatchA lines, so patches apply A->I and revert I->A.
 # 🔴 Presence is detected via the literal comment tag each patch introduces rather than `git apply --reverse --check`,
 #    because later patches modify lines inside earlier hunks' context windows.
 DeclaredPatches = [
@@ -23,6 +23,7 @@ DeclaredPatches = [
     {'Name': 'PatchF-TabContentInsets.patch',     'Tag': 'FRONTIER PATCH F', 'Witness': 'imgui_widgets.cpp'},
     {'Name': 'PatchG-AdjacentTabAddButton.patch', 'Tag': 'FRONTIER PATCH G', 'Witness': 'imgui_widgets.cpp'},
     {'Name': 'PatchH-SmoothOverscroll.patch',     'Tag': 'FRONTIER PATCH H', 'Witness': 'imgui.cpp'},
+    {'Name': 'PatchI-LeadingTabInset.patch',      'Tag': 'FRONTIER PATCH I', 'Witness': 'imgui.cpp'},
 ]
 
 ExpectedRevision = '3bae66c735670619baf51391eba7f3d90a25d125'
