@@ -47,8 +47,14 @@ public:
     void ConfigureMoreToolsSheetOpen(bool Open) noexcept { MoreToolsSheetOpen = Open; }
     [[nodiscard]] bool QueryMoreToolsSheetOpen() const noexcept { return MoreToolsSheetOpen; }
 
+    void ConfigureSharedChromeActive(bool Enable) noexcept { SharedChromeActive = Enable; }
+    void ConfigureShortcutConsumedQuery(std::function<bool()> Query) { ShortcutConsumedQuery = std::move(Query); }
+    [[nodiscard]] bool QuerySharedChromeActive() const noexcept { return SharedChromeActive; }
+
 private:
     TexturePaintSession*              Session                    = nullptr;
+    bool                              SharedChromeActive         = false;
+    std::function<bool()>             ShortcutConsumedQuery      {};
     std::function<void(float, float)> BrushStudioRequestCallback {};
     bool                              BrushStudioModalOpen       = false;
     bool                 ResolutionSheetOpen   = false;

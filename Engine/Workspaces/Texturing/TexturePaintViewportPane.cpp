@@ -4,6 +4,7 @@
 // 🖼️ Implementation of TexturePaintViewportPane: 2-band CardDock header, real 3D/2D PBR viewport & floating Brush Studio modal.
 
 #include "Engine/Workspaces/Texturing/TexturePaintViewportPane.h"
+#include "Engine/Components/Panes/ToolDeckViewportFrame.h"
 
 #include "Engine/Components/Appearance/TypographyRepository.h"
 #include "Engine/Components/Controls/CapsuleButton.h"
@@ -339,11 +340,15 @@ void TexturePaintViewportPane::AttachSession(TexturePaintSession* TargetSession)
 
 void TexturePaintViewportPane::PresentInImGuiPane(double DeltaSeconds, float ScaleFactor)
 {
-    const float  SafeScale = std::max(0.25f, ScaleFactor);
+    const float SafeScale = std::max(0.25f, ScaleFactor);
+    if (SharedChromeActive)
+    {
+        ImGui::Dummy(ImVec2(0.0f, ToolDeckViewportFrame::ShellHeightPx * SafeScale));
+    }
     const ImVec2 WinPos    = ImGui::GetWindowPos();
     const ImVec2 WinSize   = ImGui::GetWindowSize();
     const ImVec2 CursorPos = ImGui::GetCursorScreenPos();
-    const float  TopY      = CursorPos.y - ImGui::GetStyle().WindowPadding.y;
+    const float  TopY      = SharedChromeActive ? CursorPos.y : (CursorPos.y - ImGui::GetStyle().WindowPadding.y);
     const float  PaneH     = std::max(1.0f, (WinPos.y + WinSize.y) - TopY);
 
     ImGui::InvisibleButton(
@@ -380,12 +385,25 @@ void TexturePaintViewportPane::Render(
     const Point2D Cursor       { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
     const bool    Pressed      = Input.PrimaryPointer.Pressed;
     const bool    RightPressed = Input.SecondaryPressed;
+    const bool    DeckConsumedKey = SharedChromeActive && ShortcutConsumedQuery && ShortcutConsumedQuery();
+    if (SharedChromeActive)
+    {
+        ResolutionSheetOpen = ViewModeSheetOpen = MoreToolsSheetOpen = SaveSheetOpen = false;
+    }
     const bool    PopupOpen    = BrushStudioModalOpen || ResolutionSheetOpen || ViewModeSheetOpen || MoreToolsSheetOpen || SaveSheetOpen;
+    if (!DeckConsumedKey && Input.EscapePressed && Session->LineAnchorActive)
+    {
+        Session->LineAnchorActive = false;
+        Session->InspectorStatus  = "Line cancelled";
+    }
 
     //======================================================================================================================
     // 1. TOP HEADER BAND 1 (Document Name "Teapot Paint" | RESOLUTION [512 PX v]) — matches cards-paint.png 1:1
     //======================================================================================================================
-    const Rectangle2D Band1R{ Bounds.X, Bounds.Y, Bounds.Width, 36.0f };
+    Rectangle2D ResBtnR {}, ViewBtnR {}, MoreToolsBtnR {};
+    const Rectangle2D Band1R{ Bounds.X, Bounds.Y, Bounds.Width, SharedChromeActive ? 0.0f : 36.0f };
+    if (!SharedChromeActive)
+    {
     Surface.FillRectangle(Band1R, Theme.LightSurface ? Theme.SectionSurface : ColorRgba{ 24u, 25u, 28u, 255u });
 
     float LeftX = Band1R.X + 12.0f;
@@ -416,7 +434,7 @@ void TexturePaintViewportPane::Render(
 
     char ResBtnText[24];
     std::snprintf(ResBtnText, sizeof(ResBtnText), "%u PX", Session->ResolutionPx);
-    const Rectangle2D ResBtnR{ LeftX, Band1MidY, 74.0f, 26.0f };
+    ResBtnR = { LeftX, Band1MidY, 74.0f, 26.0f };
     if (ConstructHeaderActionCapsule(Surface, ResBtnR, ControlIcon::Count, ResBtnText, true, ResolutionSheetOpen, Theme, Cursor, Pressed))
     {
         ResolutionSheetOpen = !ResolutionSheetOpen;
@@ -428,7 +446,10 @@ void TexturePaintViewportPane::Render(
     //======================================================================================================================
     // 2. TOP HEADER BAND 2 (9 Circular Tool Buttons + More tools v | VIEW [3D Mesh v] | Undo/Redo | Save v | Export PNG | Status)
     //======================================================================================================================
-    const Rectangle2D Band2R{ Bounds.X, Band1R.Bottom(), Bounds.Width, 38.0f };
+    }
+    const Rectangle2D Band2R{ Bounds.X, Band1R.Bottom(), Bounds.Width, SharedChromeActive ? 0.0f : 38.0f };
+    if (!SharedChromeActive)
+    {
     Surface.FillRectangle(Band2R, Theme.LightSurface ? Theme.SectionSurface : ColorRgba{ 24u, 25u, 28u, 255u });
     Surface.StrokeLine({ Band2R.X, Band2R.Bottom() - 0.5f }, { Band2R.Right(), Band2R.Bottom() - 0.5f }, Theme.BorderSubtle, 1.0f);
 
@@ -472,7 +493,7 @@ void TexturePaintViewportPane::Render(
     }
     B2X += static_cast<float>(ViewportToolCatalog.size()) * ToolBtnStep + 4.0f;
 
-    const Rectangle2D MoreToolsBtnR{ B2X, B2Y, 82.0f, 26.0f };
+    MoreToolsBtnR = { B2X, B2Y, 82.0f, 26.0f };
     if (ConstructHeaderActionCapsule(Surface, MoreToolsBtnR, ControlIcon::Count, "More tools", true, MoreToolsSheetOpen, Theme, Cursor, Pressed))
     {
         MoreToolsSheetOpen  = !MoreToolsSheetOpen;
@@ -494,7 +515,7 @@ void TexturePaintViewportPane::Render(
         ViewBtnLabel = TexturePaintSession::QueryViewChannelLabels()[Session->ViewChannelIndex];
     }
 
-    const Rectangle2D ViewBtnR{ B2X, B2Y, 88.0f, 26.0f };
+    ViewBtnR = { B2X, B2Y, 88.0f, 26.0f };
     if (ConstructHeaderActionCapsule(Surface, ViewBtnR, ControlIcon::Count, ViewBtnLabel, true, ViewModeSheetOpen, Theme, Cursor, Pressed))
     {
         ViewModeSheetOpen   = !ViewModeSheetOpen;
@@ -531,6 +552,7 @@ void TexturePaintViewportPane::Render(
         SaveSheetOpen         = !SaveSheetOpen;
         Session->StatusBanner = "Saved project";
     }
+    } // !SharedChromeActive
 
     //======================================================================================================================
     // 3. VIEWPORT STAGE (3D Mesh Only | 3D + 2D UV Split | 2D UV Only)
@@ -689,7 +711,7 @@ void TexturePaintViewportPane::Render(
             {
                 const float NormX = (Cursor.X - LastSpatialCanvasRect.X) / std::max(1.0f, LastSpatialCanvasRect.Width);
                 const float NormY = (Cursor.Y - LastSpatialCanvasRect.Y) / std::max(1.0f, LastSpatialCanvasRect.Height);
-                if (!Session->ApplyViewportPointerStroke(NormX, NormY, Input.PrimaryPointer.Pressed, false) &&
+                if (!Session->ApplyViewportPointerStroke(NormX, NormY, Input.PrimaryPointer.Pressed, false, Input.AltHeld, Input.ShiftHeld) &&
                     Input.PrimaryPointer.Down &&
                     (std::abs(Input.PointerDeltaX) > 0.1f || std::abs(Input.PointerDeltaY) > 0.1f))
                 {
@@ -727,13 +749,15 @@ void TexturePaintViewportPane::Render(
         {
             const float NormX = (Cursor.X - LastUvCanvasRect.X) / std::max(1.0f, LastUvCanvasRect.Width);
             const float NormY = (Cursor.Y - LastUvCanvasRect.Y) / std::max(1.0f, LastUvCanvasRect.Height);
-            (void)Session->ApplyViewportPointerStroke(NormX, NormY, Input.PrimaryPointer.Pressed, true);
+            (void)Session->ApplyViewportPointerStroke(NormX, NormY, Input.PrimaryPointer.Pressed, true, Input.AltHeld, Input.ShiftHeld);
         }
     }
 
     //======================================================================================================================
     // 4. HEADER DROPDOWN SHEETS (Resolution, View Mode, More Tools)
     //======================================================================================================================
+    if (!SharedChromeActive)
+    {
     if (ResolutionSheetOpen)
     {
         constexpr std::array<uint32_t, 4u> ResOptions {{ 512u, 1024u, 2048u, 4096u }};
@@ -874,6 +898,8 @@ void TexturePaintViewportPane::Render(
             MoreToolsSheetOpen = false;
         }
     }
+
+    } // !SharedChromeActive
 
     //======================================================================================================================
     // 5. FLOATING BRUSH STUDIO MENU (.cd-brush-menu: Paint, Stamp, Erase, Fill, Gradient, Text, Curve, Move)

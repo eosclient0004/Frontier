@@ -257,7 +257,126 @@ struct EvaluatedPbrTexel
     float EmissiveG  = 0.0f;
     float EmissiveB  = 0.0f;
     float Alpha      = 1.0f;
+    float MaskWeight = 1.0f;
 };
+
+struct ResolvedDabSample
+{
+    float Coverage = 0.0f;
+    float R = 0.5f, G = 0.5f, B = 0.5f;
+    float Rough = 0.35f, Metal = 0.0f, Height = 0.0f;
+};
+
+[[nodiscard]] float EvaluateDabFootprint(const PaintStrokeDabSpec& Dab, float WrappedU, float WrappedV) noexcept
+{
+    float Du = std::abs(WrappedU - Dab.U);
+    if (Du > 0.5f) Du = 1.0f - Du;
+    float Dv = std::abs(WrappedV - Dab.V);
+    if (Dv > 0.5f) Dv = 1.0f - Dv;
+    const float Radius = std::max(1.0e-4f, Dab.RadiusUv);
+
+    if (Dab.TipShape == BrushTipShape::Splatter)
+    {
+        float Best = 0.0f;
+        const float CentreDist = std::sqrt(Du * Du + Dv * Dv);
+        if (CentreDist < Radius * 0.35f)
+        {
+            Best = 0.45f * (1.0f - CentreDist / (Radius * 0.35f));
+        }
+        for (uint32_t K = 0u; K < 6u; ++K)
+        {
+            const float Ang = static_cast<float>(K) * 1.0472f + Dab.U * 17.0f + Dab.V * 11.0f;
+            const float Rad = Radius * (0.35f + 0.10f * static_cast<float>((K * 7u + static_cast<uint32_t>(Dab.V * 31.0f)) % 6u));
+            const float Ox = std::cos(Ang) * Rad;
+            const float Oy = std::sin(Ang) * Rad;
+            const float Ddx = (WrappedU - Dab.U) - Ox;
+            const float Ddy = (WrappedV - Dab.V) - Oy;
+            const float Dd = std::sqrt(Ddx * Ddx + Ddy * Ddy);
+            const float DropR = Radius * 0.18f;
+            if (Dd < DropR)
+            {
+                Best = std::max(Best, 1.0f - Dd / DropR);
+            }
+        }
+        return std::clamp(Best, 0.0f, 1.0f);
+    }
+
+    float EdgeT = 0.0f;
+    if (Dab.TipShape == BrushTipShape::Chisel)
+    {
+        const float Cheb = std::max(Du * 0.52f, Dv * 1.55f);
+        EdgeT = Cheb / Radius;
+    }
+    else
+    {
+        EdgeT = std::sqrt(Du * Du + Dv * Dv) / Radius;
+    }
+    if (EdgeT >= 1.0f)
+    {
+        return 0.0f;
+    }
+    const float SoftSpan = (Dab.TipShape == BrushTipShape::Chisel) ? 0.16f : std::max(0.08f, 1.0f - Dab.Hardness);
+    float Falloff = std::clamp((1.0f - EdgeT) / SoftSpan, 0.0f, 1.0f);
+    Falloff = Falloff * Falloff * (3.0f - 2.0f * Falloff);
+
+    if (Dab.TipShape == BrushTipShape::Chalk)
+    {
+        const float Grain = EvaluateProceduralNoise2D(WrappedU * 9.0f, WrappedV * 9.0f, 18.0f);
+        Falloff *= std::clamp((Grain - 0.22f) * 2.2f, 0.0f, 1.0f);
+    }
+    else if (Dab.TipShape == BrushTipShape::Sponge)
+    {
+        const float Cell = EvaluateProceduralNoise2D(WrappedU, WrappedV, 34.0f);
+        Falloff *= (Cell < 0.36f) ? 0.12f : 1.0f;
+    }
+    else if (Dab.TipShape == BrushTipShape::CustomImage)
+    {
+        const float Lattice = std::abs(std::sin(WrappedU * 56.0f) * std::cos(WrappedV * 56.0f));
+        Falloff *= std::clamp(Lattice * 1.8f, 0.08f, 1.0f);
+    }
+    return Falloff;
+}
+
+[[nodiscard]] ResolvedDabSample SampleBasePaintDabs(const PaintLayerEntry& Layer, float U, float V) noexcept
+{
+    ResolvedDabSample Out {};
+    Out.R = static_cast<float>(Layer.PrimerTint.Red) / 255.0f;
+    Out.G = static_cast<float>(Layer.PrimerTint.Green) / 255.0f;
+    Out.B = static_cast<float>(Layer.PrimerTint.Blue) / 255.0f;
+    Out.Rough  = Layer.ChannelScalars[static_cast<std::size_t>(PaintSurfaceChannel::Roughness)];
+    Out.Metal  = Layer.ChannelScalars[static_cast<std::size_t>(PaintSurfaceChannel::Metalness)];
+    Out.Height = Layer.ChannelScalars[static_cast<std::size_t>(PaintSurfaceChannel::Height)];
+    const float WrappedU = U - std::floor(U);
+    const float WrappedV = V - std::floor(V);
+    for (const auto& Dab : Layer.StrokeDabs)
+    {
+        if (Dab.Kernel != PaintRetouchKernel::None)
+        {
+            continue;
+        }
+        const float Falloff = EvaluateDabFootprint(Dab, WrappedU, WrappedV);
+        if (Falloff <= 0.0f)
+        {
+            continue;
+        }
+        const float W = std::clamp(Falloff * Dab.Opacity, 0.0f, 1.0f);
+        if (Dab.EraserMode)
+        {
+            Out.Coverage *= (1.0f - W);
+        }
+        else
+        {
+            Out.Coverage += (1.0f - Out.Coverage) * W;
+            Out.R += (static_cast<float>(Dab.Tint.Red) / 255.0f - Out.R) * W;
+            Out.G += (static_cast<float>(Dab.Tint.Green) / 255.0f - Out.G) * W;
+            Out.B += (static_cast<float>(Dab.Tint.Blue) / 255.0f - Out.B) * W;
+            Out.Rough  += (Dab.Roughness - Out.Rough) * W;
+            Out.Metal  += (Dab.Metalness - Out.Metal) * W;
+            Out.Height += (Dab.HeightGain - Out.Height) * W;
+        }
+    }
+    return Out;
+}
 
 [[nodiscard]] EvaluatedPbrTexel EvaluateLayerStackAtSurfacePoint(
     const std::vector<PaintLayerEntry>& Layers,
@@ -270,6 +389,7 @@ struct EvaluatedPbrTexel
     uint32_t                            PartOrdinal) noexcept
 {
     EvaluatedPbrTexel Out {};
+    bool SawMask = false;
     const float WrappedU = U - std::floor(U);
     const float WrappedV = V - std::floor(V);
 
@@ -327,6 +447,7 @@ struct EvaluatedPbrTexel
                 GenMask = 1.0f - GenMask;
             }
             MaskWeight = std::clamp(GenMask * Layer.Mask.Opacity, 0.0f, 1.0f);
+            if (!SawMask) { Out.MaskWeight = MaskWeight; SawMask = true; }
         }
         if (MaskWeight <= 1.0e-4f)
         {
@@ -421,7 +542,7 @@ struct EvaluatedPbrTexel
             }
             LayerCoverage = std::clamp((Signal - (1.0f - Layer.GeneratorThreshold)) / std::max(0.05f, Layer.GeneratorSoftness), 0.0f, 1.0f);
         }
-        else if (Layer.Category == PaintLayerCategory::Stamp || Layer.Category == PaintLayerCategory::Text)
+        if (!Layer.Stamps.empty())
         {
             for (const auto& St : Layer.Stamps)
             {
@@ -431,49 +552,101 @@ struct EvaluatedPbrTexel
                 const float DistSq = Du * Du + Dv * Dv;
                 if (DistSq <= 1.0f)
                 {
-                    const float Ring = (Layer.Category == PaintLayerCategory::Text)
+                    const bool TextShape = (Layer.Category == PaintLayerCategory::Text) || (St.Name == "Frontier") || (St.Name == "FRONTIER");
+                    const float Ring = TextShape
                         ? (std::abs(Dv) < 0.48f && std::abs(Du) < 0.82f ? 1.0f : 0.0f)
                         : std::clamp((1.0f - std::sqrt(DistSq)) * 3.0f, 0.0f, 1.0f);
                     if (Ring > 0.01f)
                     {
-                        LayerCoverage = std::max(LayerCoverage, Ring * St.Opacity);
-                        LayerR = static_cast<float>(St.TintColor.Red) / 255.0f;
-                        LayerG = static_cast<float>(St.TintColor.Green) / 255.0f;
-                        LayerB = static_cast<float>(St.TintColor.Blue) / 255.0f;
-                        LayerHeight = St.HeightGain * 0.4f;
+                        const float SW = Ring * St.Opacity;
+                        LayerCoverage = LayerCoverage + (1.0f - LayerCoverage) * SW;
+                        LayerR += (static_cast<float>(St.TintColor.Red) / 255.0f - LayerR) * SW;
+                        LayerG += (static_cast<float>(St.TintColor.Green) / 255.0f - LayerG) * SW;
+                        LayerB += (static_cast<float>(St.TintColor.Blue) / 255.0f - LayerB) * SW;
+                        LayerHeight += (St.HeightGain * 0.4f - LayerHeight) * SW;
                     }
                 }
             }
         }
-        else if (Layer.Category == PaintLayerCategory::Paint)
+        if (Layer.Category == PaintLayerCategory::Paint && !Layer.StrokeDabs.empty())
         {
+            const ResolvedDabSample BaseHere = SampleBasePaintDabs(Layer, WrappedU, WrappedV);
             for (const auto& Dab : Layer.StrokeDabs)
             {
-                float Du = std::abs(WrappedU - Dab.U);
-                if (Du > 0.5f) Du = 1.0f - Du;
-                float Dv = std::abs(WrappedV - Dab.V);
-                if (Dv > 0.5f) Dv = 1.0f - Dv;
-                const float Dist = std::sqrt(Du * Du + Dv * Dv);
-                if (Dist < Dab.RadiusUv)
+                const float Falloff = EvaluateDabFootprint(Dab, WrappedU, WrappedV);
+                if (Falloff <= 0.0f)
                 {
-                    const float EdgeT = Dist / std::max(1.0e-4f, Dab.RadiusUv);
-                    const float SoftSpan = std::max(0.08f, 1.0f - Dab.Hardness);
-                    const float Falloff = std::clamp((1.0f - EdgeT) / SoftSpan, 0.0f, 1.0f);
-                    const float DabW = Falloff * Falloff * (3.0f - 2.0f * Falloff) * Dab.Opacity;
-                    if (Dab.EraserMode)
+                    continue;
+                }
+                const float DabW = std::clamp(Falloff * Dab.Opacity, 0.0f, 1.0f);
+                if (DabW <= 0.001f)
+                {
+                    continue;
+                }
+                if (Dab.Kernel != PaintRetouchKernel::None)
+                {
+                    ResolvedDabSample Src = BaseHere;
+                    float SrcWeight = DabW;
+                    if (Dab.Kernel == PaintRetouchKernel::Smudge)
                     {
-                        LayerCoverage = std::max(0.0f, LayerCoverage * (1.0f - DabW));
+                        Src = SampleBasePaintDabs(
+                            Layer,
+                            WrappedU - Dab.StrokeDirU * Dab.RadiusUv * 0.85f,
+                            WrappedV - Dab.StrokeDirV * Dab.RadiusUv * 0.85f);
+                        SrcWeight = DabW * 0.88f;
                     }
-                    else if (DabW > 0.001f)
+                    else if (Dab.Kernel == PaintRetouchKernel::Clone)
                     {
-                        LayerCoverage = LayerCoverage + (1.0f - LayerCoverage) * DabW;
-                        LayerR = LayerR + (static_cast<float>(Dab.Tint.Red) / 255.0f - LayerR) * DabW;
-                        LayerG = LayerG + (static_cast<float>(Dab.Tint.Green) / 255.0f - LayerG) * DabW;
-                        LayerB = LayerB + (static_cast<float>(Dab.Tint.Blue) / 255.0f - LayerB) * DabW;
-                        LayerRough  = Dab.Roughness;
-                        LayerMetal  = Dab.Metalness;
-                        LayerHeight = Dab.HeightGain;
+                        Src = SampleBasePaintDabs(Layer, WrappedU + Dab.CloneOffsetU, WrappedV + Dab.CloneOffsetV);
                     }
+                    else if (Dab.Kernel == PaintRetouchKernel::Blur || Dab.Kernel == PaintRetouchKernel::Sharpen)
+                    {
+                        const float R = Dab.RadiusUv * 0.55f;
+                        const auto S0 = SampleBasePaintDabs(Layer, WrappedU + R, WrappedV);
+                        const auto S1 = SampleBasePaintDabs(Layer, WrappedU - R, WrappedV);
+                        const auto S2 = SampleBasePaintDabs(Layer, WrappedU, WrappedV + R);
+                        const auto S3 = SampleBasePaintDabs(Layer, WrappedU, WrappedV - R);
+                        ResolvedDabSample Avg = BaseHere;
+                        Avg.R = (BaseHere.R + S0.R + S1.R + S2.R + S3.R) * 0.2f;
+                        Avg.G = (BaseHere.G + S0.G + S1.G + S2.G + S3.G) * 0.2f;
+                        Avg.B = (BaseHere.B + S0.B + S1.B + S2.B + S3.B) * 0.2f;
+                        Avg.Rough  = (BaseHere.Rough + S0.Rough + S1.Rough + S2.Rough + S3.Rough) * 0.2f;
+                        Avg.Height = (BaseHere.Height + S0.Height + S1.Height + S2.Height + S3.Height) * 0.2f;
+                        if (Dab.Kernel == PaintRetouchKernel::Blur)
+                        {
+                            Src = Avg;
+                        }
+                        else
+                        {
+                            Src.R = std::clamp(BaseHere.R + (BaseHere.R - Avg.R) * 1.6f, 0.0f, 1.0f);
+                            Src.G = std::clamp(BaseHere.G + (BaseHere.G - Avg.G) * 1.6f, 0.0f, 1.0f);
+                            Src.B = std::clamp(BaseHere.B + (BaseHere.B - Avg.B) * 1.6f, 0.0f, 1.0f);
+                            Src.Rough  = std::clamp(BaseHere.Rough + (BaseHere.Rough - Avg.Rough) * 1.6f, 0.0f, 1.0f);
+                            Src.Height = BaseHere.Height + (BaseHere.Height - Avg.Height) * 1.6f;
+                        }
+                    }
+                    LayerCoverage += (std::max(Src.Coverage, BaseHere.Coverage) - LayerCoverage) * SrcWeight;
+                    LayerR      += (Src.R - LayerR) * SrcWeight;
+                    LayerG      += (Src.G - LayerG) * SrcWeight;
+                    LayerB      += (Src.B - LayerB) * SrcWeight;
+                    LayerRough  += (Src.Rough - LayerRough) * SrcWeight;
+                    LayerMetal  += (Src.Metal - LayerMetal) * SrcWeight;
+                    LayerHeight += (Src.Height - LayerHeight) * SrcWeight;
+                    continue;
+                }
+                if (Dab.EraserMode)
+                {
+                    LayerCoverage = std::max(0.0f, LayerCoverage * (1.0f - DabW));
+                }
+                else
+                {
+                    LayerCoverage += (1.0f - LayerCoverage) * DabW;
+                    LayerR += (static_cast<float>(Dab.Tint.Red) / 255.0f - LayerR) * DabW;
+                    LayerG += (static_cast<float>(Dab.Tint.Green) / 255.0f - LayerG) * DabW;
+                    LayerB += (static_cast<float>(Dab.Tint.Blue) / 255.0f - LayerB) * DabW;
+                    LayerRough  += (Dab.Roughness - LayerRough) * DabW;
+                    LayerMetal  += (Dab.Metalness - LayerMetal) * DabW;
+                    LayerHeight += (Dab.HeightGain - LayerHeight) * DabW;
                 }
             }
         }
@@ -616,6 +789,12 @@ void TexturePaintSession::ResetDefaults() noexcept
     StatusBanner      = "Vulkan GPU";
     InspectorStatus   = "Saved locally";
     ChannelGroupOpen  = { true, false, false, false, false };
+    ActiveDebugViewOrdinal = 0u;
+    LineAnchorActive  = false;
+    CloneSourceValid  = false;
+    HasLastStrokeUv   = false;
+    Brush             = {};
+    EnablePrimaryFourChannels(Brush.PaintChannels);
 
     ResetOrbitCamera();
 
@@ -1677,6 +1856,10 @@ bool TexturePaintSession::RenderSpatialViewportRgba8(
                 {
                     OutR = OutG = OutB = std::clamp(Surf.Height * 0.5f + 0.5f, 0.0f, 1.0f);
                 }
+                else if (ViewChannelIndex == 23u) // Mask isolate
+                {
+                    OutR = OutG = OutB = Surf.MaskWeight;
+                }
                 else if (ViewChannelIndex == 5u) // Normal
                 {
                     OutR = Nx * 0.5f + 0.5f;
@@ -1839,14 +2022,58 @@ void TexturePaintSession::RenderLayerThumbnailRgba8(
     }
 }
 
+void TexturePaintSession::AppendStrokeDab(
+    PaintLayerEntry&    Layer,
+    float               U,
+    float               V,
+    float               DirU,
+    float               DirV,
+    PaintRetouchKernel  Kernel,
+    bool                Eraser) noexcept
+{
+    auto EmitOne = [&](float Du, float Dv)
+    {
+        if (Layer.StrokeDabs.size() > 480u)
+        {
+            Layer.StrokeDabs.erase(Layer.StrokeDabs.begin());
+        }
+        PaintStrokeDabSpec Dab {};
+        Dab.U          = Du - std::floor(Du);
+        Dab.V          = Dv - std::floor(Dv);
+        Dab.RadiusUv   = std::clamp(static_cast<float>(Brush.PixelRadius) / 380.0f, 0.015f, 0.25f);
+        Dab.Hardness   = (ActiveTool == PaintToolCategory::Eraser) ? Brush.EraserHardness : Brush.Hardness;
+        Dab.Opacity    = (ActiveTool == PaintToolCategory::Eraser) ? (Brush.Opacity * Brush.EraserStrength) : (Brush.Opacity * Brush.DeliveryRate);
+        Dab.Tint       = Brush.InkColor;
+        Dab.Roughness  = Brush.Roughness;
+        Dab.Metalness  = Brush.Metalness;
+        Dab.HeightGain = Brush.HeightRelief;
+        Dab.EraserMode = Eraser;
+        Dab.TipShape   = (ActiveTool == PaintToolCategory::Stencil) ? BrushTipShape::CustomImage : Brush.TipShape;
+        Dab.Kernel     = Kernel;
+        Dab.StrokeDirU = DirU;
+        Dab.StrokeDirV = DirV;
+        Dab.CloneOffsetU = CloneSourceU - Du;
+        Dab.CloneOffsetV = CloneSourceV - Dv;
+        Layer.StrokeDabs.push_back(Dab);
+    };
+
+    EmitOne(U, V);
+    if (Brush.MirrorAcrossU && std::abs(U - 0.5f) > 1.0e-4f)
+    {
+        EmitOne(1.0f - U, V);
+    }
+}
+
 bool TexturePaintSession::ApplyViewportPointerStroke(
     float NormX,
     float NormY,
     bool  InitialPress,
-    bool  TwoDUvSpace) noexcept
+    bool  TwoDUvSpace,
+    bool  AltHeld,
+    bool  ShiftHeld) noexcept
 {
     auto* Sel = AccessSelectedLayer();
-    if (Sel == nullptr || Sel->Locked)
+    if (Sel == nullptr || Sel->Locked || Sel->Category == PaintLayerCategory::Folder)
     {
         return false;
     }
@@ -1880,11 +2107,6 @@ bool TexturePaintSession::ApplyViewportPointerStroke(
         }
     }
 
-    if (InitialPress)
-    {
-        PushUndoSnapshot();
-    }
-
     if (ActiveTool == PaintToolCategory::Sample)
     {
         const EvaluatedPbrTexel Sampled = EvaluateLayerStackAtSurfacePoint(Layers, TargetU, TargetV, WorldX, WorldY, WorldZ, 0.7f, 0u);
@@ -1894,8 +2116,27 @@ bool TexturePaintSession::ApplyViewportPointerStroke(
             static_cast<uint8_t>(std::lround(std::clamp(Sampled.AlbedoB, 0.0f, 1.0f) * 255.0f)),
             255u,
         };
-        InspectorStatus = "Sampled surface colour";
+        Brush.Roughness = Sampled.Roughness;
+        Brush.Metalness = Sampled.Metalness;
+        InspectorStatus = "Sampled surface colour & PBR amounts";
         return true;
+    }
+
+    if (ActiveTool == PaintToolCategory::Clone && (AltHeld || !CloneSourceValid))
+    {
+        if (InitialPress)
+        {
+            CloneSourceU     = TargetU;
+            CloneSourceV     = TargetV;
+            CloneSourceValid = true;
+            InspectorStatus  = "Clone source set · drag to clone from it";
+        }
+        return true;
+    }
+
+    if (InitialPress)
+    {
+        PushUndoSnapshot();
     }
 
     if (ActiveTool == PaintToolCategory::Fill)
@@ -1907,7 +2148,7 @@ bool TexturePaintSession::ApplyViewportPointerStroke(
         return true;
     }
 
-    if (ActiveTool == PaintToolCategory::Gradient3D || Sel->Category == PaintLayerCategory::Gradient)
+    if (ActiveTool == PaintToolCategory::Gradient3D || (Sel->Category == PaintLayerCategory::Gradient && ActiveTool == PaintToolCategory::Brush))
     {
         if (!Sel->GradientPoints.empty())
         {
@@ -1929,36 +2170,239 @@ bool TexturePaintSession::ApplyViewportPointerStroke(
         }
         if (!Sel->Stamps.empty())
         {
-            Sel->Stamps.back().U = TargetU;
-            Sel->Stamps.back().V = TargetV;
+            Sel->Stamps.back().U         = TargetU;
+            Sel->Stamps.back().V         = TargetV;
+            Sel->Stamps.back().ThreeDProj = !TwoDUvSpace;
             ++ContentRevision;
             return true;
         }
     }
 
-    if (Sel->Category == PaintLayerCategory::Paint)
+    if (ActiveTool == PaintToolCategory::Move)
     {
-        if (Sel->StrokeDabs.size() > 240u)
+        const float Du = TargetU - (HasLastStrokeUv ? LastStrokeU : TargetU);
+        const float Dv = TargetV - (HasLastStrokeUv ? LastStrokeV : TargetV);
+        for (auto& Dab : Sel->StrokeDabs)
         {
-            Sel->StrokeDabs.erase(Sel->StrokeDabs.begin());
+            Dab.U = (Dab.U + Du) - std::floor(Dab.U + Du);
+            Dab.V = (Dab.V + Dv) - std::floor(Dab.V + Dv);
         }
-        PaintStrokeDabSpec Dab {};
-        Dab.U          = TargetU;
-        Dab.V          = TargetV;
-        Dab.RadiusUv   = std::clamp(static_cast<float>(Brush.PixelRadius) / 380.0f, 0.015f, 0.25f);
-        Dab.Hardness   = Brush.Hardness;
-        Dab.Opacity    = Brush.Opacity * Brush.DeliveryRate;
-        Dab.Tint       = Brush.InkColor;
-        Dab.Roughness  = Brush.Roughness;
-        Dab.Metalness  = Brush.Metalness;
-        Dab.HeightGain = Brush.HeightRelief;
-        Dab.EraserMode = (ActiveTool == PaintToolCategory::Eraser);
-        Sel->StrokeDabs.push_back(Dab);
+        for (auto& St : Sel->Stamps)
+        {
+            St.U = (St.U + Du) - std::floor(St.U + Du);
+            St.V = (St.V + Dv) - std::floor(St.V + Dv);
+        }
+        LastStrokeU     = TargetU;
+        LastStrokeV     = TargetV;
+        HasLastStrokeUv = true;
         ++ContentRevision;
         return true;
     }
 
-    return false;
+    if (Sel->Category != PaintLayerCategory::Paint)
+    {
+        if (InitialPress)
+        {
+            UndoHistory.pop_back(); // no mutation performed on non-paint layer
+        }
+        InspectorStatus = "Select a Paint layer for brush & retouch strokes";
+        return false;
+    }
+
+    const float RawDirU = HasLastStrokeUv ? (TargetU - LastStrokeU) : 1.0f;
+    const float RawDirV = HasLastStrokeUv ? (TargetV - LastStrokeV) : 0.0f;
+    const float DirLen  = std::sqrt(RawDirU * RawDirU + RawDirV * RawDirV);
+    const float DirU    = (DirLen > 1.0e-4f) ? (RawDirU / DirLen) : 1.0f;
+    const float DirV    = (DirLen > 1.0e-4f) ? (RawDirV / DirLen) : 0.0f;
+
+    PaintRetouchKernel Kernel = PaintRetouchKernel::None;
+    switch (ActiveTool)
+    {
+        case PaintToolCategory::Smudge:  Kernel = PaintRetouchKernel::Smudge;  break;
+        case PaintToolCategory::Blur:    Kernel = PaintRetouchKernel::Blur;    break;
+        case PaintToolCategory::Sharpen: Kernel = PaintRetouchKernel::Sharpen; break;
+        case PaintToolCategory::Clone:   Kernel = PaintRetouchKernel::Clone;   break;
+        default: break;
+    }
+    const bool Eraser = (ActiveTool == PaintToolCategory::Eraser);
+
+    const bool StraightLine = (ActiveTool == PaintToolCategory::Line) || (ShiftHeld && InitialPress && HasLastStrokeUv);
+    if (StraightLine)
+    {
+        const float AnchorU = (ActiveTool == PaintToolCategory::Line) ? LineAnchorU : LastStrokeU;
+        const float AnchorV = (ActiveTool == PaintToolCategory::Line) ? LineAnchorV : LastStrokeV;
+        const bool HaveAnchor = (ActiveTool == PaintToolCategory::Line) ? LineAnchorActive : HasLastStrokeUv;
+        if (!HaveAnchor)
+        {
+            LineAnchorU      = TargetU;
+            LineAnchorV      = TargetV;
+            LineAnchorActive = true;
+            UndoHistory.pop_back(); // anchor placement alone does not mutate the layer yet
+            InspectorStatus = "Line start set · click end point (Esc cancels)";
+            LastStrokeU     = TargetU;
+            LastStrokeV     = TargetV;
+            HasLastStrokeUv = true;
+            return true;
+        }
+
+        const float Dx = TargetU - AnchorU;
+        const float Dy = TargetV - AnchorV;
+        const float Dist = std::sqrt(Dx * Dx + Dy * Dy);
+        const float RadiusUv = std::clamp(static_cast<float>(Brush.PixelRadius) / 380.0f, 0.015f, 0.25f);
+        const float Step = std::max(0.004f, RadiusUv * std::clamp(Brush.Spacing, 0.05f, 1.0f));
+        const uint32_t Count = std::clamp(static_cast<uint32_t>(std::ceil(Dist / Step)), 1u, 128u);
+        const float LU = (Dist > 1.0e-5f) ? (Dx / Dist) : 1.0f;
+        const float LV = (Dist > 1.0e-5f) ? (Dy / Dist) : 0.0f;
+        for (uint32_t I = 0u; I <= Count; ++I)
+        {
+            const float T = static_cast<float>(I) / static_cast<float>(Count);
+            AppendStrokeDab(*Sel, AnchorU + Dx * T, AnchorV + Dy * T, LU, LV, PaintRetouchKernel::None, Eraser);
+        }
+        LineAnchorActive = false;
+        InspectorStatus  = "Straight stroke applied";
+    }
+    else if (ActiveTool == PaintToolCategory::Curve3D && !InitialPress && HasLastStrokeUv)
+    {
+        const float RadiusUv = std::clamp(static_cast<float>(Brush.PixelRadius) / 380.0f, 0.015f, 0.25f);
+        const float Step = std::max(0.003f, RadiusUv * std::clamp(Brush.Spacing * 0.5f, 0.04f, 0.5f));
+        const uint32_t Count = std::clamp(static_cast<uint32_t>(std::ceil(DirLen / Step)), 1u, 32u);
+        for (uint32_t I = 1u; I <= Count; ++I)
+        {
+            const float T = static_cast<float>(I) / static_cast<float>(Count);
+            AppendStrokeDab(*Sel, LastStrokeU + RawDirU * T, LastStrokeV + RawDirV * T, DirU, DirV, PaintRetouchKernel::None, false);
+        }
+    }
+    else
+    {
+        AppendStrokeDab(*Sel, TargetU, TargetV, DirU, DirV, Kernel, Eraser);
+    }
+
+    LastStrokeU     = TargetU;
+    LastStrokeV     = TargetV;
+    HasLastStrokeUv = true;
+    ++ContentRevision;
+    return true;
+}
+
+void TexturePaintSession::ApplySmartMaskToSelectedLayer(PaintMaskGenerator Generator) noexcept
+{
+    auto* Sel = AccessSelectedLayer();
+    if (Sel == nullptr || Sel->Locked || Generator == PaintMaskGenerator::None)
+    {
+        return;
+    }
+    PushUndoSnapshot();
+    Sel->Mask.Attached     = true;
+    Sel->Mask.Enabled      = true;
+    Sel->Mask.EditingMask  = true;
+    Sel->Mask.Generator    = Generator;
+    InspectorStatus        = "Smart mask generator attached";
+    ++ContentRevision;
+}
+
+bool TexturePaintSession::MergeDownSelectedLayer() noexcept
+{
+    const int32_t SrcIdx = FindLayerVectorIndex(SelectedLayerId);
+    if (SrcIdx <= 0)
+    {
+        return false;
+    }
+    int32_t DstIdx = SrcIdx - 1;
+    while (DstIdx >= 0 && Layers[static_cast<std::size_t>(DstIdx)].Category == PaintLayerCategory::Folder)
+    {
+        --DstIdx;
+    }
+    if (DstIdx < 0)
+    {
+        return false;
+    }
+    auto& Dst = Layers[static_cast<std::size_t>(DstIdx)];
+    auto& Src = Layers[static_cast<std::size_t>(SrcIdx)];
+    if (Dst.Locked || Src.Locked)
+    {
+        return false;
+    }
+    PushUndoSnapshot();
+    Dst.StrokeDabs.insert(Dst.StrokeDabs.end(), Src.StrokeDabs.begin(), Src.StrokeDabs.end());
+    Dst.Stamps.insert(Dst.Stamps.end(), Src.Stamps.begin(), Src.Stamps.end());
+    Dst.GradientPoints.insert(Dst.GradientPoints.end(), Src.GradientPoints.begin(), Src.GradientPoints.end());
+    if (Src.Category == PaintLayerCategory::Fill || Src.Category == PaintLayerCategory::Material)
+    {
+        Dst.PrimerTint = Src.ChannelTints[static_cast<std::size_t>(PaintSurfaceChannel::Albedo)];
+        for (std::size_t C = 0u; C < PaintLayerEntry::ChannelCount; ++C)
+        {
+            if (Src.ActiveChannels[C])
+            {
+                Dst.ActiveChannels[C] = true;
+                Dst.ChannelScalars[C] = Src.ChannelScalars[C];
+                Dst.ChannelTints[C]   = Src.ChannelTints[C];
+            }
+        }
+    }
+    const uint32_t MergedId = Dst.Id;
+    Layers.erase(Layers.begin() + SrcIdx);
+    SelectedLayerId = MergedId;
+    InspectorStatus = "Merged layer down";
+    ++ContentRevision;
+    return true;
+}
+
+void TexturePaintSession::AssignBrushTipShape(BrushTipShape Shape) noexcept
+{
+    Brush.TipShape = Shape;
+    const auto& Lib = QueryBrushLibraryRegistry();
+    for (const auto& P : Lib)
+    {
+        if (P.TipShape == Shape)
+        {
+            Brush.ActivePresetIndex = P.PresetIndex;
+            break;
+        }
+    }
+    InspectorStatus = "Brush tip updated";
+}
+
+void TexturePaintSession::AssignPaintChannel(PaintSurfaceChannel Channel, bool Enabled) noexcept
+{
+    const std::size_t Idx = static_cast<std::size_t>(Channel);
+    if (Idx >= ChannelCount)
+    {
+        return;
+    }
+    Brush.PaintChannels[Idx] = Enabled;
+    if (auto* Sel = AccessSelectedLayer())
+    {
+        if (Sel->ActiveChannels[Idx] != Enabled)
+        {
+            PushUndoSnapshot();
+            Sel->ActiveChannels[Idx] = Enabled;
+            ++ContentRevision;
+        }
+    }
+}
+
+void TexturePaintSession::ApplyToolDeckDebugView(uint32_t ViewOrdinal) noexcept
+{
+    ActiveDebugViewOrdinal = std::min(ViewOrdinal, 6u);
+    WireframeOverlay       = false;
+    switch (ActiveDebugViewOrdinal)
+    {
+        case 0u: ViewChannelIndex = 0u; break; // Final lit
+        case 1u: ViewChannelIndex = 1u; break; // Albedo
+        case 2u: ViewChannelIndex = 2u; break; // Roughness
+        case 3u: ViewChannelIndex = 3u; break; // Metalness
+        case 4u: ViewChannelIndex = 4u; break; // Height
+        case 5u:
+            ViewChannelIndex = 23u; // Mask isolate
+            if (auto* Sel = AccessSelectedLayer())
+            {
+                if (!Sel->Mask.Attached) { ToggleOrCreateMaskOnSelectedLayer(); }
+                Sel->Mask.EditingMask = true;
+            }
+            break;
+        case 6u: ViewChannelIndex = 0u; WireframeOverlay = true; break;
+        default: break;
+    }
 }
 
 //------------------------------------------------------------------------------------------------------------------------

@@ -90,7 +90,13 @@ enum class PaintToolCategory : uint8_t
     Text       = 6,
     Sample     = 7,
     Move       = 8,
-    Count      = 9,
+    Smudge     = 9,
+    Blur       = 10,
+    Sharpen    = 11,
+    Clone      = 12,
+    Line       = 13,
+    Stencil    = 14,
+    Count      = 15,
 };
 
 enum class PaintLayerCategory : uint8_t
@@ -242,6 +248,15 @@ struct BrushLibraryPresetDescriptor
     ColorRgba     PreviewTint { 232u, 194u, 122u, 255u };
 };
 
+enum class PaintRetouchKernel : uint8_t
+{
+    None    = 0,
+    Smudge  = 1,
+    Blur    = 2,
+    Sharpen = 3,
+    Clone   = 4,
+};
+
 struct PaintStrokeDabSpec
 {
     float     U          = 0.50f;
@@ -254,6 +269,12 @@ struct PaintStrokeDabSpec
     float     Metalness  = 0.0f;
     float     HeightGain = 0.15f;
     bool      EraserMode = false;
+    BrushTipShape       TipShape      = BrushTipShape::Round;
+    PaintRetouchKernel  Kernel        = PaintRetouchKernel::None;
+    float               StrokeDirU    = 0.0f;
+    float               StrokeDirV    = 0.0f;
+    float               CloneOffsetU  = 0.0f;
+    float               CloneOffsetV  = 0.0f;
 };
 
 struct PaintStampPlacement
@@ -424,6 +445,7 @@ struct PaintBrushProfile
     float                          EraserStrength        = 1.0f;
     float                          EraserHardness        = 0.70f;
     bool                           EraseWithBrush        = false;
+    bool                           MirrorAcrossU         = false;
     PaintFillScope                 FillScope             = PaintFillScope::AssetPart;
     int32_t                        FillTolerance         = 18;
     int32_t                        FillFeatherPx         = 1;
@@ -473,7 +495,14 @@ public:
     uint32_t                     ResolutionPx      = 512u;
     PaintStudyAsset              Study             = PaintStudyAsset::UtahTeapot;
     PaintViewportLayout          ViewportLayout    = PaintViewportLayout::ThreeDOnly;
-    uint32_t                     ViewChannelIndex  = 0u; // 0 = Lit PBR, 1..22 = individual channel
+    uint32_t                     ViewChannelIndex  = 0u; // 0 = Lit PBR, 1..22 = individual channel, 23 = Mask isolate
+    uint32_t                     ActiveDebugViewOrdinal = 0u;
+    bool                         LineAnchorActive  = false;
+    float                        LineAnchorU       = 0.0f;
+    float                        LineAnchorV       = 0.0f;
+    bool                         CloneSourceValid  = false;
+    float                        CloneSourceU      = 0.5f;
+    float                        CloneSourceV      = 0.5f;
     PaintToolCategory            ActiveTool        = PaintToolCategory::Brush;
     BrushInspectorTab            InspectorTab      = BrushInspectorTab::Brush;
     BrushDetailSubTab            InspectorSubTab   = BrushDetailSubTab::LibraryGrid;
@@ -527,6 +556,11 @@ public:
     bool MoveSelectedLayerUp() noexcept;
     bool MoveSelectedLayerDown() noexcept;
     void ToggleOrCreateMaskOnSelectedLayer() noexcept;
+    void ApplySmartMaskToSelectedLayer(PaintMaskGenerator Generator) noexcept;
+    bool MergeDownSelectedLayer() noexcept;
+    void AssignBrushTipShape(BrushTipShape Shape) noexcept;
+    void AssignPaintChannel(PaintSurfaceChannel Channel, bool Enabled) noexcept;
+    void ApplyToolDeckDebugView(uint32_t ViewOrdinal) noexcept;
 
     void AddChannelToSelectedLayer(PaintSurfaceChannel Channel) noexcept;
     void RemoveChannelFromSelectedLayer(PaintSurfaceChannel Channel) noexcept;
@@ -574,7 +608,9 @@ public:
         float NormX,
         float NormY,
         bool  InitialPress,
-        bool  TwoDUvSpace) noexcept;
+        bool  TwoDUvSpace,
+        bool  AltHeld   = false,
+        bool  ShiftHeld = false) noexcept;
 
     void PushUndoSnapshot() noexcept;
     bool ApplyUndo() noexcept;
@@ -608,8 +644,12 @@ public:
 
 private:
     void EnsureStudyGeometryPrepared();
+    void AppendStrokeDab(PaintLayerEntry& Layer, float U, float V, float DirU, float DirV, PaintRetouchKernel Kernel, bool Eraser) noexcept;
 
     std::unique_ptr<PaintGeometryCacheStorage> GeometryCache {};
+    float LastStrokeU     = 0.5f;
+    float LastStrokeV     = 0.5f;
+    bool  HasLastStrokeUv = false;
 };
 
 } // namespace Frontier::Workspaces

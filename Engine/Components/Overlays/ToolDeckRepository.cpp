@@ -270,40 +270,53 @@ constexpr std::array<ToolDeckToolEntry, 4u> kTools_3_1 = {{
     { "sharpen", "Sharpen", "Sharpen under the brush", "", "Diamond", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 5u> kTools_3_2 = {{
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_3_2 = {{
     { "round", "Round", "Soft round tip", "", "Circle", ToolDeckToolMode::Tool, false },
     { "chisel", "Chisel", "Flat chisel tip", "", "RectangleHorizontal", ToolDeckToolMode::Tool, false },
     { "chalk", "Chalk", "Grainy chalk tip", "", "Brush", ToolDeckToolMode::Tool, false },
     { "splatter", "Splatter", "Splatter tip", "", "SprayCan", ToolDeckToolMode::Tool, false },
     { "sponge", "Sponge", "Sponge tip", "", "Cloud", ToolDeckToolMode::Tool, false },
+    { "brush-studio", "Brush studio", "Open Brush Studio presets & dynamics", "", "SlidersHorizontal", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckToolEntry, 4u> kTools_3_3 = {{
-    { "colour", "Colour", "Paint into albedo", "", "Droplet", ToolDeckToolMode::Toggle, false },
-    { "roughness", "Roughness", "Paint into roughness", "", "CircleDashed", ToolDeckToolMode::Toggle, false },
-    { "metallic", "Metallic", "Paint into metallic", "", "Gem", ToolDeckToolMode::Toggle, false },
-    { "height", "Height", "Paint into height", "", "Mountain", ToolDeckToolMode::Toggle, false },
+    { "colour", "Colour", "Paint into albedo", "", "Droplet", ToolDeckToolMode::Toggle, true },
+    { "roughness", "Roughness", "Paint into roughness", "", "CircleDashed", ToolDeckToolMode::Toggle, true },
+    { "metallic", "Metallic", "Paint into metallic", "", "Gem", ToolDeckToolMode::Toggle, true },
+    { "height", "Height", "Paint into height", "", "Mountain", ToolDeckToolMode::Toggle, true },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_3_4 = {{
-    { "stencil", "Stencil", "Paint through an image stencil", "", "Image", ToolDeckToolMode::Tool, false },
+constexpr std::array<ToolDeckToolEntry, 8u> kTools_3_4 = {{
+    { "stencil", "Stencil", "Paint through a lattice stencil", "", "Image", ToolDeckToolMode::Tool, false },
     { "decal", "Decal", "Stamp an image onto the surface", "", "Sticker", ToolDeckToolMode::Tool, false },
-    { "mirror", "Mirror", "Mirror strokes across X", "", "FlipHorizontal", ToolDeckToolMode::Toggle, false },
+    { "mirror", "Mirror", "Mirror strokes across U", "", "FlipHorizontal", ToolDeckToolMode::Toggle, false },
     { "line", "Line", "Click two points for a straight stroke", "", "PenLine", ToolDeckToolMode::Tool, false },
+    { "gradient", "3D Gradient", "Place 3D gradient points", "D", "Blend", ToolDeckToolMode::Tool, false },
+    { "curve", "3D Curve", "Lay strokes along a surface curve", "U", "Spline", ToolDeckToolMode::Tool, false },
+    { "text", "Text", "Place text stamps on the surface", "T", "Type", ToolDeckToolMode::Tool, false },
+    { "move", "Move", "Drag layer dabs & stamps in UV space", "M", "Move", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_3_5 = {{
-    { "curvature-mask", "Curvature mask", "Mask from curvature", "", "Activity", ToolDeckToolMode::Command, false },
-    { "occlusion-mask", "Occlusion mask", "Mask from occlusion", "", "Cloud", ToolDeckToolMode::Command, false },
-    { "edge-wear", "Edge wear", "Mask worn edges", "", "Sparkles", ToolDeckToolMode::Command, false },
-    { "dirt", "Dirt", "Mask dirt in crevices", "", "Droplets", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 7u> kTools_3_5 = {{
+    { "curvature-mask", "Curvature mask", "Attach edge-curvature mask to layer", "", "Activity", ToolDeckToolMode::Command, false },
+    { "occlusion-mask", "Occlusion mask", "Attach crevice-occlusion mask to layer", "", "Cloud", ToolDeckToolMode::Command, false },
+    { "edge-wear", "Edge wear layer", "Add procedural edge-wear generator layer", "", "Sparkles", ToolDeckToolMode::Command, false },
+    { "dirt", "Dirt layer", "Add procedural crevice-dirt generator layer", "", "Droplets", ToolDeckToolMode::Command, false },
+    { "top-dust", "Top dust", "Attach upward-face dust mask to layer", "", "Sunrise", ToolDeckToolMode::Command, false },
+    { "toggle-mask", "Toggle mask", "Attach or remove mask on selected layer", "", "CircleDashed", ToolDeckToolMode::Command, false },
+    { "invert-mask", "Invert mask", "Invert the selected layer mask", "", "RefreshCw", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_3_6 = {{
+constexpr std::array<ToolDeckToolEntry, 9u> kTools_3_6 = {{
     { "new-layer", "New layer", "Add a paint layer", "", "Layers", ToolDeckToolMode::Command, false },
     { "fill-layer", "Fill layer", "Add a fill layer", "", "PaintBucket", ToolDeckToolMode::Command, false },
-    { "group", "Group", "Group layers", "", "Folder", ToolDeckToolMode::Command, false },
+    { "material-layer", "Material layer", "Add a procedural material layer", "", "Droplet", ToolDeckToolMode::Command, false },
+    { "group", "Group", "Add a layer folder", "", "Folder", ToolDeckToolMode::Command, false },
     { "merge-down", "Merge down", "Merge into the layer below", "", "Merge", ToolDeckToolMode::Command, false },
+    { "duplicate", "Duplicate", "Duplicate the selected layer", "", "Copy", ToolDeckToolMode::Command, false },
+    { "delete", "Delete", "Delete the selected layer", "Del", "Trash2", ToolDeckToolMode::Command, false },
+    { "undo", "Undo", "Undo last paint edit", "Ctrl+Z", "RotateCcw", ToolDeckToolMode::Command, false },
+    { "redo", "Redo", "Redo last paint edit", "Ctrl+Shift+Z", "RotateCw", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckGroupEntry, 7u> kGroups_3 = {{
@@ -425,11 +438,12 @@ constexpr std::array<const char*, 4u> kDebug_5 = {{
     "Mask",
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_6_0 = {{
-    { "high-to-low", "High to low", "Pick the high and low versions", "", "ArrowDownUp", ToolDeckToolMode::Tool, false },
-    { "cage", "Cage", "Push the cage out to cover the high version", "", "Boxes", ToolDeckToolMode::Tool, false },
-    { "ray-distance", "Ray distance", "Drag to choose how far rays search", "", "Ruler", ToolDeckToolMode::Tool, false },
-    { "explode", "Explode", "Pull parts apart while baking", "", "Expand", ToolDeckToolMode::Toggle, false },
+constexpr std::array<ToolDeckToolEntry, 5u> kTools_6_0 = {{
+    { "high-to-low", "High to low", "Re-sync high/low study pair onto GPU", "", "ArrowDownUp", ToolDeckToolMode::Command, false },
+    { "cage", "Cage", "Show ray projection cage shell", "", "Boxes", ToolDeckToolMode::Toggle, false },
+    { "fit-cage", "Fit cage", "Fit cage offset to study bounds", "", "Scan", ToolDeckToolMode::Command, false },
+    { "ray-distance", "Ray distance", "Cycle AO max ray search distance", "", "Ruler", ToolDeckToolMode::Command, false },
+    { "high-wire", "High wire", "Overlay high-poly silhouette wireframe", "", "Box", ToolDeckToolMode::Toggle, false },
 }};
 
 constexpr std::array<ToolDeckToolEntry, 9u> kTools_6_1 = {{
@@ -444,18 +458,25 @@ constexpr std::array<ToolDeckToolEntry, 9u> kTools_6_1 = {{
     { "bevel-mask", "Bevel mask", "Bevelled edges", "", "Diamond", ToolDeckToolMode::Toggle, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_6_2 = {{
+constexpr std::array<ToolDeckToolEntry, 10u> kTools_6_2 = {{
+    { "tangent-normal", "Tangent normal", "High-to-low tangent normals", "", "Compass", ToolDeckToolMode::Toggle, true },
     { "world-normal", "World normal", "Normals in world space", "", "Waves", ToolDeckToolMode::Toggle, false },
-    { "position", "Position", "Position in the level", "", "Crosshair", ToolDeckToolMode::Toggle, false },
+    { "model-normal", "Model normal", "Normals in object space", "", "Orbit", ToolDeckToolMode::Toggle, false },
+    { "bent-normal", "Bent normal", "Unoccluded average ray direction", "", "Sun", ToolDeckToolMode::Toggle, true },
+    { "height", "Height", "High-to-low displacement height", "", "Mountain", ToolDeckToolMode::Toggle, true },
+    { "position", "Position", "World position in the level", "", "Crosshair", ToolDeckToolMode::Toggle, false },
     { "uv-island", "UV island", "One colour per island", "", "LayoutGrid", ToolDeckToolMode::Toggle, false },
-    { "wireframe", "Wireframe", "Edges on the texture", "", "Hexagon", ToolDeckToolMode::Toggle, false },
+    { "part-id", "Part ID", "One colour per mesh part/material", "", "Puzzle", ToolDeckToolMode::Toggle, false },
+    { "wireframe", "Wireframe", "UV edges on the texture", "", "Hexagon", ToolDeckToolMode::Toggle, false },
+    { "volume-sdf", "Volume SDF", "3D signed distance volume (.fvol)", "", "Boxes", ToolDeckToolMode::Toggle, true },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_6_3 = {{
-    { "resolution", "Resolution", "Pick the texture size", "", "Scan", ToolDeckToolMode::Tool, false },
-    { "padding", "Padding", "Bleed pixels past island edges", "", "SquareDashed", ToolDeckToolMode::Tool, false },
-    { "format", "Format", "PNG, EXR or TGA", "", "FileImage", ToolDeckToolMode::Tool, false },
-    { "export", "Export", "Write the textures to disk", "", "Download", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 5u> kTools_6_3 = {{
+    { "resolution", "Resolution", "Cycle 256 / 512 / 1024 / 2048 px", "", "Scan", ToolDeckToolMode::Command, false },
+    { "padding", "Padding", "Cycle UV gutter dilation pixels", "", "SquareDashed", ToolDeckToolMode::Command, false },
+    { "format", "Format", "Switch export encoding: PNG map / .fvol volume", "", "FileImage", ToolDeckToolMode::Command, false },
+    { "export", "Export", "Write the inspected map (or .fvol) to disk", "", "Download", ToolDeckToolMode::Command, false },
+    { "send-to-paint", "Send to Paint", "Transfer AO / curvature / normals into Paint", "", "Brush", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckToolEntry, 3u> kTools_6_4 = {{
