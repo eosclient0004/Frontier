@@ -1,0 +1,312 @@
+{
+  "Catalog": "ProductionSupportEquipment",
+  "Assets": [
+    {
+      "Identifier": "CenturyGripStand",
+      "Summary": "3.30 m staggered-leg turtle base, 3 telescopic risers with brass lock collars, Hollywood grip head, 40-inch gobo arm",
+      "Bodies": 7,
+      "Triangles": 24784,
+      "VolumeCubicMetres": 0.001296,
+      "BuildMilliseconds": 445.295,
+      "ContainerBytes": 6301760,
+      "Watertight": true,
+      "BoundsLow": [-0.3760, -0.0700, -0.2815],
+      "BoundsHigh": [0.3063, 1.1300, 3.2800],
+      "Parts": [
+        { "Caption": "TurtleBaseCollar", "Key": "Extrude#2", "Faces": 3, "Edges": 3, "Triangles": 3180, "VolumeCubicMetres": 0.000298, "AreaSquareMetres": 0.024763 },
+        { "Caption": "StaggeredLeg1", "Key": "Pipe#4", "Faces": 3, "Edges": 3, "Triangles": 4304, "VolumeCubicMetres": 0.000173, "AreaSquareMetres": 0.030864 },
+        { "Caption": "StaggeredLeg2", "Key": "Pipe#8", "Faces": 3, "Edges": 3, "Triangles": 2142, "VolumeCubicMetres": 0.000072, "AreaSquareMetres": 0.009793 },
+        { "Caption": "StaggeredLeg3", "Key": "Pipe#12", "Faces": 6, "Edges": 6, "Triangles": 3920, "VolumeCubicMetres": 0.000246, "AreaSquareMetres": 0.040602 },
+        { "Caption": "TelescopicRiserColumn", "Key": "Revolve#22", "Faces": 3, "Edges": 3, "Triangles": 4332, "VolumeCubicMetres": 0.000181, "AreaSquareMetres": 0.032174 },
+        { "Caption": "HollywoodGripHead", "Key": "Revolve#32", "Faces": 3, "Edges": 3, "Triangles": 2142, "VolumeCubicMetres": 0.000072, "AreaSquareMetres": 0.009793 },
+        { "Caption": "FortyInchGoboArm", "Key": "Revolve#40", "Faces": 6, "Edges": 6, "Triangles": 4764, "VolumeCubicMetres": 0.000253, "AreaSquareMetres": 0.041938 }
+      ]
+    },
+    {
+      "Identifier": "HeavyDutyFluidTripod",
+      "Summary": "100 mm half-ball bowl crown, 3 twin-tube carbon legs with flip locks, counterbalanced fluid head, pan bar, spreader",
+      "Bodies": 7,
+      "Triangles": 8010,
+      "VolumeCubicMetres": 0.008031,
+      "BuildMilliseconds": 299.436,
+      "ContainerBytes": 3645248,
+      "Watertight": true,
+      "BoundsLow": [-1.4608, -0.1150, -0.3582],
+      "BoundsHigh": [1.3851, 0.5402, 1.9310],
+      "Parts": [
+        { "Caption": "TwinTubeCarbonLeg1", "Key": "Extrude#2", "Faces": 10, "Edges": 24, "Triangles": 264, "VolumeCubicMetres": 0.001764, "AreaSquareMetres": 0.221210 },
+        { "Caption": "TwinTubeCarbonLeg2", "Key": "Extrude#8", "Faces": 10, "Edges": 24, "Triangles": 3310, "VolumeCubicMetres": 0.000266, "AreaSquareMetres": 0.024213 },
+        { "Caption": "TwinTubeCarbonLeg3", "Key": "Extrude#14", "Faces": 22, "Edges": 60, "Triangles": 620, "VolumeCubicMetres": 0.001957, "AreaSquareMetres": 0.234151 },
+        { "Caption": "HundredMillimetreBowlCrown", "Key": "Revolve#20", "Faces": 5, "Edges": 9, "Triangles": 110, "VolumeCubicMetres": 0.000032, "AreaSquareMetres": 0.006559 },
+        { "Caption": "FluidHeadPanTiltBody", "Key": "Extrude#24", "Faces": 26, "Edges": 72, "Triangles": 592, "VolumeCubicMetres": 0.001980, "AreaSquareMetres": 0.238051 },
+        { "Caption": "TelescopingPanBar", "Key": "Pipe#34", "Faces": 10, "Edges": 24, "Triangles": 264, "VolumeCubicMetres": 0.001764, "AreaSquareMetres": 0.221210 },
+        { "Caption": "GroundSpreader", "Key": "Extrude#38", "Faces": 10, "Edges": 24, "Triangles": 2850, "VolumeCubicMetres": 0.000266, "AreaSquareMetres": 0.024212 }
+      ]
+    },
+    {
+      "Identifier": "CameraSlider",
+      "Summary": "1.0 m hollow anodized track extrusion, 4-bearing carriage with baby-pin stud, screw levelling end blocks",
+      "Bodies": 4,
+      "Triangles": 45332,
+      "VolumeCubicMetres": 0.004030,
+      "BuildMilliseconds": 201.906,
+      "ContainerBytes": 5490624,
+      "Watertight": true,
+      "BoundsLow": [-0.0740, -1.5000, 0.0000],
+      "BoundsHigh": [0.1000, 0.5475, 0.1140],
+      "Parts": [
+        { "Caption": "AnodizedTrackExtrusion", "Key": "Extrude#2", "Faces": 14, "Edges": 36, "Triangles": 21698, "VolumeCubicMetres": 0.001549, "AreaSquareMetres": 0.150619 },
+        { "Caption": "FourBearingCarriage", "Key": "Extrude#6", "Faces": 10, "Edges": 24, "Triangles": 132, "VolumeCubicMetres": 0.000237, "AreaSquareMetres": 0.061600 },
+        { "Caption": "LevellingEndBlock1", "Key": "Extrude#20", "Faces": 21, "Edges": 54, "Triangles": 21754, "VolumeCubicMetres": 0.001438, "AreaSquareMetres": 0.179115 },
+        { "Caption": "LevellingEndBlock2", "Key": "Extrude#24", "Faces": 10, "Edges": 24, "Triangles": 1748, "VolumeCubicMetres": 0.000805, "AreaSquareMetres": 0.055870 }
+      ]
+    },
+    {
+      "Identifier": "GripHead",
+      "Summary": "Cast body, twin 2.5-inch serrated clamping discs with 24 machined flutes, 5/8-inch baby pin bore, T-handle",
+      "Bodies": 1,
+      "Triangles": 5136,
+      "VolumeCubicMetres": 0.001131,
+      "BuildMilliseconds": 26.568,
+      "ContainerBytes": 3509376,
+      "Watertight": true,
+      "BoundsLow": [-0.2500, -0.0635, 0.0145],
+      "BoundsHigh": [-0.0260, 0.0635, 0.1415],
+      "Parts": [
+        { "Caption": "HollywoodGripHead", "Key": "Revolve#2", "Faces": 19, "Edges": 36, "Triangles": 5136, "VolumeCubicMetres": 0.001131, "AreaSquareMetres": 0.097435 }
+      ]
+    },
+    {
+      "Identifier": "GripArm",
+      "Summary": "40-inch chrome steel rod, double-ended knurled 5/8-inch baby pins with shoulders, end grip head",
+      "Bodies": 2,
+      "Triangles": 7138,
+      "VolumeCubicMetres": 0.000662,
+      "BuildMilliseconds": 9.212,
+      "ContainerBytes": 2003136,
+      "Watertight": true,
+      "BoundsLow": [-0.0780, -0.5900, -0.0475],
+      "BoundsHigh": [0.0620, 0.7035, 0.0795],
+      "Parts": [
+        { "Caption": "FortyInchGoboArm", "Key": "Revolve#2", "Faces": 11, "Edges": 15, "Triangles": 4688, "VolumeCubicMetres": 0.000343, "AreaSquareMetres": 0.072472 },
+        { "Caption": "ArmEndGripHead", "Key": "Revolve#4", "Faces": 5, "Edges": 7, "Triangles": 2450, "VolumeCubicMetres": 0.000319, "AreaSquareMetres": 0.024398 }
+      ]
+    },
+    {
+      "Identifier": "BabyPlate",
+      "Summary": "6-inch bent-steel plate with upturned flange, four corner mounting holes, cable slot, 5/8-inch baby pin",
+      "Bodies": 2,
+      "Triangles": 1298,
+      "VolumeCubicMetres": 0.000255,
+      "BuildMilliseconds": 48.898,
+      "ContainerBytes": 1863680,
+      "Watertight": true,
+      "BoundsLow": [-0.0760, -0.0760, -0.0140],
+      "BoundsHigh": [0.0760, 0.0860, 0.1380],
+      "Parts": [
+        { "Caption": "WeldedBabyPlate", "Key": "Extrude#2", "Faces": 10, "Edges": 24, "Triangles": 326, "VolumeCubicMetres": 0.000138, "AreaSquareMetres": 0.049479 },
+        { "Caption": "BabyPinSpigot", "Key": "Revolve#16", "Faces": 10, "Edges": 24, "Triangles": 972, "VolumeCubicMetres": 0.000118, "AreaSquareMetres": 0.019032 }
+      ]
+    },
+    {
+      "Identifier": "CStandSandbag",
+      "Summary": "Rounded saddle loaf with centre leg channel, dual fill seams, piped webbing carry handle",
+      "Bodies": 2,
+      "Triangles": 9474,
+      "VolumeCubicMetres": 0.013668,
+      "BuildMilliseconds": 838.129,
+      "ContainerBytes": 3114304,
+      "Watertight": true,
+      "BoundsLow": [-0.0075, -0.2452, 0.0040],
+      "BoundsHigh": [0.2300, 0.2452, 0.2335],
+      "Parts": [
+        { "Caption": "SaddleSandbag", "Key": "Extrude#2", "Faces": 18, "Edges": 48, "Triangles": 2682, "VolumeCubicMetres": 0.013594, "AreaSquareMetres": 0.384069 },
+        { "Caption": "WebbingCarryHandle", "Key": "Pipe#6", "Faces": 10, "Edges": 24, "Triangles": 6792, "VolumeCubicMetres": 0.000074, "AreaSquareMetres": 0.022294 }
+      ]
+    },
+    {
+      "Identifier": "ParabolicSoftbox",
+      "Summary": "Bowens speed ring, 16-rib hollow parabolic canopy to 120 cm face, front silk diffuser and honeycomb grid baffle",
+      "Bodies": 4,
+      "Triangles": 12516,
+      "VolumeCubicMetres": 0.004772,
+      "BuildMilliseconds": 13.243,
+      "ContainerBytes": 5207744,
+      "Watertight": true,
+      "BoundsLow": [-0.6015, -0.6015, -0.5860],
+      "BoundsHigh": [0.6015, 0.6015, 0.7300],
+      "Parts": [
+        { "Caption": "BowensSpeedRing", "Key": "Revolve#2", "Faces": 8, "Edges": 13, "Triangles": 3962, "VolumeCubicMetres": 0.000888, "AreaSquareMetres": 0.109473 },
+        { "Caption": "ParabolicCanopy", "Key": "Revolve#6", "Faces": 3, "Edges": 3, "Triangles": 682, "VolumeCubicMetres": 0.000190, "AreaSquareMetres": 0.027660 },
+        { "Caption": "FrontSilkDiffuser", "Key": "Extrude#8", "Faces": 11, "Edges": 16, "Triangles": 4464, "VolumeCubicMetres": 0.001079, "AreaSquareMetres": 0.137133 },
+        { "Caption": "InnerBaffleDiffuser", "Key": "Extrude#10", "Faces": 20, "Edges": 37, "Triangles": 3408, "VolumeCubicMetres": 0.002615, "AreaSquareMetres": 4.243868 }
+      ]
+    },
+    {
+      "Identifier": "StripSoftbox",
+      "Summary": "Rectangular 4-rib strip canopy 30 x 120 cm, Bowens speed ring, recessed strip silk diffuser",
+      "Bodies": 3,
+      "Triangles": 10636,
+      "VolumeCubicMetres": 0.006853,
+      "BuildMilliseconds": 13.244,
+      "ContainerBytes": 3925440,
+      "Watertight": true,
+      "BoundsLow": [-0.6015, -0.6015, -0.1380],
+      "BoundsHigh": [0.6015, 0.6015, 0.7300],
+      "Parts": [
+        { "Caption": "RectangularSpeedRing", "Key": "Revolve#2", "Faces": 5, "Edges": 8, "Triangles": 4146, "VolumeCubicMetres": 0.000710, "AreaSquareMetres": 0.101920 },
+        { "Caption": "StripCanopy", "Key": "Revolve#6", "Faces": 10, "Edges": 24, "Triangles": 3946, "VolumeCubicMetres": 0.002716, "AreaSquareMetres": 0.115734 },
+        { "Caption": "StripSilkDiffuser", "Key": "Extrude#8", "Faces": 15, "Edges": 32, "Triangles": 2544, "VolumeCubicMetres": 0.003427, "AreaSquareMetres": 0.217480 }
+      ]
+    },
+    {
+      "Identifier": "BeautyDish",
+      "Summary": "Revolved parabolic 55 cm dish reflector, machined rim, centre deflector on a spider, honeycomb grid",
+      "Bodies": 3,
+      "Triangles": 6354,
+      "VolumeCubicMetres": 0.012230,
+      "BuildMilliseconds": 110.950,
+      "ContainerBytes": 3745280,
+      "Watertight": true,
+      "BoundsLow": [-0.2911, -0.2750, -0.2710],
+      "BoundsHigh": [0.2750, 0.2750, 0.3150],
+      "Parts": [
+        { "Caption": "ParabolicDishReflector", "Key": "Revolve#2", "Faces": 12, "Edges": 24, "Triangles": 2356, "VolumeCubicMetres": 0.005806, "AreaSquareMetres": 0.726102 },
+        { "Caption": "CentreDeflector", "Key": "Revolve#12", "Faces": 3, "Edges": 4, "Triangles": 1394, "VolumeCubicMetres": 0.000309, "AreaSquareMetres": 0.031784 },
+        { "Caption": "HoneycombGrid", "Key": "Extrude#14", "Faces": 13, "Edges": 24, "Triangles": 2604, "VolumeCubicMetres": 0.006115, "AreaSquareMetres": 0.739699 }
+      ]
+    },
+    {
+      "Identifier": "HmiFresnelHead",
+      "Summary": "Finned HMI barrel, stepped Fresnel lens, 4-leaf barn doors, stirrup yoke with junior receiver",
+      "Bodies": 7,
+      "Triangles": 24126,
+      "VolumeCubicMetres": 0.066598,
+      "BuildMilliseconds": 635.952,
+      "ContainerBytes": 6226560,
+      "Watertight": true,
+      "BoundsLow": [-0.2404, -0.3870, 0.1700],
+      "BoundsHigh": [0.2404, 0.3870, 0.8800],
+      "Parts": [
+        { "Caption": "FinnedFresnelHousing", "Key": "Revolve#2", "Faces": 23, "Edges": 34, "Triangles": 3962, "VolumeCubicMetres": 0.014867, "AreaSquareMetres": 0.547460 },
+        { "Caption": "SteppedFresnelLens", "Key": "Revolve#10", "Faces": 10, "Edges": 24, "Triangles": 2512, "VolumeCubicMetres": 0.001744, "AreaSquareMetres": 0.087955 },
+        { "Caption": "StirrupYokeBracket", "Key": "Pipe#12", "Faces": 33, "Edges": 61, "Triangles": 4608, "VolumeCubicMetres": 0.016602, "AreaSquareMetres": 0.631252 },
+        { "Caption": "BarnDoorLeaf1", "Key": "Extrude#20", "Faces": 3, "Edges": 3, "Triangles": 1482, "VolumeCubicMetres": 0.000036, "AreaSquareMetres": 0.006628 },
+        { "Caption": "BarnDoorLeaf2", "Key": "Extrude#22", "Faces": 36, "Edges": 64, "Triangles": 4884, "VolumeCubicMetres": 0.016638, "AreaSquareMetres": 0.637856 },
+        { "Caption": "BarnDoorLeaf3", "Key": "Extrude#24", "Faces": 3, "Edges": 3, "Triangles": 1482, "VolumeCubicMetres": 0.000036, "AreaSquareMetres": 0.006628 },
+        { "Caption": "BarnDoorLeaf4", "Key": "Extrude#26", "Faces": 39, "Edges": 67, "Triangles": 5196, "VolumeCubicMetres": 0.016675, "AreaSquareMetres": 0.644463 }
+      ]
+    },
+    {
+      "Identifier": "LedPanelLight",
+      "Summary": "600 W point-source LED head housing, Bowens front mount, curved U yoke with handbrake and 5/8-inch receiver",
+      "Bodies": 2,
+      "Triangles": 6354,
+      "VolumeCubicMetres": 0.007813,
+      "BuildMilliseconds": 375.366,
+      "ContainerBytes": 3121472,
+      "Watertight": true,
+      "BoundsLow": [-0.1540, -0.4991, 0.2580],
+      "BoundsHigh": [0.1540, 0.4991, 0.8980],
+      "Parts": [
+        { "Caption": "PointSourceHead", "Key": "Extrude#2", "Faces": 10, "Edges": 24, "Triangles": 2598, "VolumeCubicMetres": 0.007174, "AreaSquareMetres": 0.230692 },
+        { "Caption": "LightingYoke", "Key": "Pipe#6", "Faces": 5, "Edges": 8, "Triangles": 3756, "VolumeCubicMetres": 0.000639, "AreaSquareMetres": 0.093244 }
+      ]
+    },
+    {
+      "Identifier": "StudioCycloramaBay",
+      "Summary": "12 m floor sweep with 3 m cove radius, 12 m back wall, side wings and crown truss",
+      "Bodies": 4,
+      "Triangles": 5062,
+      "VolumeCubicMetres": 16.007526,
+      "BuildMilliseconds": 3311.363,
+      "ContainerBytes": 2760960,
+      "Watertight": true,
+      "BoundsLow": [-6.2380, -2.7800, 0.0000],
+      "BoundsHigh": [6.3857, 3.4000, 5.9300],
+      "Parts": [
+        { "Caption": "CovedSweepWall", "Key": "Extrude#2", "Faces": 17, "Edges": 45, "Triangles": 182, "VolumeCubicMetres": 15.812480, "AreaSquareMetres": 217.641560 },
+        { "Caption": "CoveWing1", "Key": "Extrude#4", "Faces": 17, "Edges": 45, "Triangles": 76, "VolumeCubicMetres": 0.079993, "AreaSquareMetres": 3.129902 },
+        { "Caption": "CoveWing2", "Key": "Extrude#6", "Faces": 17, "Edges": 45, "Triangles": 76, "VolumeCubicMetres": 0.079993, "AreaSquareMetres": 3.129902 },
+        { "Caption": "CrownTruss", "Key": "Pipe#8", "Faces": 3, "Edges": 3, "Triangles": 4728, "VolumeCubicMetres": 0.035060, "AreaSquareMetres": 2.245688 }
+      ]
+    },
+    {
+      "Identifier": "OverheadButterflyRig",
+      "Summary": "12 x 12 ft snap frame, 8-way centre spider, corner sleeves and rigging points",
+      "Bodies": 6,
+      "Triangles": 34154,
+      "VolumeCubicMetres": 0.067345,
+      "BuildMilliseconds": 1066.099,
+      "ContainerBytes": 7403840,
+      "Watertight": true,
+      "BoundsLow": [-1.8710, -1.8710, -1.2668],
+      "BoundsHigh": [1.8710, 1.8710, 1.2668],
+      "Parts": [
+        { "Caption": "SnapFramePerimeter", "Key": "Pipe#2", "Faces": 3, "Edges": 3, "Triangles": 4458, "VolumeCubicMetres": 0.007511, "AreaSquareMetres": 0.586434 },
+        { "Caption": "EightWayCentreSpider", "Key": "Revolve#10", "Faces": 3, "Edges": 3, "Triangles": 4458, "VolumeCubicMetres": 0.007511, "AreaSquareMetres": 0.586434 },
+        { "Caption": "CornerSleeve1", "Key": "Extrude#20", "Faces": 14, "Edges": 22, "Triangles": 6514, "VolumeCubicMetres": 0.014937, "AreaSquareMetres": 1.156287 },
+        { "Caption": "CornerSleeve2", "Key": "Extrude#24", "Faces": 3, "Edges": 3, "Triangles": 4458, "VolumeCubicMetres": 0.007511, "AreaSquareMetres": 0.586434 },
+        { "Caption": "CornerSleeve3", "Key": "Extrude#28", "Faces": 25, "Edges": 41, "Triangles": 9808, "VolumeCubicMetres": 0.022363, "AreaSquareMetres": 1.730199 },
+        { "Caption": "CornerSleeve4", "Key": "Extrude#32", "Faces": 3, "Edges": 3, "Triangles": 4458, "VolumeCubicMetres": 0.007511, "AreaSquareMetres": 0.586434 }
+      ]
+    },
+    {
+      "Identifier": "BoomArmRig",
+      "Summary": "Roller stand base, 3.6 m telescopic boom pole, counterweight saddlebag, grip-head tip",
+      "Bodies": 7,
+      "Triangles": 28368,
+      "VolumeCubicMetres": 0.004544,
+      "BuildMilliseconds": 354.816,
+      "ContainerBytes": 4061632,
+      "Watertight": true,
+      "BoundsLow": [-0.3975, -1.1777, -0.2913],
+      "BoundsHigh": [0.2500, 2.4136, 1.1190],
+      "Parts": [
+        { "Caption": "RollerStandBase", "Key": "Revolve#2", "Faces": 5, "Edges": 7, "Triangles": 4640, "VolumeCubicMetres": 0.001061, "AreaSquareMetres": 0.090458 },
+        { "Caption": "CasterWheel1", "Key": "Extrude#6", "Faces": 3, "Edges": 3, "Triangles": 4412, "VolumeCubicMetres": 0.000255, "AreaSquareMetres": 0.035351 },
+        { "Caption": "CasterWheel2", "Key": "Extrude#10", "Faces": 9, "Edges": 16, "Triangles": 6218, "VolumeCubicMetres": 0.001238, "AreaSquareMetres": 0.113331 },
+        { "Caption": "CasterWheel3", "Key": "Extrude#14", "Faces": 3, "Edges": 3, "Triangles": 1360, "VolumeCubicMetres": 0.000124, "AreaSquareMetres": 0.015417 },
+        { "Caption": "BoomPole", "Key": "Pipe#16", "Faces": 3, "Edges": 3, "Triangles": 4386, "VolumeCubicMetres": 0.000255, "AreaSquareMetres": 0.035351 },
+        { "Caption": "CounterweightSaddlebag", "Key": "Extrude#18", "Faces": 12, "Edges": 25, "Triangles": 6008, "VolumeCubicMetres": 0.001487, "AreaSquareMetres": 0.146301 },
+        { "Caption": "TipGripHead", "Key": "Revolve#20", "Faces": 3, "Edges": 3, "Triangles": 1344, "VolumeCubicMetres": 0.000124, "AreaSquareMetres": 0.015417 }
+      ]
+    },
+    {
+      "Identifier": "AppleBox",
+      "Summary": "Bolted plywood apple box 20 x 12 x 8 inch, routed hand holes, stacking cleats",
+      "Bodies": 1,
+      "Triangles": 2112,
+      "VolumeCubicMetres": 0.031396,
+      "BuildMilliseconds": 75.145,
+      "ContainerBytes": 1672192,
+      "Watertight": true,
+      "BoundsLow": [-0.2540, -0.1525, 0.0000],
+      "BoundsHigh": [0.2540, 0.1525, 0.2030],
+      "Parts": [
+        { "Caption": "AppleBoxShell", "Key": "Extrude#2", "Faces": 10, "Edges": 24, "Triangles": 2112, "VolumeCubicMetres": 0.031396, "AreaSquareMetres": 0.632994 }
+      ]
+    },
+    {
+      "Identifier": "StudioMonitorCart",
+      "Summary": "Braced mast, VESA 100 head with tilt plate, castor base",
+      "Bodies": 7,
+      "Triangles": 6102,
+      "VolumeCubicMetres": 0.027683,
+      "BuildMilliseconds": 45.422,
+      "ContainerBytes": 2389440,
+      "Watertight": true,
+      "BoundsLow": [-0.3600, -0.2750, 0.0000],
+      "BoundsHigh": [0.3600, 0.2750, 1.2500],
+      "Parts": [
+        { "Caption": "CastorBaseDeck", "Key": "Extrude#2", "Faces": 10, "Edges": 24, "Triangles": 300, "VolumeCubicMetres": 0.008911, "AreaSquareMetres": 0.799508 },
+        { "Caption": "CastorWheel1", "Key": "Extrude#6", "Faces": 3, "Edges": 3, "Triangles": 1654, "VolumeCubicMetres": 0.000006, "AreaSquareMetres": 0.001922 },
+        { "Caption": "CastorWheel2", "Key": "Extrude#10", "Faces": 13, "Edges": 27, "Triangles": 366, "VolumeCubicMetres": 0.008917, "AreaSquareMetres": 0.801401 },
+        { "Caption": "CastorWheel3", "Key": "Extrude#14", "Faces": 3, "Edges": 3, "Triangles": 848, "VolumeCubicMetres": 0.000459, "AreaSquareMetres": 0.047535 },
+        { "Caption": "CastorWheel4", "Key": "Extrude#18", "Faces": 3, "Edges": 3, "Triangles": 1654, "VolumeCubicMetres": 0.000006, "AreaSquareMetres": 0.001922 },
+        { "Caption": "BracedMast", "Key": "Revolve#20", "Faces": 16, "Edges": 30, "Triangles": 432, "VolumeCubicMetres": 0.008923, "AreaSquareMetres": 0.803294 },
+        { "Caption": "VesaTiltHead", "Key": "Extrude#22", "Faces": 3, "Edges": 3, "Triangles": 848, "VolumeCubicMetres": 0.000459, "AreaSquareMetres": 0.047535 }
+      ]
+    }
+  ]
+}
