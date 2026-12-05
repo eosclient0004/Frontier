@@ -116,6 +116,9 @@ struct OutlinerRecordEntry
     float                ScaleX            = 1.0f;                                     // [-]   - Local X scale factor
     float                ScaleY            = 1.0f;                                     // [-]   - Local Y scale factor
     float                ScaleZ            = 1.0f;                                     // [-]   - Local Z scale factor
+    float                PivotOffsetX      = 0.0f;                                     // [m]   - Editable gizmo pivot offset from origin (world axes)
+    float                PivotOffsetY      = 0.0f;                                     // [m]   - Editable gizmo pivot offset Y
+    float                PivotOffsetZ      = 0.0f;                                     // [m]   - Editable gizmo pivot offset Z
     bool                 VisibilityEnabled = true;                                     // [-]  - Direct visibility switch
     bool                 Expanded          = true;                                     // [-]  - Disclosure branch open indicator
     bool                 Locked            = false;                                    // [-]  - Transform edit lock switch

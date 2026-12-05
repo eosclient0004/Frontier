@@ -522,6 +522,16 @@ void ViewportPanel::ConfigureInteractionCallback(ViewportPaneInteractionCallback
     InteractionCallback = std::move(Callback);
 }
 
+void ViewportPanel::ConfigureCanvasOverlayCallback(ViewportCanvasOverlayCallback Callback)
+{
+    CanvasOverlayCallback = std::move(Callback);
+}
+
+void ViewportPanel::ConfigureToolDeckReadingSyncCallback(std::function<void(ToolShelf&)> Callback)
+{
+    ToolDeckReadingSyncCallback = std::move(Callback);
+}
+
 void ViewportPanel::ConfigureViewportTimingBreakdown(const ViewportTimingBreakdown& Breakdown) noexcept
 {
     LastViewportTiming = Breakdown;
@@ -730,6 +740,10 @@ void ViewportPanel::RenderCanvasPane(
     if (CapturedHere && !AnyMouseHeld)
     {
         CapturedInteractionPaneIndex = -1;
+    }
+    if (CanvasOverlayCallback)
+    {
+        CanvasOverlayCallback(Surface, PaneIndex, PaneBounds);
     }
 
     if (!RenderedLiveSurface)
@@ -2986,6 +3000,11 @@ void ViewportPanel::Render(
     if (DeckSheetsOpenAtEntry || PaneSheetsOpenAtEntry)
     {
         MaskKeyboard(LevelsInput);
+    }
+
+    if (ToolDeckReadingSyncCallback)
+    {
+        ToolDeckReadingSyncCallback(Deck);
     }
 
     PushDiagnosticsSample(Δt);

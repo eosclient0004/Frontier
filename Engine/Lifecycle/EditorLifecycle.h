@@ -118,6 +118,32 @@ struct EditorLifecycleReading
 //                                                  FUNCTION PROTOTYPES
 //------------------------------------------------------------------------------------------------------------------------
 
+enum class SceneCanvasToolMode : uint8_t
+{
+    Select          = 0u,
+    BoxSelect       = 1u,
+    Lasso           = 2u,
+    PaintSelect     = 3u,
+    PivotEdit       = 4u,
+    PlacePrimitive  = 5u,
+    PlaceLight      = 6u,
+    PlaceCamera     = 7u,
+    PlaceSpotLight  = 8u,
+    PlaceVolume     = 9u,
+    PlaceInstance   = 10u,
+    MeasureRuler    = 11u,
+    MeasureAngle    = 12u,
+    MeasureArea     = 13u,
+};
+
+enum class ScenePrimaryDragMode : uint8_t
+{
+    CanvasTool = 0u,
+    Orbit      = 1u,
+    Pan        = 2u,
+    Fly        = 3u,
+};
+
 class EditorLifecycle
 {
 public:
@@ -230,6 +256,21 @@ public:
     [[nodiscard]] Components::WorkspaceDockPaneToken         QueryViewportPaneToken() const noexcept;
     [[nodiscard]] Components::WorkspaceDockPaneToken         QueryInspectorPaneToken() const noexcept;
 
+    // M7 Scene ToolDeck surface (also used by headless ToolDeckDirectiveValidation)
+    [[nodiscard]] bool                            VerifySceneToolDeckSupport(const ToolDeckDirective& Directive);
+    void                                          ExecuteSceneToolDeckDirective(const ToolDeckDirective& Directive);
+    void                                          SynchronizeSceneToolDeckReading(ToolShelf& Deck);
+    [[nodiscard]] SceneCanvasToolMode             QuerySceneCanvasToolMode() const noexcept { return CanvasToolMode; }
+    [[nodiscard]] ScenePrimaryDragMode            QueryScenePrimaryDragMode() const noexcept { return PrimaryDragMode; }
+    [[nodiscard]] bool                            QueryStickySurfaceSnapEnabled() const noexcept { return StickySurfaceSnapEnabled; }
+    [[nodiscard]] bool                            QueryOutlinerIsolationActive() const noexcept { return OutlinerIsolationActive; }
+    void                                          RestoreOutlinerIsolation() noexcept;
+    [[nodiscard]] std::span<const Mathematics::Axis3D> InspectSceneMeasurePoints() const noexcept { return MeasurePointsWorld; }
+    [[nodiscard]] double                          EvaluateSceneMeasureReading() const noexcept;
+    [[nodiscard]] uint64_t                        QuerySceneToolMutationRevision() const noexcept { return SceneToolMutationRevision; }
+    void                                          ClearSceneMeasurements() noexcept;
+    void                                          SimulateSceneCanvasPointer(Rectangle2D PaneBounds, const PaneInputReading& Input);
+
 private:
     struct OutlinerPlacementLink
     {
@@ -253,6 +294,13 @@ private:
     void PresentFractureInspectorInImGui();
     void RefreshOutlinerFooterTelemetry() noexcept;
     void SynchronizeShowcaseGizmoAnchor() noexcept;
+    void ResetSceneCanvasToolCapture() noexcept;
+    [[nodiscard]] bool ProjectWorldToCanvasLogical(Mathematics::Axis3D WorldPoint, Rectangle2D PaneBounds, Point2D& OutLogical) const noexcept;
+    [[nodiscard]] bool ResolveWorldPointOnRay(const Editor::ViewportRay3D& Ray, OutlinerSlotToken IgnoreSlot, Mathematics::Axis3D& OutWorldPoint) const noexcept;
+    void ApplySurfaceSnapToSelection(WorkspaceSessionPanes& Panes);
+    void PresentSceneCanvasToolOverlay(PixelSpace& Surface, uint32_t PaneIndex, Rectangle2D PaneBounds);
+    void PlaceArmedConstructAtWorldPoint(WorkspaceSessionPanes& Panes, Mathematics::Axis3D HitPoint);
+    [[nodiscard]] bool QueryCanvasEntrySelectable(const OutlinerRecordEntry& Entry) const noexcept;
     void RefreshGizmoOverlayFromCachedWorld();
     void ComputeAspectFitViewportUv(
         float        RawNormU,
@@ -419,6 +467,28 @@ private:
     std::optional<EditorAuthoringWorkspace>                          PendingToolDeckAuthoringSwitch {};
     uint32_t                                                         DeferredLevelSwitchCount = 0u;
     bool                                                             StickyGridSnapEnabled    = true;
+    SceneCanvasToolMode                                              CanvasToolMode            = SceneCanvasToolMode::Select;
+    ScenePrimaryDragMode                                             PrimaryDragMode           = ScenePrimaryDragMode::CanvasTool;
+    bool                                                             StickySurfaceSnapEnabled  = false;
+    bool                                                             OutlinerIsolationActive   = false;
+    std::vector<OutlinerSlotToken>                                   PreIsolateHiddenTokens    {};
+    bool                                                             MarqueeDragging           = false;
+    Point2D                                                          MarqueeAnchorLogical      {};
+    Point2D                                                          MarqueeCurrentLogical     {};
+    std::vector<Point2D>                                             LassoPointsLogical        {};
+    bool                                                             PaintSelectActive         = false;
+    std::vector<OutlinerSlotToken>                                   PaintTouchedTokens        {};
+    Rectangle2D                                                      LastToolCanvasLogical     {};
+    Mathematics::Axis3D                                              GizmoDragPivotOrigin      {};
+    Mathematics::Axis3D                                              GizmoDragOffsetFromPivot  {};
+    Mathematics::Axis3D                                              PivotDragOriginalOffset   {};
+    std::vector<Mathematics::Axis3D>                                 MeasurePointsWorld        {};
+    Mathematics::Axis3D                                              MeasureHoverWorld         {};
+    bool                                                             MeasureHoverValid         = false;
+    uint32_t                                                         PrimitiveShapeCycle       = 0u;
+    Editor::GizmoHandleFilter                                        PrePivotHandleFilter      = Editor::GizmoHandleFilter::Universal;
+    Editor::GizmoHandleFilter                                        LastSyncedGizmoFilter     = Editor::GizmoHandleFilter::Universal;
+    uint64_t                                                         SceneToolMutationRevision = 0ull;
     std::string                                                      ActiveProjectTitle   {};
     std::string                                                      ActiveProjectVariantTitle {};
     const ProjectEditorSceneAdapter*                                 ActiveProjectSceneAdapter     = nullptr;

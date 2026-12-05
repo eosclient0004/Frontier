@@ -218,6 +218,7 @@ struct ViewportRasterSurface
 
 using ViewportPaneRasterCallback      = std::function<ViewportRasterSurface(const ViewportPaneSurfaceSpecification&)>;
 using ViewportPaneInteractionCallback = std::function<void(uint32_t PaneIndex, Rectangle2D PaneBounds, const PaneInputReading& Input)>;
+using ViewportCanvasOverlayCallback   = std::function<void(PixelSpace& Surface, uint32_t PaneIndex, Rectangle2D PaneBounds)>;
 
 //------------------------------------------------------------------------------------------------------------------------
 //                                                  FUNCTION PROTOTYPES
@@ -250,6 +251,8 @@ public:
     void ConfigureOpenContentBrowserCallback(std::function<void()> Callback);
     void ConfigureRasterCallback(ViewportPaneRasterCallback Callback);
     void ConfigureInteractionCallback(ViewportPaneInteractionCallback Callback);
+    void ConfigureCanvasOverlayCallback(ViewportCanvasOverlayCallback Callback);
+    void ConfigureToolDeckReadingSyncCallback(std::function<void(ToolShelf&)> Callback);
     void ConfigureViewportTimingBreakdown(const ViewportTimingBreakdown& Breakdown) noexcept;
     void ConfigurePhysicsTelemetry(const PhysicsTelemetryReading& Reading);
     void ConfigureDiagnosticsCategory(DiagnosticsTabCategory Category) noexcept { DiagnosticsCategory = Category; }
@@ -413,6 +416,8 @@ private:
 
     ViewportPaneRasterCallback      RasterCallback               {};                                   // [-]   - Optional GPU / software surface feeder
     ViewportPaneInteractionCallback InteractionCallback          {};                                   // [-]   - Optional canvas pointer router
+    ViewportCanvasOverlayCallback   CanvasOverlayCallback        {};
+    std::function<void(ToolShelf&)> ToolDeckReadingSyncCallback  {};                                   // [-]   - M7 marquee/lasso/measure/placement overlay
     int32_t                         CapturedInteractionPaneIndex = -1;                                 // [idx] - Pane holding pointer drag across borders
     std::string                     ProbeReadoutText        {};                                        // [-]   - Optional bottom strip readout
     ImTextureData                   CanvasRasterTexture     {};                                        // [-]   - Optional live GTX/RTX viewport texture

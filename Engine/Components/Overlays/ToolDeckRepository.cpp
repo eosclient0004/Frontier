@@ -72,8 +72,8 @@ constexpr std::array<ToolDeckToolEntry, 6u> kTools_0_3 = {{
     { "primitive", "Primitive", "Click to place a cube, sphere or cylinder", "", "Box", ToolDeckToolMode::Tool, false },
     { "light", "Light", "Click to place a light", "", "Lightbulb", ToolDeckToolMode::Tool, false },
     { "camera", "Camera", "Place a camera at the current view", "", "Video", ToolDeckToolMode::Tool, false },
-    { "decal", "Decal", "Project a decal onto a surface", "", "Sticker", ToolDeckToolMode::Tool, false },
-    { "volume", "Volume", "Drag out a trigger or fog volume", "", "Container", ToolDeckToolMode::Tool, false },
+    { "spot-light", "Spot light", "Click to place a focused cone spotlight", "", "Zap", ToolDeckToolMode::Tool, false },
+    { "volume", "Volume", "Click to place a bounded fog / trigger volume", "", "Container", ToolDeckToolMode::Tool, false },
     { "instance", "Instance", "Place copies that share one source", "", "Copy", ToolDeckToolMode::Tool, false },
 }};
 

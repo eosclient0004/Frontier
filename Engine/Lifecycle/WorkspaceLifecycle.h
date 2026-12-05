@@ -113,6 +113,7 @@ public:
     [[nodiscard]] WorkspaceSessionPanes*               AccessSessionPanes(WorkspaceSessionToken Token) noexcept;
     [[nodiscard]] const WorkspaceSessionPanes*         InspectSessionPanes(WorkspaceSessionToken Token) const noexcept;
     [[nodiscard]] WorkspaceSessionPanes*               AccessActivePanes() noexcept;
+    [[nodiscard]] const WorkspaceSessionPanes*         InspectActivePanes() const noexcept;
 
 private:
     struct RevisionEntry

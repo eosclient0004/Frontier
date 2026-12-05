@@ -861,6 +861,11 @@ void EditorLifecycle::ConfigureToolDeckIntegration(WorkspaceSessionPanes& Panes)
         {
             ExecuteToolDeckDirective(Directive);
         });
+    Panes.Viewport.ConfigureToolDeckReadingSyncCallback(
+        [this](ToolShelf& TargetDeck)
+        {
+            SynchronizeSceneToolDeckReading(TargetDeck);
+        });
 
     Panes.Viewport.AccessLevelSelector().ConfigureChosenCallback(
         [this](const LevelSelectorEntry& Entry)
@@ -1041,15 +1046,23 @@ bool EditorLifecycle::VerifyToolDeckSupport(const ToolDeckDirective& Directive)
     const std::string_view Tool  = Directive.Tool->Key;
     if (Group == "select" || Group == "navigate")
     {
-        return true;
+        return ShowcaseBundle != nullptr;
+    }
+    if (Group == "measure")
+    {
+        return ShowcaseBundle != nullptr;
     }
     if (Group == "transform")
     {
-        return Tool != "pivot" || Panes->Outliner.QueryPrimarySelection().Valid();
+        if (Tool == "pivot")
+        {
+            return LastGizmoSlot.Valid();
+        }
+        return true;
     }
     if (Group == "snap")
     {
-        if (Tool == "grid-snap" || Tool == "world-space")
+        if (Tool == "grid-snap" || Tool == "world-space" || Tool == "surface-snap")
         {
             return true;
         }
@@ -1069,11 +1082,30 @@ bool EditorLifecycle::VerifyToolDeckSupport(const ToolDeckDirective& Directive)
     }
     if (Group == "edit")
     {
+        if (Tool == "isolate")   return OutlinerIsolationActive || Panes->Outliner.QueryPrimarySelection().Valid();
         if (Tool == "delete")    return Panes->Outliner.QuerySelectionDeleteSupported();
         if (Tool == "duplicate") return Panes->Outliner.QuerySelectionDuplicateSupported();
         return Panes->Outliner.QueryPrimarySelection().Valid();
     }
     return false;
+}
+
+bool EditorLifecycle::VerifySceneToolDeckSupport(const ToolDeckDirective& Directive)
+{
+    return VerifyToolDeckSupport(Directive);
+}
+
+void EditorLifecycle::ResetSceneCanvasToolCapture() noexcept
+{
+    MarqueeDragging = false;
+    PaintSelectActive = false;
+    LassoPointsLogical.clear();
+    PaintTouchedTokens.clear();
+}
+
+void EditorLifecycle::ExecuteSceneToolDeckDirective(const ToolDeckDirective& Directive)
+{
+    ExecuteToolDeckDirective(Directive);
 }
 
 void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directive)
@@ -1083,7 +1115,7 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
     {
         return;
     }
-    if (std::string_view(Directive.Workspace->Key) != "Scene")
+    if (std::string_view(Directive.Workspace->Key) != "Scene" || !VerifyToolDeckSupport(Directive))
     {
         return;
     }
@@ -1092,19 +1124,52 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
     const std::string_view Tool  = Directive.Tool->Key;
     auto& Outliner = Panes->Outliner;
 
+    // Leaving PivotEdit restores the previously chosen gizmo filter (unless the new directive is itself a transform mode).
+    if (CanvasToolMode == SceneCanvasToolMode::PivotEdit && Group != "transform")
+    {
+        WorldTransformGizmo.ConfigureHandleFilter(PrePivotHandleFilter);
+    }
+    if (Group != "measure" && Group != "create" && Group != "select")
+    {
+        MeasureHoverValid = false;
+    }
+
     if (Group == "select")
     {
-        WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
-        PendingInteractionGizmoRefresh = true;
+        ResetSceneCanvasToolCapture();
+        PrimaryDragMode = ScenePrimaryDragMode::CanvasTool;
+        if      (Tool == "box-select")   CanvasToolMode = SceneCanvasToolMode::BoxSelect;
+        else if (Tool == "lasso")        CanvasToolMode = SceneCanvasToolMode::Lasso;
+        else if (Tool == "paint-select") CanvasToolMode = SceneCanvasToolMode::PaintSelect;
+        else                             CanvasToolMode = SceneCanvasToolMode::Select;
+        ++SceneToolMutationRevision;
         return;
     }
     if (Group == "transform")
     {
-        if (Tool == "move")         WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
-        else if (Tool == "rotate")  WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::RotateOnly);
-        else if (Tool == "scale")   WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::ScaleOnly);
-        else                        WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
+        ResetSceneCanvasToolCapture();
+        PrimaryDragMode = ScenePrimaryDragMode::CanvasTool;
+        if (Tool == "pivot")
+        {
+            if (CanvasToolMode != SceneCanvasToolMode::PivotEdit)
+            {
+                PrePivotHandleFilter = (WorldTransformGizmo.QueryHandleFilter() == Editor::GizmoHandleFilter::TranslateOnly)
+                    ? Editor::GizmoHandleFilter::Universal : WorldTransformGizmo.QueryHandleFilter();
+            }
+            CanvasToolMode = SceneCanvasToolMode::PivotEdit;
+            WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
+        }
+        else
+        {
+            CanvasToolMode = SceneCanvasToolMode::Select;
+            if      (Tool == "move")    WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
+            else if (Tool == "rotate")  WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::RotateOnly);
+            else if (Tool == "scale")   WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::ScaleOnly);
+            else                        WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
+        }
+        LastSyncedGizmoFilter = WorldTransformGizmo.QueryHandleFilter();
         PendingInteractionGizmoRefresh = true;
+        ++SceneToolMutationRevision;
         return;
     }
     if (Group == "snap")
@@ -1113,6 +1178,17 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
         {
             StickyGridSnapEnabled = Directive.ToggleOn;
             Panes->Viewport.ConfigureStickyGridSnap(StickyGridSnapEnabled);
+            ++SceneToolMutationRevision;
+            return;
+        }
+        if (Tool == "surface-snap")
+        {
+            StickySurfaceSnapEnabled = Directive.ToggleOn;
+            if (StickySurfaceSnapEnabled)
+            {
+                ApplySurfaceSnapToSelection(*Panes);
+            }
+            ++SceneToolMutationRevision;
             return;
         }
         if (Tool == "world-space")
@@ -1123,6 +1199,7 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
                 static_cast<Editor::GizmoCoordinateSpace>(Disp.GizmoCoordinateSpaceIndex));
             SynchronizeShowcaseGizmoAnchor();
             PendingInteractionGizmoRefresh = true;
+            ++SceneToolMutationRevision;
             return;
         }
         if (Tool == "align")
@@ -1144,43 +1221,43 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
                 SynchronizeShowcaseGizmoAnchor();
                 PendingInteractionWorldRefresh = true;
                 PendingInteractionSceneSync    = true;
+                ++SceneToolMutationRevision;
             }
             return;
         }
     }
     if (Group == "create")
     {
-        if (ShowcaseBundle == nullptr)
+        ResetSceneCanvasToolCapture();
+        PrimaryDragMode = ScenePrimaryDragMode::CanvasTool;
+        const SceneCanvasToolMode Previous = CanvasToolMode;
+        if      (Tool == "primitive")  CanvasToolMode = SceneCanvasToolMode::PlacePrimitive;
+        else if (Tool == "light")      CanvasToolMode = SceneCanvasToolMode::PlaceLight;
+        else if (Tool == "camera")     CanvasToolMode = SceneCanvasToolMode::PlaceCamera;
+        else if (Tool == "spot-light") CanvasToolMode = SceneCanvasToolMode::PlaceSpotLight;
+        else if (Tool == "volume")     CanvasToolMode = SceneCanvasToolMode::PlaceVolume;
+        else if (Tool == "instance")   CanvasToolMode = SceneCanvasToolMode::PlaceInstance;
+        if (Tool == "primitive")
         {
-            return;
+            PrimitiveShapeCycle = (Previous == SceneCanvasToolMode::PlacePrimitive) ? ((PrimitiveShapeCycle + 1u) % 5u) : 0u;
         }
-        const char* RegistryKey = nullptr;
-        if (Tool == "primitive" || Tool == "volume") RegistryKey = "geometry:box";
-        else if (Tool == "light")                    RegistryKey = "light:point";
-        else if (Tool == "camera")                   RegistryKey = "camera:perspective";
-        if (RegistryKey != nullptr)
+        Panes->Viewport.ConfigureProbeReadoutText("Click in viewport to place (Esc cancels · re-click Primitive cycles shape)");
+        ++SceneToolMutationRevision;
+        return;
+    }
+    if (Group == "measure")
+    {
+        ResetSceneCanvasToolCapture();
+        PrimaryDragMode = ScenePrimaryDragMode::CanvasTool;
+        const SceneCanvasToolMode Next =
+            (Tool == "angle") ? SceneCanvasToolMode::MeasureAngle :
+            (Tool == "area")  ? SceneCanvasToolMode::MeasureArea  : SceneCanvasToolMode::MeasureRuler;
+        if (CanvasToolMode != Next)
         {
-            const OutlinerSlotToken Issued = EnvironmentRegistry.RegisterFromRegistryKey(
-                RegistryKey, "", Outliner, ShowcaseBundle->Scene, &Panes->Viewport.AccessDisplaySettings());
-            if (Issued.Valid())
-            {
-                EnvironmentRegistry.RefreshViewportConstructRegistry(Panes->Viewport);
-                Inspectors.AccessInstances().CombineIntoScene(
-                    Outliner, ShowcaseBundle->Scene, &Panes->Viewport.AccessDisplaySettings());
-                Inspectors.NotifyExternalMutation();
-                SynchronizeShowcaseGizmoAnchor();
-                PendingInteractionWorldRefresh = true;
-                PendingInteractionSceneSync    = true;
-            }
+            ClearSceneMeasurements();
         }
-        else if (Tool == "instance")
-        {
-            (void)Outliner.ExecuteProtectedDuplicateSelection();
-        }
-        else
-        {
-            Panes->Viewport.ConfigureConstructSheetOpen(true);
-        }
+        CanvasToolMode = Next;
+        ++SceneToolMutationRevision;
         return;
     }
     if (Group == "edit")
@@ -1191,6 +1268,7 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
             {
                 Outliner.CloseOverlays();
                 SynchronizeShowcaseGizmoAnchor();
+                ++SceneToolMutationRevision;
             }
             return;
         }
@@ -1199,6 +1277,7 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
             if (Outliner.ExecuteProtectedDuplicateSelection().Valid())
             {
                 SynchronizeShowcaseGizmoAnchor();
+                ++SceneToolMutationRevision;
             }
             return;
         }
@@ -1209,7 +1288,20 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
         }
         else if (Tool == "isolate")
         {
-            Outliner.IsolateSelection();
+            if (Directive.ToggleOn && !OutlinerIsolationActive)
+            {
+                PreIsolateHiddenTokens.clear();
+                for (const OutlinerRecordEntry& E : Outliner.QueryEntries())
+                {
+                    if (!E.VisibilityEnabled) PreIsolateHiddenTokens.push_back(E.Token);
+                }
+                Outliner.IsolateSelection();
+                OutlinerIsolationActive = true;
+            }
+            else if (!Directive.ToggleOn && OutlinerIsolationActive)
+            {
+                RestoreOutlinerIsolation();
+            }
             Mutated = true;
         }
         else if (Tool == "hide")
@@ -1223,13 +1315,595 @@ void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directiv
             SynchronizeShowcaseGizmoAnchor();
             PendingInteractionWorldRefresh = true;
             PendingInteractionSceneSync    = true;
+            ++SceneToolMutationRevision;
         }
         return;
     }
-    if (Group == "navigate" && Tool == "focus-selection")
+    if (Group == "navigate")
     {
-        FrameShowcaseCameraSelection();
+        ResetSceneCanvasToolCapture();
+        if (Tool == "focus-selection")
+        {
+            FrameShowcaseCameraSelection();
+        }
+        else if (Tool == "orbit" || Tool == "pan" || Tool == "fly")
+        {
+            CanvasToolMode = SceneCanvasToolMode::Select;
+            PrimaryDragMode =
+                (Tool == "orbit") ? ScenePrimaryDragMode::Orbit :
+                (Tool == "pan")   ? ScenePrimaryDragMode::Pan   : ScenePrimaryDragMode::Fly;
+            if (WorldTransformGizmo.QueryDragging())
+            {
+                WorldTransformGizmo.EndDragInteraction();
+            }
+        }
+        ++SceneToolMutationRevision;
     }
+}
+
+void EditorLifecycle::RestoreOutlinerIsolation() noexcept
+{
+    if (WorkspaceSessionPanes* Panes = Workspaces.AccessActivePanes())
+    {
+        for (const OutlinerRecordEntry& E : Panes->Outliner.QueryEntries())
+        {
+            if (OutlinerRecordEntry* Mut = Panes->Outliner.AccessEntry(E.Token); Mut != nullptr && !Mut->VisibilityLocked)
+            {
+                const bool WasHidden = std::find(PreIsolateHiddenTokens.begin(), PreIsolateHiddenTokens.end(), E.Token) !=
+                                       PreIsolateHiddenTokens.end();
+                Mut->VisibilityEnabled = !WasHidden;
+            }
+        }
+    }
+    PreIsolateHiddenTokens.clear();
+    OutlinerIsolationActive = false;
+    PendingInteractionWorldRefresh = true;
+    PendingInteractionSceneSync    = true;
+    ++SceneToolMutationRevision;
+}
+
+void EditorLifecycle::ClearSceneMeasurements() noexcept
+{
+    MeasurePointsWorld.clear();
+    MeasureHoverValid = false;
+    ++SceneToolMutationRevision;
+}
+
+double EditorLifecycle::EvaluateSceneMeasureReading() const noexcept
+{
+    std::vector<Mathematics::Axis3D> Pts = MeasurePointsWorld;
+    if (MeasureHoverValid && !Pts.empty())
+    {
+        const bool RulerDone   = (CanvasToolMode == SceneCanvasToolMode::MeasureRuler && Pts.size() >= 2u);
+        const bool AngleDone   = (CanvasToolMode == SceneCanvasToolMode::MeasureAngle && Pts.size() >= 3u);
+        if (!RulerDone && !AngleDone)
+        {
+            Pts.push_back(MeasureHoverWorld);
+        }
+    }
+    if (CanvasToolMode == SceneCanvasToolMode::MeasureRuler && Pts.size() >= 2u)
+    {
+        const auto D = Pts[1] - Pts[0];
+        return std::sqrt(static_cast<double>(Mathematics::EvaluateDot(D, D)));
+    }
+    if (CanvasToolMode == SceneCanvasToolMode::MeasureAngle && Pts.size() >= 3u)
+    {
+        const auto U = Mathematics::NormalizeAxis(Pts[0] - Pts[1], { 1.0f, 0.0f, 0.0f });
+        const auto V = Mathematics::NormalizeAxis(Pts[2] - Pts[1], { 0.0f, 1.0f, 0.0f });
+        const double CosA = std::clamp(static_cast<double>(Mathematics::EvaluateDot(U, V)), -1.0, 1.0);
+        return std::acos(CosA) * (180.0 / 3.14159265358979323846);
+    }
+    if (CanvasToolMode == SceneCanvasToolMode::MeasureArea && Pts.size() >= 3u)
+    {
+        Mathematics::Axis3D Acc { 0.0f, 0.0f, 0.0f };
+        for (std::size_t I = 1u; I + 1u < Pts.size(); ++I)
+        {
+            Acc = Acc + Mathematics::EvaluateCross(Pts[I] - Pts[0], Pts[I + 1u] - Pts[0]);
+        }
+        return 0.5 * std::sqrt(static_cast<double>(Mathematics::EvaluateDot(Acc, Acc)));
+    }
+    return 0.0;
+}
+
+void EditorLifecycle::SynchronizeSceneToolDeckReading(ToolShelf& Deck)
+{
+    if (std::string_view(Deck.QueryActiveWorkspace().Key) != "Scene")
+    {
+        return;
+    }
+    const WorkspaceSessionPanes* Panes = Workspaces.AccessActivePanes();
+    if (Panes == nullptr)
+    {
+        return;
+    }
+    Deck.AssignToolToggle("snap", "grid-snap", StickyGridSnapEnabled);
+    Deck.AssignToolToggle("snap", "surface-snap", StickySurfaceSnapEnabled);
+    Deck.AssignToolToggle("snap", "world-space", Panes->Viewport.QueryDisplaySettings().GizmoCoordinateSpaceIndex == 2u);
+    Deck.AssignToolToggle("edit", "isolate", OutlinerIsolationActive);
+
+    const Editor::GizmoHandleFilter Filter = WorldTransformGizmo.QueryHandleFilter();
+    const bool GizmoFilterChangedExternally = (Filter != LastSyncedGizmoFilter);
+    LastSyncedGizmoFilter = Filter;
+
+    const ToolShelfReading& Reading = Deck.InspectReading();
+    auto SelectIfDifferent = [&](std::string_view GroupKey, std::string_view ToolKey, const char* ExpectedLabel)
+    {
+        if (Reading.ActiveToolLabel != ExpectedLabel)
+        {
+            Deck.SelectActiveTool(GroupKey, ToolKey);
+        }
+    };
+
+    switch (CanvasToolMode)
+    {
+        case SceneCanvasToolMode::BoxSelect:       SelectIfDifferent("select", "box-select", "Box select"); return;
+        case SceneCanvasToolMode::Lasso:           SelectIfDifferent("select", "lasso", "Lasso"); return;
+        case SceneCanvasToolMode::PaintSelect:     SelectIfDifferent("select", "paint-select", "Paint select"); return;
+        case SceneCanvasToolMode::PivotEdit:       SelectIfDifferent("transform", "pivot", "Pivot"); return;
+        case SceneCanvasToolMode::PlacePrimitive:  SelectIfDifferent("create", "primitive", "Primitive"); return;
+        case SceneCanvasToolMode::PlaceLight:      SelectIfDifferent("create", "light", "Light"); return;
+        case SceneCanvasToolMode::PlaceCamera:     SelectIfDifferent("create", "camera", "Camera"); return;
+        case SceneCanvasToolMode::PlaceSpotLight:  SelectIfDifferent("create", "spot-light", "Spot light"); return;
+        case SceneCanvasToolMode::PlaceVolume:     SelectIfDifferent("create", "volume", "Volume"); return;
+        case SceneCanvasToolMode::PlaceInstance:   SelectIfDifferent("create", "instance", "Instance"); return;
+        case SceneCanvasToolMode::MeasureRuler:    SelectIfDifferent("measure", "ruler", "Ruler"); return;
+        case SceneCanvasToolMode::MeasureAngle:    SelectIfDifferent("measure", "angle", "Angle"); return;
+        case SceneCanvasToolMode::MeasureArea:     SelectIfDifferent("measure", "area", "Area"); return;
+        case SceneCanvasToolMode::Select:          break;
+    }
+    if (PrimaryDragMode == ScenePrimaryDragMode::Orbit) { SelectIfDifferent("navigate", "orbit", "Orbit"); return; }
+    if (PrimaryDragMode == ScenePrimaryDragMode::Pan)   { SelectIfDifferent("navigate", "pan", "Pan"); return; }
+    if (PrimaryDragMode == ScenePrimaryDragMode::Fly)   { SelectIfDifferent("navigate", "fly", "Fly"); return; }
+
+    if (GizmoFilterChangedExternally)
+    {
+        ToolShelfExternalReading Ext {};
+        switch (Filter)
+        {
+            case Editor::GizmoHandleFilter::Universal:     Ext.GizmoModeOrdinal = 0; break;
+            case Editor::GizmoHandleFilter::TranslateOnly: Ext.GizmoModeOrdinal = 1; break;
+            case Editor::GizmoHandleFilter::RotateOnly:    Ext.GizmoModeOrdinal = 2; break;
+            case Editor::GizmoHandleFilter::ScaleOnly:     Ext.GizmoModeOrdinal = 3; break;
+        }
+        Deck.ApplyExternalReading(Ext);
+    }
+}
+
+
+namespace
+{
+
+struct SceneWorldAabb
+{
+    OutlinerSlotToken   Owner {};
+    Mathematics::Axis3D Min   {};
+    Mathematics::Axis3D Max   {};
+};
+
+[[nodiscard]] std::vector<SceneWorldAabb> CollectVisibleWorldAabbs(
+    const OutlinerPanel&                               Outliner,
+    const GeometricRaster::WorldSceneSpecification&    Scene)
+{
+    std::vector<SceneWorldAabb> Boxes;
+    for (const OutlinerRecordEntry& E : Outliner.QueryEntries())
+    {
+        if (E.Category == ConstructSlotCategory::Folder || !E.VisibilityEnabled || E.Locked) continue;
+        if (E.BoundClusterInstanceOrdinal >= Scene.ClusterInstances.size()) continue;
+        const auto& Inst = Scene.ClusterInstances[E.BoundClusterInstanceOrdinal];
+        if (!Inst.VisibilityEnabled) continue;
+        const float YawRad = Inst.RotationZDegrees * Frontier::Constants::DegToRadFloat;
+        const float C = std::fabs(std::cos(YawRad));
+        const float S = std::fabs(std::sin(YawRad));
+        const float Hx = Inst.LocalHalfExtents.X * std::max(0.01f, Inst.NonUniformScale.X);
+        const float Hy = Inst.LocalHalfExtents.Y * std::max(0.01f, Inst.NonUniformScale.Y);
+        const float Hz = Inst.LocalHalfExtents.Z * std::max(0.01f, Inst.NonUniformScale.Z);
+        const Mathematics::Axis3D Half { C * Hx + S * Hy, S * Hx + C * Hy, Hz };
+        Boxes.push_back({ E.Token, Inst.WorldTranslation - Half, Inst.WorldTranslation + Half });
+    }
+    return Boxes;
+}
+
+[[nodiscard]] bool RayIntersectsAabb(
+    const Editor::ViewportRay3D& Ray,
+    const Mathematics::Axis3D&   BMin,
+    const Mathematics::Axis3D&   BMax,
+    float&                       OutT) noexcept
+{
+    float TMin = 0.02f;
+    float TMax = 4000.0f;
+    const float O[3] = { Ray.Origin.X, Ray.Origin.Y, Ray.Origin.Z };
+    const float D[3] = { Ray.Direction.X, Ray.Direction.Y, Ray.Direction.Z };
+    const float L[3] = { BMin.X, BMin.Y, BMin.Z };
+    const float H[3] = { BMax.X, BMax.Y, BMax.Z };
+    for (int A = 0; A < 3; ++A)
+    {
+        if (std::fabs(D[A]) < 1.0e-7f)
+        {
+            if (O[A] < L[A] || O[A] > H[A]) return false;
+            continue;
+        }
+        float T0 = (L[A] - O[A]) / D[A];
+        float T1 = (H[A] - O[A]) / D[A];
+        if (T0 > T1) std::swap(T0, T1);
+        TMin = std::max(TMin, T0);
+        TMax = std::min(TMax, T1);
+        if (TMin > TMax) return false;
+    }
+    OutT = TMin;
+    return true;
+}
+
+[[nodiscard]] bool PointInPolygon2D(Point2D P, std::span<const Point2D> Poly) noexcept
+{
+    if (Poly.size() < 3u) return false;
+    bool Inside = false;
+    for (std::size_t I = 0u, J = Poly.size() - 1u; I < Poly.size(); J = I++)
+    {
+        const Point2D A = Poly[I];
+        const Point2D B = Poly[J];
+        if (((A.Y > P.Y) != (B.Y > P.Y)) &&
+            (P.X < (B.X - A.X) * (P.Y - A.Y) / ((B.Y - A.Y) != 0.0f ? (B.Y - A.Y) : 1.0e-6f) + A.X))
+        {
+            Inside = !Inside;
+        }
+    }
+    return Inside;
+}
+
+} // namespace
+
+bool EditorLifecycle::QueryCanvasEntrySelectable(const OutlinerRecordEntry& Entry) const noexcept
+{
+    if (Entry.Category == ConstructSlotCategory::Folder || !Entry.VisibilityEnabled) return false;
+    if (ShowcaseBundle != nullptr &&
+        (Entry.Token == ShowcaseBundle->EditorCameraToken || Entry.Token == ShowcaseBundle->SunEmitterToken))
+    {
+        return false;
+    }
+    return true;
+}
+
+bool EditorLifecycle::ProjectWorldToCanvasLogical(
+    Mathematics::Axis3D WorldPoint,
+    Rectangle2D         PaneBounds,
+    Point2D&            OutLogical) const noexcept
+{
+    if (ShowcaseBundle == nullptr || PaneBounds.Width < 4.0f || PaneBounds.Height < 4.0f) return false;
+    const auto& Cam = ShowcaseBundle->EditorCamera;
+    const auto Fwd   = Mathematics::NormalizeAxis(Cam.TargetPoint - Cam.CameraOrigin, { 0.0f, 1.0f, 0.0f });
+    const auto Right = Mathematics::NormalizeAxis(Mathematics::EvaluateCross(Fwd, Cam.WorldUpAxis), { 1.0f, 0.0f, 0.0f });
+    const auto Up    = Mathematics::NormalizeAxis(Mathematics::EvaluateCross(Right, Fwd), { 0.0f, 0.0f, 1.0f });
+    const auto Rel   = WorldPoint - Cam.CameraOrigin;
+    const float Z    = Mathematics::EvaluateDot(Rel, Fwd);
+    if (Z <= 0.03f) return false;
+
+    const uint32_t SurfW = (LastTargetWidthPx > 0u) ? LastTargetWidthPx : std::max(1u, Cam.ViewportWidthPx);
+    const uint32_t SurfH = (LastTargetHeightPx > 0u) ? LastTargetHeightPx : std::max(1u, Cam.ViewportHeightPx);
+    const float SourceAspect = static_cast<float>(SurfW) / static_cast<float>(std::max(1u, SurfH));
+    const float TargetAspect = PaneBounds.Width / std::max(1.0f, PaneBounds.Height);
+    Point2D UvMin { 0.0f, 0.0f }, UvMax { 1.0f, 1.0f };
+    if (TargetAspect > SourceAspect)
+    {
+        const float CropH = SourceAspect / TargetAspect;
+        UvMin.Y = 0.5f * (1.0f - CropH); UvMax.Y = 1.0f - UvMin.Y;
+    }
+    else if (SourceAspect > TargetAspect)
+    {
+        const float CropW = TargetAspect / SourceAspect;
+        UvMin.X = 0.5f * (1.0f - CropW); UvMax.X = 1.0f - UvMin.X;
+    }
+
+    const float TanHalf = std::tan(std::clamp(Cam.VerticalFovRadians, 0.10f, 2.60f) * 0.5f);
+    const float NdcX = Mathematics::EvaluateDot(Rel, Right) / (Z * SourceAspect * TanHalf);
+    const float NdcY = Mathematics::EvaluateDot(Rel, Up) / (Z * TanHalf);
+    const float NormU = (NdcX + 1.0f) * 0.5f;
+    const float NormV = (1.0f - NdcY) * 0.5f;
+    OutLogical = {
+        PaneBounds.X + ((NormU - UvMin.X) / std::max(1.0e-6f, UvMax.X - UvMin.X)) * PaneBounds.Width,
+        PaneBounds.Y + ((NormV - UvMin.Y) / std::max(1.0e-6f, UvMax.Y - UvMin.Y)) * PaneBounds.Height
+    };
+    return true;
+}
+
+bool EditorLifecycle::ResolveWorldPointOnRay(
+    const Editor::ViewportRay3D& Ray,
+    OutlinerSlotToken            IgnoreSlot,
+    Mathematics::Axis3D&         OutWorldPoint) const noexcept
+{
+    if (ShowcaseBundle == nullptr) return false;
+    float BestT = 4000.0f;
+    bool Found = false;
+    if (const WorkspaceSessionPanes* Panes = Workspaces.InspectActivePanes(); Panes != nullptr)
+    {
+        for (const auto& Box : CollectVisibleWorldAabbs(Panes->Outliner, ShowcaseBundle->Scene))
+        {
+            if (Box.Owner == IgnoreSlot) continue;
+            float T = 0.0f;
+            if (RayIntersectsAabb(Ray, Box.Min, Box.Max, T) && T < BestT)
+            {
+                BestT = T;
+                Found = true;
+            }
+        }
+    }
+    // Z = 0 ground plane fallback
+    if (Ray.Direction.Z < -1.0e-4f)
+    {
+        const float GroundT = -Ray.Origin.Z / Ray.Direction.Z;
+        if (GroundT > 0.02f && GroundT < BestT)
+        {
+            BestT = GroundT;
+            Found = true;
+        }
+    }
+    if (!Found) return false;
+    OutWorldPoint = Ray.Origin + Ray.Direction * BestT;
+    return true;
+}
+
+void EditorLifecycle::ApplySurfaceSnapToSelection(WorkspaceSessionPanes& Panes)
+{
+    if (ShowcaseBundle == nullptr) return;
+    const auto Boxes = CollectVisibleWorldAabbs(Panes.Outliner, ShowcaseBundle->Scene);
+    bool AnyMoved = false;
+    for (const OutlinerSlotToken Token : Panes.Outliner.QuerySelectedTokens())
+    {
+        OutlinerRecordEntry* E = Panes.Outliner.AccessEntry(Token);
+        if (E == nullptr || E->Locked || E->Category == ConstructSlotCategory::Folder) continue;
+        const float Px = E->PositionX + E->PivotOffsetX;
+        const float Py = E->PositionY + E->PivotOffsetY;
+        float HalfZ = 0.5f * std::max(0.05f, E->ScaleZ);
+        if (E->BoundClusterInstanceOrdinal < ShowcaseBundle->Scene.ClusterInstances.size())
+        {
+            const auto& Inst = ShowcaseBundle->Scene.ClusterInstances[E->BoundClusterInstanceOrdinal];
+            HalfZ = Inst.LocalHalfExtents.Z * std::max(0.05f, Inst.NonUniformScale.Z);
+        }
+        const float CurrentBase = E->PositionZ - HalfZ;
+        float BestTop = 0.0f; // ground plane Z = 0
+        for (const auto& Box : Boxes)
+        {
+            if (Box.Owner == Token) continue;
+            if (Px < Box.Min.X || Px > Box.Max.X || Py < Box.Min.Y || Py > Box.Max.Y) continue;
+            if (Box.Max.Z <= CurrentBase + 0.05f && Box.Max.Z > BestTop)
+            {
+                BestTop = Box.Max.Z;
+            }
+        }
+        const float TargetZ = BestTop + HalfZ;
+        if (std::fabs(TargetZ - E->PositionZ) > 1.0e-3f)
+        {
+            E->PositionZ = TargetZ;
+            AnyMoved = true;
+        }
+    }
+    if (AnyMoved)
+    {
+        std::vector<OutlinerSlotToken> MovedChildren {};
+        for (const OutlinerSlotToken Token : Panes.Outliner.QuerySelectedTokens())
+        {
+            (void)GeometricRaster::PropagateShowcaseOutlinerHierarchyPoses(
+                Panes.Outliner, *ShowcaseBundle, SimulationAdapter.InspectWorldExchange().QueryActive(), Token, &MovedChildren);
+        }
+        Inspectors.NotifyExternalMutation();
+        SynchronizeShowcaseGizmoAnchor();
+        PendingInteractionWorldRefresh = true;
+        PendingInteractionSceneSync    = true;
+        ++SceneToolMutationRevision;
+    }
+}
+
+void EditorLifecycle::PlaceArmedConstructAtWorldPoint(WorkspaceSessionPanes& Panes, Mathematics::Axis3D HitPoint)
+{
+    if (ShowcaseBundle == nullptr) return;
+    auto& Outliner = Panes.Outliner;
+    OutlinerSlotToken Issued {};
+    Mathematics::Axis3D SpawnPos = HitPoint;
+
+    if (CanvasToolMode == SceneCanvasToolMode::PlaceInstance)
+    {
+        const OutlinerSlotToken Primary = Outliner.QueryPrimarySelection();
+        if (const OutlinerRecordEntry* Src = Outliner.FindEntry(Primary); Src != nullptr)
+        {
+            SpawnPos.Z += 0.5f * std::max(0.1f, Src->ScaleZ);
+        }
+        Issued = Outliner.ExecuteProtectedDuplicateSelection();
+    }
+    else
+    {
+        const char* RegistryKey = nullptr;
+        const char* CustomTitle = "";
+        if (CanvasToolMode == SceneCanvasToolMode::PlacePrimitive)
+        {
+            static constexpr std::array<const char*, 5u> ShapeKeys {{
+                "geometry:box", "geometry:sphere", "geometry:cylinder", "geometry:cone", "geometry:torus" }};
+            RegistryKey = ShapeKeys[PrimitiveShapeCycle % ShapeKeys.size()];
+            SpawnPos.Z += 0.5f;
+        }
+        else if (CanvasToolMode == SceneCanvasToolMode::PlaceLight)
+        {
+            RegistryKey = "light:point";
+            SpawnPos.Z += 1.8f;
+        }
+        else if (CanvasToolMode == SceneCanvasToolMode::PlaceSpotLight)
+        {
+            RegistryKey = "light:spot";
+            SpawnPos.Z += 2.2f;
+        }
+        else if (CanvasToolMode == SceneCanvasToolMode::PlaceCamera)
+        {
+            RegistryKey = "camera:perspective";
+            SpawnPos.Z += 1.6f;
+        }
+        else if (CanvasToolMode == SceneCanvasToolMode::PlaceVolume)
+        {
+            RegistryKey = "geometry:box";
+            CustomTitle = "Fog Volume";
+            SpawnPos.Z += 0.75f;
+        }
+        if (RegistryKey != nullptr)
+        {
+            Issued = EnvironmentRegistry.RegisterFromRegistryKey(
+                RegistryKey, CustomTitle, Outliner, ShowcaseBundle->Scene, &Panes.Viewport.AccessDisplaySettings());
+        }
+    }
+
+    if (!Issued.Valid()) return;
+    if (OutlinerRecordEntry* NewEntry = Outliner.AccessEntry(Issued))
+    {
+        NewEntry->PositionX = SpawnPos.X;
+        NewEntry->PositionY = SpawnPos.Y;
+        NewEntry->PositionZ = SpawnPos.Z;
+        if (CanvasToolMode == SceneCanvasToolMode::PlaceVolume)
+        {
+            NewEntry->ScaleX = 2.0f; NewEntry->ScaleY = 2.0f; NewEntry->ScaleZ = 1.5f;
+            NewEntry->CastShadows   = false;
+            NewEntry->MotionTagText = "Volume";
+        }
+        if (CanvasToolMode == SceneCanvasToolMode::PlaceCamera || CanvasToolMode == SceneCanvasToolMode::PlaceSpotLight)
+        {
+            const auto Fwd = Mathematics::NormalizeAxis(
+                ShowcaseBundle->EditorCamera.TargetPoint - ShowcaseBundle->EditorCamera.CameraOrigin, { 0.0f, 1.0f, 0.0f });
+            NewEntry->RotationZ = std::atan2(Fwd.X, Fwd.Y) * Frontier::Constants::RadToDegFloat;
+        }
+    }
+    Outliner.SelectSingle(Issued);
+    EnvironmentRegistry.RefreshViewportConstructRegistry(Panes.Viewport);
+    Inspectors.AccessInstances().CombineIntoScene(Outliner, ShowcaseBundle->Scene, &Panes.Viewport.AccessDisplaySettings());
+    std::vector<OutlinerSlotToken> MovedChildren {};
+    (void)GeometricRaster::PropagateShowcaseOutlinerHierarchyPoses(
+        Outliner, *ShowcaseBundle, SimulationAdapter.InspectWorldExchange().QueryActive(), Issued, &MovedChildren);
+    Inspectors.NotifyExternalMutation();
+    SynchronizeShowcaseGizmoAnchor();
+    SynchronizeShowcaseRendererAfterEdit(true);
+    PendingInteractionWorldRefresh = true;
+    PendingInteractionSceneSync    = true;
+    ++SceneToolMutationRevision;
+
+    if (!ImGui::GetIO().KeyShift)
+    {
+        CanvasToolMode = SceneCanvasToolMode::Select;
+        MeasureHoverValid = false;
+    }
+}
+
+void EditorLifecycle::PresentSceneCanvasToolOverlay(PixelSpace& Surface, uint32_t PaneIndex, Rectangle2D PaneBounds)
+{
+    if (PaneIndex != 0u || ShowcaseBundle == nullptr) return;
+    LastToolCanvasLogical = PaneBounds;
+    const ColorRgba Accent { 96u, 165u, 250u, 230u };
+    const ColorRgba Tint   { 96u, 165u, 250u, 38u };
+
+    if (MarqueeDragging && CanvasToolMode == SceneCanvasToolMode::BoxSelect)
+    {
+        const float X0 = std::min(MarqueeAnchorLogical.X, MarqueeCurrentLogical.X);
+        const float Y0 = std::min(MarqueeAnchorLogical.Y, MarqueeCurrentLogical.Y);
+        const Rectangle2D Box { X0, Y0, std::fabs(MarqueeCurrentLogical.X - MarqueeAnchorLogical.X),
+                                std::fabs(MarqueeCurrentLogical.Y - MarqueeAnchorLogical.Y) };
+        Surface.FillRectangle(Box, Tint);
+        Surface.StrokeRectangle(Box, Accent, 0.0f, 1.2f);
+    }
+    if (MarqueeDragging && CanvasToolMode == SceneCanvasToolMode::Lasso && LassoPointsLogical.size() >= 2u)
+    {
+        if (LassoPointsLogical.size() >= 3u) Surface.FillPolygon(LassoPointsLogical, Tint);
+        Surface.StrokePolyline(LassoPointsLogical, Accent, 1.2f, true);
+    }
+
+    const ImVec2 Mouse = ImGui::GetIO().MousePos;
+    const Point2D Cursor { Mouse.x, Mouse.y };
+    if (CanvasToolMode == SceneCanvasToolMode::PaintSelect && PaneBounds.Contains(Cursor))
+    {
+        Surface.FillCircle(Cursor, 24.0f, Tint);
+        Surface.StrokeCircle(Cursor, 24.0f, Accent, 1.2f);
+    }
+
+    const bool Placing =
+        CanvasToolMode >= SceneCanvasToolMode::PlacePrimitive && CanvasToolMode <= SceneCanvasToolMode::PlaceInstance;
+    if (Placing && MeasureHoverValid && PaneBounds.Contains(Cursor))
+    {
+        Point2D Hit2D {};
+        if (ProjectWorldToCanvasLogical(MeasureHoverWorld, PaneBounds, Hit2D))
+        {
+            const ColorRgba PlaceTint { 74u, 222u, 128u, 235u };
+            Surface.StrokeLine({ Hit2D.X - 9.0f, Hit2D.Y }, { Hit2D.X + 9.0f, Hit2D.Y }, PlaceTint, 1.6f);
+            Surface.StrokeLine({ Hit2D.X, Hit2D.Y - 9.0f }, { Hit2D.X, Hit2D.Y + 9.0f }, PlaceTint, 1.6f);
+            Surface.StrokeCircle(Hit2D, 13.0f, PlaceTint, 1.0f);
+        }
+    }
+
+    const bool Measuring =
+        CanvasToolMode >= SceneCanvasToolMode::MeasureRuler && CanvasToolMode <= SceneCanvasToolMode::MeasureArea;
+    if (Measuring)
+    {
+        std::vector<Point2D> ScreenPts;
+        for (const auto& W : MeasurePointsWorld)
+        {
+            Point2D P {};
+            if (ProjectWorldToCanvasLogical(W, PaneBounds, P)) ScreenPts.push_back(P);
+        }
+        const bool RulerDone = (CanvasToolMode == SceneCanvasToolMode::MeasureRuler && MeasurePointsWorld.size() >= 2u);
+        const bool AngleDone = (CanvasToolMode == SceneCanvasToolMode::MeasureAngle && MeasurePointsWorld.size() >= 3u);
+        Point2D Hover2D {};
+        const bool HoverShown = MeasureHoverValid && !RulerDone && !AngleDone && !ScreenPts.empty() &&
+                                ProjectWorldToCanvasLogical(MeasureHoverWorld, PaneBounds, Hover2D);
+        if (HoverShown) ScreenPts.push_back(Hover2D);
+
+        const ColorRgba MeasureInk { 250u, 204u, 21u, 240u };
+        if (ScreenPts.size() >= 2u)
+        {
+            if (CanvasToolMode == SceneCanvasToolMode::MeasureArea && ScreenPts.size() >= 3u)
+            {
+                Surface.FillPolygon(ScreenPts, { 250u, 204u, 21u, 36u });
+                Surface.StrokePolyline(ScreenPts, MeasureInk, 1.5f, true);
+            }
+            else if (CanvasToolMode == SceneCanvasToolMode::MeasureAngle && ScreenPts.size() >= 3u)
+            {
+                Surface.StrokeLine(ScreenPts[1], ScreenPts[0], MeasureInk, 1.5f);
+                Surface.StrokeLine(ScreenPts[1], ScreenPts[2], MeasureInk, 1.5f);
+            }
+            else
+            {
+                Surface.StrokePolyline(ScreenPts, MeasureInk, 1.5f, false);
+            }
+        }
+        for (std::size_t I = 0u; I < MeasurePointsWorld.size() && I < ScreenPts.size(); ++I)
+        {
+            Surface.FillCircle(ScreenPts[I], 3.5f, MeasureInk);
+        }
+
+        const double ReadingVal = EvaluateSceneMeasureReading();
+        char Label[96] {};
+        const char* Unit = (CanvasToolMode == SceneCanvasToolMode::MeasureAngle) ? "°" :
+                           (CanvasToolMode == SceneCanvasToolMode::MeasureArea)  ? " m²" : " m";
+        if (CanvasToolMode == SceneCanvasToolMode::MeasureArea && MeasurePointsWorld.size() < 3u)
+        {
+            std::snprintf(Label, sizeof(Label), "Area · %zu pts (double-click closes · Esc clears)", MeasurePointsWorld.size());
+        }
+        else if (CanvasToolMode == SceneCanvasToolMode::MeasureRuler && MeasurePointsWorld.empty())
+        {
+            std::snprintf(Label, sizeof(Label), "Ruler · click first point");
+        }
+        else if (CanvasToolMode == SceneCanvasToolMode::MeasureAngle && MeasurePointsWorld.size() < 3u && !HoverShown)
+        {
+            std::snprintf(Label, sizeof(Label), "Angle · click %s", MeasurePointsWorld.empty() ? "first arm" : "vertex");
+        }
+        else
+        {
+            std::snprintf(Label, sizeof(Label), "%.2f%s%s", ReadingVal, Unit,
+                          (RulerDone || AngleDone) ? " · click to restart" : "");
+        }
+        const Point2D Anchor = !ScreenPts.empty() ? ScreenPts.back() : Point2D{ PaneBounds.X + 18.0f, PaneBounds.Y + 52.0f };
+        const float PillW = std::max(120.0f, WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 11.0f, Label) + 18.0f);
+        const Rectangle2D Pill { Anchor.X + 12.0f, Anchor.Y - 32.0f, PillW, 24.0f };
+        Surface.FillRectangle(Pill, { 18u, 20u, 26u, 232u }, 12.0f);
+        Surface.StrokeRectangle(Pill, { 250u, 204u, 21u, 120u }, 12.0f, 1.0f);
+        WorkspaceAppearance::ConstructWeightedText(
+            Surface, FontWeightClass::Medium, { Pill.X + 9.0f, Pill.Y + 6.0f }, 11.0f, MeasureInk, Label);
+    }
+}
+
+void EditorLifecycle::SimulateSceneCanvasPointer(Rectangle2D PaneBounds, const PaneInputReading& Input)
+{
+    ProcessShowcaseViewportInteraction(0u, PaneBounds, Input);
 }
 
 void EditorLifecycle::ConfigureActiveProjectTitle(std::string_view ProjectTitle)
@@ -1918,6 +2592,11 @@ void EditorLifecycle::PopulateWorldSceneSession(uint32_t RenderWidthPx, uint32_t
         {
             ProcessShowcaseViewportInteraction(PaneIdx, PaneBounds, Input);
         });
+    Panes->Viewport.ConfigureCanvasOverlayCallback(
+        [this](PixelSpace& OverlaySurf, uint32_t PaneIdx, Rectangle2D PaneBounds)
+        {
+            PresentSceneCanvasToolOverlay(OverlaySurf, PaneIdx, PaneBounds);
+        });
     Panes->Viewport.AssignNavigationCallback(
         [this](ViewportNavigationDirective Directive)
         {
@@ -2158,7 +2837,10 @@ void EditorLifecycle::SynchronizeShowcaseGizmoAnchor() noexcept
         return;
     }
 
-    const Mathematics::Axis3D Pivot{ Entry->PositionX, Entry->PositionY, Entry->PositionZ };
+    const Mathematics::Axis3D Pivot{
+        Entry->PositionX + Entry->PivotOffsetX,
+        Entry->PositionY + Entry->PivotOffsetY,
+        Entry->PositionZ + Entry->PivotOffsetZ };
     const float DistToCam = std::sqrt(
         (Pivot.X - ShowcaseBundle->EditorCamera.CameraOrigin.X) * (Pivot.X - ShowcaseBundle->EditorCamera.CameraOrigin.X) +
         (Pivot.Y - ShowcaseBundle->EditorCamera.CameraOrigin.Y) * (Pivot.Y - ShowcaseBundle->EditorCamera.CameraOrigin.Y) +
@@ -2633,8 +3315,11 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
     const bool CtrlHeld   = Io.KeyCtrl  || ImGui::IsKeyDown(ImGuiKey_LeftCtrl)  || ImGui::IsKeyDown(ImGuiKey_RightCtrl);
     const bool AltHeld    = Io.KeyAlt   || ImGui::IsKeyDown(ImGuiKey_LeftAlt)   || ImGui::IsKeyDown(ImGuiKey_RightAlt);
 
+    const bool ExplicitLmbOrbit = (PrimaryDragMode == ScenePrimaryDragMode::Orbit) && LeftHeld && !RightHeld && !MiddleHeld && !AltHeld;
+    const bool ExplicitLmbPan   = (PrimaryDragMode == ScenePrimaryDragMode::Pan)   && LeftHeld && !RightHeld && !MiddleHeld && !AltHeld;
+    const bool ExplicitLmbFly   = (PrimaryDragMode == ScenePrimaryDragMode::Fly)   && LeftHeld && !RightHeld && !MiddleHeld && !AltHeld;
     const bool WantCursorLock =
-        RightHeld && !AltHeld && !LeftHeld && !MiddleHeld && !WorldTransformGizmo.QueryDragging();
+        ((RightHeld && !LeftHeld) || ExplicitLmbFly) && !AltHeld && !MiddleHeld && !WorldTransformGizmo.QueryDragging();
     if (WantCursorLock != RightMouseFlyActive)
     {
         RightMouseFlyActive = WantCursorLock;
@@ -2699,6 +3384,37 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
             {
                 if (OutlinerRecordEntry* SelectedEntry = Panes->Outliner.AccessEntry(LastGizmoSlot))
                 {
+                    if (CanvasToolMode == SceneCanvasToolMode::PivotEdit)
+                    {
+                        SelectedEntry->PivotOffsetX = GizmoActiveTransform.Position.X - SelectedEntry->PositionX;
+                        SelectedEntry->PivotOffsetY = GizmoActiveTransform.Position.Y - SelectedEntry->PositionY;
+                        SelectedEntry->PivotOffsetZ = GizmoActiveTransform.Position.Z - SelectedEntry->PositionZ;
+                        WorldTransformGizmo.ConfigureAnchor(
+                            GizmoActiveTransform.Position,
+                            WorldTransformGizmo.QueryWorldRadius(),
+                            Mathematics::Axis3D{ SelectedEntry->RotationX, SelectedEntry->RotationY, SelectedEntry->RotationZ },
+                            { 0.0f, 0.0f, 0.0f });
+                        GizmoOverlayOnly = true;
+                        ++SceneToolMutationRevision;
+                    }
+                    else
+                    {
+                    const auto ActiveHandle = WorldTransformGizmo.QueryActiveHandle();
+                    const bool RotatingOrScaling =
+                        (ActiveHandle >= Editor::GizmoHandleOrdinal::ScaleX && ActiveHandle <= Editor::GizmoHandleOrdinal::ScaleZ) ||
+                        (ActiveHandle >= Editor::GizmoHandleOrdinal::RotateX && ActiveHandle <= Editor::GizmoHandleOrdinal::RotateZ);
+                    const bool OffsetPivotPresent =
+                        std::fabs(GizmoDragOffsetFromPivot.X) + std::fabs(GizmoDragOffsetFromPivot.Y) +
+                        std::fabs(GizmoDragOffsetFromPivot.Z) > 1.0e-4f;
+                    if (RotatingOrScaling && OffsetPivotPresent)
+                    {
+                        const auto Rotated = Mathematics::RotateVectorByEulerZyxDegrees(
+                            GizmoDragOffsetFromPivot, Delta.RotationDegrees);
+                        GizmoActiveTransform.Position = GizmoDragPivotOrigin + Mathematics::Axis3D{
+                            Rotated.X * Delta.ScaleMultiplier.X,
+                            Rotated.Y * Delta.ScaleMultiplier.Y,
+                            Rotated.Z * Delta.ScaleMultiplier.Z };
+                    }
                     SelectedEntry->PositionX = GizmoActiveTransform.Position.X;
                     SelectedEntry->PositionY = GizmoActiveTransform.Position.Y;
                     SelectedEntry->PositionZ = GizmoActiveTransform.Position.Z;
@@ -2719,8 +3435,10 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
                             }
                         }
                     }
+                    const Mathematics::Axis3D LiveAnchor =
+                        (RotatingOrScaling && OffsetPivotPresent) ? GizmoDragPivotOrigin : GizmoActiveTransform.Position;
                     WorldTransformGizmo.ConfigureAnchor(
-                        GizmoActiveTransform.Position,
+                        LiveAnchor,
                         WorldTransformGizmo.QueryWorldRadius(),
                         Mathematics::Axis3D{ SelectedEntry->RotationX, SelectedEntry->RotationY, SelectedEntry->RotationZ },
                         DragParentEuler);
@@ -2762,6 +3480,8 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
                         }
                     }
                     SceneChanged = true;
+                    ++SceneToolMutationRevision;
+                    }
                 }
             }
         }
@@ -2785,10 +3505,18 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
             WorldTransformGizmo.EndDragInteraction();
             CameraInteractiveDrag = false;
             GizmoDragEnded        = true;
-            SceneChanged          = true;
+            SceneChanged          = (CanvasToolMode != SceneCanvasToolMode::PivotEdit);
+            if (StickySurfaceSnapEnabled && CanvasToolMode != SceneCanvasToolMode::PivotEdit)
+            {
+                ApplySurfaceSnapToSelection(*Panes);
+            }
+            else
+            {
+                SynchronizeShowcaseGizmoAnchor();
+            }
         }
     }
-    else if (!AltHeld && !RightHeld && !MiddleHeld)
+    else if (!AltHeld && !RightHeld && !MiddleHeld && PrimaryDragMode == ScenePrimaryDragMode::CanvasTool)
     {
         bool CursorNearGizmo = false;
         if (LastGizmoSlot.Valid())
@@ -2813,9 +3541,73 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
             GizmoOverlayOnly = true;
         }
 
-        if (Input.PrimaryPointer.Pressed)
+        const bool PlacingNow =
+            CanvasToolMode >= SceneCanvasToolMode::PlacePrimitive && CanvasToolMode <= SceneCanvasToolMode::PlaceInstance;
+        const bool MeasuringNow =
+            CanvasToolMode >= SceneCanvasToolMode::MeasureRuler && CanvasToolMode <= SceneCanvasToolMode::MeasureArea;
+        if (PlacingNow || MeasuringNow)
         {
-            if (Hovered != Editor::GizmoHandleOrdinal::None && LastGizmoSlot.Valid())
+            Hovered = Editor::GizmoHandleOrdinal::None;
+            WorldTransformGizmo.AssignHoveredHandle(Hovered);
+        }
+        if (Input.PrimaryPointer.Pressed && PlacingNow)
+        {
+            if (ResolveWorldPointOnRay(CursorRay, {}, MeasureHoverWorld))
+            {
+                PlaceArmedConstructAtWorldPoint(*Panes, MeasureHoverWorld);
+                SceneChanged = true;
+            }
+        }
+        else if (Input.PrimaryPointer.Pressed && MeasuringNow)
+        {
+            if (CanvasToolMode == SceneCanvasToolMode::MeasureArea &&
+                ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && MeasurePointsWorld.size() >= 3u)
+            {
+                MeasureHoverValid = false; // latch polygon
+            }
+            else if (ResolveWorldPointOnRay(CursorRay, {}, MeasureHoverWorld))
+            {
+                const bool RulerRestart = (CanvasToolMode == SceneCanvasToolMode::MeasureRuler && MeasurePointsWorld.size() >= 2u);
+                const bool AngleRestart = (CanvasToolMode == SceneCanvasToolMode::MeasureAngle && MeasurePointsWorld.size() >= 3u);
+                if (RulerRestart || AngleRestart) MeasurePointsWorld.clear();
+                if (MeasurePointsWorld.size() < 32u)
+                {
+                    MeasurePointsWorld.push_back(MeasureHoverWorld);
+                    if (RulerRestart || AngleRestart ||
+                        (CanvasToolMode == SceneCanvasToolMode::MeasureRuler && MeasurePointsWorld.size() >= 2u) ||
+                        (CanvasToolMode == SceneCanvasToolMode::MeasureAngle && MeasurePointsWorld.size() >= 3u))
+                    {
+                        MeasureHoverValid = false;
+                    }
+                    ++SceneToolMutationRevision;
+                }
+            }
+            GizmoOverlayOnly = true;
+        }
+        else if (Input.PrimaryPointer.Pressed &&
+                 (CanvasToolMode == SceneCanvasToolMode::BoxSelect ||
+                  CanvasToolMode == SceneCanvasToolMode::Lasso ||
+                  CanvasToolMode == SceneCanvasToolMode::PaintSelect))
+        {
+            MarqueeDragging       = (CanvasToolMode != SceneCanvasToolMode::PaintSelect);
+            PaintSelectActive     = (CanvasToolMode == SceneCanvasToolMode::PaintSelect);
+            MarqueeAnchorLogical  = Cursor;
+            MarqueeCurrentLogical = Cursor;
+            LassoPointsLogical.clear();
+            LassoPointsLogical.push_back(Cursor);
+            PaintTouchedTokens.clear();
+            if (!ShiftHeld && !CtrlHeld)
+            {
+                Panes->Outliner.ClearSelection();
+                SynchronizeShowcaseGizmoAnchor();
+            }
+            GizmoOverlayOnly = true;
+        }
+        else if (Input.PrimaryPointer.Pressed &&
+                 (CanvasToolMode == SceneCanvasToolMode::Select || CanvasToolMode == SceneCanvasToolMode::PivotEdit))
+        {
+            if (Hovered != Editor::GizmoHandleOrdinal::None && LastGizmoSlot.Valid() &&
+                CanvasToolMode != SceneCanvasToolMode::BoxSelect)
             {
                 if (const OutlinerRecordEntry* SelectedEntry = Panes->Outliner.FindEntry(LastGizmoSlot))
                 {
@@ -2823,6 +3615,13 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
                     GizmoActiveTransform.Position = { SelectedEntry->PositionX, SelectedEntry->PositionY, SelectedEntry->PositionZ };
                     GizmoActiveTransform.Rotation = { SelectedEntry->RotationX, SelectedEntry->RotationY, SelectedEntry->RotationZ };
                     GizmoActiveTransform.Scale    = { SelectedEntry->ScaleX, SelectedEntry->ScaleY, SelectedEntry->ScaleZ };
+                    if (CanvasToolMode == SceneCanvasToolMode::PivotEdit)
+                    {
+                        GizmoActiveTransform.Position = WorldTransformGizmo.QueryPivotOrigin();
+                    }
+                    GizmoDragPivotOrigin     = WorldTransformGizmo.QueryPivotOrigin();
+                    GizmoDragOffsetFromPivot = GizmoActiveTransform.Position - GizmoDragPivotOrigin;
+                    PivotDragOriginalOffset  = { SelectedEntry->PivotOffsetX, SelectedEntry->PivotOffsetY, SelectedEntry->PivotOffsetZ };
                     (void)WorldTransformGizmo.BeginDragInteraction(Hovered, CursorRay, GizmoActiveTransform, RenderRight, RenderUp);
                     CameraInteractiveDrag = true;
                     GizmoOverlayOnly      = true;
@@ -2838,9 +3637,9 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
                     "Click");
                 if (Picked.Valid())
                 {
-                    if (Picked != Panes->Outliner.QueryPrimarySelection())
+                    if (ShiftHeld || CtrlHeld || Picked != Panes->Outliner.QueryPrimarySelection())
                     {
-                        Panes->Outliner.SelectSingle(Picked);
+                        Panes->Outliner.SelectWithModifiers(Picked, ShiftHeld, CtrlHeld);
                         SynchronizeShowcaseGizmoAnchor();
                         PendingInteractionWorldRefresh = true;
                         GizmoOverlayOnly               = true;
@@ -2857,9 +3656,107 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
         }
     }
 
+    if (PrimaryDragMode == ScenePrimaryDragMode::CanvasTool)
+    {
+        const bool PlacingNow =
+            CanvasToolMode >= SceneCanvasToolMode::PlacePrimitive && CanvasToolMode <= SceneCanvasToolMode::PlaceInstance;
+        const bool MeasuringNow =
+            CanvasToolMode >= SceneCanvasToolMode::MeasureRuler && CanvasToolMode <= SceneCanvasToolMode::MeasureArea;
+        if (PlacingNow || MeasuringNow)
+        {
+            const bool RulerDone = (CanvasToolMode == SceneCanvasToolMode::MeasureRuler && MeasurePointsWorld.size() >= 2u);
+            const bool AngleDone = (CanvasToolMode == SceneCanvasToolMode::MeasureAngle && MeasurePointsWorld.size() >= 3u);
+            MeasureHoverValid = !(RulerDone || AngleDone) && ResolveWorldPointOnRay(CursorRay, {}, MeasureHoverWorld);
+        }
+
+        if (PaintSelectActive && LeftHeld)
+        {
+            for (const OutlinerRecordEntry& E : Panes->Outliner.QueryEntries())
+            {
+                if (!QueryCanvasEntrySelectable(E)) continue;
+                if (std::find(PaintTouchedTokens.begin(), PaintTouchedTokens.end(), E.Token) != PaintTouchedTokens.end()) continue;
+                Point2D Scr {};
+                if (ProjectWorldToCanvasLogical({ E.PositionX, E.PositionY, E.PositionZ }, PaneBounds, Scr))
+                {
+                    const float Dx = Scr.X - Cursor.X, Dy = Scr.Y - Cursor.Y;
+                    if (Dx * Dx + Dy * Dy <= 24.0f * 24.0f)
+                    {
+                        PaintTouchedTokens.push_back(E.Token);
+                        Panes->Outliner.SelectWithModifiers(E.Token, !CtrlHeld, CtrlHeld);
+                        SynchronizeShowcaseGizmoAnchor();
+                        PendingInteractionWorldRefresh = true;
+                        ++SceneToolMutationRevision;
+                    }
+                }
+            }
+        }
+
+        if (MarqueeDragging)
+        {
+            MarqueeCurrentLogical = Cursor;
+            if (CanvasToolMode == SceneCanvasToolMode::Lasso && LassoPointsLogical.size() < 256u)
+            {
+                const Point2D Tail = LassoPointsLogical.back();
+                const float Dx = Cursor.X - Tail.X, Dy = Cursor.Y - Tail.Y;
+                if (Dx * Dx + Dy * Dy >= 4.0f) LassoPointsLogical.push_back(Cursor);
+            }
+            GizmoOverlayOnly = true;
+            if (!LeftHeld)
+            {
+                const float MinX = std::min(MarqueeAnchorLogical.X, MarqueeCurrentLogical.X);
+                const float MaxX = std::max(MarqueeAnchorLogical.X, MarqueeCurrentLogical.X);
+                const float MinY = std::min(MarqueeAnchorLogical.Y, MarqueeCurrentLogical.Y);
+                const float MaxY = std::max(MarqueeAnchorLogical.Y, MarqueeCurrentLogical.Y);
+                const bool UseLasso = (CanvasToolMode == SceneCanvasToolMode::Lasso);
+                std::vector<OutlinerSlotToken> Hits;
+                for (const OutlinerRecordEntry& E : Panes->Outliner.QueryEntries())
+                {
+                    if (!QueryCanvasEntrySelectable(E)) continue;
+                    Point2D Scr {};
+                    if (!ProjectWorldToCanvasLogical({ E.PositionX, E.PositionY, E.PositionZ }, PaneBounds, Scr)) continue;
+                    const bool Inside = UseLasso ? PointInPolygon2D(Scr, LassoPointsLogical)
+                                                 : (Scr.X >= MinX && Scr.X <= MaxX && Scr.Y >= MinY && Scr.Y <= MaxY);
+                    if (Inside) Hits.push_back(E.Token);
+                }
+                if (!ShiftHeld && !CtrlHeld) Panes->Outliner.ClearSelection();
+                for (const OutlinerSlotToken Tok : Hits)
+                {
+                    Panes->Outliner.SelectWithModifiers(Tok, true, CtrlHeld);
+                }
+                ResetSceneCanvasToolCapture();
+                SynchronizeShowcaseGizmoAnchor();
+                PendingInteractionWorldRefresh = true;
+                ++SceneToolMutationRevision;
+            }
+        }
+        if (PaintSelectActive && !LeftHeld)
+        {
+            PaintSelectActive = false;
+            PaintTouchedTokens.clear();
+        }
+    }
+
     if (!Io.WantTextInput && !WorldTransformGizmo.QueryDragging() && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
     {
-        if (Panes->Outliner.QueryPrimarySelection().Valid() || LastGizmoSlot.Valid())
+        if (MarqueeDragging || PaintSelectActive)
+        {
+            ResetSceneCanvasToolCapture();
+            GizmoOverlayOnly = true;
+        }
+        else if (CanvasToolMode != SceneCanvasToolMode::Select || PrimaryDragMode != ScenePrimaryDragMode::CanvasTool)
+        {
+            if (CanvasToolMode == SceneCanvasToolMode::PivotEdit)
+            {
+                WorldTransformGizmo.ConfigureHandleFilter(PrePivotHandleFilter);
+            }
+            ClearSceneMeasurements();
+            ResetSceneCanvasToolCapture();
+            CanvasToolMode  = SceneCanvasToolMode::Select;
+            PrimaryDragMode = ScenePrimaryDragMode::CanvasTool;
+            Panes->Viewport.AccessToolShelf().SelectActiveTool("select", "select");
+            GizmoOverlayOnly = true;
+        }
+        else if (Panes->Outliner.QueryPrimarySelection().Valid() || LastGizmoSlot.Valid())
         {
             Panes->Outliner.ClearSelection();
             SynchronizeShowcaseGizmoAnchor();
@@ -2877,8 +3774,8 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
     //    - Wheel (with or without RMB): Fly-Speed Adjustment (never Dolly-Zoom; Dolly stays on Alt+RMB & +/- capsule)
     //    - Shift is a Sprint modifier only: it must never switch RMB Mouse-Look into Pan or stop Fly keys
     //    - Arrow Keys + PageUp/PageDown (no mouse button): Keyboard Fly
-    const bool GizmoBusy = WorldTransformGizmo.QueryDragging();
-    const bool FlyKeysPossible = !Io.WantTextInput && !GizmoBusy && RightHeld && !AltHeld;
+    const bool GizmoBusy = WorldTransformGizmo.QueryDragging() || MarqueeDragging || PaintSelectActive;
+    const bool FlyKeysPossible = !Io.WantTextInput && !GizmoBusy && (RightHeld || ExplicitLmbFly) && !AltHeld;
 
     // Wheel source: InputExtension snapshot and ImGui carry the same packet in the desktop host;
     // take the larger magnitude so neither path is double-counted and headless ImGui-only frames still work.
@@ -2900,7 +3797,7 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
                 16.0f);
         }
 
-        if (RightHeld && !AltHeld && !LeftHeld && !MiddleHeld)
+        if ((RightHeld && !AltHeld && !LeftHeld && !MiddleHeld) || (ExplicitLmbFly && !GizmoBusy))
         {
             if (std::fabs(NavDeltaX) > 0.01f || std::fabs(NavDeltaY) > 0.01f)
             {
@@ -2919,7 +3816,7 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
                 CameraMoved         = true;
             }
         }
-        else if ((MiddleHeld && !AltHeld) || (LeftHeld && RightHeld && !AltHeld))
+        else if (!GizmoBusy && (ExplicitLmbPan || (MiddleHeld && !AltHeld) || (LeftHeld && RightHeld && !AltHeld)))
         {
             if (std::fabs(NavDeltaX) > 0.01f || std::fabs(NavDeltaY) > 0.01f)
             {
@@ -2932,7 +3829,7 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
                 CameraMoved         = true;
             }
         }
-        else if (AltHeld && LeftHeld && !RightHeld && !MiddleHeld)
+        else if (!GizmoBusy && (ExplicitLmbOrbit || (AltHeld && LeftHeld && !RightHeld && !MiddleHeld)))
         {
             if (std::fabs(NavDeltaX) > 0.01f || std::fabs(NavDeltaY) > 0.01f)
             {
@@ -3053,6 +3950,8 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
     {
         if (ImGui::IsKeyPressed(ImGuiKey_W, false))
         {
+            CanvasToolMode = SceneCanvasToolMode::Select;
+            PrimaryDragMode = ScenePrimaryDragMode::CanvasTool;
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
             Panes->Viewport.AccessToolShelf().SelectActiveTool("transform", "move");
             GizmoOverlayOnly = true;
@@ -3069,10 +3968,20 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
             Panes->Viewport.AccessToolShelf().SelectActiveTool("transform", "scale");
             GizmoOverlayOnly = true;
         }
-        else if (ImGui::IsKeyPressed(ImGuiKey_U, false) || ImGui::IsKeyPressed(ImGuiKey_Q, false))
+        else if (ImGui::IsKeyPressed(ImGuiKey_U, false))
         {
+            CanvasToolMode = SceneCanvasToolMode::Select;
+            PrimaryDragMode = ScenePrimaryDragMode::CanvasTool;
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
             Panes->Viewport.AccessToolShelf().SelectActiveTool("transform", "universal");
+            GizmoOverlayOnly = true;
+        }
+        else if (ImGui::IsKeyPressed(ImGuiKey_Q, false))
+        {
+            ResetSceneCanvasToolCapture();
+            CanvasToolMode  = SceneCanvasToolMode::Select;
+            PrimaryDragMode = ScenePrimaryDragMode::CanvasTool;
+            Panes->Viewport.AccessToolShelf().SelectActiveTool("select", "select");
             GizmoOverlayOnly = true;
         }
         else if (ImGui::IsKeyPressed(ImGuiKey_X, false))

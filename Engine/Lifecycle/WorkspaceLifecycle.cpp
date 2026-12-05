@@ -319,6 +319,12 @@ WorkspaceSessionPanes* WorkspaceLifecycle::AccessActivePanes() noexcept
     return AccessSessionPanes(ActiveSessionToken);
 }
 
+const WorkspaceSessionPanes* WorkspaceLifecycle::InspectActivePanes() const noexcept
+{
+    const SessionSlot* Slot = LocateConst(ActiveSessionToken);
+    return (Slot != nullptr && Slot->Occupied) ? Slot->Panes.get() : nullptr;
+}
+
 WorkspaceLifecycle::SessionSlot* WorkspaceLifecycle::LocateMutable(WorkspaceSessionToken Token) noexcept
 {
     if (!Token.Valid() || Token.SlotIndex > Slots.size())
