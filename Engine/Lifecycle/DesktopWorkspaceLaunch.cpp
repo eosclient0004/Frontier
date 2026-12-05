@@ -40,6 +40,7 @@
 #include "Engine/Components/Panes/InspectorPanel.h"
 #include "Engine/Components/Panes/OutlinerPanel.h"
 #include "Engine/Workspaces/ComponentEditor/ComponentWorkspaceHost.h"
+#include "Engine/Components/Overlays/ToolShelf.h"
 #include "Engine/Components/Panes/ViewportPanel.h"
 #include "Engine/Editor/Explorer/ContentBrowser.h"
 #include "Engine/Editor/Explorer/ProjectBrowser.h"
@@ -57,6 +58,7 @@
 #include <exception>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 
@@ -710,6 +712,56 @@ int LaunchDesktopWorkspace(
     bool                                               ProjectBrowserInitialized = false;
     bool                                               SharedThemeInitialized    = false;
 
+    struct ToolDeckHostSwitchRequest
+    {
+        ToolDeckHostSurface Surface     = ToolDeckHostSurface::None;
+        std::string         WorkspaceKey {};
+    };
+    ToolShelf                              StandaloneDeck             {};
+    std::optional<ToolDeckHostSwitchRequest> PendingToolDeckHostSwitch {};
+    bool                                   PendingProjectBrowserReturn = false;
+
+    auto QueryToolDeckHostForSurface = [](ActiveHostSurface HostSurface) noexcept -> ToolDeckHostSurface
+    {
+        switch (HostSurface)
+        {
+        case ActiveHostSurface::ProjectBrowserSurface:          return ToolDeckHostSurface::ProjectBrowser;
+        case ActiveHostSurface::WorldEditorSurface:             return ToolDeckHostSurface::WorldEditor;
+        case ActiveHostSurface::UvWorkspaceSurface:             return ToolDeckHostSurface::Uv;
+        case ActiveHostSurface::PatternWorkspaceSurface:        return ToolDeckHostSurface::Pattern;
+        case ActiveHostSurface::StampWorkspaceSurface:          return ToolDeckHostSurface::Stamp;
+        case ActiveHostSurface::BakingWorkspaceSurface:         return ToolDeckHostSurface::Baking;
+        case ActiveHostSurface::MaterialWorkspaceSurface:       return ToolDeckHostSurface::Material;
+        case ActiveHostSurface::FractureWorkspaceSurface:       return ToolDeckHostSurface::Fracture;
+        case ActiveHostSurface::SketcherWorkspaceSurface:       return ToolDeckHostSurface::Sketcher;
+        case ActiveHostSurface::ComponentEditorWorkspaceSurface:return ToolDeckHostSurface::ComponentEditor;
+        case ActiveHostSurface::TexturePaintWorkspaceSurface:   return ToolDeckHostSurface::TexturePaint;
+        default:                                                return ToolDeckHostSurface::None;
+        }
+    };
+
+    StandaloneDeck.ConfigureActiveHost(QueryToolDeckHostForSurface(CurrentSurface));
+    StandaloneDeck.ConfigureWorkspaceSwitchCallback(
+        [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+        {
+            if (Surface != ToolDeckHostSurface::None)
+            {
+                PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key };
+            }
+        });
+    StandaloneDeck.ConfigureToolSupportQuery(
+        [](const ToolDeckDirective& /*Directive*/) -> bool
+        {
+            // Standalone dock hosts keep tool execution in their native viewport/inspector strips;
+            // only workspace routing is owned by the shared shelf until per-tool bridges land.
+            return false;
+        });
+    StandaloneDeck.ConfigureExternalTextFocusQuery(
+        []()
+        {
+            return ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput;
+        });
+
     auto EnsureSharedControlCentreReady = [&]()
     {
         if (SharedThemeInitialized)
@@ -813,6 +865,14 @@ int LaunchDesktopWorkspace(
                     }
                     DesktopWindow.ApplyTitle(InitialOptions.WindowTitle);
                     CurrentSurface = ActiveHostSurface::ProjectBrowserSurface;
+                });
+            EditorLoopPtr->AssignToolDeckHostRequestCallback(
+                [&](ToolDeckHostSurface Surface, std::string_view WorkspaceKey)
+                {
+                    if (Surface != ToolDeckHostSurface::None)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, std::string(WorkspaceKey) };
+                    }
                 });
             auto& EditorBrowserPanel = EditorLoopPtr->AccessContentBrowser().AccessPanel();
             EditorBrowserPanel.ConfigureShelfExtent(
@@ -1085,19 +1145,13 @@ int LaunchDesktopWorkspace(
             FractureBrowserPtr->AccessPanel().ConfigureShelfExtent(ContentShelfExtent::Closed, true);
             FractureHostPtr->AttachContentBrowserPanel(&FractureBrowserPtr->AccessPanel());
             FractureHostPtr->AttachVulkanDevice(DeviceInterchange, CompiledShaderDir);
-            FractureHostPtr->AccessViewport().ConfigureWorkspaceSwitchCallback(
-                [&](uint32_t WorkspaceIndex)
+            FractureHostPtr->AccessViewport().ConfigureWorkspaceSwitchCallback({});
+            FractureHostPtr->AccessViewport().ConfigureToolDeckWorkspaceRequestCallback(
+                [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
                 {
-                    if (WorkspaceIndex == static_cast<uint32_t>(EditorAuthoringWorkspace::Scene) &&
-                        EnsureEditorLifecycleReady(
-                            InitialOptions.StartupProjectSpacePath,
-                            {},
-                            false,
-                            InitialOptions.StartupProjectSceneVariantIndex) &&
-                        EditorLoopPtr != nullptr)
+                    if (Surface != ToolDeckHostSurface::None)
                     {
-                        (void)EditorLoopPtr->ActivateAuthoringWorkspace(EditorAuthoringWorkspace::Scene);
-                        CurrentSurface = ActiveHostSurface::WorldEditorSurface;
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key };
                     }
                 });
             FractureHostReady = true;
@@ -1230,6 +1284,79 @@ int LaunchDesktopWorkspace(
                 CurrentSurface = ActiveHostSurface::WorldEditorSurface;
             }
         }
+    };
+
+    auto ExecuteToolDeckHostSwitch = [&](const ToolDeckHostSwitchRequest& Request)
+    {
+        DeviceInterchange.WaitQueueIdleSafe();
+        StandaloneDeck.DismissOverlays();
+        const ToolDeckHostSurface Target = Request.Surface;
+        if (Target == ToolDeckHostSurface::ProjectBrowser)
+        {
+            PendingProjectBrowserReturn = true;
+            return;
+        }
+        if (Target == ToolDeckHostSurface::WorldEditor)
+        {
+            if (EditorStackReady && EditorLoopPtr != nullptr)
+            {
+                (void)EditorLoopPtr->ActivateAuthoringWorkspace(Lifecycle::EditorAuthoringWorkspace::Scene);
+                CurrentSurface = ActiveHostSurface::WorldEditorSurface;
+            }
+            else if (EnsureEditorLifecycleReady(
+                         InitialOptions.StartupProjectSpacePath,
+                         {},
+                         false,
+                         InitialOptions.StartupProjectSceneVariantIndex))
+            {
+                CurrentSurface = ActiveHostSurface::WorldEditorSurface;
+            }
+        }
+        else if (Target == ToolDeckHostSurface::Fracture)
+        {
+            if (EditorStackReady && EditorLoopPtr != nullptr)
+            {
+                (void)EditorLoopPtr->ActivateAuthoringWorkspace(Lifecycle::EditorAuthoringWorkspace::Fracture);
+                CurrentSurface = ActiveHostSurface::WorldEditorSurface;
+            }
+            else if (EnsureFractureHostReady())
+            {
+                CurrentSurface = ActiveHostSurface::FractureWorkspaceSurface;
+            }
+        }
+        else if (Target == ToolDeckHostSurface::Uv && EnsureUvHostReady({}))
+        {
+            CurrentSurface = ActiveHostSurface::UvWorkspaceSurface;
+        }
+        else if (Target == ToolDeckHostSurface::Pattern && EnsurePatternHostReady({}))
+        {
+            CurrentSurface = ActiveHostSurface::PatternWorkspaceSurface;
+        }
+        else if (Target == ToolDeckHostSurface::Stamp && EnsureStampHostReady({}))
+        {
+            CurrentSurface = ActiveHostSurface::StampWorkspaceSurface;
+        }
+        else if (Target == ToolDeckHostSurface::Baking && EnsureBakingHostReady({}))
+        {
+            CurrentSurface = ActiveHostSurface::BakingWorkspaceSurface;
+        }
+        else if (Target == ToolDeckHostSurface::Material && EnsureMaterialHostReady())
+        {
+            CurrentSurface = ActiveHostSurface::MaterialWorkspaceSurface;
+        }
+        else if (Target == ToolDeckHostSurface::Sketcher && EnsureSketcherHostReady())
+        {
+            CurrentSurface = ActiveHostSurface::SketcherWorkspaceSurface;
+        }
+        else if (Target == ToolDeckHostSurface::ComponentEditor && EnsureComponentEditorHostReady())
+        {
+            CurrentSurface = ActiveHostSurface::ComponentEditorWorkspaceSurface;
+        }
+        else if (Target == ToolDeckHostSurface::TexturePaint && EnsureTexturePaintHostReady())
+        {
+            CurrentSurface = ActiveHostSurface::TexturePaintWorkspaceSurface;
+        }
+        StandaloneDeck.ConfigureActiveHost(QueryToolDeckHostForSurface(CurrentSurface));
     };
 
     auto BindProjectBrowserLaunchCallback = [&]()
@@ -1463,7 +1590,12 @@ int LaunchDesktopWorkspace(
 
         bool ContinuousRefreshRequired = false;
 #if FRONTIER_EDITOR_ENABLED
-        if (CurrentSurface == ActiveHostSurface::WorldEditorSurface && EditorLoopPtr)
+        if (PendingToolDeckHostSwitch.has_value() || PendingProjectBrowserReturn || StandaloneDeck.QueryOverlayOpen() ||
+            (EditorLoopPtr != nullptr && EditorLoopPtr->QueryToolDeckLevelSwitchPending()))
+        {
+            ContinuousRefreshRequired = true;
+        }
+        else if (CurrentSurface == ActiveHostSurface::WorldEditorSurface && EditorLoopPtr)
         {
             ContinuousRefreshRequired = EditorLoopPtr->QueryRequiresContinuousRefresh();
         }
@@ -1685,11 +1817,40 @@ int LaunchDesktopWorkspace(
         Io.DeltaTime   = static_cast<float>(Dt);
 
 #if FRONTIER_EDITOR_ENABLED
+        if (EditorStackReady && EditorLoopPtr != nullptr && EditorLoopPtr->QueryToolDeckLevelSwitchPending())
+        {
+            EditorLoopPtr->DrainDeferredToolDeckRequests();
+        }
+        if (PendingToolDeckHostSwitch.has_value())
+        {
+            const ToolDeckHostSwitchRequest RequestToRun = std::move(*PendingToolDeckHostSwitch);
+            PendingToolDeckHostSwitch.reset();
+            ExecuteToolDeckHostSwitch(RequestToRun);
+        }
+        if (PendingProjectBrowserReturn)
+        {
+            PendingProjectBrowserReturn = false;
+            DeviceInterchange.WaitQueueIdleSafe();
+            if (CurrentSurface == ActiveHostSurface::WorldEditorSurface && EditorStackReady && EditorLoopPtr != nullptr)
+            {
+                (void)EditorLoopPtr->CaptureAndSaveActiveLevelScreenshot();
+            }
+            EnsureProjectBrowserReady();
+            if (HostProjectBrowserPtr != nullptr)
+            {
+                HostProjectBrowserPtr->RefreshEntryThumbnailsFromDisk();
+            }
+            BindProjectBrowserLaunchCallback();
+            DesktopWindow.ApplyTitle(InitialOptions.WindowTitle);
+            CurrentSurface = ActiveHostSurface::ProjectBrowserSurface;
+            StandaloneDeck.DismissOverlays();
+        }
         if (PendingBrowserLaunchDirective.has_value())
         {
             const auto DirectiveToRun = std::move(*PendingBrowserLaunchDirective);
             PendingBrowserLaunchDirective.reset();
             ExecuteBrowserLaunchDirective(DirectiveToRun);
+            StandaloneDeck.ConfigureActiveHost(QueryToolDeckHostForSurface(CurrentSurface));
         }
 #endif
 
@@ -1888,105 +2049,61 @@ int LaunchDesktopWorkspace(
             if (!StandaloneControlCentre.QueryOpen() && !InitialOptions.IsolateStandaloneWorkspace)
             {
                 PixelSpace TopOverlay(ImGui::GetForegroundDrawList(), Point2D{ 0.0f, 0.0f }, HostUiScale);
-                const Point2D MouseLogical = TopOverlay.QueryMousePosition();
-                ControlPointer Ptr { MouseLogical.X, MouseLogical.Y, TopOverlay.QueryMouseDown(0), TopOverlay.QueryMouseClicked(0), TopOverlay.QueryMouseReleased(0) };
                 const float LogicalW = FullBounds.Width / HostUiScale;
-                float PillX = std::max(280.0f, LogicalW * 0.5f + 10.0f);
-
-                const ButtonTone PaintTone = (CurrentSurface == ActiveHostSurface::TexturePaintWorkspaceSurface) ? ButtonTone::Primary : ButtonTone::Secondary;
-                if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 56.0f, 23.0f }, ButtonDescriptor{ "Paint", PaintTone, 10.2f, 11.5f }, Ptr).Pressed &&
-                    CurrentSurface != ActiveHostSurface::TexturePaintWorkspaceSurface)
+                const float LogicalH = FullBounds.Height / HostUiScale;
+                PaneInputReading DeckInput = WorkspaceAppearance::CaptureImGuiStandaloneInput(FullBounds, HostUiScale);
+                // Keep global single-key tool shortcuts out of docked panes while allowing ` / Ctrl+] / Ctrl+[ / Ctrl+1..9.
+                if (DeckInput.PinnedSlotPressed == 0u && !DeckInput.CyclePinnedNext && !DeckInput.CyclePinnedPrev &&
+                    !DeckInput.BackquotePressed && !DeckInput.EscapePressed)
                 {
-                    if (EnsureTexturePaintHostReady())
-                    {
-                        CurrentSurface = ActiveHostSurface::TexturePaintWorkspaceSurface;
-                    }
+                    DeckInput.TypedUtf8.clear();
                 }
-                PillX += 62.0f;
 
-                const ButtonTone BakeTone = (CurrentSurface == ActiveHostSurface::BakingWorkspaceSurface) ? ButtonTone::Primary : ButtonTone::Secondary;
-                if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 56.0f, 23.0f }, ButtonDescriptor{ "Bake", BakeTone, 10.2f, 11.5f }, Ptr).Pressed &&
-                    CurrentSurface != ActiveHostSurface::BakingWorkspaceSurface)
+                const float DeckX = std::max(260.0f, LogicalW * 0.5f - 60.0f);
+                const float ProjectsW = 82.0f;
+                const float ProjectsX = std::max(DeckX + 200.0f, LogicalW - ProjectsW - 12.0f);
+                const Rectangle2D BarBounds { DeckX - 8.0f, 0.0f, std::max(160.0f, ProjectsX - DeckX - 4.0f), 44.0f };
+                TopOverlay.FillRectangle(BarBounds, ColorRgba{ 16u, 16u, 16u, 242u }, 0.0f);
+                TopOverlay.StrokeLine(
+                    { BarBounds.X, BarBounds.Bottom() }, { BarBounds.Right(), BarBounds.Bottom() },
+                    ColorRgba{ 255u, 255u, 255u, 16u }, 1.0f);
+
+                StandaloneDeck.ConfigureActiveHost(QueryToolDeckHostForSurface(CurrentSurface));
+                const Rectangle2D DeckBounds { DeckX, 0.0f, std::max(140.0f, BarBounds.Width - 12.0f), 44.0f };
+                const Rectangle2D PaneBounds { 0.0f, 0.0f, LogicalW, LogicalH };
+                const ToolShelfResult DeckRes = StandaloneDeck.Construct(
+                    TopOverlay, DeckBounds, PaneBounds, DeckInput, Dt, &TopOverlay);
+                (void)StandaloneDeck.ConstructOverlays(TopOverlay, PaneBounds, DeckInput, Dt);
+                if (DeckRes.AnyOverlayOpen)
                 {
-                    if (EnsureBakingHostReady({}))
-                    {
-                        CurrentSurface = ActiveHostSurface::BakingWorkspaceSurface;
-                    }
+                    SettleTicksRemaining = std::max(SettleTicksRemaining, 2u);
                 }
-                PillX += 62.0f;
 
-                const ButtonTone PatTone = (CurrentSurface == ActiveHostSurface::PatternWorkspaceSurface) ? ButtonTone::Primary : ButtonTone::Secondary;
-                if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 68.0f, 23.0f }, ButtonDescriptor{ "Pattern", PatTone, 10.2f, 11.5f }, Ptr).Pressed &&
-                    CurrentSurface != ActiveHostSurface::PatternWorkspaceSurface)
+                ControlPointer Ptr = DeckInput.PrimaryPointer;
+                if (DeckRes.AnyOverlayOpen)
                 {
-                    if (EnsurePatternHostReady({}))
-                    {
-                        CurrentSurface = ActiveHostSurface::PatternWorkspaceSurface;
-                    }
+                    Ptr.Enabled  = false;
+                    Ptr.Pressed  = false;
+                    Ptr.Down     = false;
+                    Ptr.Released = false;
                 }
-                PillX += 74.0f;
-
-                const ButtonTone StTone = (CurrentSurface == ActiveHostSurface::StampWorkspaceSurface) ? ButtonTone::Primary : ButtonTone::Secondary;
-                if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 62.0f, 23.0f }, ButtonDescriptor{ "Stamp", StTone, 10.2f, 11.5f }, Ptr).Pressed &&
-                    CurrentSurface != ActiveHostSurface::StampWorkspaceSurface)
+                ButtonDescriptor ProjectsDesc {};
+                ProjectsDesc.Label    = "Projects";
+                ProjectsDesc.Tone     = ButtonTone::Secondary;
+                ProjectsDesc.FontSize = 10.5f;
+                ProjectsDesc.PaddingX = 12.0f;
+                if (CapsuleButton::Construct(
+                        TopOverlay, { ProjectsX, 10.0f, ProjectsW, 24.0f }, ProjectsDesc, Ptr).Pressed)
                 {
-                    if (EnsureStampHostReady({}))
-                    {
-                        CurrentSurface = ActiveHostSurface::StampWorkspaceSurface;
-                    }
-                }
-                PillX += 68.0f;
-
-                const ButtonTone UvTone = (CurrentSurface == ActiveHostSurface::UvWorkspaceSurface) ? ButtonTone::Primary : ButtonTone::Secondary;
-                if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 46.0f, 23.0f }, ButtonDescriptor{ "UV", UvTone, 10.2f, 11.5f }, Ptr).Pressed &&
-                    CurrentSurface != ActiveHostSurface::UvWorkspaceSurface)
-                {
-                    if (EnsureUvHostReady({}))
-                    {
-                        CurrentSurface = ActiveHostSurface::UvWorkspaceSurface;
-                    }
-                }
-                PillX += 52.0f;
-
-                const ButtonTone FracTone = (CurrentSurface == ActiveHostSurface::FractureWorkspaceSurface) ? ButtonTone::Primary : ButtonTone::Secondary;
-                if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 70.0f, 23.0f }, ButtonDescriptor{ "Fracture", FracTone, 10.2f, 11.5f }, Ptr).Pressed &&
-                    CurrentSurface != ActiveHostSurface::FractureWorkspaceSurface)
-                {
-                    if (EnsureFractureHostReady())
-                    {
-                        CurrentSurface = ActiveHostSurface::FractureWorkspaceSurface;
-                    }
-                }
-                PillX += 76.0f;
-
-                const ButtonTone CeTone = (CurrentSurface == ActiveHostSurface::ComponentEditorWorkspaceSurface) ? ButtonTone::Primary : ButtonTone::Secondary;
-                if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 92.0f, 23.0f }, ButtonDescriptor{ "Components", CeTone, 10.2f, 11.5f }, Ptr).Pressed &&
-                    CurrentSurface != ActiveHostSurface::ComponentEditorWorkspaceSurface)
-                {
-                    if (EnsureComponentEditorHostReady())
-                    {
-                        CurrentSurface = ActiveHostSurface::ComponentEditorWorkspaceSurface;
-                    }
-                }
-                PillX += 98.0f;
-
-                if (CapsuleButton::Construct(TopOverlay, { PillX, 3.0f, 76.0f, 23.0f }, ButtonDescriptor{ "Projects", ButtonTone::Secondary, 10.2f, 11.5f }, Ptr).Pressed)
-                {
-                    if (CurrentSurface == ActiveHostSurface::WorldEditorSurface && EditorStackReady && EditorLoopPtr != nullptr)
-                    {
-                        (void)EditorLoopPtr->CaptureAndSaveActiveLevelScreenshot();
-                    }
-                    EnsureProjectBrowserReady();
-                    if (HostProjectBrowserPtr != nullptr)
-                    {
-                        HostProjectBrowserPtr->RefreshEntryThumbnailsFromDisk();
-                    }
-                    BindProjectBrowserLaunchCallback();
-                    DesktopWindow.ApplyTitle(InitialOptions.WindowTitle);
-                    CurrentSurface = ActiveHostSurface::ProjectBrowserSurface;
+                    PendingProjectBrowserReturn = true;
                 }
             }
+            else
+            {
+                StandaloneDeck.DismissOverlays();
+            }
         }
+
 #else
         const float HostUiScale = std::clamp(StandaloneControlCentre.QueryInterfaceScaleFactor(), 0.75f, 2.0f);
         Components::ConfigureImGuiWorkspaceTheme(
