@@ -11,6 +11,8 @@
 
 #include "Engine/Components/PixelSpace.h"
 #include "Engine/Components/Controls/ControlAppearance.h"
+#include "Engine/Components/Overlays/ToolShelf.h"
+#include "Engine/Components/Panes/WorkspaceAppearance.h"
 #include "Engine/Workspaces/Fracture/FractureViewportRenderer.h"
 #include "Engine/Workspaces/Fracture/FractureWorkspaceSession.h"
 
@@ -30,8 +32,9 @@ class FractureViewportHost
 {
 public:
     using WorkspaceSwitchCallback = std::function<void(uint32_t WorkspaceIndex)>;
+    using ToolDeckWorkspaceRequestCallback = std::function<void(ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)>;
 
-    FractureViewportHost() = default;
+    FractureViewportHost();
     ~FractureViewportHost() noexcept;
 
     FractureViewportHost(const FractureViewportHost&)            = delete;
@@ -39,18 +42,29 @@ public:
 
     void AttachRenderer(FractureViewportRenderer* TargetRenderer) noexcept;
     void ConfigureWorkspaceSwitchCallback(WorkspaceSwitchCallback Callback);
+    void ConfigureToolDeckWorkspaceRequestCallback(ToolDeckWorkspaceRequestCallback Callback);
     void InvalidateRenderCache() noexcept;
-    [[nodiscard]] bool QueryDragCaptureActive() const noexcept { return OrbitDragging || ExplodeSliderDrag || WorkspaceDropdownOpen; }
+    [[nodiscard]] bool QueryDragCaptureActive() const noexcept
+    {
+        return OrbitDragging || ExplodeSliderDrag || WorkspaceDropdownOpen || Deck.QueryOverlayOpen();
+    }
+    [[nodiscard]] ToolShelf& AccessToolShelf() noexcept { return Deck; }
+    [[nodiscard]] const ToolShelf& InspectToolShelf() const noexcept { return Deck; }
+    [[nodiscard]] float QueryLastWellTopY() const noexcept { return LastWellTopY; }
 
     void Render(
         PixelSpace&               Surface,
         Rectangle2D               Bounds,
         FractureWorkspaceSession& Session,
         const ControlPointer&     PointerInput,
-        float                     WheelDeltaY = 0.0f) noexcept;
+        float                     WheelDeltaY    = 0.0f,
+        const PaneInputReading*   FullInput      = nullptr,
+        double                    DeltaSeconds   = 1.0 / 60.0,
+        PixelSpace*               OverlaySurface = nullptr) noexcept;
 
 private:
     void UploadRgbaTexture(const std::vector<uint8_t>& RgbaPixels, uint32_t WidthPx, uint32_t HeightPx);
+    void ExecuteToolDeckDirective(const ToolDeckDirective& Directive);
 
     FractureViewportRenderer* Renderer          = nullptr;
     FractureViewportRenderer  FallbackRenderer  {};
@@ -65,6 +79,13 @@ private:
     float                     LastDragX         = 0.0f;
     float                     LastDragY         = 0.0f;
     bool                      ExplodeSliderDrag = false;
+    ToolShelf                 Deck                       {};
+    ToolDeckWorkspaceRequestCallback ToolDeckWorkspaceCallback {};
+    FractureWorkspaceSession* BoundSession               = nullptr;
+    float                     SavedExplodeFactor         = 0.35f;
+    float                     LastWellTopY               = 0.0f;
+    FractureMethodMode        LastSyncedMethodMode       = FractureMethodMode::Baked;
+    bool                      MethodSyncSeeded           = false;
 };
 
 } // namespace Frontier::Workspaces::Fracture

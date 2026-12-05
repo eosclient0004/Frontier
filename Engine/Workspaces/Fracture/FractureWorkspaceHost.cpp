@@ -171,7 +171,14 @@ void FractureWorkspaceHost::RenderStudio(
             ViewportDock.Width,
             std::max(160.0f, ViewportDock.Height - TabH)
         };
-        Viewport.Render(Surface, ViewportBody, Session, Pointer, PointerInput.WheelDeltaY);
+        PaneInputReading FullInput{};
+        FullInput.PrimaryPointer = Pointer;
+        FullInput.WheelDeltaY    = PointerInput.WheelDeltaY;
+        if (ImGui::GetCurrentContext() != nullptr)
+        {
+            FullInput = WorkspaceAppearance::CaptureImGuiStandaloneInput(WindowBounds, 1.0f);
+        }
+        Viewport.Render(Surface, ViewportBody, Session, Pointer, PointerInput.WheelDeltaY, &FullInput, DeltaSeconds);
     }
 
     // 3. Inspector Dock

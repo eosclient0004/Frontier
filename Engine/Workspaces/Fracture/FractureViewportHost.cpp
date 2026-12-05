@@ -172,9 +172,116 @@ void PopulateDiagnosticsChannels(
 
 } // namespace
 
+FractureViewportHost::FractureViewportHost()
+{
+    Deck.ConfigureActiveHost(ToolDeckHostSurface::Fracture);
+    Deck.ConfigureToolSupportQuery(
+        [](const ToolDeckDirective& Directive) -> bool
+        {
+            return Directive.Workspace != nullptr && std::string_view(Directive.Workspace->Key) == "Fracture";
+        });
+    Deck.ConfigureToolDirectiveCallback(
+        [this](const ToolDeckDirective& Directive)
+        {
+            ExecuteToolDeckDirective(Directive);
+        });
+    Deck.ConfigureWorkspaceSwitchCallback(
+        [this](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+        {
+            if (std::string_view(Workspace.Key) == "Fracture")
+            {
+                return;
+            }
+            if (ToolDeckWorkspaceCallback)
+            {
+                ToolDeckWorkspaceCallback(Surface, Workspace);
+            }
+            else if (std::string_view(Workspace.Key) == "Scene" && WorkspaceSelectionCallback)
+            {
+                WorkspaceSelectionCallback(0u);
+            }
+            else
+            {
+                Deck.ConfigureActiveHost(ToolDeckHostSurface::Fracture);
+            }
+        });
+    Deck.ConfigureDebugSelectionCallback(
+        [this](const ToolDeckWorkspaceEntry& Workspace, uint32_t OptionIndex, std::string_view /*OptionLabel*/)
+        {
+            if (std::string_view(Workspace.Key) == "Fracture" && BoundSession != nullptr && OptionIndex < 4u)
+            {
+                BoundSession->RenderOptions.RenderMode = static_cast<FractureRenderViewMode>(OptionIndex);
+                InvalidateRenderCache();
+            }
+        });
+}
+
 FractureViewportHost::~FractureViewportHost() noexcept
 {
     ViewportTexture.DestroyPixels();
+}
+
+void FractureViewportHost::ConfigureToolDeckWorkspaceRequestCallback(ToolDeckWorkspaceRequestCallback Callback)
+{
+    ToolDeckWorkspaceCallback = std::move(Callback);
+}
+
+void FractureViewportHost::ExecuteToolDeckDirective(const ToolDeckDirective& Directive)
+{
+    if (BoundSession == nullptr || Directive.Workspace == nullptr || Directive.Group == nullptr || Directive.Tool == nullptr)
+    {
+        return;
+    }
+    if (std::string_view(Directive.Workspace->Key) != "Fracture")
+    {
+        return;
+    }
+    FractureWorkspaceSession& Session = *BoundSession;
+    const std::string_view Group = Directive.Group->Key;
+    const std::string_view Tool  = Directive.Tool->Key;
+
+    if (Group == "select" && Tool == "select")
+    {
+        Session.AimingImpactTool = false;
+    }
+    else if (Group == "partition")
+    {
+        if (Tool == "baked" || Tool == "realtime")
+        {
+            const FractureMethodMode Next = (Tool == "realtime") ? FractureMethodMode::Realtime : FractureMethodMode::Baked;
+            if (Session.MethodMode != Next)
+            {
+                Session.MethodMode = Next;
+                Session.RebuildFracturePartition();
+            }
+            LastSyncedMethodMode = Next;
+            MethodSyncSeeded     = true;
+        }
+        else if (Tool == "run-partition")
+        {
+            Session.ExecuteFracturePartitionOnly();
+        }
+    }
+    else if (Group == "inspect")
+    {
+        if (Tool == "explode")
+        {
+            if (Session.RenderOptions.ExplodeFactor > 0.01f)
+            {
+                SavedExplodeFactor = std::max(0.05f, Session.RenderOptions.ExplodeFactor);
+            }
+            Session.RenderOptions.ExplodeFactor = Directive.ToggleOn ? std::max(0.05f, SavedExplodeFactor) : 0.0f;
+        }
+        else if (Tool == "seams")
+        {
+            Session.OutlinerFilter = Directive.ToggleOn ? FractureOutlinerFilter::Seams : FractureOutlinerFilter::All;
+        }
+    }
+    else if (Group == "navigate" && Tool == "reset-view")
+    {
+        Session.ApplyCameraView(0u);
+    }
+    InvalidateRenderCache();
 }
 
 void FractureViewportHost::AttachRenderer(FractureViewportRenderer* TargetRenderer) noexcept
@@ -234,22 +341,41 @@ void FractureViewportHost::Render(
     Rectangle2D               Bounds,
     FractureWorkspaceSession& Session,
     const ControlPointer&     PointerInput,
-    float                     WheelDeltaY) noexcept
+    float                     WheelDeltaY,
+    const PaneInputReading*   FullInput,
+    double                    DeltaSeconds,
+    PixelSpace*               OverlaySurface) noexcept
 {
+    BoundSession = &Session;
     if (Bounds.Width < 260.0f || Bounds.Height < 220.0f)
     {
         return;
     }
 
+    PaneInputReading SynthesizedInput{};
+    SynthesizedInput.PrimaryPointer = PointerInput;
+    SynthesizedInput.WheelDeltaY    = WheelDeltaY;
+    PaneInputReading DeckInput = (FullInput != nullptr) ? *FullInput : SynthesizedInput;
+    PixelSpace& ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
+
     const bool WorkspaceDropdownOpenAtEntry = WorkspaceDropdownOpen;
+    const bool DeckSheetsOpenAtEntry        = Deck.QueryOverlayOpen();
+    const bool OverlayBlocking              = WorkspaceDropdownOpenAtEntry || DeckSheetsOpenAtEntry;
     ControlPointer Pointer = PointerInput;
-    if (WorkspaceDropdownOpenAtEntry)
+    if (OverlayBlocking || Session.ShadingDropdownOpen || Session.DebugDropdownOpen)
     {
         Pointer.Enabled  = false;
         Pointer.Down     = false;
         Pointer.Pressed  = false;
         Pointer.Released = false;
         WheelDeltaY = 0.0f;
+    }
+    if (WorkspaceDropdownOpenAtEntry)
+    {
+        DeckInput.PrimaryPointer.Enabled  = false;
+        DeckInput.PrimaryPointer.Down     = false;
+        DeckInput.PrimaryPointer.Pressed  = false;
+        DeckInput.PrimaryPointer.Released = false;
     }
 
     Surface.FillRectangle(Bounds, ColorRgba { 18u, 18u, 18u, 255u }, 0.0f);
@@ -265,32 +391,10 @@ void FractureViewportHost::Render(
     const float Row1Y = Bounds.Y + 4.0f;
     const float Row2Y = Bounds.Y + 52.0f;
     {
-        // Row 1 Left: active workspace dropdown followed by source geometry identity.
-        float SourceIdentityX = Bounds.X + 14.0f;
+        // Row 1 Left: source geometry identity (workspace switching lives in the shared ToolShelf capsule).
+        const float SourceIdentityX = Bounds.X + 14.0f;
         WorkspaceButtonBounds = {};
-        if (WorkspaceSelectionCallback)
-        {
-            WorkspaceButtonBounds = { Bounds.X + 12.0f, Row1Y + 9.0f, 180.0f, 31.0f };
-            if (DropdownSelector::ConstructButton(
-                    Surface,
-                    WorkspaceButtonBounds,
-                    "Workspace: Fracture",
-                    WorkspaceDropdownOpen,
-                    PointerInput,
-                    1.0f,
-                    ControlIcon::Count,
-                    OptionalTooltip::FromTitled("Workspace", "Switch between the Scene and Fracture workspaces.")).Pressed)
-            {
-                WorkspaceDropdownOpen = !WorkspaceDropdownOpen;
-                if (WorkspaceDropdownOpen)
-                {
-                    Session.ShadingDropdownOpen = false;
-                    Session.DebugDropdownOpen   = false;
-                }
-            }
-            SourceIdentityX = WorkspaceButtonBounds.Right() + 10.0f;
-        }
-        else
+        if (!WorkspaceSelectionCallback)
         {
             WorkspaceDropdownOpen = false;
         }
@@ -501,12 +605,40 @@ void FractureViewportHost::Render(
         DrawRoundTool(Session.DiagnosticsSession.Visible, 0);
     }
 
+    // 1c. Shared 52px ToolShelf row below Row 2 (38px band)
+    const Rectangle2D DeckBounds { Bounds.X, Row2Y + 38.0f, Bounds.Width, 52.0f };
+    if (std::string_view(Deck.QueryActiveWorkspace().Key) == "Fracture")
+    {
+        ToolShelfExternalReading DeckRead{};
+        DeckRead.ActiveDebugOrdinal = static_cast<int32_t>(ShadingIdx);
+        Deck.ApplyExternalReading(DeckRead);
+        if (!MethodSyncSeeded || Session.MethodMode != LastSyncedMethodMode)
+        {
+            Deck.SelectActiveTool(
+                "partition",
+                (Session.MethodMode == FractureMethodMode::Realtime) ? "realtime" : "baked");
+            LastSyncedMethodMode = Session.MethodMode;
+            MethodSyncSeeded     = true;
+        }
+        Deck.AssignToolToggle("inspect", "explode", Session.RenderOptions.ExplodeFactor > 0.01f);
+        Deck.AssignToolToggle("inspect", "seams", Session.OutlinerFilter == FractureOutlinerFilter::Seams);
+    }
+    const ToolShelfResult DeckRes = Deck.Construct(Surface, DeckBounds, Bounds, DeckInput, DeltaSeconds, &ActiveOverlay);
+    if (DeckRes.AnyOverlayOpen)
+    {
+        Session.ShadingDropdownOpen = false;
+        Session.DebugDropdownOpen   = false;
+    }
+    const bool OverlayCoversWell = OverlayBlocking || DeckRes.AnyOverlayOpen;
+
     // 2. Well, 52px Playback Bar & 34px Footer
     constexpr float FootH     = 34.0f;
     constexpr float PlaybackH = 60.0f;
+    const float WellTopY = DeckBounds.Bottom() + 2.0f;
+    LastWellTopY = WellTopY;
     const Rectangle2D FootRect     { Bounds.X, Bounds.Bottom() - FootH, Bounds.Width, FootH };
     const Rectangle2D PlaybackRect { Bounds.X + 12.0f, FootRect.Y - PlaybackH - 4.0f, Bounds.Width - 24.0f, PlaybackH };
-    const Rectangle2D WellRect     { Bounds.X + 12.0f, Row2Y + 42.0f, Bounds.Width - 24.0f, std::max(140.0f, PlaybackRect.Y - (Row2Y + 42.0f) - 9.0f) };
+    const Rectangle2D WellRect     { Bounds.X + 12.0f, WellTopY, Bounds.Width - 24.0f, std::max(140.0f, PlaybackRect.Y - WellTopY - 9.0f) };
 
     // 3. Render 3D Viewport Frame via ImTextureData
     Session.RenderOptions.CollisionDebugMode = Session.CollisionShapeMode;
@@ -714,6 +846,7 @@ void FractureViewportHost::Render(
 
     // 8. Pointer Orbit, Zoom & Surface Pick
     if (ControlAppearance::QueryPointerOver(WellRect, Pointer) &&
+        !OverlayCoversWell &&
         !OverlayInteracted &&
         !ExplodeSliderDrag &&
         !Session.ShadingDropdownOpen &&
@@ -775,6 +908,8 @@ void FractureViewportHost::Render(
     }
 
     Surface.PopClip();
+
+    (void)Deck.ConstructOverlays(ActiveOverlay, Bounds, DeckInput, DeltaSeconds);
 
     if (Session.ShadingDropdownOpen)
     {

@@ -343,6 +343,7 @@ void FractureOutlinerPanel::Render(
                 if (Session.OutlinerFilter == FractureOutlinerFilter::Released && !Released) continue;
                 if (Session.OutlinerFilter == FractureOutlinerFilter::Held && Released) continue;
                 if (Session.OutlinerFilter == FractureOutlinerFilter::Hidden && Visible) continue;
+                if (Session.OutlinerFilter == FractureOutlinerFilter::Seams && Frag.CrackAreaM2 <= 0.0) continue;
                 if (!MatchesSearch(Frag.Token, Query)) continue;
                 if (Shown >= Cap) break;
                 ++Shown;

@@ -83,6 +83,8 @@ public:
     void ConfigureDebugOptionsQuery(DebugOptionsQuery Callback);
     void ConfigureExternalTextFocusQuery(std::function<bool()> Callback);
     void ApplyExternalReading(const ToolShelfExternalReading& Reading) noexcept;
+    void SelectActiveTool(std::string_view GroupKey, std::string_view ToolKey) noexcept;
+    void AssignToolToggle(std::string_view GroupKey, std::string_view ToolKey, bool Enabled) noexcept;
 
     void DismissOverlays() noexcept;
     void TogglePicker() noexcept;

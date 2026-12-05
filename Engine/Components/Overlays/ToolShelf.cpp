@@ -161,10 +161,54 @@ const ToolDeckToolEntry* ToolShelf::FindToolByKey(
     return nullptr;
 }
 
+void ToolShelf::SelectActiveTool(std::string_view GroupKey, std::string_view ToolKey) noexcept
+{
+    if (ActiveWorkspaceOrd >= Memories.size())
+    {
+        return;
+    }
+    const ToolDeckWorkspaceEntry& Workspace = QueryActiveWorkspace();
+    uint32_t G = 0u;
+    uint32_t T = 0u;
+    if (FindToolByKey(Workspace, GroupKey, ToolKey, G, T) != nullptr)
+    {
+        ToolDeckWorkspaceMemory& Memory = Memories[ActiveWorkspaceOrd];
+        Memory.ActiveGroupIndex = static_cast<int32_t>(G);
+        Memory.ActiveToolIndex  = static_cast<int32_t>(T);
+        Memory.StackFaceTool[G] = static_cast<int32_t>(T);
+    }
+}
+
+void ToolShelf::AssignToolToggle(std::string_view GroupKey, std::string_view ToolKey, bool Enabled) noexcept
+{
+    if (ActiveWorkspaceOrd >= Memories.size())
+    {
+        return;
+    }
+    const ToolDeckWorkspaceEntry& Workspace = QueryActiveWorkspace();
+    uint32_t G = 0u;
+    uint32_t T = 0u;
+    if (FindToolByKey(Workspace, GroupKey, ToolKey, G, T) != nullptr)
+    {
+        const uint32_t Flat = ToolCluster::QueryFlatToolOffset(Workspace.Groups, G) + T;
+        if (Flat < 64u)
+        {
+            if (Enabled)
+            {
+                Memories[ActiveWorkspaceOrd].ToggleMask |= (1ull << Flat);
+            }
+            else
+            {
+                Memories[ActiveWorkspaceOrd].ToggleMask &= ~(1ull << Flat);
+            }
+        }
+    }
+}
+
 void ToolShelf::SynchronizeExternalMemory(const ToolShelfExternalReading& Reading) noexcept
 {
     const ToolDeckWorkspaceEntry& Workspace = QueryActiveWorkspace();
-    if (std::string_view(Workspace.Key) != "Scene" || ActiveWorkspaceOrd >= Memories.size())
+    if (ActiveWorkspaceOrd >= Memories.size())
     {
         return;
     }

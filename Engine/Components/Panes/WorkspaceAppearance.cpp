@@ -242,6 +242,85 @@ PaneInputReading CaptureImGuiPaneInput(Rectangle2D ScreenBounds, float ScaleFact
     return Reading;
 }
 
+PaneInputReading CaptureImGuiStandaloneInput(Rectangle2D ScreenBounds, float ScaleFactor) noexcept
+{
+    PaneInputReading Reading{};
+    if (ImGui::GetCurrentContext() == nullptr)
+    {
+        return Reading;
+    }
+
+    const ImGuiIO& Io        = ImGui::GetIO();
+    const float    SafeScale = std::max(0.25f, ScaleFactor);
+    const Point2D  Cursor { Io.MousePos.x, Io.MousePos.y };
+    const bool     Inside = ScreenBounds.Contains(Cursor);
+
+    Reading.PrimaryPointer.X        = (Cursor.X - ScreenBounds.X) / SafeScale;
+    Reading.PrimaryPointer.Y        = (Cursor.Y - ScreenBounds.Y) / SafeScale;
+    Reading.PrimaryPointer.Enabled  = Inside;
+    Reading.PrimaryPointer.Down     = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    Reading.PrimaryPointer.Pressed  = ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+    Reading.PrimaryPointer.Released = ImGui::IsMouseReleased(ImGuiMouseButton_Left);
+    Reading.PointerDeltaX           = Io.MouseDelta.x / SafeScale;
+    Reading.PointerDeltaY           = Io.MouseDelta.y / SafeScale;
+    Reading.SecondaryDown           = ImGui::IsMouseDown(ImGuiMouseButton_Right);
+    Reading.SecondaryPressed        = ImGui::IsMouseClicked(ImGuiMouseButton_Right);
+    Reading.SecondaryReleased       = ImGui::IsMouseReleased(ImGuiMouseButton_Right);
+    Reading.MiddleDown              = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+    Reading.MiddlePressed           = ImGui::IsMouseClicked(ImGuiMouseButton_Middle);
+    Reading.MiddleReleased          = ImGui::IsMouseReleased(ImGuiMouseButton_Middle);
+    Reading.DoubleClicked           = ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+    Reading.WheelDeltaY             = Inside ? Io.MouseWheel : 0.0f;
+
+    Reading.ShiftHeld    = Io.KeyShift;
+    Reading.ControlHeld  = Io.KeyCtrl;
+    Reading.AltHeld      = Io.KeyAlt;
+    Reading.EnterPressed = ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false);
+    Reading.EscapePressed    = ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+    Reading.DeletePressed    = ImGui::IsKeyPressed(ImGuiKey_Delete, false);
+    Reading.BackspacePressed = ImGui::IsKeyPressed(ImGuiKey_Backspace, true);
+    Reading.TabPressed       = ImGui::IsKeyPressed(ImGuiKey_Tab, false);
+    Reading.ArrowLeftPressed  = ImGui::IsKeyPressed(ImGuiKey_LeftArrow, true);
+    Reading.ArrowRightPressed = ImGui::IsKeyPressed(ImGuiKey_RightArrow, true);
+    Reading.ArrowUpPressed    = ImGui::IsKeyPressed(ImGuiKey_UpArrow, true);
+    Reading.ArrowDownPressed  = ImGui::IsKeyPressed(ImGuiKey_DownArrow, true);
+    Reading.HomePressed       = ImGui::IsKeyPressed(ImGuiKey_Home, false);
+    Reading.EndPressed        = ImGui::IsKeyPressed(ImGuiKey_End, false);
+    Reading.BackquotePressed  = !Io.KeyCtrl && !Io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_GraveAccent, false);
+    Reading.CyclePinnedNext   = Io.KeyCtrl && !Io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_RightBracket, false);
+    Reading.CyclePinnedPrev   = Io.KeyCtrl && !Io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_LeftBracket, false);
+    if (Io.KeyCtrl && !Io.KeyAlt)
+    {
+        for (uint32_t Slot = 1u; Slot <= 9u; ++Slot)
+        {
+            const auto DigitKey  = static_cast<ImGuiKey>(static_cast<int>(ImGuiKey_1) + static_cast<int>(Slot - 1u));
+            const auto KeypadKey = static_cast<ImGuiKey>(static_cast<int>(ImGuiKey_Keypad1) + static_cast<int>(Slot - 1u));
+            if (ImGui::IsKeyPressed(DigitKey, false) || ImGui::IsKeyPressed(KeypadKey, false))
+            {
+                Reading.PinnedSlotPressed = Slot;
+                break;
+            }
+        }
+    }
+    Reading.ShortcutAll       = Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_A, false);
+    Reading.ShortcutFind      = Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F, false);
+    Reading.ShortcutGroup     = Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_G, false);
+    Reading.ShortcutDuplicate = Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false);
+    Reading.ShortcutUndo      = Io.KeyCtrl && !Io.KeyShift && !Io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Z, false);
+    Reading.ToggleDiagnostics = ImGui::IsKeyPressed(ImGuiKey_F3, false);
+    Reading.KeyboardFocused   = !Io.WantTextInput;
+
+    for (unsigned int Codepoint : Io.InputQueueCharacters)
+    {
+        EncodeUtf8Codepoint(Codepoint, Reading.TypedUtf8);
+    }
+    if (QueryOverlayPointerBlockedAt(Cursor))
+    {
+        SuppressPanePointerInput(Reading);
+    }
+    return Reading;
+}
+
 void SuppressPanePointerInput(PaneInputReading& InOutInput) noexcept
 {
     InOutInput.PrimaryPointer.X        = -1.0e6f;

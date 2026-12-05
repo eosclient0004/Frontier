@@ -293,6 +293,21 @@ bool EditorLifecycle::EnsureFractureWorkspaceReady()
                     (void)ActivateAuthoringWorkspace(EditorAuthoringWorkspace::Fracture);
                 }
             });
+        FractureWorkspaceHostPtr->AccessViewport().ConfigureToolDeckWorkspaceRequestCallback(
+            [this](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+            {
+                if (std::string_view(Workspace.Key) == "Scene")
+                {
+                    PendingToolDeckAuthoringSwitch = EditorAuthoringWorkspace::Scene;
+                    return;
+                }
+                if (ToolDeckHostCallback && Surface != ToolDeckHostSurface::None && Surface != ToolDeckHostSurface::Fracture)
+                {
+                    ToolDeckHostCallback(Surface, Workspace.Key);
+                    return;
+                }
+                FractureWorkspaceHostPtr->AccessViewport().AccessToolShelf().ConfigureActiveHost(ToolDeckHostSurface::Fracture);
+            });
         if (StartupConfig.VulkanDevice != nullptr && StartupConfig.VulkanDevice->Ready() &&
             !StartupConfig.CompiledShaderDirectory.empty())
         {
@@ -476,6 +491,7 @@ bool EditorLifecycle::ActivateAuthoringWorkspace(EditorAuthoringWorkspace Worksp
         ContentBrowserDrawer.SynchronizeWorkspaceTargets(nullptr, nullptr);
         BrowserPanel.AssignContentActivationCallback({});
         FractureWorkspaceHostPtr->AttachContentBrowserPanel(&BrowserPanel);
+        FractureWorkspaceHostPtr->AccessViewport().AccessToolShelf().ConfigureActiveHost(ToolDeckHostSurface::Fracture);
 
         const WorkspaceSessionPanes* Panes = Workspaces.AccessActivePanes();
         if (Panes != nullptr && !Panes->Outliner.QuerySelectedTokens().empty())
@@ -647,6 +663,7 @@ void EditorLifecycle::PresentFractureViewportInImGui()
     const Rectangle2D ScreenBounds { WinPos.x, TopY, WinSize.x, PaneH };
     const Rectangle2D LogicalBounds { 0.0f, 0.0f, WinSize.x / SafeScale, PaneH / SafeScale };
     PixelSpace        Surface(ImGui::GetWindowDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
+    PixelSpace        ForegroundSurface(ImGui::GetForegroundDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
     auto&             Panel = FractureWorkspaceHostPtr->AccessViewport();
     PaneInputReading  Input = WorkspaceAppearance::CaptureImGuiPaneInput(ScreenBounds, SafeScale);
     WorkspaceAppearance::EnforcePanePointerOwnership(&Panel, Input);
@@ -655,7 +672,10 @@ void EditorLifecycle::PresentFractureViewportInImGui()
         LogicalBounds,
         FractureWorkspaceHostPtr->AccessSession(),
         Input.PrimaryPointer,
-        Input.WheelDeltaY);
+        Input.WheelDeltaY,
+        &Input,
+        CurrentStepSeconds,
+        &ForegroundSurface);
     WorkspaceAppearance::UpdatePanePointerOwnership(
         &Panel,
         ScreenBounds,
