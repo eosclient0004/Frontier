@@ -297,7 +297,7 @@ int main()
         if (!VerifyCondition(!BridgeHost.VerifyToolDeckSupport(MakeDir("output", "resolution")), "other bake ops gated during active bake")) { return 1; }
         BridgeHost.ExecuteToolDeckDirective(StopDir);
         if (!VerifyCondition(Sess.CancelRequested, "stop directive requests cooperative cancel")) { return 1; }
-        for (uint32_t Guard = 0u; Guard < 20000u && Sess.BakingActive; ++Guard) { Sess.AdvanceBakeFrame(); }
+        (void)Sess.RunBakeToCompletion();
         if (!VerifyCondition(!Sess.BakingActive && Sess.ProgressStatus.starts_with("Stopped"), "cooperative stop finishes cleanly")) { return 1; }
 
         BridgeHost.ExecuteToolDeckDirective(MakeDir("run", "bake-all"));
