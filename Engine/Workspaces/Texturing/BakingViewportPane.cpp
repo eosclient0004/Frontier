@@ -10,6 +10,7 @@
 #include "Engine/Workspaces/Texturing/BakingViewportPane.h"
 
 #include "Engine/Components/Controls/ControlAppearance.h"
+#include "Engine/Components/Panes/ToolDeckViewportFrame.h"
 #include "Engine/Workspaces/Texturing/TexturingPaneAppearance.h"
 
 #include <algorithm>
@@ -140,11 +141,19 @@ void BakingViewportPane::UploadTexturePixels(
 
 void BakingViewportPane::PresentInImGuiPane(double DeltaSeconds, float ScaleFactor)
 {
-    const float  SafeScale = std::max(0.25f, ScaleFactor);
+    if (Session != nullptr)
+    {
+        Session->AdvanceBakeFrame();
+    }
+    const float SafeScale = std::max(0.25f, ScaleFactor);
+    if (SharedChromeActive)
+    {
+        ImGui::Dummy(ImVec2(0.0f, ToolDeckViewportFrame::ShellHeightPx * SafeScale));
+    }
     const ImVec2 WinPos    = ImGui::GetWindowPos();
     const ImVec2 WinSize   = ImGui::GetWindowSize();
     const ImVec2 CursorPos = ImGui::GetCursorScreenPos();
-    const float  TopY      = CursorPos.y - ImGui::GetStyle().WindowPadding.y;
+    const float  TopY      = SharedChromeActive ? CursorPos.y : (CursorPos.y - ImGui::GetStyle().WindowPadding.y);
     const float  PaneH     = std::max(1.0f, (WinPos.y + WinSize.y) - TopY);
 
     ImGui::InvisibleButton(
@@ -233,7 +242,8 @@ void BakingViewportPane::RenderThreeDViewport(
         {
             Session->ZoomCameraByFactor(std::pow(0.89f, Input.WheelDeltaY));
         }
-        if (ImGui::GetCurrentContext() != nullptr && ImGui::IsKeyPressed(ImGuiKey_R, false))
+        const bool DeckConsumedR = SharedChromeActive && ShortcutConsumedQuery && ShortcutConsumedQuery();
+        if (!DeckConsumedR && ImGui::GetCurrentContext() != nullptr && ImGui::IsKeyPressed(ImGuiKey_R, false))
         {
             Session->ResetOrbitCamera();
         }
@@ -279,9 +289,11 @@ void BakingViewportPane::RenderThreeDViewport(
         Session->CameraPivotY,
         Session->CameraPivotZ,
         LocalAssetRevision,
+        Session->BakeCompletionRevision,
+        Session->ActiveDebugViewOrdinal,
     };
 
-    if (!(DesiredKey == LastSpatialKey) || CachedSpatialRgba.empty())
+    if (!Session->BakingActive && (!(DesiredKey == LastSpatialKey) || CachedSpatialRgba.empty()))
     {
         if (Session->RenderSpatialViewportRgba8(RenderW, RenderH, CachedSpatialRgba))
         {
@@ -302,7 +314,7 @@ void BakingViewportPane::RenderThreeDViewport(
     Surface.TextCentered(Tag3D, 9.0f, Theme.TextPrimary, "3D LOW-POLY + BAKED MAP");
 
     // Inline toggle pills in top-right of 3D view
-    if (ViewportRect.Width > 380.0f)
+    if (!SharedChromeActive && ViewportRect.Width > 380.0f)
     {
         const bool Pressed = !OverlayUp && Input.PrimaryPointer.Pressed;
         const Rectangle2D CageBtn{ ViewportRect.Right() - 78.0f, ViewportRect.Y + 14.0f, 64.0f, 22.0f };
@@ -430,9 +442,19 @@ void BakingViewportPane::Render(
     Surface.PushClip(Bounds);
     Surface.FillRectangle(Bounds, Theme.PaneBackground, 0.0f);
 
-    // Top toolbar
-    constexpr float   ToolbarH = 46.0f;
+    Session->AdvanceBakeFrame();
+    const bool DeckConsumedKey = SharedChromeActive && ShortcutConsumedQuery && ShortcutConsumedQuery();
+    if (SharedChromeActive)
+    {
+        StudyDropdownOpen  = false;
+        LayoutDropdownOpen = false;
+    }
+
+    // Top toolbar (folded when shared 192px shell owns study/layout/run/send-to-paint)
+    const float ToolbarH = SharedChromeActive ? 0.0f : 46.0f;
     const Rectangle2D ToolbarBounds{ Bounds.X, Bounds.Y, Bounds.Width, ToolbarH };
+    if (!SharedChromeActive)
+    {
     Surface.FillRectangle(ToolbarBounds, Theme.PaneBackground, 0.0f);
     Surface.StrokeLine({ ToolbarBounds.X, ToolbarBounds.Bottom() }, { ToolbarBounds.Right(), ToolbarBounds.Bottom() }, Theme.BorderSubtle, 1.0f);
 
@@ -622,6 +644,8 @@ void BakingViewportPane::Render(
             Session->DeviceIndicatorText);
     }
 
+    } // !SharedChromeActive
+
     // Stage canvas below toolbar
     LastCanvasBounds = {
         Bounds.X,
@@ -692,15 +716,67 @@ void BakingViewportPane::Render(
             QuickOverlayAnchor = Cursor;
             ConfigureQuickOverlayOpen(true);
         }
-        else if (ImGui::GetCurrentContext() != nullptr && ImGui::IsKeyPressed(ImGuiKey_Q, false))
+        else if (!DeckConsumedKey && ImGui::GetCurrentContext() != nullptr && ImGui::IsKeyPressed(ImGuiKey_Q, false))
         {
             QuickOverlayAnchor = Cursor;
             ConfigureQuickOverlayOpen(!QuickOverlayOpen);
         }
     }
-    if (QuickOverlayOpen && Input.EscapePressed)
+    if (QuickOverlayOpen && !DeckConsumedKey && Input.EscapePressed)
     {
         CloseAllOverlays();
+    }
+
+    if (Session->BakingActive && LastCanvasBounds.Height > 80.0f)
+    {
+        const float BarW = std::min(360.0f, LastCanvasBounds.Width - 28.0f);
+        const Rectangle2D BarRect{
+            LastCanvasBounds.X + (LastCanvasBounds.Width - BarW) * 0.5f,
+            LastCanvasBounds.Y + 12.0f, BarW, 40.0f };
+        Surface.FillRectangle(BarRect, ColorRgba{ 18u, 20u, 25u, 238u }, 10.0f);
+        Surface.StrokeRectangle(BarRect, Theme.BorderStrong, 10.0f, 1.0f);
+        const Rectangle2D Track{ BarRect.X + 12.0f, BarRect.Bottom() - 9.0f, BarRect.Width - 24.0f, 4.0f };
+        Surface.FillRectangle(Track, Theme.WellSurface, 2.0f);
+        Surface.FillRectangle({ Track.X, Track.Y, Track.Width * std::clamp(Session->BakeProgress, 0.0f, 1.0f), Track.Height }, Theme.AccentFill, 2.0f);
+
+        const Rectangle2D StopBtn{ BarRect.Right() - 78.0f, BarRect.Y + 6.0f, 66.0f, 22.0f };
+        if (ConstructCapsuleButtonControl(
+                Surface, StopBtn, Session->CancelRequested ? "Stopping" : "Stop", Theme,
+                Cursor, !OverlayUp && Pressed, Session->CancelRequested, !Session->CancelRequested,
+                ControlIcon::Count, 9.5f, -1.0f,
+                OptionalTooltip::FromText("Request cooperative stop after current GPU slice.")))
+        {
+            Session->RequestBakeCancel();
+        }
+        WorkspaceAppearance::ConstructTruncatedText(
+            Surface, FontWeightClass::Medium, { BarRect.X + 12.0f, BarRect.Y + 11.0f },
+            StopBtn.X - BarRect.X - 18.0f, 9.5f, Theme.TextPrimary, Session->ProgressStatus);
+    }
+
+    if (Session->ShowHistogramOverlay && LastCanvasBounds.Width > 260.0f && LastCanvasBounds.Height > 180.0f)
+    {
+        const auto Bins = Session->ComputeInspectedLuminanceHistogram();
+        uint32_t Peak = 1u;
+        for (uint32_t V : Bins) Peak = std::max(Peak, V);
+        const Rectangle2D HistRect{ LastCanvasBounds.Right() - 216.0f, LastCanvasBounds.Bottom() - 148.0f, 200.0f, 104.0f };
+        Surface.FillRectangle(HistRect, ColorRgba{ 16u, 18u, 22u, 232u }, 8.0f);
+        Surface.StrokeRectangle(HistRect, Theme.BorderSubtle, 8.0f, 1.0f);
+        WorkspaceAppearance::ConstructWeightedText(
+            Surface, FontWeightClass::SemiBold, { HistRect.X + 10.0f, HistRect.Y + 7.0f }, 8.5f, Theme.TextMuted,
+            "LUMINANCE HISTOGRAM · 64 BINS");
+        const float BinW = (HistRect.Width - 20.0f) / 64.0f;
+        for (uint32_t B = 0u; B < 64u; ++B)
+        {
+            const float Norm = static_cast<float>(Bins[B]) / static_cast<float>(Peak);
+            const float Bh   = Norm * 72.0f;
+            if (Bh > 0.5f)
+            {
+                Surface.FillRectangle(
+                    { HistRect.X + 10.0f + static_cast<float>(B) * BinW, HistRect.Bottom() - 10.0f - Bh,
+                      std::max(1.0f, BinW - 0.6f), Bh },
+                    ColorRgba{ 120u, 190u, 240u, 230u }, 0.0f);
+            }
+        }
     }
 
     Surface.PopClip();

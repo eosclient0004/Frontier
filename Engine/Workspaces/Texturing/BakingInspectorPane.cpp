@@ -258,7 +258,7 @@ void BakingInspectorPane::Render(
         Surface.FillRectangle(ProgBox, ColorRgba{ 28u, 29u, 33u, 255u }, 12.0f);
 
         char BakeBtnLabel[48];
-        std::snprintf(BakeBtnLabel, sizeof(BakeBtnLabel), Session->BakingActive ? "Baking..." : "Bake %zu maps", Session->CountSelectedTargets());
+        std::snprintf(BakeBtnLabel, sizeof(BakeBtnLabel), Session->BakingActive ? (Session->CancelRequested ? "Stopping..." : "Stop bake") : "Bake %zu maps", Session->CountSelectedTargets());
         const float BakeBtnW = (InnerW - 24.0f) * 0.56f;
         const Rectangle2D BakeBtnRect{ LeftX + 10.0f, CurY + 10.0f, BakeBtnW, 28.0f };
         const bool BakeHov = BakeBtnRect.Contains(Cursor);
@@ -269,7 +269,8 @@ void BakingInspectorPane::Render(
             Surface, FontWeightClass::SemiBold, { BakeBtnRect.X + 52.0f, BakeBtnRect.Y + 7.0f }, 9.2f, ColorRgba{ 17u, 17u, 17u, 255u }, BakeBtnLabel);
         if (Pressed && BakeHov)
         {
-            Session->ExecuteBakeSimulation();
+            if (Session->BakingActive) Session->RequestBakeCancel();
+            else                       Session->ExecuteBakeSimulation();
         }
 
         // "Auto | GPU | CPU" segmented pill container

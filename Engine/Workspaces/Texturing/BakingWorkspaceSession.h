@@ -12,6 +12,8 @@
 #include "Engine/Components/PixelSpace.h"
 
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -177,6 +179,12 @@ struct BakingWorkspaceSession
     std::array<bool, TargetCount> BakedReadyTargets {};
 
     bool                    BakingActive            = false;
+    bool                    CancelRequested         = false;
+    uint64_t                BakeCompletionRevision  = 0u;
+    uint32_t                ActiveDebugViewOrdinal  = 0u;
+    bool                    ShowHistogramOverlay    = false;
+    bool                    CompareReferenceBaked   = false; // Split view shows unbaked clay on 3D half vs baked map on 2D half
+    BakeExportEncoding      ExportEncoding          = BakeExportEncoding::PngMap;
     bool                    VolumeSdfBaked          = false;
     bool                    SurfaceBaked            = false;
     bool                    BridgedToPaint          = false;
@@ -220,6 +228,14 @@ struct BakingWorkspaceSession
     void AssignResolution(uint32_t NextResPx) noexcept;
     void AssignVolumeGridDim(uint32_t NextDim) noexcept;
     void ExecuteBakeSimulation() noexcept;
+    void RequestBakeCancel() noexcept;
+    void AdvanceBakeFrame() noexcept;
+    bool RunBakeToCompletion(uint32_t MaxIterations = 20000u) noexcept;
+    void ApplyToolDeckDebugView(uint32_t ViewOrdinal) noexcept;
+    void AutoFitCageOffsets() noexcept;
+    void CycleRayDistance() noexcept;
+    void CycleEdgePadding() noexcept;
+    [[nodiscard]] std::array<uint32_t, 64u> ComputeInspectedLuminanceHistogram() const;
     void RefreshSdfSectionOnGpu() noexcept;
     void SendBakedTargetsToPaint() noexcept;
 
@@ -257,6 +273,25 @@ struct BakingWorkspaceSession
     [[nodiscard]] static const BakerTargetDescriptor& QueryTargetDescriptor(BakerTargetId Target) noexcept;
     [[nodiscard]] static const std::array<BakerStudyDescriptor, 5u>& QueryStudyRegistry() noexcept;
     [[nodiscard]] static const char* QueryGroupHeading(BakerTargetGroup Group) noexcept;
+
+private:
+    void FinishActiveBake(bool Cancelled, double ElapsedMs) noexcept;
+
+    GeometricRaster::Baking::SurfaceBakeExecutionSpec ActiveSurfaceSpec   {};
+    GeometricRaster::Baking::VolumeBakeExecutionSpec  ActiveVolumeSpec    {};
+    GeometricRaster::Baking::BakeAccelerationEngine   ActiveBackend       = GeometricRaster::Baking::BakeAccelerationEngine::GtxComputeBvh4;
+    BakePipelinePhase          PipelinePhase          = BakePipelinePhase::Idle;
+    VkCommandBuffer            InFlightCommand        = VK_NULL_HANDLE;
+    uint64_t                   InFlightTick           = 0ull;
+    uint32_t                   ActiveSurfaceChannel   = 0u;
+    uint32_t                   CompletedSurfaceMaps   = 0u;
+    uint32_t                   TotalSurfaceMaps       = 0u;
+    std::size_t                RequestedTargetCount   = 0u;
+    bool                       WantVolumeThisBake     = false;
+    bool                       VolumeDoneThisBake     = false;
+    double                     AccumulatedGpuMs       = 0.0;
+    std::atomic<bool>          CancelFlag             { false };
+    std::chrono::steady_clock::time_point BakeStartTime {};
 };
 
 } // namespace Frontier::Workspaces

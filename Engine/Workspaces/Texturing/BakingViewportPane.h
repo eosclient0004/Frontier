@@ -16,6 +16,7 @@
 #include <imgui.h>
 
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 namespace Frontier::Workspaces
@@ -38,6 +39,8 @@ struct SpatialRenderCacheKey
     float           CameraPivotY          = 0.0f;
     float           CameraPivotZ          = 0.0f;
     uint64_t        AssetVersionTag       = 0u;
+    uint64_t        BakeCompletionRevision = 0u;
+    uint32_t        PreviewDebugMode      = 0u;
 
     [[nodiscard]] bool operator==(const SpatialRenderCacheKey&) const noexcept = default;
 };
@@ -68,6 +71,10 @@ public:
     void CloseAllOverlays() noexcept;
     void InvalidateCachedFrames() noexcept;
 
+    void ConfigureSharedChromeActive(bool Enable) noexcept { SharedChromeActive = Enable; }
+    void ConfigureShortcutConsumedQuery(std::function<bool()> Query) { ShortcutConsumedQuery = std::move(Query); }
+    [[nodiscard]] bool QuerySharedChromeActive() const noexcept { return SharedChromeActive; }
+
 private:
     void RenderThreeDViewport(
         PixelSpace&             Surface,
@@ -86,6 +93,8 @@ private:
         uint32_t       HeightPx);
 
     BakingWorkspaceSession* Session            = nullptr;
+    bool                    SharedChromeActive = false;
+    std::function<bool()>   ShortcutConsumedQuery {};
     bool                    StudyDropdownOpen  = false;
     bool                    LayoutDropdownOpen = false;
     bool                    QuickOverlayOpen   = false;

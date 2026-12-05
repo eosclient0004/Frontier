@@ -518,8 +518,12 @@ bool TextureBakerRasterizer::RenderSpatialViewport(const BakeViewportRenderSpec&
     SolidCfg.CameraEyeMode[1] = Eye.Y;
     SolidCfg.CameraEyeMode[2] = Eye.Z;
     SolidCfg.CameraEyeMode[3] = static_cast<float>(Spec.InspectedTargetId);
-    SolidCfg.OverlayFlagsPacked[0]  = Spec.SurfaceBaked ? 1.0f : 0.0f;
+    const bool ClayMode = (Spec.PreviewDebugMode == 1u);
+    SolidCfg.OverlayFlagsPacked[0]  = (Spec.SurfaceBaked && !ClayMode) ? 1.0f : 0.0f;
+    SolidCfg.OverlayFlagsPacked[1]  = (Spec.PreviewDebugMode == 5u) ? 1.0f : 0.0f; // ErrorHeat
     SolidCfg.OverlayFlagsPacked[2]  = Spec.FrontCageMeters;
+    const bool DrawHighWire = Spec.ShowHighWireOverlay || Spec.PreviewDebugMode == 2u || Spec.PreviewDebugMode == 3u;
+    const bool DrawCage     = Spec.ShowCageOverlay || Spec.PreviewDebugMode == 3u;
     SolidCfg.ViewportSizeTime[0] = static_cast<float>(W);
     SolidCfg.ViewportSizeTime[1] = static_cast<float>(H);
 
@@ -572,7 +576,7 @@ bool TextureBakerRasterizer::RenderSpatialViewport(const BakeViewportRenderSpec&
     vkCmdDraw(Cmd, Accel.QueryLowVertexCount(), 1u, 0u, 0u);
 
     // 2. Optional High-Poly silhouette wireframe overlay
-    if (Spec.ShowHighWireOverlay && Accel.QueryHighWireVertexCount() > 0u)
+    if (DrawHighWire && Accel.QueryHighWireVertexCount() > 0u)
     {
         const uint32_t Slot1Offset = static_cast<uint32_t>(UniformSlotStrideBytes);
         vkCmdBindPipeline(Cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, WireOverlayProgram);
@@ -581,7 +585,7 @@ bool TextureBakerRasterizer::RenderSpatialViewport(const BakeViewportRenderSpec&
     }
 
     // 3. Optional Translucent expanded Front Cage shell overlay
-    if (Spec.ShowCageOverlay)
+    if (DrawCage)
     {
         const uint32_t Slot2Offset = static_cast<uint32_t>(UniformSlotStrideBytes * 2ull);
         vkCmdBindPipeline(Cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, WireOverlayProgram);

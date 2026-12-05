@@ -80,7 +80,7 @@ struct GpuPreviewConfig
 {
     float4x4 ViewProjTransform;
     float4   CameraEyeMode;     // xyz = CameraWorldPos, w = InspectChannelIdx (0..17)
-    float4   OverlayFlagsPacked;      // x = ShowLitShading (1/0), y = Unused, z = CageOffsetMeters, w = HighWireOpacity
+    float4   OverlayFlagsPacked;      // x = ShowLitShading (1/0), y = ErrorHeat (1/0), z = CageOffsetMeters, w = HighWireOpacity
     float4   ViewportSizeTime;  // xy = Width/Height, z = OverlayAlpha, w = ActiveWireMode (0=Lit, 1=HighWire, 2=Cage)
     float4   OverlayColor;
     float4   BoundsMinPacked;

@@ -194,7 +194,8 @@ void BakingTargetsPane::Render(
         Surface, ControlIcon::BakeBox, VectorIconPlacement{ TopRunR.X + 6.5f, TopRunR.Y + 6.5f, 11.0f, Theme.TextMuted, 1.65f });
     if (Pressed && TopRunR.Contains(Cursor))
     {
-        Session->ExecuteBakeSimulation();
+        if (Session->BakingActive) Session->RequestBakeCancel();
+        else                       Session->ExecuteBakeSimulation();
     }
     CurY += 30.0f;
 

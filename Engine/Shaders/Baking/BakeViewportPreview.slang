@@ -74,6 +74,31 @@ float4 FragmentEntry(PreviewVertexOut In) : SV_Target0
     float3 ShadingN      = N;
     float  AoFactor      = 1.0;
 
+    if (PreviewConfig.OverlayFlagsPacked.y > 0.5)
+    {
+        // Errors heat: pre-bake shows 64px UV texel grid; post-bake highlights ray misses (magenta) + high curvature energy (cyan->amber)
+        float2 GridUv = frac(In.UvCoord * 64.0);
+        float  GridLine = (GridUv.x < 0.06 || GridUv.y < 0.06) ? 1.0 : 0.0;
+        float3 Heat = lerp(float3(0.12, 0.14, 0.18), float3(0.35, 0.42, 0.55), GridLine * 0.6);
+        if (HasBakedSurface)
+        {
+            float4 T0 = BakedChannels.SampleLevel(BakedSampler, float3(SampleUv, 0.0), 0.0);
+            float4 C7 = BakedChannels.SampleLevel(BakedSampler, float3(SampleUv, 7.0), 0.0);
+            if (T0.a <= 0.25)
+            {
+                Heat = float3(0.95, 0.12, 0.78); // ray miss / unmapped texel
+            }
+            else
+            {
+                float CurveEnergy = saturate(abs(C7.r - 0.5) * 2.0);
+                float Ramp = smoothstep(0.35, 0.85, CurveEnergy);
+                Heat = lerp(float3(0.08, 0.55, 0.85), float3(0.98, 0.65, 0.12), Ramp);
+                Heat = lerp(Heat, Heat * 0.7 + float3(0.3), GridLine * 0.25);
+            }
+        }
+        return float4(Heat, 1.0);
+    }
+
     if (HasBakedSurface)
     {
         float4 TangN  = BakedChannels.SampleLevel(BakedSampler, float3(SampleUv, 0.0), 0.0);

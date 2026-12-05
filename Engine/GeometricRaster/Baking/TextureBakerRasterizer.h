@@ -44,6 +44,7 @@ struct BakeViewportRenderSpec
     bool               ShowHighWireOverlay = false;
     bool               ShowCageOverlay     = false;
     float              FrontCageMeters     = 0.14f;
+    uint32_t           PreviewDebugMode    = 0u;     // 0=Final, 1=Clay, 2=LowWire, 3=Cage, 4=RayHits, 5=Errors
     BakeOrbitCamera    Camera              {};
 };
 

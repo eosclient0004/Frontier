@@ -12,8 +12,10 @@
 #include "Engine/GeometricRaster/VulkanInterchange.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <thread>
 
 namespace Frontier::Workspaces
 {
@@ -135,12 +137,24 @@ BakingWorkspaceSession::BakingWorkspaceSession() noexcept
     ResetDefaults();
 }
 
-BakingWorkspaceSession::~BakingWorkspaceSession() noexcept = default;
+BakingWorkspaceSession::~BakingWorkspaceSession() noexcept
+{
+    if (BakingActive)
+    {
+        RequestBakeCancel();
+        (void)RunBakeToCompletion();
+    }
+}
 
 void BakingWorkspaceSession::AttachExternalVulkanDevice(
     VulkanInterchange*           ExternalDevice,
     const std::filesystem::path& ShaderDirectory)
 {
+    if (BakingActive)
+    {
+        RequestBakeCancel();
+        (void)RunBakeToCompletion();
+    }
     if (!GpuStorage)
     {
         GpuStorage = std::make_unique<BakingGpuEngineStorage>();
@@ -234,6 +248,16 @@ bool BakingWorkspaceSession::EnsureGpuEngineReady()
 
 void BakingWorkspaceSession::ResetDefaults() noexcept
 {
+    if (BakingActive)
+    {
+        RequestBakeCancel();
+        (void)RunBakeToCompletion();
+    }
+    CancelRequested        = false;
+    ActiveDebugViewOrdinal = 0u;
+    ShowHistogramOverlay   = false;
+    CompareReferenceBaked  = false;
+    ExportEncoding         = BakeExportEncoding::PngMap;
     Study                  = BakerStudyShape::UtahTeapot;
     ViewportLayout         = BakerViewportLayout::ThreeDOnly;
     ComputeDevice          = BakerComputeDevice::AutoGpu;
@@ -365,6 +389,11 @@ void BakingWorkspaceSession::InspectTarget(BakerTargetId Target) noexcept
 
 void BakingWorkspaceSession::SelectStudy(BakerStudyShape NextStudy) noexcept
 {
+    if (BakingActive)
+    {
+        RequestBakeCancel();
+        (void)RunBakeToCompletion();
+    }
     if (static_cast<std::size_t>(NextStudy) < BakerStudyEntries.size())
     {
         Study          = NextStudy;
@@ -403,28 +432,36 @@ void BakingWorkspaceSession::AssignVolumeGridDim(uint32_t NextDim) noexcept
 
 void BakingWorkspaceSession::ExecuteBakeSimulation() noexcept
 {
-    std::size_t AnySelected = 0u;
-    bool        AnySurface  = false;
-    bool        WantVolume  = false;
-    uint32_t    ActiveMask  = 0u;
+    if (BakingActive)
+    {
+        return;
+    }
+
+    RequestedTargetCount = 0u;
+    bool     AnySurface  = false;
+    uint32_t ActiveMask  = 0u;
+    TotalSurfaceMaps     = 0u;
+    WantVolumeThisBake   = false;
+    VolumeDoneThisBake   = false;
     for (std::size_t I = 0u; I < TargetCount; ++I)
     {
         if (!SelectedTargets[I])
         {
             continue;
         }
-        ++AnySelected;
+        ++RequestedTargetCount;
         ActiveMask |= (1u << I);
         if (I == static_cast<std::size_t>(BakerTargetId::VolumeSdf))
         {
-            WantVolume = true;
+            WantVolumeThisBake = true;
         }
         else
         {
             AnySurface = true;
+            ++TotalSurfaceMaps;
         }
     }
-    if (AnySelected == 0u)
+    if (RequestedTargetCount == 0u)
     {
         ProgressStatus = "Select at least one bake target";
         BakeProgress   = 0.0f;
@@ -437,74 +474,97 @@ void BakingWorkspaceSession::ExecuteBakeSimulation() noexcept
         return;
     }
 
-    BakingActive = true;
+    CancelRequested     = false;
+    CancelFlag.store(false, std::memory_order_relaxed);
+    CompletedSurfaceMaps = 0u;
+    ActiveSurfaceChannel = 0u;
+    AccumulatedGpuMs     = 0.0;
+    InFlightCommand      = VK_NULL_HANDLE;
+    InFlightTick         = 0ull;
+    BakeStartTime        = std::chrono::steady_clock::now();
     const bool PreferCompute = (ComputeDevice == BakerComputeDevice::GtxComputeBvh4);
-    double TotalMs           = 0.0;
-    BakeAccelerationEngine BackendUsed = GpuStorage->Baker.QueryActiveBackend(PreferCompute);
+    ActiveBackend        = GpuStorage->Baker.QueryActiveBackend(PreferCompute);
+
+    ActiveSurfaceSpec                         = {};
+    ActiveSurfaceSpec.ResolutionPx            = TargetResolutionPx;
+    ActiveSurfaceSpec.AoSampleCount           = static_cast<uint32_t>(std::clamp(AoSampleCount, 4, 64));
+    ActiveSurfaceSpec.FrontCageMeters         = FrontCageOffsetMeters;
+    ActiveSurfaceSpec.RearCageMeters          = RearCageOffsetMeters;
+    ActiveSurfaceSpec.AoMaxRayDistanceMeters  = AoMaxRayDistanceMeters;
+    ActiveSurfaceSpec.TangentSignY            = (NormalConvention == TangentNormalConvention::DirectXMinusY) ? -1.0f : 1.0f;
+    ActiveSurfaceSpec.EdgePaddingPx           = static_cast<uint32_t>(std::clamp(UvEdgePaddingPx, 0, 24));
+    ActiveSurfaceSpec.ActiveTargetBitmask     = ActiveMask;
+    ActiveSurfaceSpec.PreferComputeBvh4       = PreferCompute;
+    ActiveSurfaceSpec.CancelToken             = &CancelFlag;
+
+    ActiveVolumeSpec                          = {};
+    ActiveVolumeSpec.GridDim                  = VolumeGridDim;
+    ActiveVolumeSpec.SignedInteriorDistance   = SignedInteriorDistance;
+    ActiveVolumeSpec.BoundsPaddingFraction    = VolumeBoundsPadding;
+    ActiveVolumeSpec.SectionAxis              = static_cast<uint32_t>(SectionAxis);
+    ActiveVolumeSpec.SectionDepthNormalized   = SectionDepthNormalized;
+    ActiveVolumeSpec.SectionSizePx            = 512u;
+    ActiveVolumeSpec.PreferComputeBvh4        = PreferCompute;
+
+    BakingActive = true;
+    BakeProgress = 0.0f;
 
     if (AnySurface)
     {
-        SurfaceBakeExecutionSpec SurfSpec {};
-        SurfSpec.ResolutionPx           = TargetResolutionPx;
-        SurfSpec.AoSampleCount          = static_cast<uint32_t>(std::clamp(AoSampleCount, 4, 64));
-        SurfSpec.FrontCageMeters        = FrontCageOffsetMeters;
-        SurfSpec.RearCageMeters         = RearCageOffsetMeters;
-        SurfSpec.AoMaxRayDistanceMeters = AoMaxRayDistanceMeters;
-        SurfSpec.TangentSignY           = (NormalConvention == TangentNormalConvention::DirectXMinusY) ? -1.0f : 1.0f;
-        SurfSpec.EdgePaddingPx          = static_cast<uint32_t>(std::clamp(UvEdgePaddingPx, 0, 24));
-        SurfSpec.ActiveTargetBitmask    = ActiveMask;
-        SurfSpec.PreferComputeBvh4      = PreferCompute;
-
-        const BakeCompletionSummary SurfRes = GpuStorage->Baker.ExecuteSurfaceBake(SurfSpec);
-        if (!SurfRes.SurfaceSucceeded)
+        GeometricRaster::Baking::BakeCompletionSummary DispatchSummary {};
+        if (!GpuStorage->Baker.BeginSurfaceBakeDispatch(ActiveSurfaceSpec, DispatchSummary, InFlightCommand, InFlightTick))
         {
             BakingActive   = false;
-            BakeProgress   = 0.0f;
-            ProgressStatus = SurfRes.DiagnosticText;
+            PipelinePhase  = BakePipelinePhase::Idle;
+            ProgressStatus = DispatchSummary.DiagnosticText;
             return;
         }
-        SurfaceBaked = true;
-        TotalMs     += SurfRes.SurfaceElapsedMs;
-        BackendUsed  = SurfRes.ExecutedBackend;
-        for (std::size_t I = 1u; I < TargetCount; ++I)
-        {
-            if (SelectedTargets[I])
-            {
-                BakedReadyTargets[I] = true;
-            }
-        }
+        ActiveBackend = DispatchSummary.ExecutedBackend;
+        PipelinePhase = BakePipelinePhase::SurfaceDispatchWait;
+        ProgressStatus = "Tracing high-to-low surface rays...";
+        return;
     }
 
-    if (WantVolume)
+    if (WantVolumeThisBake)
     {
-        VolumeBakeExecutionSpec VolSpec {};
-        VolSpec.GridDim                = VolumeGridDim;
-        VolSpec.SignedInteriorDistance = SignedInteriorDistance;
-        VolSpec.BoundsPaddingFraction  = VolumeBoundsPadding;
-        VolSpec.SectionAxis            = static_cast<uint32_t>(SectionAxis);
-        VolSpec.SectionDepthNormalized = SectionDepthNormalized;
-        VolSpec.SectionSizePx          = 512u;
-        VolSpec.PreferComputeBvh4      = PreferCompute;
-
-        const BakeCompletionSummary VolRes = GpuStorage->SdfBaker.ExecuteVolumeSdfBake(GpuStorage->Baker.InspectAccel(), GpuStorage->Baker.InspectActiveStudy(), VolSpec);
-        if (!VolRes.VolumeSucceeded)
+        GeometricRaster::Baking::BakeCompletionSummary VolSummary {};
+        if (!GpuStorage->SdfBaker.BeginVolumeSdfDispatch(
+                GpuStorage->Baker.InspectAccel(), GpuStorage->Baker.InspectActiveStudy(),
+                ActiveVolumeSpec, VolSummary, InFlightCommand, InFlightTick))
         {
             BakingActive   = false;
-            BakeProgress   = 0.0f;
-            ProgressStatus = VolRes.DiagnosticText;
+            PipelinePhase  = BakePipelinePhase::Idle;
+            ProgressStatus = VolSummary.DiagnosticText;
             return;
         }
-        VolumeSdfBaked = true;
-        BakedReadyTargets[static_cast<std::size_t>(BakerTargetId::VolumeSdf)] = true;
-        TotalMs    += VolRes.VolumeElapsedMs;
-        BackendUsed = VolRes.ExecutedBackend;
+        PipelinePhase  = BakePipelinePhase::VolumeDispatchWait;
+        ProgressStatus = "Tracing 3D volume SDF...";
     }
+}
 
-    if (!SelectedTargets[static_cast<std::size_t>(InspectedTarget)])
+void BakingWorkspaceSession::RequestBakeCancel() noexcept
+{
+    if (!BakingActive || CancelRequested)
+    {
+        return;
+    }
+    CancelRequested = true;
+    CancelFlag.store(true, std::memory_order_relaxed);
+    ProgressStatus  = "Stopping after current GPU slice...";
+}
+
+void BakingWorkspaceSession::FinishActiveBake(bool Cancelled, double ElapsedMs) noexcept
+{
+    BakingActive = false;
+    PipelinePhase = BakePipelinePhase::Idle;
+    InFlightCommand = VK_NULL_HANDLE;
+    InFlightTick    = 0ull;
+
+    if (!SelectedTargets[static_cast<std::size_t>(InspectedTarget)] || !QueryTargetReady(InspectedTarget))
     {
         for (std::size_t I = 0u; I < TargetCount; ++I)
         {
-            if (SelectedTargets[I])
+            if (QueryTargetReady(static_cast<BakerTargetId>(I)))
             {
                 InspectedTarget = static_cast<BakerTargetId>(I);
                 break;
@@ -512,15 +572,268 @@ void BakingWorkspaceSession::ExecuteBakeSimulation() noexcept
         }
     }
 
-    BakingActive = false;
-    BakeProgress = 1.0f;
-    char Buf[112];
-    const char* DeviceTag = (BackendUsed == BakeAccelerationEngine::RtxHardwareRayQuery) ? "RTX RayQuery" : "GTX BVH4";
-    std::snprintf(Buf, sizeof(Buf), "Done · %s · %zu maps · %.0f ms", DeviceTag, AnySelected, TotalMs);
-    ProgressStatus = Buf;
-    char BadgeBuf[80];
-    std::snprintf(BadgeBuf, sizeof(BadgeBuf), "%s · %.0f ms", DeviceTag, TotalMs);
+    ++BakeCompletionRevision;
+    const char* DeviceTag = (ActiveBackend == GeometricRaster::Baking::BakeAccelerationEngine::RtxHardwareRayQuery) ? "RTX RayQuery" : "GTX BVH4";
+    char Buf[128] {};
+    char BadgeBuf[80] {};
+    if (Cancelled)
+    {
+        BakeProgress = (RequestedTargetCount > 0u)
+            ? static_cast<float>(CompletedSurfaceMaps + (VolumeDoneThisBake ? 1u : 0u)) / static_cast<float>(RequestedTargetCount)
+            : 0.0f;
+        std::snprintf(Buf, sizeof(Buf), "Stopped · kept %u/%u surface maps · %.0f ms", CompletedSurfaceMaps, TotalSurfaceMaps, ElapsedMs);
+        CancelRequested = false;
+        CancelFlag.store(false, std::memory_order_relaxed);
+    }
+    else
+    {
+        BakeProgress = 1.0f;
+        std::snprintf(Buf, sizeof(Buf), "Done · %s · %zu maps · %.0f ms", DeviceTag, RequestedTargetCount, ElapsedMs);
+    }
+    std::snprintf(BadgeBuf, sizeof(BadgeBuf), "%s · %.0f ms", DeviceTag, ElapsedMs);
+    ProgressStatus      = Buf;
     DeviceIndicatorText = BadgeBuf;
+}
+
+void BakingWorkspaceSession::AdvanceBakeFrame() noexcept
+{
+    if (!BakingActive || GpuStorage == nullptr || !GpuStorage->Baker.Ready())
+    {
+        return;
+    }
+
+    if (CancelRequested && PipelinePhase == BakePipelinePhase::SurfaceDispatchWait)
+    {
+        // Cannot abort an in-flight GPU dispatch safely without waiting; drain it then stop before readback
+    }
+
+    auto* Device = GpuStorage->ActiveDevice;
+    if (InFlightCommand != VK_NULL_HANDLE)
+    {
+        if (Device == nullptr || !Device->QueryTimelineReached(InFlightTick))
+        {
+            return;
+        }
+        Device->FreeCommandBuffer(InFlightCommand);
+        InFlightCommand = VK_NULL_HANDLE;
+        InFlightTick    = 0ull;
+
+        if (PipelinePhase == BakePipelinePhase::SurfaceCopyWait && ActiveSurfaceChannel < GeometricRaster::Baking::SurfaceTargetCount)
+        {
+            GpuStorage->Baker.CompleteSurfaceChannelReadback(ActiveSurfaceChannel);
+            const std::size_t TargetOrdinal = static_cast<std::size_t>(ActiveSurfaceChannel) + 1u;
+            if (TargetOrdinal < TargetCount && SelectedTargets[TargetOrdinal] && !BakedReadyTargets[TargetOrdinal])
+            {
+                BakedReadyTargets[TargetOrdinal] = true;
+                ++CompletedSurfaceMaps;
+            }
+            ++ActiveSurfaceChannel;
+            ++BakeCompletionRevision;
+            const uint32_t DoneUnits = CompletedSurfaceMaps + (VolumeDoneThisBake ? 1u : 0u);
+            BakeProgress = (RequestedTargetCount > 0u)
+                ? 0.95f * static_cast<float>(DoneUnits) / static_cast<float>(RequestedTargetCount)
+                : 0.0f;
+        }
+    }
+
+    const auto Now       = std::chrono::steady_clock::now();
+    const double TotalMs = std::chrono::duration<double, std::milli>(Now - BakeStartTime).count();
+
+    switch (PipelinePhase)
+    {
+        case BakePipelinePhase::SurfaceDispatchWait:
+        {
+            if (CancelRequested)
+            {
+                // Keep image layout valid for preview without copying channels
+                GeometricRaster::Baking::BakeCompletionSummary Partial {};
+                GpuStorage->Baker.FinalizeSurfaceBakeReadback(Partial);
+                SurfaceBaked = (CompletedSurfaceMaps > 0u);
+                FinishActiveBake(true, TotalMs);
+                return;
+            }
+            ActiveSurfaceChannel = 0u;
+            PipelinePhase        = BakePipelinePhase::SurfaceCopyWait;
+            ProgressStatus       = "Reading back baked maps...";
+            [[fallthrough]];
+        }
+        case BakePipelinePhase::SurfaceCopyWait:
+        {
+            if (ActiveSurfaceChannel >= GeometricRaster::Baking::SurfaceTargetCount)
+            {
+                GeometricRaster::Baking::BakeCompletionSummary SurfRes {};
+                GpuStorage->Baker.FinalizeSurfaceBakeReadback(SurfRes);
+                SurfaceBaked = (CompletedSurfaceMaps > 0u);
+                AccumulatedGpuMs += SurfRes.SurfaceElapsedMs;
+                ActiveBackend     = SurfRes.ExecutedBackend;
+
+                if (!CancelRequested && WantVolumeThisBake && !VolumeDoneThisBake)
+                {
+                    GeometricRaster::Baking::BakeCompletionSummary VolSummary {};
+                    if (GpuStorage->SdfBaker.BeginVolumeSdfDispatch(
+                            GpuStorage->Baker.InspectAccel(), GpuStorage->Baker.InspectActiveStudy(),
+                            ActiveVolumeSpec, VolSummary, InFlightCommand, InFlightTick))
+                    {
+                        PipelinePhase  = BakePipelinePhase::VolumeDispatchWait;
+                        ProgressStatus = "Tracing 3D volume SDF...";
+                        return;
+                    }
+                }
+                FinishActiveBake(CancelRequested, TotalMs);
+                return;
+            }
+
+            if (CancelRequested)
+            {
+                ActiveSurfaceChannel = GeometricRaster::Baking::SurfaceTargetCount;
+                return;
+            }
+
+            // Submit at most one channel copy per frame slice; completion handled at frame top on timeline reach
+            if (!GpuStorage->Baker.BeginSurfaceChannelReadback(ActiveSurfaceChannel, InFlightCommand, InFlightTick))
+            {
+                ActiveSurfaceChannel = GeometricRaster::Baking::SurfaceTargetCount;
+            }
+            return;
+        }
+        case BakePipelinePhase::VolumeDispatchWait:
+        {
+            if (CancelRequested)
+            {
+                FinishActiveBake(true, TotalMs);
+                return;
+            }
+            GeometricRaster::Baking::BakeCompletionSummary VolRes {};
+            GpuStorage->SdfBaker.CompleteVolumeSdfReadback(VolRes);
+            VolumeSdfBaked = true;
+            VolumeDoneThisBake = true;
+            BakedReadyTargets[static_cast<std::size_t>(BakerTargetId::VolumeSdf)] = true;
+            ++BakeCompletionRevision;
+            FinishActiveBake(false, TotalMs);
+            return;
+        }
+        case BakePipelinePhase::Idle:
+        default:
+            BakingActive = false;
+            return;
+    }
+}
+
+bool BakingWorkspaceSession::RunBakeToCompletion(uint32_t MaxIterations) noexcept
+{
+    if (!BakingActive)
+    {
+        ExecuteBakeSimulation();
+    }
+    uint32_t Iter = 0u;
+    while (BakingActive && Iter < MaxIterations)
+    {
+        AdvanceBakeFrame();
+        if (BakingActive)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        ++Iter;
+    }
+    if (BakingActive && GpuStorage && GpuStorage->ActiveDevice)
+    {
+        vkQueueWaitIdle(GpuStorage->ActiveDevice->AccessQueue());
+        AdvanceBakeFrame();
+    }
+    return !BakingActive;
+}
+
+void BakingWorkspaceSession::ApplyToolDeckDebugView(uint32_t ViewOrdinal) noexcept
+{
+    ActiveDebugViewOrdinal = std::min(ViewOrdinal, 5u);
+    switch (ActiveDebugViewOrdinal)
+    {
+        case 0u: break; // Final shaded
+        case 1u: break; // Clay
+        case 2u: break; // Low wire
+        case 3u: ShowCageOverlay = true; break;
+        case 4u:
+            if (SurfaceBaked)
+            {
+                if (QueryTargetReady(BakerTargetId::BentNormal))      InspectTarget(BakerTargetId::BentNormal);
+                else if (QueryTargetReady(BakerTargetId::AmbientOcclusion)) InspectTarget(BakerTargetId::AmbientOcclusion);
+            }
+            break;
+        case 5u: break; // Error heat
+        default: break;
+    }
+}
+
+void BakingWorkspaceSession::AutoFitCageOffsets() noexcept
+{
+    if (BakingActive) return;
+    (void)EnsureGpuEngineReady();
+    float Diag = 4.0f;
+    if (GpuStorage && GpuStorage->Baker.Ready() && GpuStorage->Baker.QueryStudyUploaded())
+    {
+        Diag = GpuStorage->Baker.InspectActiveStudy().BoundsDiagMeters;
+    }
+    const float Offset = std::clamp(Diag * 0.035f, 0.01f, 0.60f);
+    FrontCageOffsetMeters = Offset;
+    RearCageOffsetMeters  = Offset;
+    ShowCageOverlay       = true;
+    ProgressStatus        = "Cage fitted to study bounds";
+}
+
+void BakingWorkspaceSession::CycleRayDistance() noexcept
+{
+    static constexpr float Steps[4] = { 0.15f, 0.45f, 1.0f, 2.5f };
+    float Next = Steps[0];
+    for (uint32_t I = 0u; I < 4u; ++I)
+    {
+        if (std::abs(AoMaxRayDistanceMeters - Steps[I]) < 1.0e-3f)
+        {
+            Next = Steps[(I + 1u) % 4u];
+            break;
+        }
+    }
+    AoMaxRayDistanceMeters = Next;
+    char Buf[64] {};
+    std::snprintf(Buf, sizeof(Buf), "AO ray distance %.2f m", Next);
+    ProgressStatus = Buf;
+}
+
+void BakingWorkspaceSession::CycleEdgePadding() noexcept
+{
+    static constexpr int32_t Steps[4] = { 2, 6, 12, 24 };
+    int32_t Next = Steps[0];
+    for (uint32_t I = 0u; I < 4u; ++I)
+    {
+        if (UvEdgePaddingPx == Steps[I])
+        {
+            Next = Steps[(I + 1u) % 4u];
+            break;
+        }
+    }
+    UvEdgePaddingPx = Next;
+    char Buf[64] {};
+    std::snprintf(Buf, sizeof(Buf), "UV edge padding %d px", UvEdgePaddingPx);
+    ProgressStatus = Buf;
+}
+
+std::array<uint32_t, 64u> BakingWorkspaceSession::ComputeInspectedLuminanceHistogram() const
+{
+    std::array<uint32_t, 64u> Bins {};
+    const uint8_t* Pixels = nullptr;
+    uint32_t W = 0u, H = 0u;
+    if (BakingActive || !QueryInspectedPlanarRgba8(Pixels, W, H) || Pixels == nullptr)
+    {
+        return Bins;
+    }
+    const std::size_t TexelCount = static_cast<std::size_t>(W) * H;
+    for (std::size_t I = 0u; I < TexelCount; ++I)
+    {
+        const uint8_t* P = Pixels + I * 4u;
+        if (P[3] < 16u) continue;
+        const uint32_t Lum = (54u * P[0] + 183u * P[1] + 19u * P[2]) >> 8u;
+        Bins[std::min(63u, Lum >> 2u)] += 1u;
+    }
+    return Bins;
 }
 
 void BakingWorkspaceSession::RefreshSdfSectionOnGpu() noexcept
@@ -538,6 +851,7 @@ void BakingWorkspaceSession::RefreshSdfSectionOnGpu() noexcept
 
 void BakingWorkspaceSession::SendBakedTargetsToPaint() noexcept
 {
+    if (BakingActive) return;
     if (!SurfaceBaked || !GpuStorage || !GpuStorage->Baker.Ready())
     {
         return;
@@ -558,6 +872,10 @@ bool BakingWorkspaceSession::RenderSpatialViewportRgba8(
     uint32_t              HeightPx,
     std::vector<uint8_t>& OutRgbaPixels)
 {
+    if (BakingActive)
+    {
+        return false;
+    }
     if (!EnsureGpuEngineReady())
     {
         return false;
@@ -570,6 +888,7 @@ bool BakingWorkspaceSession::RenderSpatialViewportRgba8(
     ViewSpec.ShowHighWireOverlay   = ShowHighWireOverlay;
     ViewSpec.ShowCageOverlay       = ShowCageOverlay;
     ViewSpec.FrontCageMeters       = FrontCageOffsetMeters;
+    ViewSpec.PreviewDebugMode      = ActiveDebugViewOrdinal;
     ViewSpec.Camera.TargetPivot    = { CameraPivotX, CameraPivotY, CameraPivotZ };
     ViewSpec.Camera.YawRadians     = CameraYawRadians;
     ViewSpec.Camera.PitchRadians   = CameraPitchRadians;
@@ -593,6 +912,10 @@ bool BakingWorkspaceSession::QueryInspectedPlanarRgba8(
     OutPixels   = nullptr;
     OutWidthPx  = 0u;
     OutHeightPx = 0u;
+    if (BakingActive)
+    {
+        return false;
+    }
     if (!GpuStorage || !GpuStorage->Baker.Ready())
     {
         return false;
@@ -629,6 +952,11 @@ bool BakingWorkspaceSession::LoadCustomStudyAsset(
     bool                         ImportAsHighPoly,
     std::string*                 OutDiagnostic)
 {
+    if (BakingActive)
+    {
+        RequestBakeCancel();
+        (void)RunBakeToCompletion();
+    }
     if (!GpuStorage)
     {
         GpuStorage = std::make_unique<BakingGpuEngineStorage>();
@@ -684,6 +1012,7 @@ bool BakingWorkspaceSession::LoadCustomStudyAsset(
 
 bool BakingWorkspaceSession::ExportInspectedTargetPng(const std::filesystem::path& ExplicitOutputPath)
 {
+    if (BakingActive) return false;
     if (!GpuStorage || !GpuStorage->Baker.Ready())
     {
         ProgressStatus = "Bake before exporting PNG";
@@ -721,6 +1050,7 @@ bool BakingWorkspaceSession::ExportInspectedTargetPng(const std::filesystem::pat
 
 bool BakingWorkspaceSession::ExportVolumeSdfFvol(const std::filesystem::path& ExplicitOutputPath)
 {
+    if (BakingActive) return false;
     if (!VolumeSdfBaked || !GpuStorage || !GpuStorage->Baker.Ready())
     {
         ProgressStatus = "Bake Volume SDF first";
