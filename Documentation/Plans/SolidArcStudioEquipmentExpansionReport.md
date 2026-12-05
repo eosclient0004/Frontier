@@ -106,4 +106,19 @@ cmake --build Build/Editor --target FrontierShaders SolidArcProductionEquipmentV
 ./Build/Editor/SolidArcProductionEquipmentValidation
 ```
 
-Runtime executes against the bundled SwiftShader Vulkan ICD (`ExternalPackages/VulkanCompute/SwiftShader/`), so the full `16 / 16` suite plus PNG proofs reproduce headlessly without a physical GPU. Scene placement of the four new documents in `Projects/AutoSpace/` lobbies remains open (loader is filename-generic; lobby row counts in `AutoSpaceStudioValidation` would be updated alongside).
+Runtime executes against the bundled SwiftShader Vulkan ICD (`ExternalPackages/VulkanCompute/SwiftShader/`), so the full `16 / 16` suite plus PNG proofs reproduce headlessly without a physical GPU.
+
+---
+
+## 🎬 7. Scene Placement (Studio Lobby 1)
+
+All four new documents are placed in `Projects/AutoSpace/Source/Levels/Lobby1CycloramaLevel.cpp` through the filename-generic `ConstructSolidArcEquipmentSurface` loader:
+
+| Placement | Outliner Path | Pose |
+| :--- | :--- | :--- |
+| `EllipsoidalSpot` on `WheeledLightStand` | `Lights / Ellipsoidal Profile Stand → Ellipsoidal Profile Spot Fixture` | `(−5.85, 0, 2.95) m`, articulated `ZOptic = 0.42 m` aimed at the hero coupe |
+| `RectangularSoftbox` on `WheeledLightStand` | `Lights / Soft Box Stand → Rectangular Soft Box Fixture` | `(5.85, 0, 0.90) m`, articulated `ZOptic = 0.47 m` aimed at the hero coupe |
+| `CenturyStand` | `Studio Props & Crew / 40 in Century C-Stand` | `(−6.30, 0, 4.55) m`, yaw `−35°`, Hollywood arm deployed |
+| `PtzBroadcastCamera` | `Camera Rigs / PTZ Broadcast Camera` | `(0, 0, 6.35) m`, yaw/pitch articulated at the hero coupe |
+
+`AutoSpaceStudioValidation` asserts the Editor Outliner row count and re-renders both proof angles; the expectation moved `53 → 59` rows (exactly `+6` entities: `2` stands, `2` fixtures, `1` C-stand, `1` PTZ) and the suite passes **`36 / 36`** checks (`Passed=36 Failed=0`) with Lobby 1 Hero34/CrewBTS visual metrics valid and Lobbies 2–4 untouched at `43` rows.
