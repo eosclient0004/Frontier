@@ -8,6 +8,7 @@
 //------------------------------------------------------------------------------------------------------------------------
 
 #include "Engine/Workspaces/Material/MaterialViewportHost.h"
+#include "Engine/Components/Panes/ToolDeckViewportFrame.h"
 
 #include "Engine/Components/Controls/ControlAppearance.h"
 #include "Engine/Workspaces/Texturing/TexturingPaneAppearance.h"
@@ -122,11 +123,15 @@ void MaterialViewportHost::UploadPreviewTexture(
 
 void MaterialViewportHost::PresentImGuiPane(double DeltaSeconds, float ScaleFactor)
 {
-    const float  SafeScale = std::max(0.25f, ScaleFactor);
+    const float SafeScale = std::max(0.25f, ScaleFactor);
+    if (SharedChromeActive)
+    {
+        ImGui::Dummy(ImVec2(0.0f, ToolDeckViewportFrame::ShellHeightPx * SafeScale));
+    }
     const ImVec2 WinPos    = ImGui::GetWindowPos();
     const ImVec2 WinSize   = ImGui::GetWindowSize();
     const ImVec2 CursorPos = ImGui::GetCursorScreenPos();
-    const float  TopY      = CursorPos.y - ImGui::GetStyle().WindowPadding.y;
+    const float  TopY      = SharedChromeActive ? CursorPos.y : (CursorPos.y - ImGui::GetStyle().WindowPadding.y);
     const float  PaneH     = std::max(1.0f, (WinPos.y + WinSize.y) - TopY);
 
     ImGui::InvisibleButton(
@@ -160,14 +165,17 @@ void MaterialViewportHost::Render(
     const TexturingThemeColors Theme   = QueryTexturingThemeColors();
     const Point2D              Cursor  { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
     const bool                 Pressed = Input.PrimaryPointer.Pressed;
-    const bool                 Overlay = QueryAnyDropdownOpen();
+    const bool                 Overlay = QueryAnyDropdownOpen() || (ExternalOverlayQuery && ExternalOverlayQuery());
     ControlPointer             Ptr     = Input.PrimaryPointer;
 
     // 1. Clean monochrome studio backdrop matching Pattern & Baking Workspaces
     Surface.FillRectangle(Bounds, Theme.PaneBackground, 0.0f);
 
-    // 2. Top Viewport Toolbar (exact match to 09-BakingWorkspaceMain.png & 05-PatternWorkspaceMain.png)
     constexpr float ToolbarH = 44.0f;
+    auto& ActiveRecipe = Session->AccessActiveRecipe();
+    if (!SharedChromeActive)
+    {
+    // 2. Top Viewport Toolbar (exact match to 09-BakingWorkspaceMain.png & 05-PatternWorkspaceMain.png)
     const Rectangle2D ToolbarRect { Bounds.X, Bounds.Y, Bounds.Width, ToolbarH };
     Surface.FillRectangle(ToolbarRect, Theme.SectionSurface, 0.0f);
     Surface.StrokeLine({ ToolbarRect.X, ToolbarRect.Bottom() }, { ToolbarRect.Right(), ToolbarRect.Bottom() }, Theme.BorderSubtle, 1.0f);
@@ -321,9 +329,12 @@ void MaterialViewportHost::Render(
             BackendLabel);
     }
 
+    }
+
     // 3. Visible 3D Viewport Canvas (automatically lifts above open ContentBrowser bottom shelf!)
-    const float CanvasTop    = ToolbarRect.Bottom();
-    const float EffectiveOcc = std::clamp(BottomOcclusionPx, 0.0f, std::max(0.0f, Bounds.Height - ToolbarH - 180.0f));
+    const float EffectiveToolbarH = SharedChromeActive ? 0.0f : ToolbarH;
+    const float CanvasTop    = Bounds.Y + EffectiveToolbarH;
+    const float EffectiveOcc = std::clamp(BottomOcclusionPx, 0.0f, std::max(0.0f, Bounds.Height - EffectiveToolbarH - 180.0f));
     const float CanvasHeight = std::max(140.0f, Bounds.Bottom() - CanvasTop - EffectiveOcc);
     const Rectangle2D CanvasRect { Bounds.X, CanvasTop, Bounds.Width, CanvasHeight };
     LastCanvasBounds = CanvasRect;
@@ -356,7 +367,8 @@ void MaterialViewportHost::Render(
                 4.80f);
             Session->DirtyPreviewRequested = true;
         }
-        if (ImGui::GetCurrentContext() != nullptr && ImGui::IsKeyPressed(ImGuiKey_Space, false))
+        if (ImGui::GetCurrentContext() != nullptr && ImGui::IsKeyPressed(ImGuiKey_Space, false) &&
+            (!ShortcutConsumedQuery || !ShortcutConsumedQuery()))
         {
             Session->PlaybackRunning = !Session->PlaybackRunning;
         }

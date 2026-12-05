@@ -19,6 +19,8 @@
 #include <cstdint>
 #include <vector>
 
+#include <functional>
+
 namespace Frontier::Workspaces
 {
 
@@ -39,6 +41,10 @@ public:
     void AttachRenderer(MaterialPreviewRenderer* TargetRenderer) noexcept;
     void AssignBottomOcclusionHeight(float OcclusionLogicalPx) noexcept;
     void InvalidatePreviewCache() noexcept;
+
+    void EnableSharedChrome(bool Enable) noexcept { SharedChromeActive = Enable; if (Enable) CloseDropdowns(); }
+    void ConfigureExternalOverlayQuery(std::function<bool()> Query) { ExternalOverlayQuery = std::move(Query); }
+    void ConfigureShortcutConsumedQuery(std::function<bool()> Query) { ShortcutConsumedQuery = std::move(Query); }
 
     void PresentImGuiPane(double DeltaSeconds, float ScaleFactor = 1.0f);
 
@@ -79,6 +85,9 @@ private:
     Rectangle2D               LightingAnchor       {};
     float                     SheetScrollY         = 0.0f;
 
+    bool                      SharedChromeActive = false;
+    std::function<bool()>     ExternalOverlayQuery {};
+    std::function<bool()>     ShortcutConsumedQuery {};
     bool                      OrbitDragging    = false;
     float                     DragAnchorX      = 0.0f;
     float                     DragAnchorY      = 0.0f;

@@ -1196,7 +1196,21 @@ int LaunchDesktopWorkspace(
             MaterialBrowserPtr->AccessPanel().ConfigureShelfExtent(
                 InitialOptions.OpenContentBrowser ? ContentShelfExtent::SplitHalf : ContentShelfExtent::Closed,
                 true);
+            MaterialHostPtr->ConfigureRepositoryRoot(RepositoryRootPath);
             MaterialHostPtr->RegisterDockPanes(*MaterialDockPtr);
+            MaterialHostPtr->ConfigureToolDeckWorkspaceSwitchSink(
+                [&](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+                {
+                    if (Surface != ToolDeckHostSurface::None)
+                    {
+                        PendingToolDeckHostSwitch = ToolDeckHostSwitchRequest{ Surface, Workspace.Key, {} };
+                    }
+                });
+            MaterialHostPtr->ConfigureProjectReturnSink(
+                [&]()
+                {
+                    PendingProjectBrowserReturn = true;
+                });
             MaterialHostReady = true;
         }
         return true;
@@ -1690,7 +1704,8 @@ int LaunchDesktopWorkspace(
             CurrentSurface == ActiveHostSurface::TexturePaintWorkspaceSurface ||
             CurrentSurface == ActiveHostSurface::BakingWorkspaceSurface ||
             CurrentSurface == ActiveHostSurface::PatternWorkspaceSurface ||
-            CurrentSurface == ActiveHostSurface::StampWorkspaceSurface)
+            CurrentSurface == ActiveHostSurface::StampWorkspaceSurface ||
+            CurrentSurface == ActiveHostSurface::MaterialWorkspaceSurface)
         {
             return 0.0f;
         }
@@ -1815,6 +1830,9 @@ int LaunchDesktopWorkspace(
                   TexturePaintHostPtr->InspectToolDeckFrame().QueryAnimating()) ||
                  (CurrentSurface == ActiveHostSurface::UvWorkspaceSurface && UVHostPtr &&
                   UVHostPtr->InspectToolDeckFrame().QueryAnimating()) ||
+                 (CurrentSurface == ActiveHostSurface::MaterialWorkspaceSurface && MaterialHostPtr &&
+                  (MaterialHostPtr->InspectSession().PlaybackRunning ||
+                   MaterialHostPtr->InspectToolDeckFrame().QueryAnimating())) ||
                  ((CurrentSurface == ActiveHostSurface::PatternWorkspaceSurface ||
                    CurrentSurface == ActiveHostSurface::StampWorkspaceSurface) &&
                   ((CurrentSurface == ActiveHostSurface::PatternWorkspaceSurface && PatternHostPtr &&
@@ -2313,6 +2331,14 @@ int LaunchDesktopWorkspace(
                     Dt,
                     StandaloneControlCentre.QueryOpen());
             }
+            else if (CurrentSurface == ActiveHostSurface::MaterialWorkspaceSurface && MaterialHostPtr)
+            {
+                (void)MaterialHostPtr->PresentSharedCentreShell(
+                    ActiveDock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }),
+                    HostUiScale,
+                    Dt,
+                    StandaloneControlCentre.QueryOpen());
+            }
             else if (CurrentSurface == ActiveHostSurface::StampWorkspaceSurface && StampHostPtr)
             {
                 (void)StampHostPtr->PresentSharedCentreShell(
@@ -2495,6 +2521,7 @@ int LaunchDesktopWorkspace(
     if (MaterialHostReady && MaterialDockPtr && MaterialHostPtr)
     {
         MaterialDockPtr->Finalize();
+        MaterialHostPtr->EnableSharedChromeForViewports(false);
         MaterialHostPtr->AccessPreviewRenderer().TeardownVulkanPreview();
     }
     if (SketcherHostReady && SketcherHostPtr && SketcherDockPtr)

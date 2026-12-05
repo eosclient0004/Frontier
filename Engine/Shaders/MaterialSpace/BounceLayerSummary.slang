@@ -86,3 +86,4 @@ void BounceSummaryComputeEntry(uint3 DispatchThreadID : SV_DispatchThreadID)
     float3 Radiance               = EvaluateBounceSlabSurface(Summary, Req.Normal, Req.OutgoingDir, Req.LightDir, float3(1.0));
     EvaluatedRadiance[DispatchThreadID.x] = float4(Radiance, Summary.MeanHemisphericalReflectance);
 }
+

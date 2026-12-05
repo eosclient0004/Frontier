@@ -594,7 +594,54 @@ PreviewRenderResult MaterialPreviewRenderer::RenderPreviewCpuReference(
                 DirectSum.G + EnvRefl.G * EnvFres.G * SpecAtt + EnvDiff.G * Sample.Material.Diffuse.BaseColor.G * (1.0f - Metal) * 0.55f + EnvCoat.G + Sample.IncandescentRadiance.G,
                 DirectSum.B + EnvRefl.B * EnvFres.B * SpecAtt + EnvDiff.B * Sample.Material.Diffuse.BaseColor.B * (1.0f - Metal) * 0.55f + EnvCoat.B + Sample.IncandescentRadiance.B
             };
-            (void)RenderMode;
+            if (RenderMode != PreviewRenderMode::DirectStudioOpenPbr)
+            {
+                Mathematics::LinearRGB Isolated = FinalRgb;
+                switch (RenderMode)
+                {
+                    case PreviewRenderMode::IsolateAlbedo:
+                        Isolated = Sample.Material.Diffuse.BaseColor;
+                        break;
+                    case PreviewRenderMode::IsolateRoughness:
+                        Isolated = { Sample.Material.Specular.Roughness, Sample.Material.Specular.Roughness, Sample.Material.Specular.Roughness };
+                        break;
+                    case PreviewRenderMode::IsolateMetallic:
+                        Isolated = { Metal, Metal, Metal };
+                        break;
+                    case PreviewRenderMode::IsolateNormals:
+                    {
+                        auto NormByte = [](float C) -> uint8_t
+                        {
+                            return static_cast<uint8_t>(std::clamp(std::lround(std::clamp(C * 0.5f + 0.5f, 0.0f, 1.0f) * 255.0f), 0l, 255l));
+                        };
+                        Result.DisplayRgba8[PixelOffset + 0u] = NormByte(ShadeN.X);
+                        Result.DisplayRgba8[PixelOffset + 1u] = NormByte(ShadeN.Y);
+                        Result.DisplayRgba8[PixelOffset + 2u] = NormByte(ShadeN.Z);
+                        Result.DisplayRgba8[PixelOffset + 3u] = 255u;
+                        continue;
+                    }
+                    case PreviewRenderMode::IsolateEmission:
+                        Isolated = Sample.IncandescentRadiance;
+                        break;
+                    case PreviewRenderMode::IsolateOpacity:
+                        Isolated = { Sample.SurfaceOpacity, Sample.SurfaceOpacity, Sample.SurfaceOpacity };
+                        break;
+                    case PreviewRenderMode::UvChecker:
+                    {
+                        const float UvU = SphU * 48.0f;
+                        const float UvV = SphV * 24.0f;
+                        const float Par = std::fmod(std::floor(UvU) + std::floor(UvV), 2.0f);
+                        const float Tone = (std::fabs(Par) < 0.5f) ? 0.08f : 0.78f;
+                        const float Lum  = FinalRgb.R * 0.2126f + FinalRgb.G * 0.7152f + FinalRgb.B * 0.0722f;
+                        const float Scaled = Tone * (0.55f + 0.65f * Lum);
+                        Isolated = { Scaled, Scaled, Scaled };
+                        break;
+                    }
+                    default:
+                        break;
+                }
+                FinalRgb = Isolated;
+            }
 
             const auto BehindRgb = HitPedestal ? PedestalRgb : Backdrop;
             if (Recipe.PresetIdentity == MaterialSpace::Dynamic::DynamicPresetIdentity::HexagonalEnergyBarrier)

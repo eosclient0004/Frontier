@@ -44,7 +44,6 @@ public float Fbm2Gpu(float2 P)
     float  Sum = 0.0;
     float  Amp = 0.5;
     float2 Cur = P;
-    [unroll]
     for (int Oct = 0; Oct < 4; ++Oct)
     {
         Sum += Amp * LatticeNoise2Gpu(Cur);
@@ -62,11 +61,9 @@ public VoronoiEdgeGpuSample EvaluateVoronoiEdgeGpu(float2 P)
     float  SecondDist = 8.0;
     float  BestId     = 0.0;
 
-    [unroll]
     for (int DY = -1; DY <= 1; ++DY)
     {
-        [unroll]
-        for (int DX = -1; DX <= 1; ++DX)
+            for (int DX = -1; DX <= 1; ++DX)
         {
             float2 G = I + float2(float(DX), float(DY));
             float2 O = float2(0.14 + 0.72 * Hash21Gpu(G), 0.14 + 0.72 * Hash21Gpu(G + float2(19.7, 41.3)));

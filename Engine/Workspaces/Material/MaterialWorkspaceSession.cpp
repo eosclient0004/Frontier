@@ -10,6 +10,9 @@
 #include "Engine/Workspaces/Material/MaterialWorkspaceSession.h"
 
 #include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <iterator>
 
 namespace Frontier::Workspaces
 {
@@ -194,4 +197,158 @@ void MaterialWorkspaceSession::RequestChannelSnapshotBake() noexcept
     StatusMessage = "Baked static OpenPBR channel snapshots (Albedo / Roughness / Normal / Glow)";
 }
 
+
+//------------------------------------------------------------------------------------------------------------------------
+//                                               M6 TOOLDECK MUTATORS
+//------------------------------------------------------------------------------------------------------------------------
+
+const std::array<const char*, 8u>& MaterialWorkspaceSession::InspectRenderModeLabels() noexcept
+{
+    static const std::array<const char*, 8u> Labels {{
+        "Final (OpenPBR)", "Albedo", "Roughness", "Metallic", "Normals", "Glow", "Opacity", "UV checker"
+    }};
+    return Labels;
+}
+
+void MaterialWorkspaceSession::OpenPresetInNewTab()
+{
+    const auto& Active = InspectActiveRecipe();
+    DocumentTabs.push_back({ Active.DisplayTitle, Active, 0u });
+    ActiveTabIndex = DocumentTabs.size() - 1u;
+    StatusMessage = "Opened preset in new material tab";
+    DirtyPreviewRequested = true;
+}
+
+void MaterialWorkspaceSession::CloseActiveTab() noexcept
+{
+    if (DocumentTabs.size() <= 1u)
+    {
+        return;
+    }
+    DocumentTabs.erase(DocumentTabs.begin() + static_cast<std::ptrdiff_t>(ActiveTabIndex));
+    ActiveTabIndex = std::min(ActiveTabIndex, DocumentTabs.size() - 1u);
+    StatusMessage = "Closed material tab";
+    DirtyPreviewRequested = true;
+}
+
+void MaterialWorkspaceSession::SelectNextTab() noexcept
+{
+    if (DocumentTabs.empty())
+    {
+        return;
+    }
+    ActiveTabIndex = (ActiveTabIndex + 1u) % DocumentTabs.size();
+    StatusMessage = "Active material: " + DocumentTabs[ActiveTabIndex].TabTitle;
+    DirtyPreviewRequested = true;
+}
+
+void MaterialWorkspaceSession::DuplicateActiveTab()
+{
+    auto CopyTab = DocumentTabs[ActiveTabIndex];
+    CopyTab.TabTitle += " (Copy)";
+    CopyTab.Recipe.DisplayTitle = CopyTab.TabTitle;
+    CopyTab.Recipe.RecipeId += "-copy";
+    DocumentTabs.insert(DocumentTabs.begin() + static_cast<std::ptrdiff_t>(ActiveTabIndex + 1u), std::move(CopyTab));
+    ++ActiveTabIndex;
+    StatusMessage = "Duplicated material recipe into new tab";
+    DirtyPreviewRequested = true;
+}
+
+void MaterialWorkspaceSession::ResetActivePreset()
+{
+    if (SelectPresetIdentifier(InspectActiveRecipe().RecipeId))
+    {
+        return;
+    }
+    SelectPresetIdentity(InspectActiveRecipe().PresetIdentity);
+}
+
+void MaterialWorkspaceSession::SelectNextPreset()
+{
+    if (PresetRepository.empty())
+    {
+        return;
+    }
+    const std::string_view ActiveId = InspectActiveRecipe().RecipeId;
+    std::size_t Found = 0u;
+    for (std::size_t Idx = 0u; Idx < PresetRepository.size(); ++Idx)
+    {
+        if (PresetRepository[Idx].RecipeId == ActiveId)
+        {
+            Found = (Idx + 1u) % PresetRepository.size();
+            break;
+        }
+    }
+    (void)SelectPresetIdentifier(PresetRepository[Found].RecipeId);
+}
+
+void MaterialWorkspaceSession::StepTransitionProgress(float DeltaProgress) noexcept
+{
+    auto& Recipe = AccessActiveRecipe();
+    Recipe.Parameters.PrimaryDriverOrdinal =
+        static_cast<uint32_t>(MaterialSpace::Dynamic::ParameterDriverMode::ExternalTimeline);
+    Recipe.Parameters.TransitionProgress = std::clamp(Recipe.Parameters.TransitionProgress + DeltaProgress, 0.0f, 1.0f);
+    AdvanceSimulationClock(0.0);
+    StatusMessage = "Transition progress " + std::to_string(static_cast<int>(std::lround(Recipe.Parameters.TransitionProgress * 100.0f))) + "%";
+    DirtyPreviewRequested = true;
+}
+
+bool MaterialWorkspaceSession::SaveActiveRecipeToFile(
+    const std::filesystem::path& TargetPath,
+    std::string*                 OptionalDiagnostic)
+{
+    std::error_code Ec {};
+    if (!TargetPath.parent_path().empty())
+    {
+        std::filesystem::create_directories(TargetPath.parent_path(), Ec);
+    }
+    const std::string Text = MaterialSpace::Dynamic::SerializeDynamicMaterialRecipe(InspectActiveRecipe());
+    std::ofstream Out(TargetPath, std::ios::binary | std::ios::trunc);
+    if (!Out.is_open())
+    {
+        if (OptionalDiagnostic != nullptr) *OptionalDiagnostic = "Unable to open recipe target for writing";
+        return false;
+    }
+    Out.write(Text.data(), static_cast<std::streamsize>(Text.size()));
+    Out.close();
+    if (!Out.good())
+    {
+        if (OptionalDiagnostic != nullptr) *OptionalDiagnostic = "Recipe write incomplete";
+        return false;
+    }
+    StatusMessage = "Saved recipe: " + TargetPath.filename().string();
+    if (OptionalDiagnostic != nullptr) OptionalDiagnostic->clear();
+    return true;
+}
+
+bool MaterialWorkspaceSession::LoadRecipeFromFile(
+    const std::filesystem::path& SourcePath,
+    std::string*                 OptionalDiagnostic)
+{
+    std::ifstream In(SourcePath, std::ios::binary);
+    if (!In.is_open())
+    {
+        if (OptionalDiagnostic != nullptr) *OptionalDiagnostic = "Saved recipe file not found";
+        return false;
+    }
+    const std::string Text((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
+    MaterialSpace::Dynamic::DynamicMaterialRecipe Loaded {};
+    if (!MaterialSpace::Dynamic::DeserializeDynamicMaterialRecipe(Text, Loaded))
+    {
+        if (OptionalDiagnostic != nullptr) *OptionalDiagnostic = "Recipe parse failed";
+        return false;
+    }
+    MaterialSpace::Dynamic::SynchronizeRecipeParameters(Loaded);
+    auto& Tab = DocumentTabs[ActiveTabIndex];
+    Tab.Recipe = std::move(Loaded);
+    Tab.TabTitle = Tab.Recipe.DisplayTitle;
+    Tab.SelectedLayerIndex = 0u;
+    LastCompiledSignatureHash = MaterialSpace::Dynamic::CompileMaterialLayerStack(Tab.Recipe).StructuralHash;
+    StatusMessage = "Loaded recipe: " + SourcePath.filename().string();
+    DirtyPreviewRequested = true;
+    if (OptionalDiagnostic != nullptr) OptionalDiagnostic->clear();
+    return true;
+}
+
 } // namespace Frontier::Workspaces
+

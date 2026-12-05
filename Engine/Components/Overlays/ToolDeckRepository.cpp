@@ -192,66 +192,72 @@ constexpr std::array<const char*, 6u> kDebug_1 = {{
 }};
 
 constexpr std::array<ToolDeckToolEntry, 4u> kTools_2_0 = {{
-    { "assign", "Assign", "Click objects to give them the material", "A", "MousePointerClick", ToolDeckToolMode::Tool, false },
-    { "pick", "Pick", "Pick a material from the scene", "I", "Pipette", ToolDeckToolMode::Tool, false },
-    { "assign-to-faces", "Assign to faces", "Give selected faces their own material", "", "Square", ToolDeckToolMode::Tool, false },
-    { "swap", "Swap", "Replace one material everywhere", "", "ArrowLeftRight", ToolDeckToolMode::Command, false },
+    { "open-tab", "Open tab", "Open the active preset in a new document tab", "T", "SquarePlus", ToolDeckToolMode::Command, false },
+    { "next-tab", "Next tab", "Switch to the next open material tab", "Tab", "ArrowRight", ToolDeckToolMode::Command, false },
+    { "close-tab", "Close tab", "Close the active material tab", "W", "X", ToolDeckToolMode::Command, false },
+    { "reset-preset", "Reset preset", "Reload the active preset from the library", "R", "RefreshCw", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckToolEntry, 6u> kTools_2_1 = {{
-    { "albedo", "Albedo", "Edit the albedo", "", "Droplet", ToolDeckToolMode::Tool, false },
-    { "roughness", "Roughness", "Edit roughness", "", "CircleDashed", ToolDeckToolMode::Tool, false },
-    { "metallic", "Metallic", "Edit metallic", "", "Gem", ToolDeckToolMode::Tool, false },
-    { "normals", "Normals", "Edit the normal detail", "", "Waves", ToolDeckToolMode::Tool, false },
-    { "glow", "Glow", "Edit the glow", "", "Sun", ToolDeckToolMode::Tool, false },
-    { "opacity", "Opacity", "Edit opacity", "", "Blend", ToolDeckToolMode::Tool, false },
+    { "albedo", "Albedo", "Isolate base albedo on the specimen", "", "Droplet", ToolDeckToolMode::Tool, false },
+    { "roughness", "Roughness", "Isolate surface roughness", "", "CircleDashed", ToolDeckToolMode::Tool, false },
+    { "metallic", "Metallic", "Isolate metalness weight", "", "Gem", ToolDeckToolMode::Tool, false },
+    { "normals", "Normals", "Isolate world-space shading normal", "", "Waves", ToolDeckToolMode::Tool, false },
+    { "glow", "Glow", "Isolate incandescent / plasma emission", "", "Sun", ToolDeckToolMode::Tool, false },
+    { "opacity", "Opacity", "Isolate surface opacity", "", "Blend", ToolDeckToolMode::Tool, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_2_2 = {{
-    { "add-layer", "Add layer", "Stack a new material layer", "", "Layers", ToolDeckToolMode::Command, false },
-    { "mask-layer", "Mask layer", "Mask the active layer", "", "SquareDashed", ToolDeckToolMode::Command, false },
-    { "blend", "Blend", "Pick how the layer blends", "", "Blend", ToolDeckToolMode::Tool, false },
-    { "group-layers", "Group layers", "Group the selected layers", "", "Folder", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_2_2 = {{
+    { "add-procedural", "Procedural layer", "Append a Voronoi procedural field layer", "", "Sparkles", ToolDeckToolMode::Command, false },
+    { "add-transition", "Transition layer", "Append a Finish A to B sweep layer", "", "Blend", ToolDeckToolMode::Command, false },
+    { "remove-layer", "Remove layer", "Remove the selected layer from the stack", "", "Trash2", ToolDeckToolMode::Command, false },
+    { "toggle-visible", "Layer visible", "Toggle visibility of the selected layer", "", "Eye", ToolDeckToolMode::Toggle, false },
+    { "toggle-solo", "Solo layer", "Solo the selected layer", "", "Pin", ToolDeckToolMode::Toggle, false },
+    { "recompile", "Recompile", "Recompile the dynamic layer stack signature", "", "RefreshCw", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckToolEntry, 4u> kTools_2_3 = {{
-    { "wiring-view", "Wiring view", "Show the material as wired blocks", "", "Network", ToolDeckToolMode::Toggle, false },
-    { "add-block", "Add block", "Add a block", "Tab", "SquarePlus", ToolDeckToolMode::Command, false },
-    { "reroute", "Reroute", "Click a wire to add a bend", "", "Spline", ToolDeckToolMode::Tool, false },
-    { "comment", "Comment", "Drag a comment box around nodes", "", "MessageSquare", ToolDeckToolMode::Tool, false },
+    { "playback", "Playback", "Run or pause the dynamic material clock", "K", "Play", ToolDeckToolMode::Toggle, false },
+    { "impact-pulse", "Impact pulse", "Trigger a geodesic impact ripple on the specimen", "J", "Zap", ToolDeckToolMode::Command, false },
+    { "step-transition", "Step transition", "Drive external transition sweep +10%", "N", "StepForward", ToolDeckToolMode::Command, false },
+    { "reset-clock", "Reset clock", "Rewind playback clock to zero", "", "RotateCcw", ToolDeckToolMode::Command, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 5u> kTools_2_4 = {{
-    { "sphere", "Sphere", "Preview on a sphere", "", "Circle", ToolDeckToolMode::Tool, false },
-    { "cube", "Cube", "Preview on a cube", "", "Box", ToolDeckToolMode::Tool, false },
-    { "plane", "Plane", "Preview on a plane", "", "Square", ToolDeckToolMode::Tool, false },
-    { "assigned", "Assigned", "Preview on the assigned surface", "", "Shapes", ToolDeckToolMode::Tool, false },
-    { "sky-light", "Sky light", "Light the preview with the sky", "", "Sunrise", ToolDeckToolMode::Toggle, false },
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_2_4 = {{
+    { "sphere", "Sphere", "Preview on calibrated shaderball pedestal", "", "Circle", ToolDeckToolMode::Tool, false },
+    { "cloth", "Cloth", "Preview on draped cloth wave sheet", "", "Waves", ToolDeckToolMode::Tool, false },
+    { "cube", "Cube", "Preview on beveled studio box", "", "Box", ToolDeckToolMode::Tool, false },
+    { "plane", "Plane", "Preview on flat turntable plane", "", "Square", ToolDeckToolMode::Tool, false },
+    { "fit-view", "Fit view", "Reset turntable orbit and distance", "F", "ScanSearch", ToolDeckToolMode::Command, false },
+    { "uv-checker", "UV checker", "Overlay procedural UV checker on specimen", "U", "LayoutGrid", ToolDeckToolMode::Toggle, false },
 }};
 
-constexpr std::array<ToolDeckToolEntry, 4u> kTools_2_5 = {{
-    { "browse", "Browse", "Open the material library", "", "Library", ToolDeckToolMode::Command, false },
-    { "save-preset", "Save preset", "Save the material as a preset", "", "Save", ToolDeckToolMode::Command, false },
-    { "duplicate", "Duplicate", "Duplicate the material", "", "Copy", ToolDeckToolMode::Command, false },
-    { "instance", "Instance", "Variant that follows the source material", "", "Link", ToolDeckToolMode::Command, false },
+constexpr std::array<ToolDeckToolEntry, 6u> kTools_2_5 = {{
+    { "browse", "Browse", "Open the material library browser", "", "Library", ToolDeckToolMode::Command, false },
+    { "next-preset", "Next preset", "Load the next preset in the dynamic repository", "I", "Repeat", ToolDeckToolMode::Command, false },
+    { "duplicate", "Duplicate", "Duplicate the active recipe into a new tab", "", "Copy", ToolDeckToolMode::Command, false },
+    { "save-preset", "Save preset", "Serialize active recipe to .fmaterial", "", "Save", ToolDeckToolMode::Command, false },
+    { "load-preset", "Reload saved", "Reload the last saved .fmaterial recipe", "", "Folder", ToolDeckToolMode::Command, false },
+    { "bake-channels", "Bake channels", "Bake static OpenPBR channel snapshots", "B", "Flame", ToolDeckToolMode::Command, false },
 }};
 
 constexpr std::array<ToolDeckGroupEntry, 6u> kGroups_2 = {{
-    { "assign", "Assign", 1, kTools_2_0 },
+    { "assign", "Tabs", 1, kTools_2_0 },
     { "channels", "Channels", 1, kTools_2_1 },
     { "layers", "Layers", 2, kTools_2_2 },
-    { "wiring", "Wiring", 3, kTools_2_3 },
+    { "dynamics", "Dynamics", 2, kTools_2_3 },
     { "preview", "Preview", 3, kTools_2_4 },
     { "library", "Library", 4, kTools_2_5 },
 }};
 
-constexpr std::array<const char*, 7u> kDebug_2 = {{
+constexpr std::array<const char*, 8u> kDebug_2 = {{
     "Final",
     "Albedo",
     "Roughness",
     "Metallic",
     "Normals",
     "Glow",
+    "Opacity",
     "UV checker",
 }};
 

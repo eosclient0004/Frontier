@@ -23,6 +23,32 @@ struct PreviewViewportUniform
 [[vk::binding(1, 0)]] ConstantBuffer<GpuDynamicParameterBlock>  MaterialParams;
 [[vk::binding(2, 0)]] RWStructuredBuffer<uint>                  OutputRgba8Pixels;
 
+float3 ResolvePreviewChannelIsolateGpu(
+    uint   Mode,
+    float2 SphUv,
+    float3 Albedo,
+    float  Roughness,
+    float  Metalness,
+    float3 ShadeN,
+    float3 GlowRad,
+    float  Opacity,
+    float3 LitFinal)
+{
+    if (Mode == 0u) return LitFinal;
+    if (Mode == 1u) return Albedo;
+    if (Mode == 2u) return float3(Roughness);
+    if (Mode == 3u) return float3(Metalness);
+    if (Mode == 4u) return ShadeN * 0.5 + 0.5;
+    if (Mode == 5u) return GlowRad;
+    if (Mode == 6u) return float3(Opacity);
+    // 7u: UV checker blended lightly with studio shading so relief stays legible
+    float2 Cell = floor(SphUv * float2(48.0, 24.0));
+    float  Par  = fmod(Cell.x + Cell.y, 2.0);
+    float  Tone = lerp(0.08, 0.78, Par);
+    float  Lum  = dot(LitFinal, float3(0.2126, 0.7152, 0.0722));
+    return float3(Tone) * (0.55 + 0.65 * Lum);
+}
+
 float EvaluatePresetHeightGpu(uint Preset, GpuDynamicParameterBlock P, float2 SphUv, float3 NormPos)
 {
     float T     = P.ClockSpeedProgressScale.x * P.ClockSpeedProgressScale.y;
@@ -441,5 +467,14 @@ void DynamicStudioPreviewCompute(uint3 DispatchThreadID : SV_DispatchThreadID)
             ShadeN, ViewV, PrimaryCol, SecondaryCol, WaterCrest, Ior);
     }
 
+    if (ViewportCfg.RenderMode == 4u)
+    {
+        float3 NByte = saturate(ShadeN * 0.5 + 0.5) * 255.0;
+        OutputRgba8Pixels[PixelIdx] = uint(round(NByte.x)) | (uint(round(NByte.y)) << 8u) | (uint(round(NByte.z)) << 16u) | 0xFF000000u;
+        return;
+    }
+    FinalRgb = ResolvePreviewChannelIsolateGpu(
+        ViewportCfg.RenderMode, SphUv, Albedo, Roughness, Metalness, ShadeN, GlowRad, Opacity, FinalRgb);
     OutputRgba8Pixels[PixelIdx] = PackAcesSrgb8Rgba(FinalRgb);
 }
+

@@ -319,3 +319,4 @@ void ComputeEntry(uint3 DispatchThreadID : SV_DispatchThreadID)
 
     EvalOutputs[DispatchThreadID.x] = float4(Bsdf, float(WaveMask & 0xFFFFu));
 }
+

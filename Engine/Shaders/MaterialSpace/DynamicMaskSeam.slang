@@ -42,7 +42,6 @@ public float2 EvaluateGeodesicImpactPulsesGpu(GpuDynamicParameterBlock Params, f
     float FlashSum  = 0.0;
     float4 Slots[4] = { Params.ImpactOriginsAge0, Params.ImpactOriginsAge1, Params.ImpactOriginsAge2, Params.ImpactOriginsAge3 };
 
-    [unroll]
     for (int I = 0; I < 4; ++I)
     {
         float Age = Slots[I].w;

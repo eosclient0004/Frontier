@@ -64,7 +64,6 @@ public float3 EvaluateDielectricTransmission(
 
     float3 DispIor = ComputeAbbeDispersedIor(RelativeIOR, AbbeNumber);
     float3 OutBtdf = float3(0.0);
-    [unroll]
     for (int Ch = 0; Ch < 3; ++Ch)
     {
         float EtaT   = DispIor[Ch];

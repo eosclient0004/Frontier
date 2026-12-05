@@ -11,6 +11,8 @@
 
 #include "Engine/MaterialSpace/Dynamic/DynamicMaterialCompiler.h"
 #include "Engine/MaterialSpace/Dynamic/DynamicMaterialRecipe.h"
+#include <array>
+#include <filesystem>
 #include "Engine/MaterialSpace/Dynamic/DynamicMaterialRepository.h"
 #include "Engine/Workspaces/Material/MaterialPreviewRenderer.h"
 
@@ -75,6 +77,18 @@ struct MaterialWorkspaceSession
     void TriggerViewportImpactPulse(Mathematics::Axis3D LocalHitDirection) noexcept;
     void AdvanceSimulationClock(double DeltaSeconds) noexcept;
     void RequestChannelSnapshotBake() noexcept;
+
+    // Shared ToolDeck mutators (M6) — real tab, preset, transition & recipe persistence operations
+    void OpenPresetInNewTab();
+    void CloseActiveTab() noexcept;
+    void SelectNextTab() noexcept;
+    void DuplicateActiveTab();
+    void ResetActivePreset();
+    void SelectNextPreset();
+    void StepTransitionProgress(float DeltaProgress) noexcept;
+    [[nodiscard]] bool SaveActiveRecipeToFile(const std::filesystem::path& TargetPath, std::string* OptionalDiagnostic = nullptr);
+    [[nodiscard]] bool LoadRecipeFromFile(const std::filesystem::path& SourcePath, std::string* OptionalDiagnostic = nullptr);
+    [[nodiscard]] static const std::array<const char*, 8u>& InspectRenderModeLabels() noexcept;
 };
 
 } // namespace Frontier::Workspaces

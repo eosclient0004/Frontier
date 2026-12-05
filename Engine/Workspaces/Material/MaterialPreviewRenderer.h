@@ -36,6 +36,13 @@ enum class PreviewSpecimenGeometry : uint8_t
 enum class PreviewRenderMode : uint8_t
 {
     DirectStudioOpenPbr = 0u, // [-] - Full 10-lobe OpenPBR + Studio Softboxes + IBL (NO GI)
+    IsolateAlbedo       = 1u, // [-] - Unlit linear base albedo channel isolate
+    IsolateRoughness    = 2u, // [-] - Greyscale perceptual roughness channel isolate
+    IsolateMetallic     = 3u, // [-] - Greyscale metalness weight channel isolate
+    IsolateNormals      = 4u, // [-] - World-space shading normal remapped [0,1]
+    IsolateEmission     = 5u, // [-] - Incandescent / plasma emission radiance isolate
+    IsolateOpacity      = 6u, // [-] - Greyscale surface opacity channel isolate
+    UvChecker           = 7u, // [-] - Procedural 2 cm UV checker diagnostic under studio lighting
 };
 
 //------------------------------------------------------------------------------------------------------------------------
