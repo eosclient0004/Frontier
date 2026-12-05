@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Frontier OS — Vehicle HMI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<div id="device" data-wallpaper="contour">
+  <canvas id="gpu-bg"></canvas>
+  <div id="wallpaper-fallback"></div>
+
+  <!-- HOME / LAUNCHER -->
+  <div id="home">
+    <div id="home-scroll">
+      <div id="widgets">
+        <div class="wcard w-clock" id="w-clock">
+          <div class="w-time" id="w-time">12:35</div>
+          <div class="w-date" id="w-date">Fri, September 10</div>
+          <div class="micro" id="w-sub">Frontier OS · Vehicle HMI</div>
+        </div>
+        <div class="wcard w-vehicle" id="w-vehicle" data-open="vehicle">
+          <div class="micro acc">Vehicle</div>
+          <div class="w-veh-row">
+            <div id="w-veh-car"></div>
+            <div class="w-veh-meta">
+              <div class="w-veh-name">TRAILHAWK EV-4</div>
+              <div class="w-veh-line" id="w-veh-press">254 kPa · 248 kPa</div>
+              <div class="w-veh-line" id="w-veh-lock">Locked</div>
+            </div>
+          </div>
+        </div>
+        <div class="wcard w-nav" id="w-nav" data-open="nav">
+          <div class="micro acc">Navigation</div>
+          <canvas id="w-nav-map" width="300" height="120"></canvas>
+          <div class="w-nav-line" id="w-nav-line">No route — tap to plan</div>
+        </div>
+        <div class="wcard w-game" id="w-game" data-open="gamecentre">
+          <div class="micro acc">Game Centre</div>
+          <div class="w-game-big" id="w-game-count">8 players in lobby</div>
+          <div class="w-game-line" id="w-game-line">Matchmaking · Sprint GP</div>
+          <div class="w-game-bar"><span id="w-game-fill"></span></div>
+        </div>
+      </div>
+      <div id="home-grid" class="app-grid"></div>
+      <div id="page-dots"><span class="on"></span><span></span><span></span></div>
+    </div>
+    <div id="dock">
+      <div id="dock-apps"></div>
+      <button id="drawer-btn" class="drawer-btn" aria-label="App drawer"></button>
+    </div>
+  </div>
+
+  <!-- APP WINDOWS -->
+  <div id="screen"></div>
+
+  <!-- APP DRAWER -->
+  <div id="drawer" class="overlay">
+    <div class="drawer-head">
+      <div class="drawer-title">All apps</div>
+      <div class="searchbox"><span data-icon="search"></span><input id="drawer-search" placeholder="Search apps"></div>
+      <button class="iconbtn" id="drawer-close" data-icon="x"></button>
+    </div>
+    <div id="drawer-grid" class="app-grid"></div>
+  </div>
+
+  <!-- RECENTS -->
+  <div id="recents" class="overlay">
+    <div class="overlay-head"><span>Recent apps</span><button class="textbtn" id="recents-clear">Close all</button></div>
+    <div id="recents-list"></div>
+  </div>
+
+  <!-- NOTIFICATION SHADE + QUICK SETTINGS -->
+  <div id="shade" class="overlay">
+    <div class="shade-panel">
+      <div class="overlay-head"><span id="shade-clock">12:35</span><button class="textbtn" id="shade-close">Close</button></div>
+      <div id="qs-grid"></div>
+      <div class="qs-bright"><span class="micro">Brightness</span><input type="range" id="qs-bright-range" min="35" max="100" value="100"></div>
+      <div class="overlay-head" style="margin-top:14px"><span>Notifications</span><button class="textbtn" id="notif-clear">Clear all</button></div>
+      <div id="notif-list"><div class="empty-note">No notifications</div></div>
+    </div>
+  </div>
+
+  <!-- LOCK SCREEN -->
+  <div id="lockscreen">
+    <div class="lock-time" id="lock-time">12:35</div>
+    <div class="lock-date" id="lock-date">Friday, September 10</div>
+    <div class="lock-notifs" id="lock-notifs"></div>
+    <div class="lock-hint" id="lock-hint">
+      <span class="lock-pill"></span>
+      <span>Swipe up or tap to unlock</span>
+    </div>
+    <button class="lock-unlock" id="lock-unlock-btn">Unlock</button>
+  </div>
+
+  <!-- BOOT -->
+  <div id="boot">
+    <div class="boot-logo">FRONTIER<span>OS</span></div>
+    <div class="boot-sub">VEHICLE HMI · WEBGPU KERNEL</div>
+    <div class="boot-bar"><span id="boot-fill"></span></div>
+    <div class="boot-note" id="boot-note">Initialising GPU compositor…</div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="ctx-menu"></div>
+  <div id="brightness-veil"></div>
+</div>
+
+<!-- STATUS BAR -->
+<div id="statusbar">
+  <div class="sb-left"><span id="sb-time">12:35</span><span class="sb-date" id="sb-date"></span></div>
+  <div class="sb-center micro" id="sb-mode">PARKED</div>
+  <div class="sb-right" id="sb-right"></div>
+</div>
+
+<!-- NAVIGATION BAR -->
+<div id="navbar">
+  <button class="navbtn" id="nav-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19" /></svg></button>
+  <button class="navbtn" id="nav-home" aria-label="Home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg><span class="gesture-pill"></span></button>
+  <button class="navbtn" id="nav-recents" aria-label="Recents"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="11" height="11" rx="1.5"/></svg></button>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
