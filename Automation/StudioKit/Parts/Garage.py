@@ -794,3 +794,170 @@ def BuildHighBayLight():
     #-- one fitting, one weld group
     Kit.Weld('HighBay.*')
     return Kit
+
+
+#------------------------------------------------------------------------------------------------------------------------
+#                                     RECTANGULAR CAROUSELS ROTATING ABOUT X
+#------------------------------------------------------------------------------------------------------------------------
+#    The round carousel above spins about Z. These two spin about a horizontal X axle instead, inside rectangular
+#    frames: the vertical chain carousel (carriers on front and back chain runs between top and bottom sprocket
+#    shafts, Vidir pattern) and the horizontal-axle rotor (four cradle arms on one shaft between portal frames).
+#    Tyres are the 205/55 R16 class scaled to 87% (Ø552 mm) so three fit a carrier/row.
+
+_TYRE_PROFILE = [(0.200, -0.085), (0.255, -0.100), (0.300, -0.096), (0.316, -0.060), (0.317, 0.000),
+                 (0.316, 0.060), (0.300, 0.096), (0.255, 0.100), (0.200, 0.085), (0.200, -0.085)]
+_RIM_PROFILE = [(0.0, 0.085), (0.150, 0.085), (0.185, 0.082), (0.201, 0.060), (0.201, -0.060),
+                (0.185, -0.080), (0.150, -0.055), (0.0, -0.055)]
+
+
+def _Wheel(Kit, Prefix, TF, S):
+    """📝 One tyre on its rim, face out along TF's Z: rubber, alloy rim, face plate, centre cap, five lug nuts."""
+    Kit.Revolve(Prefix, 'GripRubber', TF, Lathe([(R * S, A * S) for R, A in _TYRE_PROFILE]), 36)
+    Kit.Revolve(Prefix + '.Rim', 'SatinAluminium', TF, Lathe([(R * S, A * S) for R, A in _RIM_PROFILE]), 32)
+    Kit.Cylinder(Prefix + '.Face', 'MachinedAlloy', FrameAt(TF.Place((0.0, 0.0, 0.085 * S)), TF.ZAxis),
+                 0.165 * S, 0.008, Segments=32)
+    Kit.Cylinder(Prefix + '.Cap', 'AnodizedBlack', FrameAt(TF.Place((0.0, 0.0, 0.093 * S)), TF.ZAxis),
+                 0.028 * S, 0.006, Segments=20)
+    for Lug in range(5):
+        LA = Lug * 2.0 * math.pi / 5.0 + 0.3
+        Kit.Cylinder(Prefix + '.Lug%d' % Lug, 'BrushedSteel',
+                     FrameAt(TF.Place((0.055 * S * math.cos(LA), 0.055 * S * math.sin(LA), 0.090 * S)), TF.ZAxis),
+                     0.011 * S, 0.008, Segments=6)
+
+
+def BuildVerticalTyreCarousel():
+    Kit = Part(
+        'VerticalTyreCarousel',
+        'Vertical Chain Tyre Carousel',
+        'Rectangular portal frame · carriers on front and back chain runs about horizontal X shafts · cradle pipes',
+        'Vertical tyre carousel: three carriers per run, tyres upright in cradle pipes between sprocket shafts.')
+
+    S = 0.87
+    F = 'CarouselV.Frame.'
+    R = 'CarouselV.Rotor.'
+
+    #-- rectangular portal frame: corner posts, top/bottom rails, side mid rails, bearing beams
+    for Sx in (-1.0, 1.0):
+        for Sy in (-1.0, 1.0):
+            Tag = '%s%s' % ('L' if Sx < 0 else 'R', 'B' if Sy < 0 else 'F')
+            Kit.Block(F + 'Post' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, Sy * 0.550, 0.020)), 0.080, 0.080, 2.580, Round=0.004)
+            Kit.Block(F + 'Foot' + Tag, 'GripRubber', FrameAt((Sx * 1.100, Sy * 0.550, 0.0)), 0.150, 0.150, 0.020, Round=0.003)
+    for Sy in (-1.0, 1.0):
+        Tag = 'B' if Sy < 0 else 'F'
+        Kit.Block(F + 'TopRailX' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.550, 2.510)), 2.280, 0.070, 0.090, Round=0.003)
+        Kit.Block(F + 'BottomRailX' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.550, 0.100)), 2.280, 0.070, 0.090, Round=0.003)
+    for Sx in (-1.0, 1.0):
+        Tag = 'L' if Sx < 0 else 'R'
+        Kit.Block(F + 'TopRailY' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 2.510)), 0.070, 1.180, 0.090, Round=0.003)
+        Kit.Block(F + 'BottomRailY' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 0.100)), 0.070, 1.180, 0.090, Round=0.003)
+        Kit.Block(F + 'MidRailY' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 1.260)), 0.070, 1.180, 0.080, Round=0.003)
+        Kit.Block(F + 'BearingBeamLow' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 0.220)), 0.090, 1.180, 0.100, Round=0.003)
+        Kit.Block(F + 'BearingBeamHigh' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.100, 0.0, 2.360)), 0.090, 1.180, 0.100, Round=0.003)
+        for Zi, Z in enumerate((0.350, 2.300)):
+            Kit.Cylinder(F + 'Bearing%s%d' % (Tag, Zi), 'AnodizedBlack',
+                         FrameAt((Sx * 1.100 - 0.040, 0.0, Z), (1.0, 0.0, 0.0)), 0.080, 0.080, Inner=0.046, Segments=24)
+
+    #-- drive: gearbox and motor hung on the +x end of the top shaft, torque arm up to the top rail
+    Kit.Block(F + 'Gearbox', 'AnodizedBlack', FrameAt((1.220, 0.0, 2.200)), 0.160, 0.200, 0.200, Round=0.006)
+    Kit.Block(F + 'TorqueArm', 'AnodizedBlack', FrameAt((1.180, 0.0, 2.400)), 0.240, 0.060, 0.200, Round=0.003)
+    Kit.Cylinder(F + 'Motor', 'AnodizedBlack', FrameAt((1.300, 0.0, 2.300), (1.0, 0.0, 0.0)), 0.072, 0.240, Segments=24)
+    Kit.Cylinder(F + 'MotorCap', 'AnodizedBlack', FrameAt((1.540, 0.0, 2.300), (1.0, 0.0, 0.0)), 0.055, 0.025, Segments=20)
+    Kit.Weld(F + '*')
+
+    #-- rotor: two sprocket shafts, four sprockets, front and back chain runs
+    for Zi, Z in enumerate((0.350, 2.300)):
+        Kit.Cylinder(R + 'Shaft%d' % Zi, 'BrushedSteel', FrameAt((-1.140, 0.0, Z), (1.0, 0.0, 0.0)), 0.045, 2.280, Segments=20)
+        for Sx in (-1.0, 1.0):
+            Tag = 'L' if Sx < 0 else 'R'
+            Kit.Cylinder(R + 'Sprocket%s%d' % (Tag, Zi), 'AnodizedBlack',
+                         FrameAt((Sx * 0.950 - 0.016, 0.0, Z), (1.0, 0.0, 0.0)), 0.280, 0.032, Segments=36)
+            Kit.Cylinder(R + 'SprocketHub%s%d' % (Tag, Zi), 'MachinedAlloy',
+                         FrameAt((Sx * 0.950 - 0.028, 0.0, Z), (1.0, 0.0, 0.0)), 0.080, 0.056, Segments=20)
+    for Sx in (-1.0, 1.0):
+        for Sy in (-1.0, 1.0):
+            Tag = '%s%s' % ('L' if Sx < 0 else 'R', 'B' if Sy < 0 else 'F')
+            Kit.Block(R + 'Chain' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.950, Sy * 0.280, 0.350)), 0.035, 0.028, 1.950, Round=0.002)
+
+    #-- carriers: cradle pipes tangent to the tread, top limiter bar, end brackets to the chains, three wheels
+    for Run, Sg in (('F', 1.0), ('B', -1.0)):
+        Yc = Sg * 0.420
+        for Ci, Zc in enumerate((0.700, 1.320, 1.940)):
+            C = R + 'Carrier%s%d.' % (Run, Ci)
+            for Pi, Dy in enumerate((-0.205, 0.205)):
+                Kit.Cylinder(C + 'Pipe%d' % Pi, 'MachinedAlloy',
+                             FrameAt((-0.940, Yc + Dy, Zc - 0.205), (1.0, 0.0, 0.0)), 0.021, 1.880, Segments=16)
+            Kit.Cylinder(C + 'Limiter', 'MachinedAlloy', FrameAt((-0.940, Yc, Zc + 0.290), (1.0, 0.0, 0.0)),
+                         0.018, 1.880, Segments=14)
+            for Sx in (-1.0, 1.0):
+                Tag = 'L' if Sx < 0 else 'R'
+                Kit.Block(C + 'Bracket' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.920, Yc, Zc - 0.250)), 0.040, 0.540, 0.360, Round=0.003)
+                Kit.Block(C + 'Cheek' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.920, Yc, Zc + 0.100)), 0.040, 0.100, 0.200, Round=0.002)
+            for Ti, Tx in enumerate((-0.570, 0.0, 0.570)):
+                _Wheel(Kit, C + 'Tyre%d' % Ti, FrameAt((Tx, Yc, Zc), (0.0, Sg, 0.0)), S)
+
+    Kit.Weld(R + '*')
+    return Kit
+
+
+def BuildHorizontalAxleTyreCarousel():
+    Kit = Part(
+        'HorizontalAxleTyreCarousel',
+        'Horizontal-Axle Tyre Carousel',
+        'Rectangular portal frames · four cradle arms on one horizontal X shaft · tyres captive in pipe cradles',
+        'Horizontal-axle tyre carousel: four rotating cradle arms between rectangular portal frames.')
+
+    S = 0.87
+    AxleZ = 1.300
+    F = 'Ferris.Frame.'
+    R = 'Ferris.Rotor.'
+
+    #-- two rectangular portal frames joined by top and bottom side rails
+    for Sx in (-1.0, 1.0):
+        Tag = 'L' if Sx < 0 else 'R'
+        Kit.Block(F + 'FootRail' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.050, 0.0, 0.0)), 0.140, 1.500, 0.060, Round=0.003)
+        Kit.Block(F + 'TopCrossbar' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.050, 0.0, 2.470)), 0.090, 1.330, 0.090, Round=0.003)
+        Kit.Block(F + 'BearingBeam' + Tag, 'PowderCoatGrey', FrameAt((Sx * 1.050, 0.0, 1.180)), 0.100, 1.330, 0.120, Round=0.003)
+        Kit.Cylinder(F + 'Bearing' + Tag, 'AnodizedBlack', FrameAt((Sx * 1.050 - 0.040, 0.0, AxleZ), (1.0, 0.0, 0.0)),
+                     0.075, 0.080, Inner=0.036, Segments=24)
+        for Sy in (-1.0, 1.0):
+            Kit.Block(F + 'Post%s%s' % (Tag, 'B' if Sy < 0 else 'F'), 'PowderCoatGrey',
+                      FrameAt((Sx * 1.050, Sy * 0.620, 0.060)), 0.090, 0.090, 2.500, Round=0.004)
+    for Sy in (-1.0, 1.0):
+        Tag = 'B' if Sy < 0 else 'F'
+        Kit.Block(F + 'TopRail' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.620, 2.470)), 2.190, 0.070, 0.090, Round=0.003)
+        Kit.Block(F + 'BottomRail' + Tag, 'PowderCoatGrey', FrameAt((0.0, Sy * 0.620, 0.060)), 2.190, 0.070, 0.090, Round=0.003)
+    Kit.Weld(F + '*')
+
+    #-- rotor: shaft with end caps, bored hub tube, four diagonal cradle arms
+    Kit.Cylinder(R + 'Axle', 'BrushedSteel', FrameAt((-1.160, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.035, 2.320, Segments=20)
+    Kit.Cylinder(R + 'AxleCapR', 'AnodizedBlack', FrameAt((1.160, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.052, 0.018, Segments=20)
+    Kit.Cylinder(R + 'AxleCapL', 'AnodizedBlack', FrameAt((-1.178, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.052, 0.018, Segments=20)
+    Kit.Cylinder(R + 'Hub', 'PowderCoatGrey', FrameAt((-0.920, 0.0, AxleZ), (1.0, 0.0, 0.0)), 0.075, 1.840, Inner=0.036, Segments=28)
+
+    Rc = 1.020
+    for Ai, Deg in enumerate((45.0, 135.0, 225.0, 315.0)):
+        Phi = math.radians(Deg)
+        Radial = (0.0, math.sin(Phi), math.cos(Phi))
+        Tang = (0.0, math.cos(Phi), -math.sin(Phi))
+        AF = Frame((0.0, 0.0, AxleZ), (1.0, 0.0, 0.0), Tang, Radial)
+        C = R + 'Arm%d.' % Ai
+        Kit.Block(C + 'Spoke', 'PowderCoatGrey', AF.ShiftedLocal((0.0, 0.0, 0.060)), 0.100, 0.070, 0.640, Round=0.004)
+        Kit.Cylinder(C + 'Crossbar', 'MachinedAlloy', FrameAt(AF.Place((-0.880, 0.0, 0.700)), (1.0, 0.0, 0.0)),
+                     0.024, 1.760, Segments=16)
+        for Sx in (-1.0, 1.0):
+            Kit.Cylinder(C + 'CrossbarBoss%s' % ('L' if Sx < 0 else 'R'), 'MachinedAlloy',
+                         FrameAt(AF.Place((Sx * 0.800 - 0.070, 0.0, 0.700)), (1.0, 0.0, 0.0)),
+                         0.050, 0.140, Segments=20)
+        for Sx in (-1.0, 1.0):
+            Kit.Block(C + 'Plate%s' % ('L' if Sx < 0 else 'R'), 'PowderCoatGrey',
+                      AF.ShiftedLocal((Sx * 0.800, 0.0, 0.660)), 0.040, 0.560, 0.700, Round=0.004)
+        for Pi, Dy in enumerate((-0.205, 0.205)):
+            Kit.Cylinder(C + 'Pipe%d' % Pi, 'MachinedAlloy', FrameAt(AF.Place((-0.820, Dy, Rc - 0.205)), (1.0, 0.0, 0.0)),
+                         0.021, 1.640, Segments=16)
+        Kit.Cylinder(C + 'TopPipe', 'MachinedAlloy', FrameAt(AF.Place((-0.820, 0.0, Rc + 0.290)), (1.0, 0.0, 0.0)),
+                     0.021, 1.640, Segments=16)
+        for Ti, Tx in enumerate((-0.570, 0.0, 0.570)):
+            _Wheel(Kit, C + 'Tyre%d' % Ti, FrameAt(AF.Place((Tx, 0.0, Rc)), (1.0, 0.0, 0.0)), S)
+
+    Kit.Weld(R + '*')
+    return Kit

@@ -27267,6 +27267,86 @@
       ]
     },
     {
+      "Name": "VerticalTyreCarousel",
+      "Title": "Vertical Chain Tyre Carousel",
+      "Department": "Garage",
+      "Description": "Rectangular portal frame \u00b7 carriers on front and back chain runs about horizontal X shafts \u00b7 cradle pipes",
+      "Summary": "Vertical tyre carousel: three carriers per run, tyres upright in cradle pipes between sprocket shafts.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/VerticalTyreCarousel.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/VerticalTyreCarousel.glb",
+      "Wavefront": "Content/Geometry/StudioKit/VerticalTyreCarousel.obj",
+      "Bodies": 248,
+      "Steps": 496,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 34400,
+      "Vertices": 30804,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        2740.0,
+        1380.0,
+        2600.0
+      ],
+      "Rest": [
+        2740.0,
+        1380.0,
+        2600.0
+      ],
+      "Minimum": [
+        -1.175,
+        -0.69,
+        0.0
+      ],
+      "Maximum": [
+        1.565,
+        0.69,
+        2.6
+      ]
+    },
+    {
+      "Name": "HorizontalAxleTyreCarousel",
+      "Title": "Horizontal-Axle Tyre Carousel",
+      "Department": "Garage",
+      "Description": "Rectangular portal frames \u00b7 four cradle arms on one horizontal X shaft \u00b7 tyres captive in pipe cradles",
+      "Summary": "Horizontal-axle tyre carousel: four rotating cradle arms between rectangular portal frames.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/HorizontalAxleTyreCarousel.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/HorizontalAxleTyreCarousel.glb",
+      "Wavefront": "Content/Geometry/StudioKit/HorizontalAxleTyreCarousel.obj",
+      "Bodies": 164,
+      "Steps": 328,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 22028,
+      "Vertices": 19624,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        2356.0,
+        2319.3,
+        2560.0
+      ],
+      "Rest": [
+        2356.0,
+        2319.3,
+        2560.0
+      ],
+      "Minimum": [
+        -1.178,
+        -1.1597,
+        0.0
+      ],
+      "Maximum": [
+        1.178,
+        1.1597,
+        2.56
+      ]
+    },
+    {
       "Name": "RomanMerchantman",
       "Title": "Roman Merchantman",
       "Department": "Ships",

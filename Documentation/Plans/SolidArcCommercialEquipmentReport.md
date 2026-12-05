@@ -122,7 +122,9 @@ the C++ `SolidArcProductionEquipment` builder set (and the validation-exhibit co
 
 Eight garage/workshop props were added to the same Python catalogue, each dimensioned from manufacturer data
 and verified to the same 0-fault standard (`InspectKit`), bringing the catalogue to **82 parts · 7,405 bodies ·
-1,693,586 triangles**:
+1,693,586 triangles**. A follow-up batch added two rectangular-frame carousels rotating about the horizontal
+X axis (chain-carrier vertical and single-shaft horizontal-axle patterns), taking the catalogue to **84 parts ·
+7,817 bodies · 1,750,014 triangles**, still 0 assembly faults across the full catalogue:
 
 | Part | Bodies | Triangles | Envelope (mm) | Mechanism |
 | :--- | ---: | ---: | :--- | :--- |
@@ -134,6 +136,8 @@ and verified to the same 0-fault standard (`InspectKit`), bringing the catalogue
 | `Workbench` | `70` | `9,428` | `1800 x 751 x 1085` | 1.8 m bench, blue engineer's vice with live jaw opening, drawer bank, shelf stores |
 | `TyreCarouselRack` | `196` | `29,092` | `1560 x 1560 x 2378` | Rotating carousel, tyres upright on pegged tiers around a mast, live tier count |
 | `HighBayLight` | `9` | `2,672` | `364 x 364 x 1096` | Finned UFO pendant, opal diffuser, stem suspension, live drop |
+| `VerticalTyreCarousel` | `248` | `30,804` | `2740 x 1380 x 2600` | Rectangular portal frame, chain-driven carriers between top and bottom sprocket shafts (Vidir pattern), six three-tyre cradles, geared motor drive |
+| `HorizontalAxleTyreCarousel` | `164` | `19,624` | `2356 x 2319 x 2560` | Rectangular portal frames, one horizontal X shaft, four diagonal cradle arms with pipe cradles and limiter bars, twelve tyres captive |
 
 Kernel note from this batch: cylinder/prism/block extrusions sweep from `Start` to `Height` (the `Height`
 argument is the end coordinate, not the length), so every builder here places frame origins at the start of
