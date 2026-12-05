@@ -169,9 +169,68 @@ void ComponentWorkspaceHost::RenderWorkspace(
         Surface.FillRectangle(TabBar, WorkspaceSurfaceColors::TabBarBackground, 0.0f);
         const Components::WorkspaceTabMetrics TabMetrics = Components::ConstructWorkspaceTabMetrics(1.0f);
 
-        float Tx = TabBar.X + 6.0f;
-        for (std::size_t I = 0u; I < Session.Documents.size(); ++I)
+        const float S = Surface.QueryScale();
+        const Point2D O = Surface.QueryOrigin();
+        float TabRunRight = TabBar.Right() - 4.0f;
+        if (SharedShellRequested && ReservedTopCenterPhysical.Width > 1.0f)
         {
+            const float NotchLeftLogical = (ReservedTopCenterPhysical.X - O.X) / std::max(S, 0.01f);
+            TabRunRight = std::max(TabBar.X + 200.0f, std::min(TabRunRight, NotchLeftLogical - 12.0f));
+        }
+
+        // Choose the first visible class tab so the active tab and the '+' button fit before TabRunRight.
+        auto MeasureTabWidth = [&](std::size_t Idx) -> float
+        {
+            const auto& D = Session.Documents[Idx];
+            const std::string L = D.ClassDefinition.Title + (D.Dirty ? " •" : "");
+            return std::clamp(Surface.MeasureTextWidth(10.6f, L.c_str()) + 56.0f, 128.0f, 224.0f);
+        };
+        const std::size_t DocCount = Session.Documents.size();
+        std::size_t FirstVisible = std::min(FirstVisibleClassTab, Session.ActiveDocIndex);
+        auto FitsFrom = [&](std::size_t Start) -> bool
+        {
+            float Used = TabBar.X + 6.0f + ((Start > 0u) ? 26.0f : 0.0f) + 34.0f; // reserve '<' chip + '+' add button
+            for (std::size_t K = Start; K <= Session.ActiveDocIndex && K < DocCount; ++K)
+            {
+                Used += MeasureTabWidth(K) + 2.0f;
+            }
+            return Used <= TabRunRight;
+        };
+        while (FirstVisible < Session.ActiveDocIndex && !FitsFrom(FirstVisible))
+        {
+            ++FirstVisible;
+        }
+        FirstVisibleClassTab = FirstVisible;
+
+        float Tx = TabBar.X + 6.0f;
+        if (FirstVisible > 0u)
+        {
+            const Rectangle2D BackChip { Tx, TabBar.Y + 5.0f, 22.0f, TabBar.Height - 6.0f };
+            if (CapsuleButton::ConstructRoundIcon(
+                    Surface, BackChip.Center().X, BackChip.Center().Y, ControlIcon::UndoArrow, Ptr).Clicked)
+            {
+                FirstVisibleClassTab = FirstVisible - 1u;
+            }
+            Tx += 26.0f;
+        }
+        for (std::size_t I = FirstVisible; I < Session.Documents.size(); ++I)
+        {
+            const float RemainingAfter = static_cast<float>(Session.Documents.size() - 1u - I) * 96.0f;
+            if (Tx + MeasureTabWidth(I) + 34.0f > TabRunRight && I != Session.ActiveDocIndex)
+            {
+                if (Tx + 26.0f <= TabRunRight - 30.0f)
+                {
+                    const Rectangle2D MoreChip { Tx, TabBar.Y + 5.0f, 22.0f, TabBar.Height - 6.0f };
+                    if (CapsuleButton::ConstructRoundIcon(
+                            Surface, MoreChip.Center().X, MoreChip.Center().Y, ControlIcon::RedoArrow, Ptr).Clicked)
+                    {
+                        FirstVisibleClassTab = I;
+                    }
+                    Tx += 26.0f;
+                }
+                break;
+            }
+            (void)RemainingAfter;
             const auto& Doc = Session.Documents[I];
             const bool Active = (I == Session.ActiveDocIndex);
             const std::string Label = Doc.ClassDefinition.Title + (Doc.Dirty ? " •" : "");
@@ -236,8 +295,6 @@ void ComponentWorkspaceHost::RenderWorkspace(
         PaneInputReading ViewportInput = Input;
         if (SharedShellRequested)
         {
-            const float S = Surface.QueryScale();
-            const Point2D O = Surface.QueryOrigin();
             auto ToPhys = [&](Rectangle2D R) -> Rectangle2D
             {
                 return { O.X + R.X * S, O.Y + R.Y * S, R.Width * S, R.Height * S };

@@ -6,7 +6,9 @@
 #include "Engine/Components/Appearance/ThemeRepository.h"
 #include "Engine/Components/Appearance/TypographyRepository.h"
 #include "Engine/Components/Controls/ControlAppearance.h"
+#include "Engine/Components/ControlCentre/ControlCentrePanel.h"
 #include "Engine/Components/Docking/WorkspaceDockContainer.h"
+#include "Exhibits/SoftwareCanvasRasterizer.h"
 #include "Engine/Components/Panes/WorkspaceAppearance.h"
 #include "Engine/GeometricRaster/VulkanInterchange.h"
 #include "Engine/Input/ImGuiInputAdapter.h"
@@ -862,6 +864,14 @@ int main()
                 ImGui::Render();
             }
             const SketcherBrowserDiagnostic VehDiag = InspectSketcherProjectBrowser(State);
+            std::size_t OnDiskSolidArcCount = 0u;
+            if (std::filesystem::exists(VehiclesDir))
+            {
+                for (const auto& DirEntry : std::filesystem::directory_iterator(VehiclesDir))
+                {
+                    if (DirEntry.is_regular_file() && DirEntry.path().extension() == ".solidarc") ++OnDiskSolidArcCount;
+                }
+            }
 
             std::vector<uint8_t> MatcapBwRgba {}, PureBwRgba {}, PureMatcapRgba {};
             const std::filesystem::path EgoistPath = VehiclesDir / "Egoist.solidarc";
@@ -878,7 +888,7 @@ int main()
 
             if (!VerifyCheck(FolderPreviewOk, "Project folder containing .solidarc renders live CAD preview") ||
                 !VerifyCheck(StrictFilterOk, "Browser hides non-.solidarc files (.blend/etc.) while allowing folder navigation") ||
-                !VerifyCheck(VehDiag.VisibleSolidArcs >= 3u && VehDiag.RenderedPreviews >= 3u, "Vehicles directory lists & previews all .solidarc files") ||
+                !VerifyCheck(OnDiskSolidArcCount >= 1u && VehDiag.VisibleSolidArcs >= OnDiskSolidArcCount && VehDiag.RenderedPreviews >= OnDiskSolidArcCount, "Vehicles directory lists & previews every on-disk .solidarc file") ||
                 !VerifyCheck(RenderOk, "CAD preview renderer produces distinct MatCap+B&W, B&W CAD, and MatCap outputs") ||
                 !VerifyCheck(SelectOpenOk, "Activating a .solidarc file opens it into SolidArc and closes the browser"))
             {
@@ -1037,6 +1047,119 @@ int main()
                          "GG slides collinearly along incident edge, clamps within (0, 1), and C unclamps past 1.0") ||
             !VerifyCheck(VertexSlideCommitted, "GG Vertex Slide commits a sound B-Rep reshape") ||
             !VerifyCheck(EdgeSlideActive && EdgeSlideCommitted, "Mode 2 GG Edge Slide slides edge along side rails and commits"))
+        {
+            Host.Finalize();
+            Dock.Finalize();
+            ImGui::DestroyContext(Gui);
+            return 1;
+        }
+        ++Passed;
+    }
+
+
+    // M6 Shared 192px shell census (27 tools / 5 groups / 7 debug isolates), gating, native dispatch & PNG proof
+    {
+        const auto* Ws = ToolDeckRepository::FindWorkspace("Sketcher");
+        std::size_t ToolTotal = 0u;
+        if (Ws != nullptr) { for (const auto& G : Ws->Groups) ToolTotal += G.Tools.size(); }
+        bool M6Ok = VerifyCheck(Ws != nullptr && Ws->Groups.size() == 5u && ToolTotal == 27u && Ws->DebugViews.size() == 7u,
+                                "M6 Sketcher census: 5 groups / 27 tools / 7 debug isolates");
+        auto MakeDir = [](std::string_view GKey, std::string_view TKey) -> ToolDeckDirective
+        {
+            ToolDeckDirective D {};
+            const auto* W = ToolDeckRepository::FindWorkspace("Sketcher");
+            if (W == nullptr) return D;
+            D.Workspace = W;
+            for (const auto& G : W->Groups)
+            {
+                if (G.Key != GKey) continue;
+                D.Group = &G;
+                for (const auto& T : G.Tools) { if (T.Key == TKey) { D.Tool = &T; break; } }
+                break;
+            }
+            return D;
+        };
+
+        // B-rep solid exists from earlier construction -> solid tools supported; empty-document gating verified on fresh status
+        M6Ok = VerifyCheck(Host.VerifyToolDeckSupport(MakeDir("solid", "extrude")) &&
+                           Host.VerifyToolDeckSupport(MakeDir("solid", "fillet")),
+                           "Solid B-rep present enables extrude & fillet") && M6Ok;
+
+        // All 27 tool directives resolve cleanly
+        std::size_t ResolvedCount = 0u;
+        if (Ws != nullptr)
+        {
+            for (const auto& G : Ws->Groups)
+            {
+                for (const auto& T : G.Tools)
+                {
+                    if (MakeDir(G.Key, T.Key).Tool == &T) ++ResolvedCount;
+                }
+            }
+        }
+        M6Ok = VerifyCheck(ResolvedCount == 27u, "All 27 Sketcher directives resolve by (group, tool) key") && M6Ok;
+
+        // Toggle directives mutate real SketcherWorkspaceStatus
+        auto& St = Host.AccessState();
+        const bool PrevEdges = St.Style.EdgesEnabled;
+        Host.ExecuteToolDeckDirective(MakeDir("navigate", "grid")); // toggles grid
+        Host.ExecuteToolDeckDirective(MakeDir("edit", "xray"));
+        M6Ok = VerifyCheck(St.Style.XRayEnabled, "edit/xray enables X-Ray display on live Sketcher status") && M6Ok;
+        (void)PrevEdges;
+
+        // 7 bijective debug isolates with documented precedence (Section > XRay > Zebra > Wireframe/Combs > Surface-only > Shaded)
+        for (uint32_t Ord = 0u; Ord < 7u; ++Ord)
+        {
+            Host.AssignToolDeckDebugOption(Ord);
+            if (Host.QueryToolDeckDebugOptionIndex() != static_cast<int32_t>(Ord)) { M6Ok = false; break; }
+        }
+        M6Ok = VerifyCheck(M6Ok, "All 7 Sketcher debug isolates are bijective under precedence rules");
+        Host.AssignToolDeckDebugOption(0u);
+        M6Ok = VerifyCheck(!St.Style.XRayEnabled && !St.ZebraEnabled && !St.Section.ActiveCondition &&
+                           St.Style.SurfacesEnabled && St.Style.EdgesEnabled,
+                           "Ordinal 0 restores Shaded + edges") && M6Ok;
+
+        // Fresh sound Block so shared-shell PNGs show real B-rep faces/edges (earlier GG test leaves a 1-edge doc)
+        (void)ExecuteSketcherCommand(St, "new-document");
+        SketcherConstructRequest ProofBox {};
+        ProofBox.Kind = SketcherConstructCategory::Block;
+        ProofBox.Position = { -1.0, -1.0, -0.5 };
+        ProofBox.Width = 2.0; ProofBox.Depth = 2.0; ProofBox.Height = 1.4;
+        M6Ok = VerifyCheck(ConstructSketcherPrimitive(St.Document, ProofBox).AcceptedCondition,
+                           "Construct fresh Block for shared-shell PNG proofs") && M6Ok;
+        RefreshSketcherScene(St, false);
+        ConfigureSketcherStartupViews(St);
+        ExecuteSketcherCommand(St, "select");
+
+        // Shared-shell PNG proofs (Shaded+edges and Wireframe)
+        const std::filesystem::path ShellDir = RepoRoot / "Exhibits/Images/Sketcher";
+        std::error_code Ec {};
+        std::filesystem::create_directories(ShellDir, Ec);
+        ControlCentrePanel ControlCentre {};
+        ControlCentre.AttachTypefaces(&Typefaces);
+        for (uint32_t Ord : { 0u, 1u })
+        {
+            Host.AssignToolDeckDebugOption(Ord);
+            for (int Tick = 0; Tick < 3; ++Tick)
+            {
+                ImGui::NewFrame();
+                Host.BeginFrame(1.0 / 60.0);
+                const bool ShellOk = Host.PresentSharedCentreShell(
+                    Dock.InspectCentralViewportRegion(Components::HostWindowToken{ 0u }), 1.0f, 1.0 / 60.0, false);
+                Dock.PresentWindowImGuiPanes(Components::HostWindowToken{ 0u });
+                ControlCentre.Render({ 0.0f, 0.0f, 1440.0f, 900.0f }, 1.0 / 60.0, 60.0f);
+                Dock.ConfigureTopCenterReservedBounds(ControlCentre.QueryTabPhysicalBounds());
+                Host.EndFrame(1.0 / 60.0, true, true);
+                ImGui::Render();
+                if (!ShellOk) { M6Ok = false; break; }
+            }
+            Exhibits::SoftwareRasterCanvas Canvas(1440u, 900u, { 11u, 11u, 12u, 255u });
+            Canvas.RasterizeImGuiBatches(ImGui::GetDrawData());
+            const char* PngName = (Ord == 0u) ? "CppSketcherSharedShell_Shaded.png" : "CppSketcherSharedShell_Wireframe.png";
+            M6Ok = VerifyCheck(Canvas.WritePngFile(ShellDir / PngName), PngName) && M6Ok;
+        }
+        Host.EnableSharedChromeForViewports(false);
+        if (!M6Ok)
         {
             Host.Finalize();
             Dock.Finalize();

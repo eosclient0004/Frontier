@@ -43,7 +43,7 @@ struct EdgeTargets
 
 float StrokeRadius(uint State)
 {
-    float Width = Projection.DisplayStroke.z;
+    float Width = abs(Projection.DisplayStroke.z);
     if ((State & (StateSelected | StateActive)) != 0u) Width *= 2.0;
     else if ((State & StateHovered) != 0u)             Width *= 1.6;
     return Width * 0.5;
@@ -141,7 +141,8 @@ EdgeTargets SketcherEdgeFragment(EdgePixel Pixel)
     float Radius   = StrokeRadius(State);
     float Coverage = StrokeCoverage(Pixel.Distance, Radius);
     if (Coverage < FringeCoverage) discard;
-    float3 Colour = float3(0.075, 0.085, 0.105);
+    // Negative DisplayStroke.z signals surfaces-off (Wireframe / Combs): use bright CAD ink on the dark canvas.
+    float3 Colour = (Projection.DisplayStroke.z < 0.0) ? float3(0.66, 0.72, 0.80) : float3(0.075, 0.085, 0.105);
     if ((State & StateHovered) != 0u)  Colour = HoverTint * 0.85;
     if ((State & StateSelected) != 0u) Colour = SelectedTint;
     if ((State & StateActive) != 0u)   Colour = ActiveTint;

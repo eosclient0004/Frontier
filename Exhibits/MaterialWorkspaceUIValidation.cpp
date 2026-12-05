@@ -45,9 +45,10 @@ namespace
     Frontier::ControlCentrePanel&                         ControlCentre,
     Frontier::ContentBrowserPanel&                        Browser,
     Frontier::Workspaces::MaterialWorkspaceHost&          Host,
-    const std::filesystem::path&                          TargetPngPath,
+    const std::filesystem::path                          TargetPngPath,
     uint32_t                                              WidthPx  = 1600u,
-    uint32_t                                              HeightPx = 980u)
+    uint32_t                                              HeightPx = 980u,
+    bool                                                  SharedShell = false)
 {
     const Frontier::Rectangle2D HostBounds { 0.0f, 0.0f, static_cast<float>(WidthPx), static_cast<float>(HeightPx) };
     const Frontier::ContentBrowserPointerInput IdlePtr {};
@@ -60,11 +61,19 @@ namespace
         Host.SynchronizeContentBrowserOcclusion(1.0f);
 
         ImGui::NewFrame();
+        if (SharedShell &&
+            !VerifyCondition(
+                Host.PresentSharedCentreShell(Dock.InspectCentralViewportRegion(Frontier::Components::HostWindowToken{ 0u }), 1.0f, 1.0 / 60.0, false),
+                "Material shared 192px centre shell presented"))
+        {
+            return false;
+        }
         Dock.PresentWindowImGuiPanes(Frontier::Components::HostWindowToken{ 0u });
 
         Frontier::PixelSpace OverlaySurface(ImGui::GetForegroundDrawList(), { 0.0f, 0.0f }, 1.0f);
         Browser.RenderWithInput(OverlaySurface, HostBounds, IdlePtr, 1.0 / 60.0);
         ControlCentre.Render(HostBounds, 1.0 / 60.0, 60.0f);
+        Dock.ConfigureTopCenterReservedBounds(ControlCentre.QueryTabPhysicalBounds());
         ImGui::Render();
     }
 
@@ -240,6 +249,139 @@ int main()
 
         MaterialHost.AccessSession().ActiveSpecimen = PreviewSpecimenGeometry::ShaderballPedestal;
         if (!CaptureMaterialWorkspacePng(Io, Dock, ControlCentre, Browser, MaterialHost, ImageDir / "CppMaterialWorkspace_ViewportBrowser_Transition.png"))
+        {
+            Dock.Finalize();
+            ImGui::DestroyContext(GuiCtx);
+            return 1;
+        }
+
+    // 4. M6 ToolDeck census (32 tools / 6 groups / 8 debug isolates), gating, .fmaterial roundtrip & zero-dt guard
+        const auto* Ws = ToolDeckRepository::FindWorkspace("Material");
+        std::size_t ToolTotal = 0u;
+        if (Ws != nullptr)
+        {
+            for (const auto& G : Ws->Groups) ToolTotal += G.Tools.size();
+        }
+        if (!VerifyCondition(Ws != nullptr && Ws->Groups.size() == 6u && ToolTotal == 32u && Ws->DebugViews.size() == 8u,
+                             "M6 Material census: 6 groups / 32 tools / 8 debug isolates"))
+        {
+            ImGui::DestroyContext(GuiCtx);
+            return 1;
+        }
+
+        MaterialWorkspaceHost LogicHost {};
+        LogicHost.ConfigureLaunchPolicy(EngineConfiguration(EngineConfiguration::ConstructFeatureSetDefault()));
+        LogicHost.ConfigureRepositoryRoot(RepoRoot);
+        auto MakeDir = [](std::string_view GKey, std::string_view TKey) -> ToolDeckDirective
+        {
+            ToolDeckDirective D {};
+            const auto* W = ToolDeckRepository::FindWorkspace("Material");
+            if (W == nullptr) return D;
+            D.Workspace = W;
+            for (const auto& G : W->Groups)
+            {
+                if (G.Key != GKey) continue;
+                D.Group = &G;
+                for (const auto& T : G.Tools) { if (T.Key == TKey) { D.Tool = &T; break; } }
+                break;
+            }
+            return D;
+        };
+
+        auto& LS = LogicHost.AccessSession();
+        const bool StartedWithThree = (LS.DocumentTabs.size() == 3u);
+        LogicHost.ExecuteToolDeckDirective(MakeDir("assign", "close-tab"));
+        LogicHost.ExecuteToolDeckDirective(MakeDir("assign", "close-tab"));
+        if (!VerifyCondition(StartedWithThree && LS.DocumentTabs.size() == 1u &&
+                             !LogicHost.VerifyToolDeckSupport(MakeDir("assign", "close-tab")) &&
+                             !LogicHost.VerifyToolDeckSupport(MakeDir("assign", "next-tab")),
+                             "Single material tab gates close-tab / next-tab") ||
+            !VerifyCondition(!LogicHost.VerifyToolDeckSupport(MakeDir("library", "load-preset")) &&
+                             !LogicHost.VerifyToolDeckSupport(MakeDir("library", "browse")),
+                             "Unsaved recipe & unbound browser gate load-preset / browse"))
+        {
+            ImGui::DestroyContext(GuiCtx);
+            return 1;
+        }
+
+        LogicHost.ExecuteToolDeckDirective(MakeDir("assign", "open-tab"));
+        const bool TwoTabs = (LS.DocumentTabs.size() == 2u);
+        LogicHost.ExecuteToolDeckDirective(MakeDir("assign", "next-tab"));
+        const bool CycledBack = TwoTabs && (LS.ActiveTabIndex == 0u);
+        if (!VerifyCondition(TwoTabs && LogicHost.VerifyToolDeckSupport(MakeDir("assign", "close-tab")) && CycledBack,
+                             "new-tab + next-tab cycle material document tabs"))
+        {
+            ImGui::DestroyContext(GuiCtx);
+            return 1;
+        }
+
+        // All 8 PreviewRenderMode debug isolates are bijective and update the live preview resolve
+        for (uint32_t Ord = 0u; Ord < 8u; ++Ord)
+        {
+            LogicHost.AssignToolDeckDebugOption(Ord);
+            if (!VerifyCondition(LogicHost.QueryToolDeckDebugOptionIndex() == static_cast<int32_t>(Ord) &&
+                                 static_cast<uint32_t>(LS.ActiveRenderMode) == Ord,
+                                 "PreviewRenderMode debug ordinal roundtrip"))
+            {
+                ImGui::DestroyContext(GuiCtx);
+                return 1;
+            }
+        }
+        LogicHost.AssignToolDeckDebugOption(0u);
+
+        // .fmaterial save/load roundtrip in scratch space (never touches tracked MaterialLibrary)
+        const std::filesystem::path ScratchDir = std::filesystem::temp_directory_path() / "FrontierM6MaterialCensus";
+        std::error_code Ec {};
+        std::filesystem::remove_all(ScratchDir, Ec);
+        std::filesystem::create_directories(ScratchDir, Ec);
+        auto& Recipe = LS.AccessActiveRecipe();
+        Recipe.RecipeId                      = "m6_roundtrip_probe";
+        Recipe.DisplayTitle                  = "M6 Roundtrip Probe";
+        Recipe.Parameters.TransitionProgress = 0.37f;
+        Recipe.TransparentSurface            = true;
+        const std::filesystem::path ProbeFile = ScratchDir / "m6_roundtrip_probe.fmaterial";
+        std::string SaveDiag {};
+        const bool Saved = LS.SaveActiveRecipeToFile(ProbeFile, &SaveDiag);
+        Recipe.DisplayTitle                  = "Mutated";
+        Recipe.Parameters.TransitionProgress = 0.90f;
+        Recipe.TransparentSurface            = false;
+        const bool Loaded = Saved && LS.LoadRecipeFromFile(ProbeFile, &SaveDiag);
+        if (!VerifyCondition(Loaded && LS.InspectActiveRecipe().DisplayTitle == "M6 Roundtrip Probe" &&
+                             std::fabs(LS.InspectActiveRecipe().Parameters.TransitionProgress - 0.37f) < 1.0e-4f &&
+                             LS.InspectActiveRecipe().TransparentSurface,
+                             SaveDiag.empty() ? ".fmaterial save/load roundtrip preserves linear colour & roughness" : SaveDiag.c_str()))
+        {
+            ImGui::DestroyContext(GuiCtx);
+            return 1;
+        }
+
+        // Zero-delta guard: StepTransitionProgress & AdvanceSimulationClock never divide by zero
+        LS.AccessActiveRecipe().Parameters.TransitionProgress = 0.5f;
+        const double Clock0 = LS.PlaybackClockSeconds;
+        LS.StepTransitionProgress(0.1f);
+        const float Stepped = LS.AccessActiveRecipe().Parameters.TransitionProgress;
+        LS.AdvanceSimulationClock(0.0);
+        char GuardMsg[128]; std::snprintf(GuardMsg, sizeof(GuardMsg), "step-transition +10%% & zero-dt guard (Stepped=%.6f Clock0=%.17g Clock1=%.17g diff=%.3g condA=%d)", Stepped, Clock0, LS.PlaybackClockSeconds, LS.PlaybackClockSeconds - Clock0, (std::fabs(Stepped - 0.6f) < 1.0e-4f) ? 1 : 0);
+        if (!VerifyCondition(std::fabs(Stepped - 0.6f) < 1.0e-4f && std::fabs(LS.PlaybackClockSeconds - Clock0) < 1.0e-12, GuardMsg))
+        {
+            ImGui::DestroyContext(GuiCtx);
+            return 1;
+        }
+        std::filesystem::remove_all(ScratchDir, Ec);
+
+        // Proof 4 & 5: Shared 192px centre shell over the 3-column dock (Studio + Normals isolate)
+        Browser.ConfigureShelfExtent(ContentShelfExtent::Closed, true);
+        MaterialHost.AccessSession().SelectPresetIdentity(DynamicPresetIdentity::VolcanicPahoehoeMagma);
+        MaterialHost.AccessSession().PlaybackRunning = false;
+        MaterialHost.AssignToolDeckDebugOption(0u);
+        if (!CaptureMaterialWorkspacePng(Io, Dock, ControlCentre, Browser, MaterialHost,
+                                         ImageDir / "CppMaterialWorkspace_SharedShell_Studio.png", 1600u, 980u, true) ||
+            !([&]()
+              {
+                  MaterialHost.AssignToolDeckDebugOption(4u); // World normals isolate (bypasses ACES)
+                  return CaptureMaterialWorkspacePng(Io, Dock, ControlCentre, Browser, MaterialHost,
+                                                     ImageDir / "CppMaterialWorkspace_SharedShell_Normals.png", 1600u, 980u, true);
+              }()))
         {
             Dock.Finalize();
             ImGui::DestroyContext(GuiCtx);

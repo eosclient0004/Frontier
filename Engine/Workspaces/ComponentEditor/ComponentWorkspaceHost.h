@@ -105,6 +105,7 @@ private:
     std::size_t           CachedClassDocCount     = static_cast<std::size_t>(-1);
     std::size_t           CachedActiveDocIndex    = static_cast<std::size_t>(-1);
     Rectangle2D           LastAddTabLogicalRect   {};
+    std::size_t           FirstVisibleClassTab    = 0u;
     bool                  ExternalBlocking        = false;
 };
 

@@ -266,13 +266,19 @@ void PresentHostWindowImGuiDockRegion(
                 float LeadingInset = 0.0f;
                 if (Notch.Width > 1.0f && Node->Pos.y <= Notch.Bottom() + 0.5f && Node->Pos.y + 28.0f > Notch.Y)
                 {
-                    const float TabsRun = (Node->TabBar != nullptr && Node->TabBar->WidthAllTabs > 1.0f)
-                        ? Node->TabBar->WidthAllTabs
-                        : (118.0f * static_cast<float>(Node->Windows.Size) + 28.0f);
+                    // WidthAllTabsIdeal avoids feedback oscillation once section_1 shrinks inside LeadingInset.
+                    const float TabsRun = (Node->TabBar != nullptr && Node->TabBar->WidthAllTabsIdeal > 1.0f)
+                        ? Node->TabBar->WidthAllTabsIdeal
+                        : ((Node->TabBar != nullptr && Node->TabBar->WidthAllTabs > 1.0f)
+                               ? Node->TabBar->WidthAllTabs
+                               : (118.0f * static_cast<float>(Node->Windows.Size) + 28.0f));
                     if (Node->Pos.x < Notch.Right() + 18.0f && Node->Pos.x + TabsRun > Notch.X - 10.0f)
                     {
-                        const float FitLimit = std::max(0.0f, Node->Size.x - TabsRun - 20.0f);
-                        LeadingInset = std::min((Notch.Right() + 18.0f) - Node->Pos.x, FitLimit);
+                        // Keep every tab strictly right of the notch; when the run is wider than the remaining strip,
+                        // ImGui shrinks/scrolls section_1 inside that inset instead of drawing tabs beneath Frontier.
+                        const float Desired = (Notch.Right() + 18.0f) - Node->Pos.x;
+                        const float MaxInset = std::max(0.0f, Node->Size.x - 140.0f);
+                        LeadingInset = std::min(Desired, MaxInset);
                     }
                 }
                 ImGui::DockNodeSetLeadingTabInset(Node->ID, LeadingInset);

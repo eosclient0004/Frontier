@@ -1547,6 +1547,10 @@ void SketcherRasterization::RecordPanes(
             }
             SketcherProjectionBlock Stroke = Projection;
             Stroke.DisplayStroke[3] = DepthMargin;
+            if (!Style.SurfacesEnabled)
+            {
+                Stroke.DisplayStroke[2] = -std::max(Stroke.DisplayStroke[2], 0.5f); // [px] - Sign bit selects bright wireframe ink
+            }
             vkCmdPushConstants(Commands, PipelineLayout, PushStages, 0u, sizeof(Stroke), &Stroke);
             vkCmdBindVertexBuffers(Commands, 0u, 1u, &SegmentBuffer.BufferHandle, &Origin);
             for (VkPipeline Each : { Pipeline, CodesPipeline })
