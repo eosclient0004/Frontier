@@ -372,7 +372,8 @@ int main()
             {
                 ++TotalTools;
                 const auto D = MakeDir(G.Key, T.Key);
-                if (D.Tool->Key == std::string_view("invert-mask")) continue; // requires attached mask
+                const std::string_view ToolKey = D.Tool->Key;
+                if (ToolKey == "invert-mask" || ToolKey == "undo" || ToolKey == "redo") continue; // context-gated on fresh session
                 if (!BridgeHost.VerifyToolDeckSupport(D))
                 {
                     std::fprintf(stderr, "[TexturePaintValidation] Unsupported Paint tool %s/%s\n", G.Key, T.Key);
@@ -396,6 +397,11 @@ int main()
             PS.AccessSelectedLayer()->StrokeDabs.back().Kernel != PaintRetouchKernel::Blur)
         {
             std::fprintf(stderr, "[TexturePaintValidation] blur retouch kernel not recorded on dab.\n");
+            return 1;
+        }
+        if (BridgeHost.VerifyToolDeckSupport(MakeDir("layers", "undo")) != PS.QueryUndoAvailable())
+        {
+            std::fprintf(stderr, "[TexturePaintValidation] layers/undo gate out of sync with undo history.\n");
             return 1;
         }
         PS.RenderUvCanvasRgba8(64u, 64u, AfterUv);

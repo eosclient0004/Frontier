@@ -62,7 +62,8 @@ float ComputeExactBvh4UnsignedDistSq(float3 P, float UpperBoundSq)
 
         float LaneDistSq[4];
         uint  LaneOrder[4] = { 0u, 1u, 2u, 3u };
-        [unroll]
+        // Compiler-default loop heuristic: explicit unroll hints emit OpLoopMerge Unroll, which crashes
+    // SPIRV-Tools LoopUnroller -> BlockMergePass (MergeWithSuccessor) on software Vulkan (SwiftShader).
         for (int L = 0; L < 4; ++L)
         {
             uint Ref = Entry.BranchReference[L];

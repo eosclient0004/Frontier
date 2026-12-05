@@ -59,7 +59,8 @@ float ComputeMetricCurvature(int2 Px, int ResPx, float3 HighPos, float3 HighNorm
     float  TotalWeight    = 0.0;
     float  RadiusScale    = max(1.0e-4, BakeConfig.BoundsDiagMeters * 0.22);
 
-    [unroll]
+    // Compiler-default loop heuristic: explicit unroll hints emit OpLoopMerge Unroll, which crashes
+    // SPIRV-Tools LoopUnroller -> BlockMergePass (MergeWithSuccessor) on software Vulkan (SwiftShader).
     for (int Ring = 1; Ring <= 2; ++Ring)
     {
         float StepDist = MaxStepMeters * float(Ring) * 1.35;
