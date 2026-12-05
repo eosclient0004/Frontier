@@ -100,7 +100,7 @@ void BuildLobby1CycloramaLevel(IStudioLobbySceneBuilderContext& Ctx, const Lobby
             Palette.Resolve(StudioMaterialCode::CeilingRib), ArchFolder, false);
     }
 
-    // 3. Lighting Rigs Folder (5 physical SolidArc B-rep rigs + 3 Area + 2 IES luminaires)
+    // 3. Lighting Rigs Folder (7 physical SolidArc B-rep rigs + 3 Area + 2 IES luminaires)
     const InstanceToken LightingFolder = Ctx.CreateFolderEntry("Lights", "Hierarchical SolidArc CAD stands, modifiers & native lights", {});
     if (Policy.EnableStudioLightingRigs)
     {
@@ -246,6 +246,50 @@ void BuildLobby1CycloramaLevel(IStudioLobbySceneBuilderContext& Ctx, const Lobby
                 LampPos, { 3u, 12.5f, 13.0f, 14.5f, 22.0f, 42.0f, true }, FixTok,
                 ComputePhotometricEulerDegrees(AccLamp));
         }
+
+        // Ellipsoidal Profile Spot -> Spot Fixture (physical prop, no emitter)
+        {
+            const Axis3D EllipTripodHtml { -5.85f, 0.0f, 2.95f };
+            constexpr float MountH = 1.86f;
+            const HtmlAimAngles Aim = ComputeHtmlAimAngles({ EllipTripodHtml.X, MountH, EllipTripodHtml.Z }, HeroAimHtml);
+            const Axis3D RigEuler = ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, Aim.YawDeg, 0.0f, 0.0f });
+
+            const InstanceToken TripodTok = Ctx.AppendSurfaceEntity(
+                "rig-ellipsoidal-stand", "Ellipsoidal Profile Stand",
+                "SolidArc B-rep CAD WheeledLightStand.solidarc · 3-riser wheeled junior light stand",
+                ConstructSolidArcEquipmentSurface("WheeledLightStand.solidarc", Palette),
+                ConvertHtmlPositionToWorldZUp(EllipTripodHtml.X, EllipTripodHtml.Y, EllipTripodHtml.Z),
+                Palette.Resolve(StudioMaterialCode::DarkMetal), LightingFolder, true, RigEuler);
+
+            const Axis3D FixPos = ConvertHtmlPositionToWorldZUp(EllipTripodHtml.X, MountH, EllipTripodHtml.Z);
+            (void)Ctx.AppendSurfaceEntity(
+                "rig-ellipsoidal-fixture", "Ellipsoidal Profile Spot Fixture",
+                "SolidArc B-rep CAD EllipsoidalSpot.solidarc · finned ellipsoidal, shutter carrier & meniscus lens",
+                ConstructSolidArcEquipmentSurface("EllipsoidalSpot.solidarc", Palette, Aim.PitchDeg, 0.42f),
+                FixPos, Palette.Resolve(StudioMaterialCode::DarkMetal), TripodTok, false, RigEuler);
+        }
+
+        // Rectangular Soft Box -> Soft Box Fixture (physical prop, no emitter)
+        {
+            const Axis3D RectSoftTripodHtml { 5.85f, 0.0f, 0.90f };
+            constexpr float MountH = 1.86f;
+            const HtmlAimAngles Aim = ComputeHtmlAimAngles({ RectSoftTripodHtml.X, MountH, RectSoftTripodHtml.Z }, HeroAimHtml);
+            const Axis3D RigEuler = ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, Aim.YawDeg, 0.0f, 0.0f });
+
+            const InstanceToken TripodTok = Ctx.AppendSurfaceEntity(
+                "rig-rectsoftbox-stand", "Soft Box Stand",
+                "SolidArc B-rep CAD WheeledLightStand.solidarc · wheeled junior stand for key soft box",
+                ConstructSolidArcEquipmentSurface("WheeledLightStand.solidarc", Palette),
+                ConvertHtmlPositionToWorldZUp(RectSoftTripodHtml.X, RectSoftTripodHtml.Y, RectSoftTripodHtml.Z),
+                Palette.Resolve(StudioMaterialCode::DarkMetal), LightingFolder, true, RigEuler);
+
+            const Axis3D FixPos = ConvertHtmlPositionToWorldZUp(RectSoftTripodHtml.X, MountH, RectSoftTripodHtml.Z);
+            (void)Ctx.AppendSurfaceEntity(
+                "rig-rectsoftbox-fixture", "Rectangular Soft Box Fixture",
+                "SolidArc B-rep CAD RectangularSoftbox.solidarc · 90 x 60 Bowens soft box, egg-crate grid & silk",
+                ConstructSolidArcEquipmentSurface("RectangularSoftbox.solidarc", Palette, Aim.PitchDeg, 0.47f),
+                FixPos, Palette.Resolve(StudioMaterialCode::DarkMetal), TripodTok, false, RigEuler);
+        }
     }
 
     // 4. Camera Rigs Folder
@@ -345,11 +389,22 @@ void BuildLobby1CycloramaLevel(IStudioLobbySceneBuilderContext& Ctx, const Lobby
             (void)Ctx.AppendCameraEntity(
                 "Profile 65mm Camera", "Side elevation 65 mm optical study camera",
                 CamBBodyPos, { 65.0f, 36.0f, 0.10f, 2000.0f, false }, BodyBTok);
+
+            // Robotic PTZ Broadcast Camera (floor pedestal, aimed at hero coupe)
+            const Axis3D PtzHtml { 0.0f, 0.0f, 6.35f };
+            const HtmlAimAngles PtzAim = ComputeHtmlAimAngles({ PtzHtml.X, 0.55f, PtzHtml.Z }, HeroAimHtml);
+            const Axis3D PtzEuler = ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, PtzAim.YawDeg, 0.0f, 0.0f });
+            (void)Ctx.AppendSurfaceEntity(
+                "rig-ptz-broadcast-camera", "PTZ Broadcast Camera",
+                "SolidArc B-rep CAD PtzBroadcastCamera.solidarc · robotic pan-tilt head, zoom barrel & tally lamp",
+                ConstructSolidArcEquipmentSurface("PtzBroadcastCamera.solidarc", Palette, PtzAim.PitchDeg, 0.0f),
+                ConvertHtmlPositionToWorldZUp(PtzHtml.X, PtzHtml.Y, PtzHtml.Z),
+                Palette.Resolve(StudioMaterialCode::DarkMetal), CameraFolder, true, PtzEuler);
         }
     }
 
     // 5. Studio Props & Crew Folder
-    const InstanceToken PropsFolder = Ctx.CreateFolderEntry("Studio Props & Crew", "Tether workstation, Pelican flight cases, cable runs & mats", {});
+    const InstanceToken PropsFolder = Ctx.CreateFolderEntry("Studio Props & Crew", "Tether workstation, Pelican flight cases, C-stand grip & cable mats", {});
     if (Policy.EnableCrewProps)
     {
         (void)Ctx.AppendSurfaceEntity(
@@ -365,6 +420,14 @@ void BuildLobby1CycloramaLevel(IStudioLobbySceneBuilderContext& Ctx, const Lobby
             BuildWorkstationSurface({ 1.0f, 0.55f, 0.65f, false, true, true }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
             ConvertHtmlPositionToWorldZUp(-6.4f, 0.0f, 6.25f), Palette.Resolve(StudioMaterialCode::PelicanCase), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, 24.0f, 0.0f, 0.0f }));
+
+        // 40 in sliding-leg C-stand with Hollywood grip arm
+        (void)Ctx.AppendSurfaceEntity(
+            "prop-century-stand", "40 in Century C-Stand",
+            "SolidArc B-rep CAD CenturyStand.solidarc · staggered turtle base, 2 risers & Hollywood arm",
+            ConstructSolidArcEquipmentSurface("CenturyStand.solidarc", Palette),
+            ConvertHtmlPositionToWorldZUp(-6.3f, 0.0f, 4.55f), Palette.Resolve(StudioMaterialCode::DarkMetal), PropsFolder, true,
+            ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, -35.0f, 0.0f, 0.0f }));
     }
 
     // 6. World Atmosphere (Darkroom indoor stage)
