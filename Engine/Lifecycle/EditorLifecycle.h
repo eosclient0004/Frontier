@@ -25,6 +25,8 @@
 #include "Engine/Components/ControlCentre/ControlCentrePanel.h"
 #include "Engine/Components/Diagnostics/ViewportTimingTelemetry.h"
 #include "Engine/Components/Docking/WorkspaceDockContainer.h"
+#include "Engine/Components/Overlays/LevelSelector.h"
+#include "Engine/Components/Overlays/ToolCluster.h"
 #include "Engine/Editor/Explorer/ContentBrowser.h"
 #include "Engine/Editor/Inspectors/InspectorRegistry.h"
 #include "Engine/Editor/WorldEnvironmentRegistry.h"
@@ -47,6 +49,7 @@
 #include <mutex>
 #include <thread>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -138,7 +141,17 @@ public:
     [[nodiscard]] bool AttachVulkanGizmoOverlay(
         GeometricRaster::VulkanInterchange* BoundDevice,
         const std::filesystem::path&        CompiledShaderDirectory);
+    using ToolDeckHostRequestCallback = std::function<void(ToolDeckHostSurface Surface, std::string_view WorkspaceKey)>;
+
     void               AssignReturnToProjectBrowserCallback(std::function<void()> Callback);
+    void               AssignToolDeckHostRequestCallback(ToolDeckHostRequestCallback Callback);
+    void               DrainDeferredToolDeckRequests();
+    [[nodiscard]] bool QueryToolDeckLevelSwitchPending() const noexcept
+    {
+        return PendingToolDeckLevelSwitch.has_value() || PendingToolDeckAuthoringSwitch.has_value();
+    }
+    [[nodiscard]] uint32_t QueryDeferredLevelSwitchCount() const noexcept { return DeferredLevelSwitchCount; }
+    [[nodiscard]] bool QueryStickyGridSnapEnabled() const noexcept { return StickyGridSnapEnabled; }
     void               ConfigureActiveProjectTitle(std::string_view ProjectTitle);
     void               PopulateShowcaseGallerySession(uint32_t RenderWidthPx = 640u, uint32_t RenderHeightPx = 384u);
     void               PopulateBlankPlaneSkySession(uint32_t RenderWidthPx = 640u, uint32_t RenderHeightPx = 384u);
@@ -229,6 +242,11 @@ private:
     [[nodiscard]] bool EnsureFractureWorkspaceReady();
     [[nodiscard]] bool AttachSelectedSceneGeometryToFracture(std::string& OutDiagnostic);
     void ConfigureSceneContentBrowserActivationCallback();
+    void ConfigureToolDeckIntegration(WorkspaceSessionPanes& Panes);
+    void RefreshToolDeckLevelEntries();
+    void ExecuteToolDeckDirective(const ToolDeckDirective& Directive);
+    void ExecuteLevelSelection(const LevelSelectorEntry& Entry);
+    [[nodiscard]] bool VerifyToolDeckSupport(const ToolDeckDirective& Directive);
     void PresentFractureOutlinerInImGui();
     void PresentFractureViewportInImGui();
     void PresentFractureInspectorInImGui();
@@ -395,6 +413,11 @@ private:
     bool                                                             PendingInteractionSceneSync    = false;
     bool                                                             PendingInteractionFastDrag     = false;
     std::function<void()>                                            ReturnToBrowserCallback {};
+    ToolDeckHostRequestCallback                                      ToolDeckHostCallback   {};
+    std::optional<LevelSelectorEntry>                                PendingToolDeckLevelSwitch {};
+    std::optional<EditorAuthoringWorkspace>                          PendingToolDeckAuthoringSwitch {};
+    uint32_t                                                         DeferredLevelSwitchCount = 0u;
+    bool                                                             StickyGridSnapEnabled    = true;
     std::string                                                      ActiveProjectTitle   {};
     std::string                                                      ActiveProjectVariantTitle {};
     const ProjectEditorSceneAdapter*                                 ActiveProjectSceneAdapter     = nullptr;

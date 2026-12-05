@@ -254,6 +254,8 @@ bool EditorLifecycle::Initialize(const EditorStartupConfiguration& Configuration
         ContentBrowserDrawer.ConfigureWorkspaceDomain(WorkspaceCategory::SceneWorld);
         ContentBrowserDrawer.SynchronizeWorkspaceTargets(&Panes->Outliner, &Panes->Inspector);
         ConfigureSceneContentBrowserActivationCallback();
+        ConfigureToolDeckIntegration(*Panes);
+        RefreshToolDeckLevelEntries();
     }
     if (StartupConfig.VulkanDevice != nullptr && !StartupConfig.CompiledShaderDirectory.empty())
     {
@@ -770,6 +772,426 @@ void EditorLifecycle::AssignReturnToProjectBrowserCallback(std::function<void()>
     ReturnToBrowserCallback = std::move(Callback);
 }
 
+void EditorLifecycle::AssignToolDeckHostRequestCallback(ToolDeckHostRequestCallback Callback)
+{
+    ToolDeckHostCallback = std::move(Callback);
+}
+
+void EditorLifecycle::DrainDeferredToolDeckRequests()
+{
+    if (PendingToolDeckLevelSwitch.has_value())
+    {
+        const LevelSelectorEntry Chosen = *PendingToolDeckLevelSwitch;
+        PendingToolDeckLevelSwitch.reset();
+        PendingToolDeckAuthoringSwitch.reset();
+        ExecuteLevelSelection(Chosen);
+        return;
+    }
+    if (PendingToolDeckAuthoringSwitch.has_value())
+    {
+        const EditorAuthoringWorkspace Target = *PendingToolDeckAuthoringSwitch;
+        PendingToolDeckAuthoringSwitch.reset();
+        (void)ActivateAuthoringWorkspace(Target);
+    }
+}
+
+void EditorLifecycle::ConfigureToolDeckIntegration(WorkspaceSessionPanes& Panes)
+{
+    Panes.Viewport.ConfigureStickyGridSnap(StickyGridSnapEnabled);
+    Panes.Viewport.ConfigureToolDeckSupportQuery(
+        [this](const ToolDeckDirective& Directive) -> bool
+        {
+            return VerifyToolDeckSupport(Directive);
+        });
+
+    ToolShelf& Deck = Panes.Viewport.AccessToolShelf();
+    Deck.ConfigureWorkspaceSwitchCallback(
+        [this](ToolDeckHostSurface Surface, const ToolDeckWorkspaceEntry& Workspace)
+        {
+            const std::string_view Key = Workspace.Key;
+            if (Key == "Scene")
+            {
+                PendingToolDeckAuthoringSwitch = EditorAuthoringWorkspace::Scene;
+                return;
+            }
+            if (Key == "Fracture")
+            {
+                PendingToolDeckAuthoringSwitch = EditorAuthoringWorkspace::Fracture;
+                return;
+            }
+            if (ToolDeckHostCallback && Surface != ToolDeckHostSurface::None)
+            {
+                ToolDeckHostCallback(Surface, Key);
+                return;
+            }
+            if (WorkspaceSessionPanes* ActivePanes = Workspaces.AccessActivePanes())
+            {
+                ActivePanes->Viewport.AccessToolShelf().ConfigureActiveHost(ToolDeckHostSurface::WorldEditor);
+            }
+        });
+    Deck.ConfigureToolDirectiveCallback(
+        [this](const ToolDeckDirective& Directive)
+        {
+            ExecuteToolDeckDirective(Directive);
+        });
+
+    Panes.Viewport.AccessLevelSelector().ConfigureChosenCallback(
+        [this](const LevelSelectorEntry& Entry)
+        {
+            if (!Entry.Disabled)
+            {
+                PendingToolDeckLevelSwitch = Entry;
+                ++DeferredLevelSwitchCount;
+            }
+        });
+}
+
+void EditorLifecycle::RefreshToolDeckLevelEntries()
+{
+    WorkspaceSessionPanes* Panes = Workspaces.AccessActivePanes();
+    if (Panes == nullptr)
+    {
+        return;
+    }
+
+    std::vector<LevelSelectorEntry> Entries{};
+    uint32_t ActiveIndex = 0u;
+    bool     ActiveResolved = false;
+
+    if (!StartupConfig.ProjectSpacePath.empty())
+    {
+        ProjectBrowserDisplayDescriptor Descriptor{};
+        if (const ProjectEditorSceneAdapter* Adapter =
+                ProjectEditorSceneRegistry::FindMatchingAdapter(StartupConfig.ProjectSpacePath);
+            Adapter != nullptr && Adapter->QueryBrowserDescriptor)
+        {
+            std::filesystem::path RepoRoot = StartupConfig.ProjectSpacePath.parent_path();
+            while (!RepoRoot.empty() && !std::filesystem::exists(RepoRoot / "CMakeLists.txt"))
+            {
+                const std::filesystem::path Next = RepoRoot.parent_path();
+                if (Next == RepoRoot)
+                {
+                    RepoRoot.clear();
+                    break;
+                }
+                RepoRoot = Next;
+            }
+            if (RepoRoot.empty())
+            {
+                RepoRoot = std::filesystem::current_path();
+            }
+            (void)Adapter->QueryBrowserDescriptor(StartupConfig.ProjectSpacePath, RepoRoot, Descriptor);
+        }
+
+        const std::string ProjectLabel = !ActiveProjectTitle.empty()
+            ? ActiveProjectTitle
+            : StartupConfig.ProjectSpacePath.stem().string();
+        if (Descriptor.ViewTitles.empty())
+        {
+            Descriptor.ViewTitles.push_back(
+                !ActiveProjectVariantTitle.empty() ? ActiveProjectVariantTitle : ProjectLabel);
+        }
+        for (uint32_t Variant = 0u; Variant < static_cast<uint32_t>(Descriptor.ViewTitles.size()); ++Variant)
+        {
+            LevelSelectorEntry Entry{};
+            Entry.Title            = Descriptor.ViewTitles[Variant];
+            Entry.Summary          = ProjectLabel;
+            Entry.Kind             = LevelSelectorKind::ProjectVariant;
+            Entry.VariantIndex     = Variant;
+            Entry.ProjectSpacePath = StartupConfig.ProjectSpacePath.string();
+            Entry.Symbol           = "Box";
+            if (!ApocalypticCitySessionActive && !BlankPlaneSkySessionActive &&
+                Variant == StartupConfig.ProjectSceneVariantIndex)
+            {
+                ActiveIndex    = static_cast<uint32_t>(Entries.size());
+                ActiveResolved = true;
+            }
+            Entries.push_back(std::move(Entry));
+        }
+    }
+
+    const uint32_t ShowcaseOrdinal = static_cast<uint32_t>(Entries.size());
+    Entries.push_back({ "Showcase Gallery", "Vehicle & Clear Sky", LevelSelectorKind::BuiltinShowcase, 0u, {}, "Sparkles", false });
+    const uint32_t BlankOrdinal = static_cast<uint32_t>(Entries.size());
+    Entries.push_back({ "Blank Plane Sky", "Ground Plane & Clear Sky", LevelSelectorKind::BuiltinBlank, 0u, {}, "Square", false });
+    const uint32_t CityOrdinal = static_cast<uint32_t>(Entries.size());
+    Entries.push_back({ "Apocalyptic City", "Procedural ruined warzone racing level", LevelSelectorKind::BuiltinCity, 0u, {}, "Flame", false });
+
+    if (!ActiveResolved)
+    {
+        if (ApocalypticCitySessionActive)
+        {
+            ActiveIndex = CityOrdinal;
+        }
+        else if (BlankPlaneSkySessionActive)
+        {
+            ActiveIndex = BlankOrdinal;
+        }
+        else if (StartupConfig.ProjectSpacePath.empty())
+        {
+            ActiveIndex = ShowcaseOrdinal;
+        }
+    }
+
+    Entries.push_back({ "New level", "Project level creation is not yet available", LevelSelectorKind::DisabledEntry, 0u, {}, "FilePlus2", true });
+    Panes->Viewport.AccessLevelSelector().ConfigureEntries(std::move(Entries), ActiveIndex);
+}
+
+void EditorLifecycle::ExecuteLevelSelection(const LevelSelectorEntry& Entry)
+{
+    if (Entry.Disabled)
+    {
+        return;
+    }
+    if (ActiveAuthoringWorkspace != EditorAuthoringWorkspace::Scene)
+    {
+        (void)ActivateAuthoringWorkspace(EditorAuthoringWorkspace::Scene);
+    }
+    const uint32_t WidthPx  = (LastTargetWidthPx > 0u) ? LastTargetWidthPx : 640u;
+    const uint32_t HeightPx = (LastTargetHeightPx > 0u) ? LastTargetHeightPx : 384u;
+    switch (Entry.Kind)
+    {
+    case LevelSelectorKind::ProjectVariant:
+        if (!Entry.ProjectSpacePath.empty())
+        {
+            OpenProjectSpaceSession(std::filesystem::path(Entry.ProjectSpacePath), WidthPx, HeightPx, Entry.VariantIndex);
+        }
+        break;
+    case LevelSelectorKind::BuiltinShowcase:
+        StartupConfig.ProjectSpacePath.clear();
+        StartupConfig.ProjectSceneVariantIndex = 0u;
+        ActiveProjectVariantTitle.clear();
+        PopulateShowcaseGallerySession(WidthPx, HeightPx);
+        break;
+    case LevelSelectorKind::BuiltinBlank:
+        StartupConfig.ProjectSpacePath.clear();
+        StartupConfig.ProjectSceneVariantIndex = 0u;
+        ActiveProjectVariantTitle.clear();
+        PopulateBlankPlaneSkySession(WidthPx, HeightPx);
+        break;
+    case LevelSelectorKind::BuiltinCity:
+        StartupConfig.ProjectSpacePath.clear();
+        StartupConfig.ProjectSceneVariantIndex = 0u;
+        ActiveProjectVariantTitle.clear();
+        PopulateApocalypticCitySession(WidthPx, HeightPx);
+        break;
+    case LevelSelectorKind::DisabledEntry:
+    default:
+        break;
+    }
+    RefreshToolDeckLevelEntries();
+}
+
+bool EditorLifecycle::VerifyToolDeckSupport(const ToolDeckDirective& Directive)
+{
+    if (Directive.Workspace == nullptr || Directive.Group == nullptr || Directive.Tool == nullptr)
+    {
+        return false;
+    }
+    if (std::string_view(Directive.Workspace->Key) != "Scene")
+    {
+        return false;
+    }
+    const WorkspaceSessionPanes* Panes = Workspaces.AccessActivePanes();
+    if (Panes == nullptr)
+    {
+        return false;
+    }
+    const std::string_view Group = Directive.Group->Key;
+    const std::string_view Tool  = Directive.Tool->Key;
+    if (Group == "select" || Group == "navigate")
+    {
+        return true;
+    }
+    if (Group == "transform")
+    {
+        return Tool != "pivot" || Panes->Outliner.QueryPrimarySelection().Valid();
+    }
+    if (Group == "snap")
+    {
+        if (Tool == "grid-snap" || Tool == "world-space")
+        {
+            return true;
+        }
+        return Tool == "align" && Panes->Outliner.QueryPrimarySelection().Valid();
+    }
+    if (Group == "create")
+    {
+        if (ShowcaseBundle == nullptr)
+        {
+            return false;
+        }
+        if (Tool == "instance")
+        {
+            return Panes->Outliner.QuerySelectionDuplicateSupported();
+        }
+        return true;
+    }
+    if (Group == "edit")
+    {
+        if (Tool == "delete")    return Panes->Outliner.QuerySelectionDeleteSupported();
+        if (Tool == "duplicate") return Panes->Outliner.QuerySelectionDuplicateSupported();
+        return Panes->Outliner.QueryPrimarySelection().Valid();
+    }
+    return false;
+}
+
+void EditorLifecycle::ExecuteToolDeckDirective(const ToolDeckDirective& Directive)
+{
+    WorkspaceSessionPanes* Panes = Workspaces.AccessActivePanes();
+    if (Panes == nullptr || Directive.Workspace == nullptr || Directive.Group == nullptr || Directive.Tool == nullptr)
+    {
+        return;
+    }
+    if (std::string_view(Directive.Workspace->Key) != "Scene")
+    {
+        return;
+    }
+
+    const std::string_view Group = Directive.Group->Key;
+    const std::string_view Tool  = Directive.Tool->Key;
+    auto& Outliner = Panes->Outliner;
+
+    if (Group == "select")
+    {
+        WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
+        PendingInteractionGizmoRefresh = true;
+        return;
+    }
+    if (Group == "transform")
+    {
+        if (Tool == "move")         WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
+        else if (Tool == "rotate")  WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::RotateOnly);
+        else if (Tool == "scale")   WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::ScaleOnly);
+        else                        WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
+        PendingInteractionGizmoRefresh = true;
+        return;
+    }
+    if (Group == "snap")
+    {
+        if (Tool == "grid-snap")
+        {
+            StickyGridSnapEnabled = Directive.ToggleOn;
+            Panes->Viewport.ConfigureStickyGridSnap(StickyGridSnapEnabled);
+            return;
+        }
+        if (Tool == "world-space")
+        {
+            auto& Disp = Panes->Viewport.AccessDisplaySettings();
+            Disp.GizmoCoordinateSpaceIndex = Directive.ToggleOn ? 2u : 0u;
+            WorldTransformGizmo.ConfigureCoordinateSpace(
+                static_cast<Editor::GizmoCoordinateSpace>(Disp.GizmoCoordinateSpaceIndex));
+            SynchronizeShowcaseGizmoAnchor();
+            PendingInteractionGizmoRefresh = true;
+            return;
+        }
+        if (Tool == "align")
+        {
+            bool Mutated = false;
+            for (const OutlinerSlotToken Token : Outliner.QuerySelectedTokens())
+            {
+                if (OutlinerRecordEntry* Entry = Outliner.AccessEntry(Token); Entry != nullptr && !Entry->Locked)
+                {
+                    Entry->RotationX = 0.0f;
+                    Entry->RotationY = 0.0f;
+                    Entry->RotationZ = 0.0f;
+                    Mutated = true;
+                }
+            }
+            if (Mutated)
+            {
+                Inspectors.NotifyExternalMutation();
+                SynchronizeShowcaseGizmoAnchor();
+                PendingInteractionWorldRefresh = true;
+                PendingInteractionSceneSync    = true;
+            }
+            return;
+        }
+    }
+    if (Group == "create")
+    {
+        if (ShowcaseBundle == nullptr)
+        {
+            return;
+        }
+        const char* RegistryKey = nullptr;
+        if (Tool == "primitive" || Tool == "volume") RegistryKey = "geometry:box";
+        else if (Tool == "light")                    RegistryKey = "light:point";
+        else if (Tool == "camera")                   RegistryKey = "camera:perspective";
+        if (RegistryKey != nullptr)
+        {
+            const OutlinerSlotToken Issued = EnvironmentRegistry.RegisterFromRegistryKey(
+                RegistryKey, "", Outliner, ShowcaseBundle->Scene, &Panes->Viewport.AccessDisplaySettings());
+            if (Issued.Valid())
+            {
+                EnvironmentRegistry.RefreshViewportConstructRegistry(Panes->Viewport);
+                Inspectors.AccessInstances().CombineIntoScene(
+                    Outliner, ShowcaseBundle->Scene, &Panes->Viewport.AccessDisplaySettings());
+                Inspectors.NotifyExternalMutation();
+                SynchronizeShowcaseGizmoAnchor();
+                PendingInteractionWorldRefresh = true;
+                PendingInteractionSceneSync    = true;
+            }
+        }
+        else if (Tool == "instance")
+        {
+            (void)Outliner.ExecuteProtectedDuplicateSelection();
+        }
+        else
+        {
+            Panes->Viewport.ConfigureConstructSheetOpen(true);
+        }
+        return;
+    }
+    if (Group == "edit")
+    {
+        if (Tool == "delete")
+        {
+            if (Outliner.ExecuteProtectedDeleteSelection() > 0u)
+            {
+                Outliner.CloseOverlays();
+                SynchronizeShowcaseGizmoAnchor();
+            }
+            return;
+        }
+        if (Tool == "duplicate")
+        {
+            if (Outliner.ExecuteProtectedDuplicateSelection().Valid())
+            {
+                SynchronizeShowcaseGizmoAnchor();
+            }
+            return;
+        }
+        bool Mutated = false;
+        if (Tool == "group")
+        {
+            Mutated = Outliner.GroupSelectionIntoFolder("Collection").Valid();
+        }
+        else if (Tool == "isolate")
+        {
+            Outliner.IsolateSelection();
+            Mutated = true;
+        }
+        else if (Tool == "hide")
+        {
+            Outliner.AssignSelectionHidden(true);
+            Mutated = true;
+        }
+        if (Mutated)
+        {
+            Inspectors.NotifyExternalMutation();
+            SynchronizeShowcaseGizmoAnchor();
+            PendingInteractionWorldRefresh = true;
+            PendingInteractionSceneSync    = true;
+        }
+        return;
+    }
+    if (Group == "navigate" && Tool == "focus-selection")
+    {
+        FrameShowcaseCameraSelection();
+    }
+}
+
 void EditorLifecycle::ConfigureActiveProjectTitle(std::string_view ProjectTitle)
 {
     ActiveProjectTitle = std::string(ProjectTitle);
@@ -785,6 +1207,7 @@ void EditorLifecycle::ConfigureActiveProjectTitle(std::string_view ProjectTitle)
             Panes->Viewport.ConfigureSceneTitle(ActiveProjectTitle + " · " + Suffix);
         }
     }
+    RefreshToolDeckLevelEntries();
 }
 
 void EditorLifecycle::PopulateShowcaseGallerySession(uint32_t RenderWidthPx, uint32_t RenderHeightPx)
@@ -1647,6 +2070,8 @@ void EditorLifecycle::PopulateWorldSceneSession(uint32_t RenderWidthPx, uint32_t
                 DropBounds);
         });
 
+    ConfigureToolDeckIntegration(*Panes);
+    RefreshToolDeckLevelEntries();
     SynchronizeShowcaseGizmoAnchor();
     RefreshShowcaseViewportRaster();
 
@@ -2228,7 +2653,8 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
         if (LeftHeld && LastGizmoSlot.Valid())
         {
             Configuration::GizmoSnapSettings SnapCfg {};
-            const auto Delta = WorldTransformGizmo.EvaluateDragInteraction(CursorRay, CtrlHeld, SnapCfg, GizmoActiveTransform);
+            const auto Delta = WorldTransformGizmo.EvaluateDragInteraction(
+                CursorRay, CtrlHeld || Panes->Viewport.QueryStickyGridSnap(), SnapCfg, GizmoActiveTransform);
             if (Delta.TransformChanged)
             {
                 if (OutlinerRecordEntry* SelectedEntry = Panes->Outliner.AccessEntry(LastGizmoSlot))
@@ -2581,8 +3007,9 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
     const bool UserActivelyNavigating =
         RightHeld || MiddleHeld || (AltHeld && LeftHeld) || WorldTransformGizmo.QueryDragging() || CameraMoved;
 
-    // 4. Gizmo & Frame-Selection Keyboard Shortcuts (when not flying RMB/LMB and not typing in text fields)
-    if (!RightHeld && !LeftHeld && !Io.WantTextInput && !CtrlHeld && !AltHeld)
+    // 4. Gizmo & Frame-Selection Keyboard Shortcuts (ToolShelf owns W/E/R/T/Q/X/F first when rendered this step)
+    const bool DeckConsumedShortcut = Panes->Viewport.InspectToolShelf().InspectReading().ShortcutConsumed;
+    if (!DeckConsumedShortcut && !RightHeld && !LeftHeld && !Io.WantTextInput && !CtrlHeld && !AltHeld)
     {
         if (ImGui::IsKeyPressed(ImGuiKey_W, false))
         {
@@ -2621,7 +3048,7 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
     }
 
     // Function-key viewport shortcuts: F3 toggles the telemetry overlay, F1 cycles debug views
-    if (!Io.WantTextInput && !CtrlHeld && !AltHeld)
+    if (!DeckConsumedShortcut && !Io.WantTextInput && !CtrlHeld && !AltHeld)
     {
         if (ImGui::IsKeyPressed(ImGuiKey_F3, false))
         {
@@ -4144,7 +4571,9 @@ void EditorLifecycle::RefreshOutlinerFooterTelemetry() noexcept
         : (std::string("CPU ") + EngineShortTag);
 
     FooterCooldownSeconds -= std::clamp(CurrentStepSeconds, 0.0, 0.25);
+    const bool FreshTickTelemetry = !LatestViewportTiming.WorldDispatched;
     const bool ThrottleReady =
+        FreshTickTelemetry ||
         (FooterCooldownSeconds <= 0.0) ||
         PriorFooter.RealtimeText.empty() ||
         PriorFooter.CameraText.empty() ||
@@ -4225,6 +4654,12 @@ bool EditorLifecycle::ExecuteExternalDesktopTick(double Δt)
     const double MaxStep  = StartupConfig.MaximumStep > 0.0 ? StartupConfig.MaximumStep : 0.100;
     const double SafeStep = (std::isfinite(Δt) && Δt > 0.0) ? std::min(Δt, MaxStep) : 0.0;
     CurrentStepSeconds    = SafeStep;
+
+    DrainDeferredToolDeckRequests();
+    if (!Initialized || TerminationRequested)
+    {
+        return false;
+    }
 
     if (ActiveAuthoringWorkspace == EditorAuthoringWorkspace::Fracture)
     {
@@ -4945,6 +5380,10 @@ bool EditorLifecycle::ExecuteExternalDesktopTick(double Δt)
             }
         }
     }
+    if (ActiveAuthoringWorkspace == EditorAuthoringWorkspace::Scene)
+    {
+        RefreshOutlinerFooterTelemetry();
+    }
     EditorSequence.Tick(SafeStep);
     return !TerminationRequested;
 }
@@ -4954,6 +5393,10 @@ bool EditorLifecycle::QueryRequiresContinuousRefresh() noexcept
     if (!Initialized || TerminationRequested)
     {
         return false;
+    }
+    if (QueryToolDeckLevelSwitchPending())
+    {
+        return true;
     }
     if (ActiveAuthoringWorkspace == EditorAuthoringWorkspace::Scene &&
         (CameraInteractiveDrag || CameraLagSettling || RightMouseFlyActive ||
@@ -5041,13 +5484,20 @@ void EditorLifecycle::RecordFramePresentationTiming(
     LatestViewportTiming.DesktopPollAndUiMs = DesktopPollAndUiMs;
     LatestViewportTiming.SwapchainPresentMs = SwapchainPresentMs;
     LatestViewportTiming.TotalFrameMs       = TotalFrameMs;
-    if (LatestViewportTiming.WorldDispatched && TotalFrameMs > 0.01f)
+    if (TotalFrameMs > 0.01f)
     {
         LastActiveWorldTotalMs = TotalFrameMs;
-        // Rolling EMA-smoothed FPS (0.12 alpha = ~8-frame settling, kills 648 <-> 58 fps single-frame readout jitter)
-        EmaWorldFrameMs = (EmaWorldFrameMs > 0.01f)
-            ? (EmaWorldFrameMs * 0.88f + TotalFrameMs * 0.12f)
-            : TotalFrameMs;
+        // Rolling EMA-smoothed FPS on live world dispatches; non-dispatched presentation timings report directly.
+        if (LatestViewportTiming.WorldDispatched)
+        {
+            EmaWorldFrameMs = (EmaWorldFrameMs > 0.01f)
+                ? (EmaWorldFrameMs * 0.88f + TotalFrameMs * 0.12f)
+                : TotalFrameMs;
+        }
+        else
+        {
+            EmaWorldFrameMs = TotalFrameMs;
+        }
         RecentWorldFrameMs[RecentWorldFrameCursor] = TotalFrameMs;
         RecentWorldFrameCursor = (RecentWorldFrameCursor + 1u) % static_cast<uint32_t>(RecentWorldFrameMs.size());
         if (RecentWorldFrameCount < static_cast<uint32_t>(RecentWorldFrameMs.size()))
@@ -5231,25 +5681,6 @@ void EditorLifecycle::PresentPrimaryEditorImGui(double Δt)
     else
     {
         ContentBrowserDrawer.SynchronizeWorkspaceTargets(nullptr, nullptr);
-    }
-
-    // Build the menu bar first so Dear ImGui updates the main viewport work area before the dock host
-    // sizes its root node. The menu is outside the dock pane presenters and switching applies this frame.
-    if (ImGui::BeginMainMenuBar())
-    {
-        if (ImGui::BeginMenu("Workspace"))
-        {
-            if (ImGui::MenuItem("Scene", nullptr, ActiveAuthoringWorkspace == EditorAuthoringWorkspace::Scene))
-            {
-                (void)ActivateAuthoringWorkspace(EditorAuthoringWorkspace::Scene);
-            }
-            if (ImGui::MenuItem("Fracture", nullptr, ActiveAuthoringWorkspace == EditorAuthoringWorkspace::Fracture))
-            {
-                (void)ActivateAuthoringWorkspace(EditorAuthoringWorkspace::Fracture);
-            }
-            ImGui::EndMenu();
-        }
-        ImGui::EndMainMenuBar();
     }
 
     DockContainer.PresentWindowImGuiPanes(Components::HostWindowToken{ 0u }, nullptr, true);
