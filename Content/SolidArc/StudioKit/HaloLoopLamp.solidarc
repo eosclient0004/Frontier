@@ -1,0 +1,748 @@
+# Sketcher document — feature tree of GeometryProcessing (regenerated on load)
+Format = 'Sketcher'
+FormatVersion = 1
+Title = 'Halo Loop Street Lamp'
+Description = 'pole flowering into a full loop · emissive inner ring on spokes · 3.7 m'
+
+Parameters = [
+]
+
+[Appearance]
+BodyMatcap = 'Studio'
+Bodies = [
+  { Body = 'Extrude#2', Matcap = 'SatinPlastic' },
+]
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#1'
+Caption = 'HaloLoop..Flange'
+PlaneOrigin = [ 0.0, 0.0, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.16, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.16, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#2'
+Caption = 'HaloLoop..Flange'
+Profile = 'Sketch#1'
+Extent = { Literal = 0.025 }
+Combination = 4
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#3'
+Caption = 'HaloLoop..Socket'
+PlaneOrigin = [ 0.0, 0.0, 0.02 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.08, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.08, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#4'
+Caption = 'HaloLoop..Socket'
+Profile = 'Sketch#3'
+Extent = { Literal = 0.1 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#5'
+Caption = 'HaloLoop..Bolt0'
+PlaneOrigin = [ 0.0882469263, 0.0882469263, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.011, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.011, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#6'
+Caption = 'HaloLoop..Bolt0'
+Profile = 'Sketch#5'
+Extent = { Literal = 0.04 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#7'
+Caption = 'HaloLoop..Nut0'
+PlaneOrigin = [ 0.0882469263, 0.0882469263, 0.025 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.018, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.018, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#8'
+Caption = 'HaloLoop..Nut0'
+Profile = 'Sketch#7'
+Extent = { Literal = 0.013 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#9'
+Caption = 'HaloLoop..Bolt1'
+PlaneOrigin = [ -0.0882469263, 0.0882469263, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.011, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.011, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#10'
+Caption = 'HaloLoop..Bolt1'
+Profile = 'Sketch#9'
+Extent = { Literal = 0.04 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#11'
+Caption = 'HaloLoop..Nut1'
+PlaneOrigin = [ -0.0882469263, 0.0882469263, 0.025 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.018, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.018, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#12'
+Caption = 'HaloLoop..Nut1'
+Profile = 'Sketch#11'
+Extent = { Literal = 0.013 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#13'
+Caption = 'HaloLoop..Bolt2'
+PlaneOrigin = [ -0.0882469263, -0.0882469263, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.011, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.011, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#14'
+Caption = 'HaloLoop..Bolt2'
+Profile = 'Sketch#13'
+Extent = { Literal = 0.04 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#15'
+Caption = 'HaloLoop..Nut2'
+PlaneOrigin = [ -0.0882469263, -0.0882469263, 0.025 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.018, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.018, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#16'
+Caption = 'HaloLoop..Nut2'
+Profile = 'Sketch#15'
+Extent = { Literal = 0.013 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#17'
+Caption = 'HaloLoop..Bolt3'
+PlaneOrigin = [ 0.0882469263, -0.0882469263, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.011, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.011, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#18'
+Caption = 'HaloLoop..Bolt3'
+Profile = 'Sketch#17'
+Extent = { Literal = 0.04 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#19'
+Caption = 'HaloLoop..Nut3'
+PlaneOrigin = [ 0.0882469263, -0.0882469263, 0.025 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.018, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.018, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#20'
+Caption = 'HaloLoop..Nut3'
+Profile = 'Sketch#19'
+Extent = { Literal = 0.013 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#21'
+Caption = 'HaloLoop.Pole'
+PlaneOrigin = [ 0.0, 0.0, 0.03 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0, 0.0 ], [ 0.058, 0.0 ], [ 0.05, 0.8 ], [ 0.042, 1.8 ], [ 0.038, 2.47 ], [ 0.0, 2.47 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.058, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.05, SecondValue = 0.8, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.042, SecondValue = 1.8, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.038, SecondValue = 2.47, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0, SecondValue = 2.47, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#22'
+Caption = 'HaloLoop.Pole'
+Profile = 'Sketch#21'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#23'
+Caption = 'HaloLoop.Hatch'
+PlaneOrigin = [ 0.0, 0.078, 0.05 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ -0.032, -0.003 ], [ -0.026, -0.009 ], [ 0.026, -0.009 ], [ 0.032, -0.003 ], [ 0.032, 0.003 ], [ 0.026, 0.009 ], [ -0.026, 0.009 ], [ -0.032, 0.003 ], [ -0.026, -0.003 ], [ 0.026, -0.003 ], [ 0.026, 0.003 ], [ -0.026, 0.003 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 8, End = 1, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 2, Start = 1, End = 2, Centre = 9, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 2, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 4, Start = 3, End = 4, Centre = 10, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 6, Start = 5, End = 6, Centre = 11, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 8, Start = 7, End = 8, Centre = 12, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = -0.032, SecondValue = -0.003, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = -0.026, SecondValue = -0.009, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.026, SecondValue = -0.009, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.032, SecondValue = -0.003, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.032, SecondValue = 0.003, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.026, SecondValue = 0.009, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = -0.026, SecondValue = 0.009, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = -0.032, SecondValue = 0.003, Label = 'P8' },
+    { Kind = 1, First = 9, Second = -1, Third = -1, Value = -0.026, SecondValue = -0.003, Label = 'P9' },
+    { Kind = 1, First = 10, Second = -1, Third = -1, Value = 0.026, SecondValue = -0.003, Label = 'P10' },
+    { Kind = 1, First = 11, Second = -1, Third = -1, Value = 0.026, SecondValue = 0.003, Label = 'P11' },
+    { Kind = 1, First = 12, Second = -1, Third = -1, Value = -0.026, SecondValue = 0.003, Label = 'P12' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#24'
+Caption = 'HaloLoop.Hatch'
+Profile = 'Sketch#23'
+Extent = { Literal = 0.07 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 5
+KindLabel = 'SpaceCurve'
+Label = 'SpaceCurve#25'
+Caption = 'HaloLoop.Loop.Path'
+Points = [
+  [ 1.1, 0.0, 3.1 ],
+  [ 1.09164426, 0.0, 3.1955065 ],
+  [ 1.06683094, 0.0, 3.28811108 ],
+  [ 1.02631397, 0.0, 3.375 ],
+  [ 0.971324444, 0.0, 3.45353319 ],
+  [ 0.903533185, 0.0, 3.52132444 ],
+  [ 0.825, 0.0, 3.57631397 ],
+  [ 0.738111079, 0.0, 3.61683094 ],
+  [ 0.645506498, 0.0, 3.64164426 ],
+  [ 0.55, 0.0, 3.65 ],
+  [ 0.454493502, 0.0, 3.64164426 ],
+  [ 0.361888921, 0.0, 3.61683094 ],
+  [ 0.275, 0.0, 3.57631397 ],
+  [ 0.196466815, 0.0, 3.52132444 ],
+  [ 0.128675556, 0.0, 3.45353319 ],
+  [ 0.0736860279, 0.0, 3.375 ],
+  [ 0.0331690586, 0.0, 3.28811108 ],
+  [ 0.00835573584, 0.0, 3.1955065 ],
+  [ 0.0, 0.0, 3.1 ],
+  [ 0.00835573584, 0.0, 3.0044935 ],
+  [ 0.0331690586, 0.0, 2.91188892 ],
+  [ 0.0736860279, 0.0, 2.825 ],
+  [ 0.128675556, 0.0, 2.74646681 ],
+  [ 0.196466815, 0.0, 2.67867556 ],
+  [ 0.275, 0.0, 2.62368603 ],
+  [ 0.361888921, 0.0, 2.58316906 ],
+  [ 0.454493502, 0.0, 2.55835574 ],
+  [ 0.55, 0.0, 2.55 ],
+  [ 0.645506498, 0.0, 2.55835574 ],
+  [ 0.738111079, 0.0, 2.58316906 ],
+  [ 0.825, 0.0, 2.62368603 ],
+  [ 0.903533185, 0.0, 2.67867556 ],
+  [ 0.971324444, 0.0, 2.74646681 ],
+  [ 1.02631397, 0.0, 2.825 ],
+  [ 1.06683094, 0.0, 2.91188892 ],
+  [ 1.09164426, 0.0, 3.0044935 ],
+]
+Closed = true
+Tolerance = { Literal = 0.0002 }
+
+[[Steps]]
+Kind = 15
+KindLabel = 'Pipe'
+Label = 'Pipe#26'
+Caption = 'HaloLoop.Loop'
+Sections = [ 'SpaceCurve#25' ]
+Size = { Literal = 0.032 }
+Combination = 1
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 5
+KindLabel = 'SpaceCurve'
+Label = 'SpaceCurve#27'
+Caption = 'HaloLoop.GlowRing.Path'
+Points = [
+  [ 1.01, 0.0, 3.1 ],
+  [ 1.00301157, 0.0, 3.17987816 ],
+  [ 0.982258606, 0.0, 3.25732927 ],
+  [ 0.948371686, 0.0, 3.33 ],
+  [ 0.902380444, 0.0, 3.3956823 ],
+  [ 0.8456823, 0.0, 3.45238044 ],
+  [ 0.78, 0.0, 3.49837169 ],
+  [ 0.707329266, 0.0, 3.53225861 ],
+  [ 0.629878162, 0.0, 3.55301157 ],
+  [ 0.55, 0.0, 3.56 ],
+  [ 0.470121838, 0.0, 3.55301157 ],
+  [ 0.392670734, 0.0, 3.53225861 ],
+  [ 0.32, 0.0, 3.49837169 ],
+  [ 0.2543177, 0.0, 3.45238044 ],
+  [ 0.197619556, 0.0, 3.3956823 ],
+  [ 0.151628314, 0.0, 3.33 ],
+  [ 0.117741394, 0.0, 3.25732927 ],
+  [ 0.0969884336, 0.0, 3.17987816 ],
+  [ 0.09, 0.0, 3.1 ],
+  [ 0.0969884336, 0.0, 3.02012184 ],
+  [ 0.117741394, 0.0, 2.94267073 ],
+  [ 0.151628314, 0.0, 2.87 ],
+  [ 0.197619556, 0.0, 2.8043177 ],
+  [ 0.2543177, 0.0, 2.74761956 ],
+  [ 0.32, 0.0, 2.70162831 ],
+  [ 0.392670734, 0.0, 2.66774139 ],
+  [ 0.470121838, 0.0, 2.64698843 ],
+  [ 0.55, 0.0, 2.64 ],
+  [ 0.629878162, 0.0, 2.64698843 ],
+  [ 0.707329266, 0.0, 2.66774139 ],
+  [ 0.78, 0.0, 2.70162831 ],
+  [ 0.8456823, 0.0, 2.74761956 ],
+  [ 0.902380444, 0.0, 2.8043177 ],
+  [ 0.948371686, 0.0, 2.87 ],
+  [ 0.982258606, 0.0, 2.94267073 ],
+  [ 1.00301157, 0.0, 3.02012184 ],
+]
+Closed = true
+Tolerance = { Literal = 0.0002 }
+
+[[Steps]]
+Kind = 15
+KindLabel = 'Pipe'
+Label = 'Pipe#28'
+Caption = 'HaloLoop.GlowRing'
+Sections = [ 'SpaceCurve#27' ]
+Size = { Literal = 0.017 }
+Combination = 1
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#29'
+Caption = 'HaloLoop.Join'
+PlaneOrigin = [ 0.0, 0.0, 2.4 ]
+PlaneXAxis = [ 0.888005559, 0.0, -0.459832716 ]
+PlaneYAxis = [ -0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 0.459832716, 0.0, 0.888005559 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.034, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.034, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#30'
+Caption = 'HaloLoop.Join'
+Profile = 'Sketch#29'
+Extent = { Literal = 0.380325814 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#31'
+Caption = 'HaloLoop.Hub'
+PlaneOrigin = [ 0.55, -0.028, 3.1 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, -1.0 ]
+PlaneZAxis = [ 0.0, 1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.042, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.042, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#32'
+Caption = 'HaloLoop.Hub'
+Profile = 'Sketch#31'
+Extent = { Literal = 0.056 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#33'
+Caption = 'HaloLoop.Spoke0'
+PlaneOrigin = [ 0.55, 0.0, 3.12 ]
+PlaneXAxis = [ 1.0, 0.0, -6.123234e-17 ]
+PlaneYAxis = [ -0.0, 1.0, 0.0 ]
+PlaneZAxis = [ 6.123234e-17, 0.0, 1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.011, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.011, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#34'
+Caption = 'HaloLoop.Spoke0'
+Profile = 'Sketch#33'
+Extent = { Literal = 0.54 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#35'
+Caption = 'HaloLoop.Spoke1'
+PlaneOrigin = [ 0.532679492, 0.0, 3.09 ]
+PlaneXAxis = [ 0.5, 0.0, -0.866025404 ]
+PlaneYAxis = [ 0.0, -1.0, -0.0 ]
+PlaneZAxis = [ -0.866025404, 0.0, -0.5 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.011, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.011, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#36'
+Caption = 'HaloLoop.Spoke1'
+Profile = 'Sketch#35'
+Extent = { Literal = 0.44 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#37'
+Caption = 'HaloLoop.Spoke2'
+PlaneOrigin = [ 0.567320508, 0.0, 3.09 ]
+PlaneXAxis = [ 0.5, 0.0, 0.866025404 ]
+PlaneYAxis = [ 0.0, -1.0, 0.0 ]
+PlaneZAxis = [ 0.866025404, 0.0, -0.5 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.011, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.011, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#38'
+Caption = 'HaloLoop.Spoke2'
+Profile = 'Sketch#37'
+Extent = { Literal = 0.44 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+

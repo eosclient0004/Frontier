@@ -146,9 +146,27 @@ choreography — travel in, yaw 90°, lower, roll a full turn, raise, travel hom
 | `VerticalTyreCarousel` | `248` | `30,804` | `2740 x 1380 x 2890` | Rectangular portal frame, chain-driven carriers between top and bottom sprocket shafts (Vidir pattern), six three-tyre cradles, geared motor drive, animated `CarouselRun` loop |
 | `HorizontalAxleTyreCarousel` | `164` | `19,624` | `2356 x 2319 x 2710` | Rectangular portal frames, one horizontal X shaft, four diagonal cradle arms with pipe cradles and limiter bars, twelve tyres captive, animated `Spin` |
 | `TwoPostVehicleLift` | `98` | `9,272` | `3815 x 1779 x 3560` | Rotary-class symmetric two-post lift (SPO12 dimensions), travelling carriages, four two-stage swing arms, overhead beam, power unit; animated `LiftCycle` |
-| `CircularRotatorCrane` | `167` | `19,688` | `7260 x 2560 x 5680` | Original overhead body rotator: twin-rail gantry, trolley, ring-gear slew with drive pods and octagonal crown, telescopic mast, orange arch roll-yoke with sill grippers; animated `RotatorCycle` |
+| `CircularRotatorCrane` | `344` | `34,492` | `7260 x 2560 x 5680` | Original overhead body rotator: twin-rail gantry, trolley, ring-gear slew with four hydraulic drive pods and crown power pack, telescopic mast, true circular roll ring of four hydraulic segments that change radius per car, sill grippers; animated `RotatorCycle` |
+| `SweepBladeLamp` | `16` | `1,460` | `1589 x 340 x 4055` | Sculptural blade pole sweeping forward into a tilted leaf luminaire with glowing underside strip |
+| `BarTopLamp` | `24` | `1,720` | `1569 x 380 x 3648` | Square-section pole with a long top LED bar and a row of nine opal lenses |
+| `HaloLoopLamp` | `19` | `2,992` | `1292 x 320 x 3682` | Full loop on a curved stem, glowing inner ring carried on three spokes |
+| `OrbStemLamp` | `15` | `1,928` | `400 x 400 x 2735` | Opal glass orb on a slim stem with collar and cup |
+| `ForkTwinLamp` | `20` | `1,612` | `320 x 1371 x 3608` | Forked twin arms carrying two drum luminaires with glowing end lenses |
+| `ChronometerRobot` | `78` | `14,188` | `520 x 684 x 1245` | Signal robot with a working chest clock: bored bezel, dial, twelve ticks, hour/minute/second hands at 30x real time; animated `TimePassing` |
+| `WordDisplayRobot` | `107` | `18,064` | `520 x 684 x 1245` | Signal robot spelling HELLO in 3x5 block letters, each letter a prismatic link in a travelling wave; animated `WaveHello` |
+| `HourglassRobot` | `75` | `13,588` | `668 x 684 x 1245` | Signal robot with a glass hourglass (sand piles, falling stream) flipping end over end on panel brackets; animated `FlipHourglass` |
+| `WalkCycleRobot` | `98` | `17,012` | `576 x 684 x 1245` | Signal robot with a fully jointed walking pictogram — hips, knees, shoulders, elbows on bored cheek-disc hinges — striding in place; animated `WalkCycle` |
 | `WheelCarryFitRobot` | `139` | `23,292` | `2429 x 1725 x 1376` | Wheel-change AGV carrying its own spare: v1 mast, telescopic boom, three-jaw rim handler and indexing nut runner, plus a three-axis deck shuttle (forward rails, transverse slide, lift cradle) that presents the spare coaxially and seats it on the hub; animated `RemoveAndFitWheel` |
 
 Kernel note from this batch: cylinder/prism/block extrusions sweep from `Start` to `Height` (the `Height`
 argument is the end coordinate, not the length), so every builder here places frame origins at the start of
 each extrusion and leaves `Start` at zero — the authored `.solidarc` and the tessellation then agree exactly.
+
+A fifth batch redesigned the rotator crane's roll yoke as a true circular ring — four arc segments on
+hydraulic rams (chrome rods in bored barrels and bushings) that open and close the ring diameter to suit
+different cars, friction-roller slew pods driven from a crown-mounted hydraulic power pack, and a pinion-drive
+roll motor — and added five sculptural street-light designs (blade, bar-top, halo loop, orb stem and forked
+twin) plus four signal robots that carry their display on a chest panel: a working clock, a travelling-wave
+word display, a flipping hourglass and a jointed walking pictogram, each swept-collision-probed through its
+clip. Catalogue now **96 parts · 8,892 bodies · 505 live modifiers · 1,898,866 triangles**, still 0 assembly
+faults across the full catalogue and every clip replaying cleanly in the viewer.

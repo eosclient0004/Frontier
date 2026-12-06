@@ -26,7 +26,7 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 | Previews | `Content/Geometry/StudioKit/Previews/*.png` | Plus `StudioKitContactSheet.png`. |
 | Rig | the same `.glb`, plus `Links` and `Clips` in the manifest | One node per joint, one keyframe track per link. |
 
-## The 87 parts
+## The 96 parts
 
 **Camera** — four 2026-generation cine bodies, each a machined block with hard chamfers, a bored locking lens
 mount and a prime that runs down inside it: `CineCameraFlagship` (ALEXA 35 class, 186 x 149 x 132 mm body —
@@ -84,7 +84,7 @@ skins instead of corrugations, and a 450 mm machinery well holding twin condense
 intake grille, the control panel and the plug box), `SiteStoreContainer` (10 ft site store: louvre vents
 bolted to both door leaves and a welded lock box hooding the right-hand cam handle).
 
-**Robotics** — five automotive machines, each **rigged** and each carrying the fixture its job actually needs,
+**Robotics** — nine machines, each **rigged** and each carrying the fixture its job actually needs,
 because a robot arm hanging in space is a render and an arm on its pedestal with its dress pack is a cell.
 Every one of them presents the same ISO 9409-1 tool flange through the same tool changer — a master plate, a
 tool plate that is deliberately NOT welded to it, a locating cone and two air ports — which is what makes
@@ -96,7 +96,13 @@ telescoping boom, a three-jaw rim handler and a nut runner on an indexing socket
 `PaintRobot` (seventh-axis rail, six-axis arm, rotary bell applicator and a purge dock on the rail end),
 `EngineTechnician` (two-armed humanoid on a lifting pedestal — driver on one flange, parallel gripper on the
 other, stereo camera head), `SpotWeldRobot` (floor-pedestal six-axis arm with a servo C-gun, transformer,
-copper caps and the tip dresser that keeps them true).
+copper caps and the tip dresser that keeps them true). Four signal robots share one castor-deck body and carry
+their display on the chest panel instead of a tool flange: `ChronometerRobot` (a working clock — bored bezel,
+dial, twelve ticks and hour/minute/second hands running at thirty times real time on a 12 s `TimePassing` clip),
+`WordDisplayRobot` (HELLO in 3x5 block letters, each letter a prismatic link rising in a travelling wave),
+`HourglassRobot` (a glass hourglass with sand piles and a falling stream that flips end over end on its
+brackets), and `WalkCycleRobot` (a walking-figure pictogram — hips, knees, shoulders and elbows hinged with
+bored cheek discs and pins, striding in place with a twice-a-stride torso bob).
 
 **Grip** — `CenturyStand`, `RoundReflector`, `SolidFlag`, `LightingTruss`, `AppleBox`, `SandBag`, `CableCoil`,
 `VideoVillageCart`, `CStandGripArm` (40-inch turtle-base C-stand — three bored telescoping risers under
@@ -121,10 +127,17 @@ limiter bar, the whole rotor turning about the horizontal axis), `TwoPostVehicle
 two-post vehicle lift — safety-yellow columns on anchor-bolted base plates, carriages rising on the inner faces,
 four two-stage swing arms with rubber pads, overhead beam with conduit and pulldown cables, power unit with
 motor and control buttons), `CircularRotatorCrane` (original overhead body rotator — twin-rail floor gantry,
-ring-gear slew with four drive pods under an octagonal crown, telescopic mast, and an orange arch roll-yoke
-with sill grippers). All three carousels, the lift and the rotator are rigged and animated in the viewer
+ring-gear slew with four hydraulic drive pods and a crown-mounted power pack, telescopic mast, and a true
+circular roll ring of four segments: hydraulic rams in bored barrels drive each quadrant in and out to suit
+the car, with sill grippers on the side segments). All three carousels, the lift and the rotator are rigged and animated in the viewer
 (`Spin`, `CarouselRun`, `LiftCycle` and `RotatorCycle` clips), `HighBayLight` (finned UFO pendant with an opal diffuser,
 stem suspension and safety cable, live drop).
+
+**Street lights** — five minimal, sculptural lamp designs, deliberately not cobra-head highway columns:
+`SweepBladeLamp` (a blade pole sweeping forward into a leaf luminaire with a glowing underside strip),
+`BarTopLamp` (square-section pole carrying a long LED bar with a row of opal lenses),
+`HaloLoopLamp` (a full loop on a curved stem with a glowing inner ring on spokes),
+`OrbStemLamp` (an opal glass orb on a slim stem), and `ForkTwinLamp` (twin drum heads on forked arms).
 
 **Aircraft** — three Second World War single-seat fighters, each **rigged**, each drawn from a table of
 stations rather than from boxes: `CarrierFighter` (radial-engined naval fighter — folding wings, arrestor
@@ -465,7 +478,7 @@ chamfered housing is four sections: a small one, the full one, the full one agai
 ## Rigs and clips
 
 A robot that cannot move is a sculpture of a robot, and the same is true of an aeroplane and a crane. The
-five machines in **Robotics**, the three in **Aircraft**, the four in **Cranes**, the four in
+nine machines in **Robotics**, the three in **Aircraft**, the four in **Cranes**, the four in
 **Automation**, the four in **Armour** and the three in **Ships** therefore declare a
 kinematic chain alongside their geometry, in the same file, built from the same points the castings are built
 from:

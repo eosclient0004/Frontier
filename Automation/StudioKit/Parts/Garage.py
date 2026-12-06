@@ -1150,7 +1150,7 @@ def BuildCircularRotatorCrane():
     Kit = Part(
         'CircularRotatorCrane',
         'Circular Rotator Crane',
-        'Twin-rail overhead gantry · slewing ring gear with drive pods · telescopic mast · roll yoke',
+        'Twin-rail overhead gantry · hydraulic slew drives on a ring gear · telescopic mast · circular ring yoke with hydraulic radius adjustment',
         'Overhead circular rotator crane for car bodies: travels a twin runway, yaws on its ring gear, lowers and rolls the yoke.')
 
     F = 'Rotator.Frame.'
@@ -1190,10 +1190,16 @@ def BuildCircularRotatorCrane():
               Note='trolley travel along the twin runway')
     Kit.Joint('Slew', (0.0, 0.0, 4.610), (0.0, 0.0, 1.0), Parent='Trolley', Kind='Revolute', Limits=(-180.0, 180.0),
               Note='ring gear yaw')
-    Kit.Joint('Mast', (0.0, 0.0, 0.0), (0.0, 0.0, 1.0), Parent='Slew', Kind='Prismatic', Limits=(-0.550, 0.150),
+    Kit.Joint('Mast', (0.0, 0.0, 0.0), (0.0, 0.0, 1.0), Parent='Slew', Kind='Prismatic', Limits=(-0.450, 0.150),
               Note='telescopic mast stroke')
     Kit.Joint('Roll', (0.0, 0.0, 1.720), (0.0, 1.0, 0.0), Parent='Mast', Kind='Revolute', Limits=(-720.0, 720.0),
               Note='yoke roll about the car longitudinal axis')
+    for Name, Spot, Axis in (('RingRight', (1.0150, 0.0, 1.7200), (1.0, 0.0, 0.0)),
+                             ('RingTop', (0.0, 0.0, 2.7350), (0.0, 0.0, 1.0)),
+                             ('RingLeft', (-1.0150, 0.0, 1.7200), (-1.0, 0.0, 0.0)),
+                             ('RingBottom', (0.0, 0.0, 0.7050), (0.0, 0.0, -1.0))):
+        Kit.Joint(Name, Spot, Axis, 'Roll', 'Prismatic', (0.0, 0.1800),
+                  'ring segment sliding radially to size the yoke to the car')
 
     #-- trolley: side beams on rail wheels, cross beams, housing, underside plate over the ring
     T = 'Rotator.Trolley.'
@@ -1228,12 +1234,29 @@ def BuildCircularRotatorCrane():
                       0.100, 0.075, 0.160, Round=0.002)
         for Pi, Deg in enumerate((45.0, 135.0, 225.0, 315.0)):
             A = math.radians(Deg)
-            Kit.Cylinder(Sl + 'Pod%d' % Pi, 'AnodizedBlack', FrameAt((0.880 * math.cos(A), 0.880 * math.sin(A), 4.280), (0.0, 0.0, 1.0)), 0.085, 0.360, Segments=18)
+            Kit.Cylinder(Sl + 'Roller%d' % Pi, 'GripRubber', FrameAt((0.890 * math.cos(A), 0.890 * math.sin(A), 4.450), (0.0, 0.0, 1.0)), 0.090, 0.050, Segments=22)
+            Kit.Cylinder(Sl + 'Pod%d' % Pi, 'AnodizedBlack', FrameAt((0.880 * math.cos(A), 0.880 * math.sin(A), 4.500), (0.0, 0.0, 1.0)), 0.085, 0.140, Segments=18)
             Kit.Cylinder(Sl + 'PodMotor%d' % Pi, 'TrafficOrange', FrameAt((0.880 * math.cos(A), 0.880 * math.sin(A), 4.640), (0.0, 0.0, 1.0)), 0.060, 0.120, Segments=16)
         Kit.Prism(Sl + 'Crown', 'AnodizedBlack', FrameAt((0.0, 0.0, 4.100)), 0.780, 8, 0.400, Phase=math.pi / 8.0)
         Kit.Cylinder(Sl + 'CrownPlate', 'MachinedAlloy', FrameAt((0.0, 0.0, 4.020), (0.0, 0.0, 1.0)), 0.320, 0.080, Segments=28)
         Kit.Cylinder(Sl + 'Stage1Tube', 'AnodizedBlack', FrameAt((0.0, 0.0, 3.300), (0.0, 0.0, 1.0)), 0.210, 0.800, Inner=0.175, Segments=32)
         Kit.Cylinder(Sl + 'Stage1Collar', 'TrafficOrange', FrameAt((0.0, 0.0, 3.180), (0.0, 0.0, 1.0)), 0.240, 0.120, Inner=0.175, Segments=32)
+        #-- hydraulic power pack on the crown: tank, pump motor, manifold, hoses to the four slew
+        #   drives, and a drop hose to the mast valve block feeding the roll motor
+        Kit.Block(Sl + 'HydTank', 'AnodizedBlack', FrameAt((0.280, -0.280, 4.500)), 0.340, 0.240, 0.160, Round=0.008)
+        Kit.Cylinder(Sl + 'HydCap', 'TrafficOrange', FrameAt((0.140, -0.360, 4.660), (0.0, 0.0, 1.0)), 0.045, 0.050, Segments=14)
+        Kit.Cylinder(Sl + 'HydMotor', 'MachinedAlloy', FrameAt((0.150, -0.210, 4.690), (1.0, 0.0, 0.0)), 0.055, 0.240, Segments=18)
+        Kit.Block(Sl + 'HydManifold', 'BrushedSteel', FrameAt((0.280, -0.280, 4.660)), 0.200, 0.160, 0.060, Round=0.004)
+        for Pi, Deg in enumerate((45.0, 135.0, 225.0, 315.0)):
+            A = math.radians(Deg)
+            Kit.Pipe(Sl + 'HydHose%d' % Pi, 'CableJacket',
+                     [(0.280, -0.280, 4.720), (0.320 * math.cos(A), 0.320 * math.sin(A), 4.730),
+                      (0.480 * math.cos(A), 0.480 * math.sin(A), 4.730), (0.610 * math.cos(A), 0.610 * math.sin(A), 4.700)],
+                     0.016, Segments=8)
+        Kit.Block(Sl + 'MastValve', 'BrushedSteel', FrameAt((0.190, -0.190, 3.120)), 0.120, 0.120, 0.140, Round=0.004)
+        Kit.Pipe(Sl + 'RollHose', 'CableJacket',
+                 [(0.280, -0.280, 4.560), (0.300, -0.300, 3.950), (0.270, -0.270, 3.450), (0.230, -0.230, 3.270)],
+                 0.018, Segments=8)
     Kit.Weld(Sl + '*')
 
     #-- mast: inner stages plus the bearing pedestal (crosshead, cheeks, rings, side plates) the yoke hangs in
@@ -1255,39 +1278,113 @@ def BuildCircularRotatorCrane():
         for Sx in (-1.0, 1.0):
             Kit.Block(M + ('SidePlateL' if Sx < 0 else 'SidePlateR'), 'AnodizedBlack', FrameAt((Sx * 0.220, 0.0, 1.410)), 0.060, 0.300, 0.960, Round=0.004)
         Kit.Block(M + 'CentreBlock', 'AnodizedBlack', FrameAt((0.0, 0.0, 2.310)), 0.440, 0.300, 0.160, Round=0.005)
+        #-- hydraulic roll motor bracketed off the side plate: pinion meshing the drum gear, and a
+        #   hose up the mast to the valve block on the stage-1 collar
+        Kit.Prism(M + 'RollPinion', 'MachinedAlloy', FrameAt((0.3380, -0.3000, 1.7200), (0.0, 1.0, 0.0)), 0.0950, 12, 0.1000)
+        Kit.Cylinder(M + 'RollShaft', 'BrushedSteel', FrameAt((0.3380, -0.3200, 1.7200), (0.0, 1.0, 0.0)), 0.0350, 0.0200, Segments=14)
+        Kit.Cylinder(M + 'RollMotor', 'TrafficOrange', FrameAt((0.3380, -0.5200, 1.7200), (0.0, 1.0, 0.0)), 0.0750, 0.2000, Segments=20)
+        Kit.Cylinder(M + 'RollMotorCap', 'AnodizedBlack', FrameAt((0.3380, -0.5600, 1.7200), (0.0, 1.0, 0.0)), 0.0550, 0.0400, Segments=16)
+        Kit.Block(M + 'RollMotorFoot', 'AnodizedBlack', FrameAt((0.3000, -0.5200, 1.5000)), 0.2600, 0.3800, 0.1300, Round=0.004)
+        Kit.Block(M + 'RollMotorCheekL', 'AnodizedBlack', FrameAt((0.2600, -0.5200, 1.6200)), 0.0150, 0.1700, 0.1600, Round=0.003)
+        Kit.Block(M + 'RollMotorCheekR', 'AnodizedBlack', FrameAt((0.4100, -0.5200, 1.6200)), 0.0200, 0.1700, 0.1600, Round=0.003)
+        Kit.Pipe(M + 'RollMotorHose', 'CableJacket',
+                 [(0.170, -0.170, 2.980), (0.230, -0.230, 2.550), (0.290, -0.320, 2.050), (0.330, -0.440, 1.780), (0.335, -0.545, 1.720)],
+                 0.018, Segments=8)
     Kit.Weld(M + '*')
 
-    #-- yoke: hub tube in the pedestal bearings, radial arms, side beams, orange pipe arches,
-    #   lower rails with gripper pads, centre spine on hangers
+    #-- yoke: hub tube in the pedestal bearings, drum with its roll gear, two hub discs carrying
+    #   radial guide arms with bushings and hydraulic radius rams, and the circular ring itself —
+    #   four quadrant segments (front and back arcs on grip rails) that slide radially on their
+    #   rods to size the yoke to the car, corner pins interleaved between neighbours
     Y = 'Rotator.Yoke.'
     with Kit.On('Roll'):
-        Kit.Cylinder(Y + 'HubTube', 'AnodizedBlack', FrameAt((0.0, -0.420, 1.720), (0.0, 1.0, 0.0)), 0.140, 0.840, Segments=28)
+        Kit.Cylinder(Y + 'HubTube', 'AnodizedBlack', FrameAt((0.0, -0.860, 1.720), (0.0, 1.0, 0.0)), 0.140, 1.720, Segments=28)
+        Kit.Cylinder(Y + 'HubEndB', 'TrafficOrange', FrameAt((0.0, -0.860, 1.720), (0.0, 1.0, 0.0)), 0.170, 0.030, Segments=24)
+        Kit.Cylinder(Y + 'HubEndF', 'TrafficOrange', FrameAt((0.0, 0.830, 1.720), (0.0, 1.0, 0.0)), 0.170, 0.030, Segments=24)
         Kit.Cylinder(Y + 'Drum', 'TrafficOrange', FrameAt((0.0, -0.150, 1.720), (0.0, 1.0, 0.0)), 0.190, 0.300, Segments=28)
-        for Sx in (-1.0, 1.0):
-            TagX = 'L' if Sx < 0 else 'R'
-            for Sy in (-1.0, 1.0):
-                Seg = TagX + ('B' if Sy < 0 else 'F')
-                Kit.Block(Y + 'SideBeam' + Seg, 'AnodizedBlack', FrameAt((Sx * 0.800, Sy * 0.625, 1.660)), 0.120, 0.650, 0.120, Round=0.005)
-                Kit.Block(Y + 'LowerRail' + Seg, 'AnodizedBlack', FrameAt((Sx * 0.800, Sy * 0.625, 0.890)), 0.100, 0.650, 0.120, Round=0.005)
-            for Sy in (-1.0, 1.0):
-                Tag = TagX + ('B' if Sy < 0 else 'F')
-                Kit.Block(Y + 'RadialArm' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.425, Sy * 0.300, 1.660)), 0.750, 0.100, 0.120, Round=0.004)
-                Kit.Block(Y + 'GripperArm' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.630, Sy * 0.550, 0.950)), 0.340, 0.090, 0.090, Round=0.003)
-                Kit.Cylinder(Y + 'GripperPost' + Tag, 'BrushedSteel', FrameAt((Sx * 0.500, Sy * 0.550, 1.000), (0.0, 0.0, 1.0)), 0.018, 0.090, Segments=12)
-                Kit.Cylinder(Y + 'GripperPad' + Tag, 'GripRubber', FrameAt((Sx * 0.500, Sy * 0.550, 1.090), (0.0, 0.0, 1.0)), 0.055, 0.030, Segments=18)
+        Kit.Cylinder(Y + 'DrumGear', 'AnodizedBlack', FrameAt((0.0, -0.300, 1.720), (0.0, 1.0, 0.0)), 0.215, 0.100, Segments=32)
+        for Ti in range(18):
+            A = 2.0 * math.pi * Ti / 18.0
+            Kit.Block(Y + 'GearTooth%d' % Ti, 'MachinedAlloy',
+                      FrameAt((0.228 * math.cos(A), -0.300, 1.720 + 0.228 * math.sin(A)), (0.0, 1.0, 0.0), (math.cos(A), 0.0, math.sin(A))),
+                      0.030, 0.045, 0.100, Round=0.002)
         for Sy in (-1.0, 1.0):
-            Points = [(-0.800, Sy * 0.950, 0.950)]
-            for Deg in range(180, -1, -15):
+            Tag = 'B' if Sy < 0 else 'F'
+            Plane = Sy * 0.780
+            Kit.Cylinder(Y + 'HubDisc' + Tag, 'AnodizedBlack', FrameAt((0.0, Plane - 0.035, 1.720), (0.0, 1.0, 0.0)), 0.300, 0.070, Segments=32)
+            Kit.Cylinder(Y + 'HubBoss' + Tag, 'TrafficOrange', FrameAt((0.0, Plane - 0.050, 1.720), (0.0, 1.0, 0.0)), 0.190, 0.100, Segments=24)
+            for Ai, Deg in enumerate((25.0, 65.0, 115.0, 155.0, 205.0, 245.0, 295.0, 335.0)):
                 A = math.radians(Deg)
-                Points.append((0.800 * math.cos(A), Sy * 0.950, 2.150 + 0.800 * math.sin(A)))
-            Points.append((0.800, Sy * 0.950, 0.950))
-            Kit.Pipe(Y + ('ArchB' if Sy < 0 else 'ArchF'), 'TrafficOrange', Points, 0.075, Segments=14)
+                Dir = (math.cos(A), 0.0, math.sin(A))
+                Kit.Cylinder(Y + 'GuideArm%s%d' % (Tag, Ai), 'AnodizedBlack',
+                             FrameAt((0.220 * Dir[0], Plane, 1.720 + 0.220 * Dir[2]), Dir), 0.038, 0.200, Segments=14)
+                Kit.Cylinder(Y + 'Bushing%s%d' % (Tag, Ai), 'TrafficOrange',
+                             FrameAt((0.420 * Dir[0], Plane, 1.720 + 0.420 * Dir[2]), Dir), 0.048, 0.240, Inner=0.0240, Segments=16)
+            for Ai, Deg in enumerate((0.0, 90.0, 180.0, 270.0)):
+                A = math.radians(Deg)
+                Dir = (math.cos(A), 0.0, math.sin(A))
+                Kit.Cylinder(Y + 'RamBarrel%s%d' % (Tag, Ai), 'AnodizedBlack',
+                             FrameAt((0.240 * Dir[0], Plane, 1.720 + 0.240 * Dir[2]), Dir), 0.048, 0.420, Inner=0.0300, Segments=16)
+                Kit.Cylinder(Y + 'RamMouth%s%d' % (Tag, Ai), 'TrafficOrange',
+                             FrameAt((0.615 * Dir[0], Plane, 1.720 + 0.615 * Dir[2]), Dir), 0.060, 0.045, Inner=0.0300, Segments=16)
+                Kit.Cylinder(Y + 'RamBase%s%d' % (Tag, Ai), 'TrafficOrange',
+                             FrameAt((0.240 * Dir[0], Plane, 1.720 + 0.240 * Dir[2]), Dir), 0.060, 0.050, Segments=16)
     Kit.Weld(Y + '*')
 
-    #-- clip: travel in, yaw the ring 90 degrees, lower the mast, roll the yoke a full turn, raise, yaw back, travel home
-    Cycle = Kit.Motion('RotatorCycle', 30.0, Note='travel in, slew 90 degrees, lower, roll 360 degrees, raise, slew back, travel home')
-    Cycle.Track('Trolley', [(0.0, -2.200), (3.0, 0.0), (25.0, 0.0), (28.0, -2.200), (30.0, -2.200)])
-    Cycle.Track('Slew', [(0.0, 0.0), (3.0, 0.0), (6.0, 90.0), (22.0, 90.0), (25.0, 0.0), (30.0, 0.0)])
-    Cycle.Track('Mast', [(0.0, 0.0), (6.0, 0.0), (10.0, -0.400), (19.0, -0.400), (22.0, 0.0), (30.0, 0.0)])
-    Cycle.Track('Roll', [(0.0, 0.0), (10.0, 0.0), (16.0, 180.0), (19.0, 180.0), (22.0, 360.0), (30.0, 360.0)])
+    def ArcPoints(A0, A1, Plane, Radius):
+        Pts = []
+        for Si in range(7):
+            A = math.radians(A0 + (A1 - A0) * Si / 6.0)
+            Pts.append((Radius * math.cos(A), Plane, 1.720 + Radius * math.sin(A)))
+        return Pts
+
+    for Name, A0, A1 in (('RingRight', -45.0, 45.0), ('RingTop', 45.0, 135.0),
+                         ('RingLeft', 135.0, 225.0), ('RingBottom', 225.0, 315.0)):
+        Mid = 0.5 * (A0 + A1)
+        with Kit.On(Name):
+            for Sy in (-1.0, 1.0):
+                Tag = 'B' if Sy < 0 else 'F'
+                Plane = Sy * 0.780
+                Kit.Pipe('Rotator.%s.Arc%s' % (Name, Tag), 'TrafficOrange', ArcPoints(A0 + 4.0, A1 - 4.0, Plane, 1.015), 0.055, Segments=14)
+                Kit.Pipe('Rotator.%s.Rail%s' % (Name, Tag), 'AnodizedBlack', ArcPoints(A0 + 4.0, A1 - 4.0, Plane, 0.935), 0.030, Segments=10)
+                for Ri, Deg in enumerate((Mid - 25.0, Mid, Mid + 25.0)):
+                    A = math.radians(Deg)
+                    Dir = (math.cos(A), 0.0, math.sin(A))
+                    Kit.Cylinder('Rotator.%s.Rod%s%d' % (Name, Tag, Ri), 'PolishedChrome',
+                                 FrameAt(((0.400 if Ri == 1 else 0.420) * Dir[0], Plane, 1.720 + (0.400 if Ri == 1 else 0.420) * Dir[2]), Dir),
+                                 0.028 if Ri == 1 else 0.022, 0.520 if Ri == 1 else 0.500, Segments=12)
+                    Kit.Cylinder('Rotator.%s.Lug%s%d' % (Name, Tag, Ri), 'AnodizedBlack',
+                                 FrameAt((0.940 * Dir[0], Plane - 0.110, 1.720 + 0.940 * Dir[2]), (0.0, 1.0, 0.0)), 0.040, 0.220, Segments=14)
+            for Sy in (-1.0, 1.0):
+                Tag = 'B' if Sy < 0 else 'F'
+                Plane = Sy * 0.780
+                Kit.Pipe('Rotator.%s.Strap%s' % (Name, Tag), 'BrushedSteel', ArcPoints(A1 - 9.0, A1 + 9.0, Plane, 1.087), 0.016, Segments=8)
+                for Bi, Deg in enumerate((A1 - 3.0, A1 - 7.0)):
+                    A = math.radians(Deg)
+                    Kit.Cylinder('Rotator.%s.StrapBolt%s%d' % (Name, Tag, Bi), 'AnodizedBlack',
+                                 FrameAt((1.060 * math.cos(A), Plane, 1.720 + 1.060 * math.sin(A)), (math.cos(A), 0.0, math.sin(A))), 0.014, 0.050, Segments=10)
+            A = math.radians(Mid)
+            Kit.Cylinder('Rotator.%s.Spacer' % Name, 'AnodizedBlack',
+                         FrameAt((1.015 * math.cos(A), -0.780, 1.720 + 1.015 * math.sin(A)), (0.0, 1.0, 0.0)), 0.045, 1.560, Segments=14)
+            if Name in ('RingLeft', 'RingRight'):
+                Sx = -1.0 if Name == 'RingLeft' else 1.0
+                for Sy in (-1.0, 1.0):
+                    Tag = 'B' if Sy < 0 else 'F'
+                    Kit.Block('Rotator.%s.Pad%s' % (Name, Tag), 'GripRubber',
+                              FrameAt((Sx * 0.940, Sy * 0.780, 1.720 - 0.080)), 0.100, 0.180, 0.160, Round=0.006)
+                    Kit.Block('Rotator.%s.PadBack%s' % (Name, Tag), 'AnodizedBlack',
+                              FrameAt((Sx * 0.985, Sy * 0.780, 1.720 - 0.080)), 0.030, 0.180, 0.160, Round=0.004)
+        Kit.Weld('Rotator.%s.*' % Name)
+
+    #-- clip: travel in with the ring open, yaw 90 degrees, close the ring on the car, lower,
+    #   roll a full turn, raise, open the ring, yaw back, travel home
+    Cycle = Kit.Motion('RotatorCycle', 30.0, Note='travel in with the ring open, slew 90 degrees, close the ring on the car, lower, roll 360 degrees, raise, open the ring, slew back, travel home')
+    Cycle.Track('Trolley', [(0.0, -2.200), (3.0, 0.0), (26.0, 0.0), (29.0, -2.200), (30.0, -2.200)])
+    Cycle.Track('Slew', [(0.0, 0.0), (3.0, 0.0), (6.0, 90.0), (23.0, 90.0), (26.0, 0.0), (30.0, 0.0)])
+    Cycle.Track('Mast', [(0.0, 0.0), (8.5, 0.0), (11.5, -0.400), (21.0, -0.400), (23.0, 0.0), (30.0, 0.0)])
+    Cycle.Track('Roll', [(0.0, 0.0), (11.5, 0.0), (16.0, 180.0), (18.0, 180.0), (21.0, 360.0), (30.0, 360.0)])
+    for Name in ('RingTop', 'RingBottom', 'RingLeft', 'RingRight'):
+        Cycle.Track(Name, [(0.0, 0.180), (6.0, 0.180), (8.5, 0.0), (23.0, 0.0), (25.0, 0.180), (30.0, 0.180)])
+    Kit.Note('The ring yoke is four quadrant segments on radial slides, sized to the car by hydraulic rams (RingTop/Bottom/Left/Right, 180 mm of travel): the clip opens the ring to take a wide body, closes it onto the sills, rolls, then opens to release.')
+    Kit.Note('Slew and roll are hydraulic: a power pack on the crown feeds four friction-roller slew drives tangent to the ring gear and, down a hose loop on the mast, the roll motor whose pinion walks round the drum gear.')
     return Kit

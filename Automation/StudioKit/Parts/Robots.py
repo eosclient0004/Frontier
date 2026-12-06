@@ -23,7 +23,7 @@ import math
 from Assembly import Part, RoundedRectangle, SpinAbout, TorusProfile
 from Geometry import (Add, CircleLoop, FloorFrame, FrameAt, Length, Normalize, PolygonLoop, Scale,
                       Subtract)
-from Parts.Common import Beam, Castor, Lathe, Outline, Section, Sleeve
+from Parts.Common import BallProfile, Beam, Castor, Lathe, Outline, Section, Sleeve
 
 Slip = 0.0004        # the clearance a pinned or bored fit actually has
 Shell = 0.0520       # how far a bored hub stands proud of the knuckle it turns on
@@ -1890,4 +1890,315 @@ def BuildSpotWeldRobot():
 
     Kit.Note('Gun.Stroke is the throat the WeldSequence clip closes and opens.')
     Kit.Note('Arm.Reach scales the published reach note, not the castings.')
+    return Kit
+
+
+#------------------------------------------------------------------------------------------------------------------------
+#                                          SIGNAL ROBOTS: TIMERS, WORDS AND ANIMATED SYMBOLS
+#------------------------------------------------------------------------------------------------------------------------
+#    Four small service robots that wear their message on their chest: a working clock, a block-letter word,
+#    an hourglass that flips, and a walking pictogram with real joints. All four share one castor-deck body
+#    (`_SignalBody`); what changes is the display on the belly panel and the clip that brings it to life.
+
+
+def _Limb(Target, Caption, Material, A, B, Radius):
+    """📝 A limb cylinder run between two points, sunk a little into both ends."""
+    Dir = Normalize(Subtract(B, A))
+    KitStart = Add(A, Scale(Dir, -0.6 * Radius))
+    return Target.Cylinder(Caption, Material, FrameAt(KitStart, Dir), Radius,
+                           Length(Subtract(B, A)) + 1.2 * Radius, Segments=16)
+
+
+def _SignalBody(Kit, P, Accent):
+    """📝 The shared castor-deck body: deck, waist, torso with belly display panel, head, antenna and arms.
+
+       The belly panel's face sits at x = 0.185, centred on (y 0, z 0.520); every display mounts there."""
+    for Tag, CX, CY in (('CastorFR', 0.190, -0.150), ('CastorFL', 0.190, 0.150),
+                        ('CastorBR', -0.190, -0.150), ('CastorBL', -0.190, 0.150)):
+        Castor(Kit, P + Tag, (CX, CY, 0.0), Radius=0.045, Width=0.028)
+    Slab(Kit, P + 'Body.Deck', 'RobotGraphite', (0.0, 0.0, 0.1350), 0.520, 0.420, 0.050, Round=0.012)
+    Kit.Cylinder(P + 'Body.Waist', 'RobotGraphite', FrameAt((0.0, 0.0, 0.150)), 0.085, 0.100, Segments=24)
+    Slab(Kit, P + 'Body.Torso', 'RobotWhite', (0.0, 0.0, 0.520), 0.340, 0.460, 0.620, Round=0.030)
+    Slab(Kit, P + 'Body.Stripe', Accent, (0.0, 0.0, 0.300), 0.346, 0.466, 0.050, Round=0.030)
+    Slab(Kit, P + 'Body.Panel', 'ScreenPanel', (0.175, 0.0, 0.520), 0.020, 0.360, 0.440, Round=0.008)
+    Kit.Cylinder(P + 'Body.Neck', 'RobotGraphite', FrameAt((0.0, 0.0, 0.810)), 0.048, 0.090, Segments=20)
+    Slab(Kit, P + 'Body.Head', 'RobotWhite', (0.0, 0.0, 0.990), 0.260, 0.300, 0.240, Round=0.035)
+    Slab(Kit, P + 'Body.HeadBand', Accent, (0.0, 0.0, 1.070), 0.266, 0.306, 0.045, Round=0.020)
+    Slab(Kit, P + 'Body.Visor', 'SensorGlass', (0.130, 0.0, 0.990), 0.018, 0.230, 0.075, Round=0.008)
+    for Sy, Tag in ((1.0, 'L'), (-1.0, 'R')):
+        Kit.Cylinder(P + 'Body.Eye' + Tag, 'LampEmissive', FrameAt((0.135, Sy * 0.055, 0.995), (1.0, 0.0, 0.0)),
+                     0.0115, 0.012, Segments=14)
+        Kit.Cylinder(P + 'Body.Ear' + Tag, Accent, FrameAt((0.0, Sy * 0.145, 0.990), (0.0, Sy, 0.0)),
+                     0.034, 0.035, Segments=20)
+        Kit.Cylinder(P + 'Body.Shoulder' + Tag, 'RobotGraphite', FrameAt((0.0, Sy * 0.215, 0.720), (0.0, Sy, 0.0)),
+                     0.046, 0.055, Segments=20)
+        _Limb(Kit, P + 'Body.UpperArm' + Tag, 'RobotWhite', (0.0, Sy * 0.255, 0.715), (0.0, Sy * 0.305, 0.510), 0.031)
+        Kit.Cylinder(P + 'Body.Elbow' + Tag, Accent, FrameAt((-0.0185, Sy * 0.305, 0.510), (1.0, 0.0, 0.0)),
+                     0.037, 0.037, Segments=18)
+        _Limb(Kit, P + 'Body.Forearm' + Tag, 'RobotWhite', (0.0, Sy * 0.305, 0.510), (0.0, Sy * 0.280, 0.350), 0.027)
+        Slab(Kit, P + 'Body.Palm' + Tag, 'RobotGraphite', (0.0, Sy * 0.280, 0.330), 0.055, 0.045, 0.060, Round=0.010)
+        for Fi, FX in enumerate((-0.016, 0.016)):
+            Slab(Kit, P + 'Body.Finger%s%d' % (Tag, Fi), 'RobotGraphite', (FX, Sy * 0.280, 0.275),
+                 0.016, 0.014, 0.055, Round=0.004)
+    Kit.Cylinder(P + 'Body.Antenna', 'BrushedSteel', FrameAt((-0.050, -0.085, 1.100)), 0.0075, 0.110, Segments=10)
+    Kit.Cylinder(P + 'Body.AntennaCollar', Accent, FrameAt((-0.050, -0.085, 1.102)), 0.018, 0.012, Segments=18)
+    Kit.Revolve(P + 'Body.AntennaBall', Accent, FrameAt((-0.050, -0.085, 1.205)), Lathe(BallProfile(0.020, 10)), 20)
+    Kit.Weld(P + 'Body.*')
+
+
+def _ClockHand(Kit, Caption, Material, X0, CentreZ, TipLen, TailLen, Width, Thick):
+    """📝 One clock hand on its link: a tapered-look bar pointing at 12, tail behind the pivot."""
+    Off = 0.5 * (TipLen - TailLen)
+    TF = FrameAt((X0, 0.0, CentreZ + Off), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+    Kit.Block(Caption, Material, TF, TipLen + TailLen, Width, Thick, Round=0.003)
+
+
+def BuildChronometerRobot():
+    Kit = Part(
+        'ChronometerRobot',
+        'Chronometer Robot',
+        'chest clock with live hour, minute and second hands · castor deck',
+        'A service robot wearing a working clock on its chest: hour, minute and second hands sweep round coaxial pivots above a twelve-tick dial.')
+    P = 'Chrono.'
+    _SignalBody(Kit, P, 'RobotYellow')
+
+    CentreZ = 0.520
+    Kit.Cylinder(P + 'Body.Bezel', 'AnodizedBlack', FrameAt((0.180, 0.0, CentreZ), (1.0, 0.0, 0.0)), 0.168, 0.035, Inner=0.1525, Segments=40)
+    Kit.Cylinder(P + 'Body.Face', 'RobotWhite', FrameAt((0.206, 0.0, CentreZ), (1.0, 0.0, 0.0)), 0.152, 0.008, Segments=40)
+    Kit.Cylinder(P + 'Body.Spindle', 'BrushedSteel', FrameAt((0.208, 0.0, CentreZ), (1.0, 0.0, 0.0)), 0.009, 0.007, Segments=12)
+    for Ti in range(12):
+        A = math.radians(30.0 * Ti)
+        TY, TZ = 0.130 * math.sin(A), CentreZ + 0.130 * math.cos(A)
+        TF = FrameAt((0.214, TY, TZ), (1.0, 0.0, 0.0), (0.0, math.sin(A), math.cos(A)))
+        Kit.Block(P + 'Body.Tick%d' % Ti, 'AnodizedBlack', TF, 0.030 if Ti % 3 == 0 else 0.020, 0.008, 0.006, Round=0.002)
+    Kit.Weld(P + 'Body.*')
+
+    Kit.Joint('HourHand', (0.215, 0.0, CentreZ), (1.0, 0.0, 0.0), None, 'Revolute', (-360.0, 360.0))
+    Kit.Joint('MinuteHand', (0.221, 0.0, CentreZ), (1.0, 0.0, 0.0), None, 'Revolute', (-360.0, 360.0))
+    Kit.Joint('SecondHand', (0.227, 0.0, CentreZ), (1.0, 0.0, 0.0), None, 'Revolute', (-Spin, Spin))
+    with Kit.On('HourHand'):
+        _ClockHand(Kit, P + 'HourHand.Bar', 'RobotGraphite', 0.215, CentreZ, 0.068, 0.022, 0.022, 0.006)
+    Kit.Weld(P + 'HourHand.*')
+    with Kit.On('MinuteHand'):
+        _ClockHand(Kit, P + 'MinuteHand.Bar', 'RobotGraphite', 0.221, CentreZ, 0.098, 0.024, 0.015, 0.006)
+    Kit.Weld(P + 'MinuteHand.*')
+    with Kit.On('SecondHand'):
+        _ClockHand(Kit, P + 'SecondHand.Bar', 'SignalRed', 0.227, CentreZ, 0.108, 0.032, 0.006, 0.004)
+        Kit.Cylinder(P + 'SecondHand.Weight', 'SignalRed', FrameAt((0.227, 0.0, CentreZ - 0.030), (1.0, 0.0, 0.0)),
+                     0.013, 0.005, Segments=16)
+        Kit.Cylinder(P + 'SecondHand.Cap', 'RobotYellow', FrameAt((0.229, 0.0, CentreZ), (1.0, 0.0, 0.0)),
+                     0.015, 0.012, Segments=18)
+    Kit.Weld(P + 'SecondHand.*')
+
+    #-- a clock running at thirty times real time: twelve seconds of clip is six minutes of clock
+    Passing = Kit.Motion('TimePassing', 12.0, Note='the chest clock runs at thirty times real time: second hand two revolutions a second, minute hand creeping, hour hand barely stirring')
+    Passing.Track('SecondHand', [(0.0, 0.0), (12.0, -2160.0)])
+    Passing.Track('MinuteHand', [(0.0, 0.0), (12.0, -36.0)])
+    Passing.Track('HourHand', [(0.0, 0.0), (12.0, -3.0)])
+    Kit.Note('HourHand, MinuteHand and SecondHand are coaxial pivots stacked 6 mm apart above the dial face; the hands turn clockwise seen from the front, hence the negative angles about +x.')
+    return Kit
+
+
+_LETTER_PIXELS = {
+    'H': ('101', '101', '111', '101', '101'),
+    'E': ('111', '100', '110', '100', '111'),
+    'L': ('100', '100', '100', '100', '111'),
+    'O': ('111', '101', '101', '101', '111'),
+}
+
+
+def BuildWordDisplayRobot():
+    Kit = Part(
+        'WordDisplayRobot',
+        'Word Display Robot',
+        'block-letter HELLO sign · letters rise in a travelling wave · castor deck',
+        'A greeter robot whose chest panel spells HELLO in glowing block letters, each letter rising up in a wave that travels along the word.')
+    P = 'WordBot.'
+    _SignalBody(Kit, P, 'RobotOrange')
+
+    for Sy, Tag in ((1.0, 'L'), (-1.0, 'R')):
+        Kit.Cylinder(P + 'Body.Dot' + Tag, 'LampEmissive', FrameAt((0.176, Sy * 0.155, 0.400), (1.0, 0.0, 0.0)),
+                     0.011, 0.018, Segments=14)
+    Kit.Weld(P + 'Body.*')
+
+    Word = 'HELLO'
+    Pitch, Step, BaseZ = 0.019, 0.072, 0.500
+    for Index, Ch in enumerate(Word):
+        CentreY = (Index - 2) * Step
+        Kit.Joint('Letter%d' % Index, (0.185, CentreY, BaseZ), (0.0, 0.0, 1.0), None, 'Prismatic', (0.0, 0.2200))
+        with Kit.On('Letter%d' % Index):
+            for Row, Line in enumerate(_LETTER_PIXELS[Ch]):
+                for Col, Pixel in enumerate(Line):
+                    if Pixel != '1':
+                        continue
+                    PY = CentreY + (Col - 1) * Pitch
+                    PZ = BaseZ + (4 - Row) * Pitch
+                    TF = FrameAt((0.185, PY, PZ), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+                    Kit.Block(P + 'Letter%d.Pix%d%d' % (Index, Row, Col), 'LampEmissive', TF, 0.015, 0.015, 0.014, Round=0.002)
+        Kit.Weld(P + 'Letter%d.*' % Index)
+
+    Wave = Kit.Motion('WaveHello', 10.0, Note='each letter rises 200 mm off the panel in turn, a wave travelling along the word, then settles back into line')
+    for Index in range(5):
+        D = 0.55 * Index
+        Wave.Track('Letter%d' % Index, [(0.0, 0.0), (D, 0.0), (D + 0.9, 0.200), (D + 2.2, 0.200), (D + 3.1, 0.0), (10.0, 0.0)])
+    Kit.Note('Letter0 to Letter4 are prismatic slides on the panel face; at rest the five block letters read HELLO.')
+    return Kit
+
+
+def BuildHourglassRobot():
+    Kit = Part(
+        'HourglassRobot',
+        'Hourglass Robot',
+        'flipping chest hourglass · sand stream and piles · castor deck',
+        'A robot carrying a great hourglass on a bracket over its chest panel; every few seconds the glass flips end over end and the sand runs again.')
+    P = 'GlassBot.'
+    _SignalBody(Kit, P, 'SignalRed')
+
+    Centre = (0.330, 0.0, 0.520)
+    for Sy, Tag in ((1.0, 'L'), (-1.0, 'R')):
+        Kit.Cylinder(P + 'Body.Bracket' + Tag, 'RobotGraphite', FrameAt((0.180, Sy * 0.095, Centre[2]), (1.0, 0.0, 0.0)),
+                     0.014, 0.138, Segments=14)
+        Kit.Cylinder(P + 'Body.Boss' + Tag, 'RobotGraphite', FrameAt((0.178, Sy * 0.095, Centre[2]), (1.0, 0.0, 0.0)),
+                     0.024, 0.014, Inner=0.0144, Segments=20)
+    Kit.Weld(P + 'Body.*')
+
+    Kit.Joint('HourglassFlip', Centre, (0.0, 1.0, 0.0), None, 'Revolute', (-90.0, 450.0))
+    with Kit.On('HourglassFlip'):
+        Q = P + 'Flip.'
+        for Sy, Tag in ((1.0, 'L'), (-1.0, 'R')):
+            Kit.Cylinder(Q + 'Stub' + Tag, 'BrushedSteel',
+                         FrameAt((Centre[0], Sy * 0.050, Centre[2]), (0.0, Sy, 0.0)), 0.012, 0.072, Segments=14)
+            Kit.Cylinder(Q + 'Cap' + Tag, 'SignalRed',
+                         FrameAt((Centre[0], Sy * 0.122, Centre[2]), (0.0, Sy, 0.0)), 0.019, 0.010, Segments=16)
+        Kit.Cylinder(Q + 'DiscB', 'AnodizedBlack', FrameAt((Centre[0], 0.0, Centre[2] - 0.123)), 0.078, 0.016, Segments=32)
+        Kit.Cylinder(Q + 'DiscT', 'AnodizedBlack', FrameAt((Centre[0], 0.0, Centre[2] + 0.107)), 0.078, 0.016, Segments=32)
+        for Pi, Deg in enumerate((90.0, 210.0, 330.0)):
+            A = math.radians(Deg)
+            Kit.Cylinder(Q + 'Pillar%d' % Pi, 'BrushedSteel',
+                         FrameAt((Centre[0] + 0.062 * math.cos(A), 0.062 * math.sin(A), Centre[2] - 0.115)),
+                         0.0085, 0.230, Segments=12)
+        GlassProfile = [(0.003, -0.104), (0.050, -0.107), (0.058, -0.078), (0.046, -0.038), (0.011, 0.0),
+                        (0.046, 0.038), (0.058, 0.078), (0.050, 0.107), (0.047, 0.104), (0.055, 0.078),
+                        (0.043, 0.038), (0.008, 0.0), (0.043, -0.038), (0.055, -0.078), (0.047, -0.104)]
+        Kit.Revolve(Q + 'Glass', 'LensGlass', FrameAt(Centre), Lathe(GlassProfile), 32)
+        Kit.Revolve(Q + 'SandB', 'RobotYellow', FrameAt(Centre),
+                    Lathe([(0.0, -0.105), (0.046, -0.105), (0.018, -0.066), (0.0, -0.060)]), 24)
+        Kit.Revolve(Q + 'SandT', 'RobotYellow', FrameAt(Centre),
+                    Lathe([(0.0, 0.105), (0.046, 0.105), (0.018, 0.066), (0.0, 0.060)]), 24)
+        Kit.Cylinder(Q + 'Stream', 'RobotYellow', FrameAt((Centre[0], 0.0, Centre[2] - 0.062)), 0.0032, 0.124, Segments=8)
+    Kit.Weld(P + 'Flip.*')
+
+    Flip = Kit.Motion('FlipHourglass', 16.0, Note='hold, flip end over end, hold while the sand runs, flip back — a full turn a cycle')
+    Flip.Track('HourglassFlip', [(0.0, 0.0), (4.0, 0.0), (5.0, 90.0), (6.0, 180.0), (11.0, 180.0),
+                                 (12.0, 270.0), (13.0, 360.0), (16.0, 360.0)])
+    Kit.Note('HourglassFlip turns about the side-to-side axis through the bracket stubs; the sand piles ride with the glass, so a flip swaps them end for end.')
+    return Kit
+
+
+
+
+def BuildWalkCycleRobot():
+    Kit = Part(
+        'WalkCycleRobot',
+        'Walk Cycle Robot',
+        'articulated walking pictogram · hips, knees, shoulders, elbows · castor deck',
+        'A robot with a walking-figure pictogram mounted on its chest panel — torso, head, arms and legs fully jointed, striding in place.')
+    P = 'WalkBot.'
+    _SignalBody(Kit, P, 'AnodizedBlue')
+
+    #-- panel furniture on the root link: a ground line under the feet and one short standoff behind the torso
+    Kit.Block(P + 'Body.GroundBar', 'LampEmissive', FrameAt((0.190, 0.0, 0.316)), 0.010, 0.300, 0.012, Round=0.003)
+    Kit.Cylinder(P + 'Body.Standoff', 'BrushedSteel', FrameAt((0.185, 0.0, 0.545), (1.0, 0.0, 0.0)), 0.006, 0.006, Segments=10)
+    Kit.Weld(P + 'Body.*')
+
+    #-- the figure stands off the panel in four planes (far leg, far arm, near leg, near arm) so the limbs
+    #   pass each other cleanly; every hinge is a bored cheek disc on the parent link beside the child bar,
+    #   a plain pin on the child bar through the bore, and a bridge tying the disc back beside the swing.
+    Kit.Joint('TorsoBob', (0.0, 0.0, 0.0), (0.0, 0.0, 1.0), None, 'Prismatic', (0.0, 0.0120))
+    Kit.Joint('HipFar', (0.222, 0.0, 0.500), (1.0, 0.0, 0.0), 'TorsoBob', 'Revolute', (-60.0, 60.0))
+    Kit.Joint('HipNear', (0.266, 0.0, 0.500), (1.0, 0.0, 0.0), 'TorsoBob', 'Revolute', (-60.0, 60.0))
+    Kit.Joint('KneeFar', (0.222, 0.0, 0.410), (1.0, 0.0, 0.0), 'HipFar', 'Revolute', (-90.0, 10.0))
+    Kit.Joint('KneeNear', (0.266, 0.0, 0.410), (1.0, 0.0, 0.0), 'HipNear', 'Revolute', (-90.0, 10.0))
+    Kit.Joint('ShoulderFar', (0.244, 0.0, 0.590), (1.0, 0.0, 0.0), 'TorsoBob', 'Revolute', (-60.0, 60.0))
+    Kit.Joint('ShoulderNear', (0.296, 0.0, 0.590), (1.0, 0.0, 0.0), 'TorsoBob', 'Revolute', (-60.0, 60.0))
+    Kit.Joint('ElbowFar', (0.244, 0.0, 0.520), (1.0, 0.0, 0.0), 'ShoulderFar', 'Revolute', (-10.0, 90.0))
+    Kit.Joint('ElbowNear', (0.296, 0.0, 0.520), (1.0, 0.0, 0.0), 'ShoulderNear', 'Revolute', (-10.0, 90.0))
+
+    def Disc(Caption, X0, JointZ, Radius):
+        Kit.Cylinder(Caption, 'LampEmissive', FrameAt((X0, 0.0, JointZ), (1.0, 0.0, 0.0)),
+                     Radius, 0.007, Inner=0.0104, Segments=24)
+
+    def Pin(Caption, X0, JointZ, Len=0.032):
+        Kit.Cylinder(Caption, 'LampEmissive', FrameAt((X0, 0.0, JointZ), (1.0, 0.0, 0.0)),
+                     0.010, Len, Segments=14)
+
+    #-- torso and head on the bob link; hip discs inboard/outboard as the neighbouring planes allow
+    with Kit.On('TorsoBob'):
+        Q = P + 'Figure.'
+        Kit.Block(Q + 'Torso', 'LampEmissive', FrameAt((0.202, 0.0, 0.515)), 0.020, 0.056, 0.060, Round=0.006)
+        Kit.Cylinder(Q + 'Neck', 'LampEmissive', FrameAt((0.202, 0.002, 0.570)), 0.013, 0.045, Segments=14)
+        Kit.Revolve(Q + 'Head', 'LampEmissive', FrameAt((0.214, 0.003, 0.615)), Lathe(BallProfile(0.027, 12)), 24)
+        Disc(Q + 'HipDiscF', 0.205, 0.500, 0.022)
+        Disc(Q + 'HipDiscN', 0.276, 0.500, 0.026)
+        Disc(Q + 'ShoulderDiscF', 0.254, 0.590, 0.026)
+        Disc(Q + 'ShoulderDiscN', 0.306, 0.590, 0.026)
+        Kit.Block(Q + 'HipBridgeN', 'LampEmissive', FrameAt((0.242, 0.030, 0.492)), 0.068, 0.012, 0.014, Round=0.003)
+        Kit.Block(Q + 'HipRiserF', 'LampEmissive', FrameAt((0.217, 0.030, 0.492)), 0.014, 0.012, 0.053, Round=0.003)
+        Kit.Block(Q + 'ShoulderBridgeN', 'LampEmissive', FrameAt((0.259, 0.028, 0.566)), 0.098, 0.012, 0.018, Round=0.003)
+    Kit.Weld(P + 'Figure.*')
+
+    def Leg(Side, XC, PinX, DiscX, DiscR, Bridge, PinLen=0.032):
+        Q = P + 'Hip' + Side + '.'
+        with Kit.On('Hip' + Side):
+            Pin(Q + 'Pin', PinX, 0.500, PinLen)
+            Kit.Block(Q + 'Thigh', 'LampEmissive', FrameAt((XC, 0.0, 0.422)), 0.018, 0.022, 0.078, Round=0.005)
+            Disc(Q + 'KneeDisc', DiscX, 0.410, DiscR)
+            Kit.Block(Q + 'KneeBridge', 'LampEmissive', FrameAt(Bridge[0]), Bridge[1], Bridge[2], Bridge[3], Round=0.002)
+        Kit.Weld(Q + '*')
+        Q = P + 'Knee' + Side + '.'
+        with Kit.On('Knee' + Side):
+            Pin(Q + 'Pin', PinX, 0.410, PinLen)
+            Kit.Block(Q + 'Shin', 'LampEmissive', FrameAt((XC, 0.0, 0.340)), 0.018, 0.020, 0.070, Round=0.005)
+            Kit.Block(Q + 'Foot', 'LampEmissive', FrameAt((XC, 0.008, 0.328)), 0.020, 0.048, 0.012, Round=0.004)
+        Kit.Weld(Q + '*')
+
+    def Arm(Side, XC, PinX, DiscX, BridgeX):
+        Q = P + 'Shoulder' + Side + '.'
+        with Kit.On('Shoulder' + Side):
+            Pin(Q + 'Pin', PinX, 0.590)
+            Kit.Block(Q + 'UpperArm', 'LampEmissive', FrameAt((XC, 0.0, 0.532)), 0.018, 0.022, 0.058, Round=0.005)
+            Disc(Q + 'ElbowDisc', DiscX, 0.520, 0.014)
+            Kit.Block(Q + 'ElbowBridge', 'LampEmissive', FrameAt((BridgeX, -0.018, 0.508)), 0.005, 0.012, 0.024, Round=0.002)
+        Kit.Weld(Q + '*')
+        Q = P + 'Elbow' + Side + '.'
+        with Kit.On('Elbow' + Side):
+            Pin(Q + 'Pin', PinX, 0.520)
+            Kit.Block(Q + 'Forearm', 'LampEmissive', FrameAt((XC, 0.0, 0.460)), 0.018, 0.020, 0.060, Round=0.005)
+            Kit.Block(Q + 'Hand', 'LampEmissive', FrameAt((XC, 0.0, 0.444)), 0.018, 0.022, 0.016, Round=0.005)
+        Kit.Weld(Q + '*')
+
+    Leg('Far', 0.222, 0.202, 0.205, 0.020, ((0.2125, 0.022, 0.398), 0.005, 0.012, 0.024), PinLen=0.024)
+    Leg('Near', 0.266, 0.254, 0.276, 0.020, ((0.2755, 0.022, 0.398), 0.005, 0.012, 0.024))
+    Arm('Far', 0.244, 0.224, 0.227, 0.2345)
+    Arm('Near', 0.296, 0.284, 0.306, 0.3055)
+
+    #-- the stride: hips swing against each other, knees fold as the leg comes through, arms counter-swing
+    Walk = Kit.Motion('WalkCycle', 12.0, Note='eight strides in twelve seconds: hips swing, knees fold on the swing-through, arms counter-swing, torso bobbing twice a stride')
+    Tracks = {Name: [] for Name in ('TorsoBob', 'HipNear', 'HipFar', 'KneeNear', 'KneeFar',
+                                   'ShoulderNear', 'ShoulderFar', 'ElbowNear', 'ElbowFar')}
+    for Step in range(121):
+        T = Step * 0.1
+        W = 2.0 * math.pi * T / 1.5
+        Tracks['HipNear'].append((T, 26.0 * math.sin(W)))
+        Tracks['HipFar'].append((T, 26.0 * math.sin(W + math.pi)))
+        Tracks['KneeNear'].append((T, -34.0 * max(0.0, math.sin(W + 1.15)) ** 2))
+        Tracks['KneeFar'].append((T, -34.0 * max(0.0, math.sin(W + math.pi + 1.15)) ** 2))
+        Tracks['ShoulderNear'].append((T, -19.5 * math.sin(W)))
+        Tracks['ShoulderFar'].append((T, -19.5 * math.sin(W + math.pi)))
+        Tracks['ElbowNear'].append((T, 18.0 + 8.0 * math.sin(W + 2.6)))
+        Tracks['ElbowFar'].append((T, 18.0 + 8.0 * math.sin(W + math.pi + 2.6)))
+        Tracks['TorsoBob'].append((T, 0.005 * (1.0 - math.cos(2.0 * W))))
+    for Name, Keys in Tracks.items():
+        Walk.Track(Name, Keys)
+    Kit.Note('Every pictogram limb is a mannequin hinge: a bored cheek disc beside the bar on the parent link, a plain pin on the child bar through the bore, and a bridge tying the disc back beside the swing.')
     return Kit

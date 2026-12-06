@@ -54,6 +54,8 @@ from Parts.Garage import (BuildCordlessDrill, BuildHydraulicFloorJack,
                             BuildGasCylinderTrolley, BuildJackStandPair, BuildRollingToolCabinet, BuildTyreCarouselRack, BuildWorkbench,
                             BuildHighBayLight, BuildHorizontalAxleTyreCarousel,
                             BuildVerticalTyreCarousel, BuildTwoPostVehicleLift, BuildCircularRotatorCrane)                                                  # noqa: E402,E501
+from Parts.StreetLights import (BuildBarTopLamp, BuildForkTwinLamp, BuildHaloLoopLamp,  # noqa: E402,E501
+                            BuildOrbStemLamp, BuildSweepBladeLamp)
 from Parts.Grip import (                                                                     # noqa: E402
     BuildAppleBox, BuildCableCoil, BuildCenturyStand, BuildCStandGripArm, BuildLightingTruss,
     BuildRoundReflector,
@@ -63,8 +65,9 @@ from Parts.Lighting import (BuildCobMonolightFresnel, BuildEllipsoidalProfileSpo
                             BuildFresnelSpotLight, BuildLedPanelLight, BuildParabolicSoftbox,
                             BuildStripSoftbox, BuildTwinHeadWorkLight)
 from Parts.Robots import (                                                                   # noqa: E402
-    BuildCarWashGantry, BuildEngineTechnician, BuildPaintRobot, BuildSpotWeldRobot,
-    BuildWheelCarryFitRobot, BuildWheelChangeRobot,
+    BuildCarWashGantry, BuildChronometerRobot, BuildEngineTechnician, BuildHourglassRobot,
+    BuildPaintRobot, BuildSpotWeldRobot, BuildWalkCycleRobot, BuildWheelCarryFitRobot,
+    BuildWheelChangeRobot, BuildWordDisplayRobot,
 )
 from ValidateSolidArc import ValidateDocument                                                # noqa: E402
 
@@ -117,6 +120,10 @@ KitCatalogue = [
     ('Robotics', BuildPaintRobot),
     ('Robotics', BuildEngineTechnician),
     ('Robotics', BuildSpotWeldRobot),
+    ('Robotics', BuildChronometerRobot),
+    ('Robotics', BuildWordDisplayRobot),
+    ('Robotics', BuildHourglassRobot),
+    ('Robotics', BuildWalkCycleRobot),
     ('Grip', BuildAppleBox),
     ('Grip', BuildSandBag),
     ('Grip', BuildCableCoil),
@@ -160,6 +167,11 @@ KitCatalogue = [
     ('Garage', BuildHorizontalAxleTyreCarousel),
     ('Garage', BuildTwoPostVehicleLift),
     ('Garage', BuildCircularRotatorCrane),
+    ('StreetLights', BuildSweepBladeLamp),
+    ('StreetLights', BuildBarTopLamp),
+    ('StreetLights', BuildHaloLoopLamp),
+    ('StreetLights', BuildOrbStemLamp),
+    ('StreetLights', BuildForkTwinLamp),
     ('Ships', BuildRomanMerchantman),
 ]
 
