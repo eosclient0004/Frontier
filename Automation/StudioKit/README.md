@@ -26,7 +26,7 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 | Previews | `Content/Geometry/StudioKit/Previews/*.png` | Plus `StudioKitContactSheet.png`. |
 | Rig | the same `.glb`, plus `Links` and `Clips` in the manifest | One node per joint, one keyframe track per link. |
 
-## The 86 parts
+## The 87 parts
 
 **Camera** — four 2026-generation cine bodies, each a machined block with hard chamfers, a bored locking lens
 mount and a prime that runs down inside it: `CineCameraFlagship` (ALEXA 35 class, 186 x 149 x 132 mm body —

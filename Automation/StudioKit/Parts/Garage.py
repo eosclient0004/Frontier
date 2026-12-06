@@ -1220,7 +1220,7 @@ def BuildCircularRotatorCrane():
     #-- slew assembly: ring gear with teeth, four drive pods, octagonal crown, outer mast tube
     Sl = 'Rotator.Slew.'
     with Kit.On('Slew'):
-        Kit.Cylinder(Sl + 'RingGear', 'AnodizedBlack', FrameAt((0.0, 0.0, 4.460), (0.0, 0.0, 1.0)), 0.800, 0.300, Inner=0.620, Segments=48)
+        Kit.Cylinder(Sl + 'RingGear', 'AnodizedBlack', FrameAt((0.0, 0.0, 4.450), (0.0, 0.0, 1.0)), 0.800, 0.300, Inner=0.620, Segments=48)
         for Ti in range(36):
             A = 2.0 * math.pi * Ti / 36.0
             Kit.Block(Sl + 'Tooth%d' % Ti, 'MachinedAlloy',
@@ -1229,7 +1229,7 @@ def BuildCircularRotatorCrane():
         for Pi, Deg in enumerate((45.0, 135.0, 225.0, 315.0)):
             A = math.radians(Deg)
             Kit.Cylinder(Sl + 'Pod%d' % Pi, 'AnodizedBlack', FrameAt((0.880 * math.cos(A), 0.880 * math.sin(A), 4.280), (0.0, 0.0, 1.0)), 0.085, 0.360, Segments=18)
-            Kit.Cylinder(Sl + 'PodMotor%d' % Pi, 'TrafficOrange', FrameAt((0.880 * math.cos(A), 0.880 * math.sin(A), 4.640), (0.0, 0.0, 1.0)), 0.060, 0.100, Segments=16)
+            Kit.Cylinder(Sl + 'PodMotor%d' % Pi, 'TrafficOrange', FrameAt((0.880 * math.cos(A), 0.880 * math.sin(A), 4.640), (0.0, 0.0, 1.0)), 0.060, 0.120, Segments=16)
         Kit.Prism(Sl + 'Crown', 'AnodizedBlack', FrameAt((0.0, 0.0, 4.100)), 0.780, 8, 0.400, Phase=math.pi / 8.0)
         Kit.Cylinder(Sl + 'CrownPlate', 'MachinedAlloy', FrameAt((0.0, 0.0, 4.020), (0.0, 0.0, 1.0)), 0.320, 0.080, Segments=28)
         Kit.Cylinder(Sl + 'Stage1Tube', 'AnodizedBlack', FrameAt((0.0, 0.0, 3.300), (0.0, 0.0, 1.0)), 0.210, 0.800, Inner=0.175, Segments=32)
@@ -1242,7 +1242,10 @@ def BuildCircularRotatorCrane():
         Kit.Cylinder(M + 'Stage2', 'BrushedSteel', FrameAt((0.0, 0.0, 2.300), (0.0, 0.0, 1.0)), 0.174, 1.450, Segments=28)
         Kit.Cylinder(M + 'Stage2Collar', 'TrafficOrange', FrameAt((0.0, 0.0, 2.300), (0.0, 0.0, 1.0)), 0.200, 0.120, Segments=28)
         Kit.Cylinder(M + 'Stage3', 'BrushedSteel', FrameAt((0.0, 0.0, 2.200), (0.0, 0.0, 1.0)), 0.130, 0.420, Segments=24)
-        Kit.Block(M + 'Crosshead', 'AnodizedBlack', FrameAt((0.0, 0.0, 1.410)), 0.500, 0.920, 0.100, Round=0.005)
+        Kit.Block(M + 'Crosshead', 'AnodizedBlack', FrameAt((0.0, 0.0, 1.410)), 0.500, 0.400, 0.100, Round=0.005)
+        for Sy in (-1.0, 1.0):
+            Kit.Block(M + ('CrossheadPadB' if Sy < 0 else 'CrossheadPadF'), 'AnodizedBlack', FrameAt((0.0, Sy * 0.410, 1.410)), 0.500, 0.100, 0.100, Round=0.005)
+            Kit.Block(M + ('CheekPostB' if Sy < 0 else 'CheekPostF'), 'AnodizedBlack', FrameAt((0.0, Sy * 0.410, 2.000)), 0.340, 0.100, 0.350, Round=0.005)
         for Sy in (-1.0, 1.0):
             Tag = 'B' if Sy < 0 else 'F'
             Kit.Block(M + 'CheekLow' + Tag, 'AnodizedBlack', FrameAt((0.0, Sy * 0.410, 1.410)), 0.340, 0.100, 0.150, Round=0.005)
@@ -1262,21 +1265,16 @@ def BuildCircularRotatorCrane():
         Kit.Cylinder(Y + 'Drum', 'TrafficOrange', FrameAt((0.0, -0.150, 1.720), (0.0, 1.0, 0.0)), 0.190, 0.300, Segments=28)
         for Sx in (-1.0, 1.0):
             TagX = 'L' if Sx < 0 else 'R'
-            Kit.Block(Y + 'SideBeam' + TagX, 'AnodizedBlack', FrameAt((Sx * 0.800, 0.0, 1.660)), 0.120, 1.900, 0.120, Round=0.005)
-            Kit.Block(Y + 'LowerRail' + TagX, 'AnodizedBlack', FrameAt((Sx * 0.800, 0.0, 0.890)), 0.100, 1.900, 0.120, Round=0.005)
+            for Sy in (-1.0, 1.0):
+                Seg = TagX + ('B' if Sy < 0 else 'F')
+                Kit.Block(Y + 'SideBeam' + Seg, 'AnodizedBlack', FrameAt((Sx * 0.800, Sy * 0.625, 1.660)), 0.120, 0.650, 0.120, Round=0.005)
+                Kit.Block(Y + 'LowerRail' + Seg, 'AnodizedBlack', FrameAt((Sx * 0.800, Sy * 0.625, 0.890)), 0.100, 0.650, 0.120, Round=0.005)
             for Sy in (-1.0, 1.0):
                 Tag = TagX + ('B' if Sy < 0 else 'F')
                 Kit.Block(Y + 'RadialArm' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.425, Sy * 0.300, 1.660)), 0.750, 0.100, 0.120, Round=0.004)
                 Kit.Block(Y + 'GripperArm' + Tag, 'AnodizedBlack', FrameAt((Sx * 0.630, Sy * 0.550, 0.950)), 0.340, 0.090, 0.090, Round=0.003)
                 Kit.Cylinder(Y + 'GripperPost' + Tag, 'BrushedSteel', FrameAt((Sx * 0.500, Sy * 0.550, 1.000), (0.0, 0.0, 1.0)), 0.018, 0.090, Segments=12)
                 Kit.Cylinder(Y + 'GripperPad' + Tag, 'GripRubber', FrameAt((Sx * 0.500, Sy * 0.550, 1.090), (0.0, 0.0, 1.0)), 0.055, 0.030, Segments=18)
-        for Sx in (-1.0, 1.0):
-            for Sy in (-1.0, 1.0):
-                Kit.Block(Y + 'Hanger%s%s' % ('L' if Sx < 0 else 'R', 'B' if Sy < 0 else 'F'), 'AnodizedBlack',
-                          FrameAt((Sx * 0.300, Sy * 0.300, 1.000)), 0.080, 0.080, 0.700, Round=0.003)
-        for Sy in (-1.0, 1.0):
-            Kit.Block(Y + ('CrossbarB' if Sy < 0 else 'CrossbarF'), 'AnodizedBlack', FrameAt((0.0, Sy * 0.300, 0.950)), 0.680, 0.080, 0.140, Round=0.003)
-        Kit.Block(Y + 'Spine', 'AnodizedBlack', FrameAt((0.0, 0.0, 0.950)), 0.180, 1.900, 0.140, Round=0.005)
         for Sy in (-1.0, 1.0):
             Points = [(-0.800, Sy * 0.950, 0.950)]
             for Deg in range(180, -1, -15):

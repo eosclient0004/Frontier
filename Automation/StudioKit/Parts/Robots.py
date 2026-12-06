@@ -769,6 +769,345 @@ def BuildWheelChangeRobot():
 
 
 #------------------------------------------------------------------------------------------------------------------------
+#                                                     2B · WHEEL CARRY & FIT ROBOT
+#------------------------------------------------------------------------------------------------------------------------
+# 📝 The second wheel robot: v1 removes a wheel and draws it clear, and stops there because its gripper
+#    is then holding the very thing it came to take away. This version carries the replacement on the
+#    deck and does both halves of the job in one visit.
+#
+#    The spare rides a three-axis shuttle on the left of the deck: longitudinal rails run the length of
+#    the machine and out over its nose on legged supports, a transverse slide crosses the deck on the
+#    forward carriage, and a lift raises the wheel the last 120 mm onto the boom axis. The order in the
+#    clip is the order the steel allows — lift clear of the cradle, forward along the side, across, then
+#    seat — because a wheel sliding sideways at full height would take the boom tube with it.
+#
+#    The wheel is modelled the way a racing wheel is built: a bored rim face with the hub flange inside
+#    the centre bore and the five lug nuts on the flange. That is not decoration. Once the shuttle has
+#    seated the wheel on the (imagined) hub, the only path from the runner, which lives BEHIND the
+#    wheel, to the lug nuts on its face is through that bore — and the socket at Studs radius clears
+#    the 85 mm bore by 5 mm. The old wheel is not modelled, exactly as in v1: the gripper draws it
+#    clear on the rim jaws and the clip cuts to the spare coming forward. What changed is that the
+#    robot now arrives carrying something.
+
+
+def TrolleyDeckV2(Kit):
+    """The carry-fit AGV deck: v1's trolley without the spare-tool rack (the deck's left lane belongs
+       to the wheel shuttle now) and with the beacon moved to the rear corner, out of the shuttle arm's
+       road across the deck."""
+    Kit.Profile('Chassis', 'RobotYellow', FloorFrame((0.0, 0.0, Belly)),
+                RoundedRectangle(1.4000, 0.9200, 0.0900), DeckTop - Belly, ArcSegments=6)
+    Kit.Profile('Chassis.Skirt', 'RobotGraphite', FloorFrame((0.0, 0.0, 0.0700)),
+                RoundedRectangle(0.9000, 0.6000, 0.0700), 0.0900, ArcSegments=6)
+    Kit.Profile('Chassis.Deck', 'HazardStripe', FloorFrame((0.0, 0.0, DeckTop)),
+                RoundedRectangle(1.4200, 0.9400, 0.0940), 0.0200, ArcSegments=6)
+
+    for Side, Sign in (('Left', -1.0), ('Right', 1.0)):
+        Centre = (0.0, Sign * 0.5400, 0.1300)
+        with Kit.On('Drive%s' % Side):
+            Barrel(Kit, 'Drive%s' % Side, 'GripRubber', Centre, (0.0, 1.0, 0.0), 0.1300, 0.0900, 0.0620)
+            Barrel(Kit, 'Drive%s.Hub' % Side, 'SatinAluminium', Centre, (0.0, 1.0, 0.0), 0.0640, 0.0940,
+                   0.0200 + Slip, Segments=22)
+        Shaft(Kit, 'Drive%s.Axle' % Side, 'BrushedSteel', (0.0, Sign * 0.3000, 0.1300), (0.0, Sign, 0.0),
+              0.0200, 0.2500)
+        Barrel(Kit, 'Drive%s.Motor' % Side, 'RobotGraphite', (0.0, Sign * 0.4000, 0.1300),
+               (0.0, 1.0, 0.0), 0.0760, 0.1400, 0.0200 + Slip, Segments=22)
+        Slab(Kit, 'Drive%s.Arch' % Side, 'RobotGraphite', (0.0, Sign * 0.5000, 0.3200), 0.3200, 0.2600,
+             0.1000, 0.0300)
+
+    for Corner, (X, Y) in (('FrontLeft', (0.5200, -0.3300)), ('FrontRight', (0.5200, 0.3300)),
+                           ('RearLeft', (-0.5200, -0.3300)), ('RearRight', (-0.5200, 0.3300))):
+        Castor(Kit, 'Castor%s' % Corner, (X, Y, 0.0), 0.0700, 0.0420)
+
+    LaserScanner(Kit, 'ScannerFront', (0.6700, -0.4100, 0.2200), (1.0, -0.6, 0.0))
+    LaserScanner(Kit, 'ScannerRear', (-0.6700, 0.4100, 0.2200), (-1.0, 0.6, 0.0))
+    Beacon(Kit, 'Beacon', (-0.5500, -0.3800, DeckTop + 0.0200), 0.1000, 0.0340)
+
+    Slab(Kit, 'Battery', 'RobotGraphite', (0.3000, 0.3300, DeckTop + 0.1300), 0.3600, 0.3000, 0.2400,
+         0.0260)
+    Slab(Kit, 'Battery.Lid', 'SatinAluminium', (0.3000, 0.3300, DeckTop + 0.2580), 0.3800, 0.3200, 0.0160,
+         0.0220)
+    Slab(Kit, 'Battery.Screen', 'ScreenPanel', (0.4860, 0.3300, DeckTop + 0.1700), 0.0120, 0.1800, 0.1400,
+         0.0120)
+    for Sign in (-1.0, 1.0):
+        Slab(Kit, 'ChargeShoe%s' % ('Right' if Sign > 0 else 'Left'), 'TurnedBrass',
+             (0.7060, Sign * 0.1200, 0.2600), 0.0180, 0.0900, 0.0600, 0.0080)
+
+
+def SpareWheel(Kit, Centre):
+    """The spare: lathed tyre, bored rim face, hub flange inside the centre bore, five lug nuts on the
+       flange at the same Studs circle the runner indexes round. Axis along +x (the boom axis), face
+       toward the car."""
+    Kit.Revolve('Spare.Tyre', 'GripRubber', Spindle(Centre, (1.0, 0.0, 0.0)),
+                Lathe([(0.2380, -0.1050), (0.2700, -0.1150), (0.3150, -0.0650), (0.3150, 0.0650),
+                       (0.2700, 0.1150), (0.2380, 0.1050)]), 36)
+    Barrel(Kit, 'Spare.Rim', 'SatinAluminium', Centre, (1.0, 0.0, 0.0), 0.2050, 0.2100, Bore=0.1850,
+           Segments=32)
+    Barrel(Kit, 'Spare.Face', 'SatinAluminium', (Centre[0] - 0.0950, Centre[1], Centre[2]),
+           (1.0, 0.0, 0.0), 0.2050, 0.0200, Bore=0.0850, Segments=32)
+    Barrel(Kit, 'Spare.Flange', 'BrushedSteel', (Centre[0] - 0.1000, Centre[1], Centre[2]),
+           (1.0, 0.0, 0.0), 0.0980, 0.0300, Segments=28)
+    Barrel(Kit, 'Spare.Hub', 'SatinAluminium', (Centre[0] + 0.0950, Centre[1], Centre[2]),
+           (1.0, 0.0, 0.0), 0.2050, 0.0200, Bore=0.0450 + Slip, Segments=24)
+    for Index in range(5):
+        Angle = math.radians(72.0 * Index)
+        Spot = (Centre[0] - 0.1330, Centre[1] + Studs * math.cos(Angle),
+                Centre[2] + Studs * math.sin(Angle))
+        Kit.Prism('Spare.Lug%d' % (Index + 1), 'BrushedSteel', Spindle(Spot, (1.0, 0.0, 0.0)),
+                  0.0110, 6, 0.0180)
+    ValveAt = math.radians(40.0)
+    Shaft(Kit, 'Spare.Valve', 'TurnedBrass',
+          (Centre[0], Centre[1] + 0.1850 * math.cos(ValveAt), Centre[2] + 0.1850 * math.sin(ValveAt)),
+          (0.0, math.cos(ValveAt), math.sin(ValveAt)), 0.0080, 0.0550, Segments=10)
+
+
+def BuildWheelCarryFitRobot():
+    """📝 A wheel-change AGV that carries its own spare: v1's mast, boom, rim handler and nut runner,
+       plus a three-axis deck shuttle that presents the spare wheel coaxially, seats it on the hub and
+       holds it while the runner puts the nuts back on."""
+    Kit = Part(
+        'WheelCarryFitRobot',
+        'Wheel Carry & Fit Robot',
+        'Wheel-handling AGV with deck magazine · a spare wheel on a three-axis shuttle (forward rails, '
+        'transverse slide, lift) · removes the old wheel, presents and seats the spare, fits and runs '
+        'the nuts on · indexing nut runner on a 114.3 mm stud circle',
+        'A wheel-change AGV carrying a spare wheel on a side shuttle, three-jaw rim handler and '
+        'indexing nut runner on a lifting telescopic boom.')
+
+    Lift = Kit.Parameter('Mast.Lift', 0.350, 0.200, 0.520, 'how far the carriage rises up the mast')
+    Boom = Kit.Parameter('Boom.Reach', 0.580, 0.300, 0.640, 'telescopic travel of the boom')
+    Grip = Kit.Parameter('Handler.Grip', 0.040, 0.020, 0.090, 'radial close of the three rim jaws')
+
+    Wrist = 0.9350
+    Plate = 0.9830
+    MagC = (0.3500, -0.7800, 0.5000)   # the spare's centre as authored: outboard, low, ahead of the drive arch
+
+    Kit.Joint('Travel', (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), Kind='Prismatic', Limits=(-0.8000, 0.8000),
+              Note='the trolley driving up to the wheel')
+    for Side, Sign in (('Left', -1.0), ('Right', 1.0)):
+        Kit.Joint('Drive%s' % Side, (0.0, Sign * 0.5400, 0.1300), (0.0, 1.0, 0.0), 'Travel', 'Revolute',
+                  (-Spin, Spin), 'driven wheel')
+    Kit.Joint('Lift', (-0.2700, 0.0, BoomAxis), (0.0, 0.0, 1.0), 'Travel', 'Prismatic',
+              (-0.0600, Lift.Current), 'mast carriage')
+    Kit.Joint('Reach', (-0.2700, 0.0, BoomAxis), (1.0, 0.0, 0.0), 'Lift', 'Prismatic',
+              (-0.0400, Boom.Current), 'telescopic boom')
+    Kit.Joint('Head', (Wrist, 0.0, BoomAxis), (1.0, 0.0, 0.0), 'Reach', 'Revolute', (-200.0, 200.0),
+              'handler faceplate')
+    for Name, Degrees in (('JawTop', 90.0), ('JawLeft', 210.0), ('JawRight', 330.0)):
+        Angle = math.radians(Degrees)
+        Kit.Joint(Name, (1.0440, 0.2900 * math.cos(Angle), BoomAxis + 0.2900 * math.sin(Angle)),
+                  (0.0, -math.cos(Angle), -math.sin(Angle)), 'Head', 'Prismatic', (-0.0200, Grip.Current),
+                  'rim jaw, closing inwards')
+    Kit.Joint('Index', (1.0280, 0.0, BoomAxis), (1.0, 0.0, 0.0), 'Head', 'Revolute', (-400.0, 400.0),
+              'nut runner indexing round the studs')
+    Kit.Joint('Advance', (1.0460, 0.0, BoomAxis), (1.0, 0.0, 0.0), 'Index', 'Prismatic', (-0.0100, 0.0700),
+              'runner feeding onto the nut')
+    Kit.Joint('Socket', (1.1080, Studs, BoomAxis), (1.0, 0.0, 0.0), 'Advance', 'Revolute', (-Spin, Spin),
+              'socket rotation')
+    #-- the magazine chain: forward along the deck rails, across the deck, then up onto the boom axis --
+    Kit.Joint('MagForward', MagC, (1.0, 0.0, 0.0), 'Travel', 'Prismatic', (0.0, 1.3160),
+              'the shuttle carriage running forward on the deck rails')
+    Kit.Joint('MagSlide', MagC, (0.0, 1.0, 0.0), 'MagForward', 'Prismatic', (0.0, 0.7800),
+              'the transverse slide bringing the spare across to the boom axis')
+    Kit.Joint('MagLift', MagC, (0.0, 0.0, 1.0), 'MagSlide', 'Prismatic', (0.0, 0.3500),
+              'the lift raising the spare onto the boom axis')
+
+    with Kit.On('Travel'):
+        TrolleyDeckV2(Kit)
+        Beam(Kit, 'Mast', 'RobotYellow', (-0.5400, 0.0, DeckTop), (0.0, 0.0, 1.0), 1.0000, 0.4200, 0.2400,
+             0.0300, 0.0070)
+        Slab(Kit, 'Mast.Cap', 'RobotYellow', (-0.5400, 0.0, 1.3680), 0.2400, 0.4200, 0.0160, 0.0300)
+        for Sign in (-1.0, 1.0):
+            Kit.Profile('Mast.Guide%s' % ('Right' if Sign > 0 else 'Left'), 'BrushedSteel',
+                        Section((-0.4180, Sign * 0.1500, DeckTop + 0.0600), (0.0, 0.0, 1.0)),
+                        PolygonLoop([(-0.0260, -0.0300), (0.0260, -0.0300), (0.0260, 0.0300),
+                                     (-0.0260, 0.0300)]), 0.8600)
+        Barrel(Kit, 'Mast.Gearbox', 'RobotGraphite', (-0.6400, 0.0, 1.2600), (0.0, 1.0, 0.0), 0.0900,
+               0.2000, Segments=22)
+        Conduit(Kit, 'Mast.Loom', [(-0.6000, 0.2000, 1.2000), (-0.6000, 0.2800, 0.9000),
+                                   (-0.4000, 0.2800, 0.5200), (-0.2000, 0.2800, 0.3900)],
+                0.0260, Rings=6)
+        #-- the shuttle runway: one rail the length of the machine and out over the nose on two
+        #   legged supports, so the forward carriage never runs off the end of its road
+        Slab(Kit, 'MagRail.Rail', 'BrushedSteel', (0.6500, -0.3900, 0.3700), 2.1000, 0.1200, 0.0600, 0.0080)
+        for Index, Spot in enumerate((1.0500, 1.2500)):
+            Slab(Kit, 'MagRail.Leg%d' % (Index + 1), 'RobotGraphite', (Spot, -0.4200, 0.1700),
+                 0.0800, 0.0800, 0.3400, 0.0120)
+            Slab(Kit, 'MagRail.Foot%d' % (Index + 1), 'RobotGraphite', (Spot, -0.4200, 0.0200),
+                 0.2400, 0.2400, 0.0400, 0.0100)
+            Slab(Kit, 'MagRail.Arm%d' % (Index + 1), 'RobotGraphite', (Spot, -0.3200, 0.3300),
+                 0.0600, 0.2000, 0.0600, 0.0080)
+
+    with Kit.On('MagForward'):
+        Slab(Kit, 'MagFwd.Block', 'RobotGraphite', (0.3500, -0.3750, 0.4500), 0.3400, 0.1600, 0.0600,
+             0.0160)
+        for Index, Spot in enumerate((0.2700, 0.4300)):
+            Barrel(Kit, 'MagFwd.Roller%d' % (Index + 1), 'GripRubber', (Spot, -0.3500, 0.4400),
+                   (0.0, 1.0, 0.0), 0.0400, 0.1000, Segments=18)
+        Slab(Kit, 'MagFwd.Link', 'RobotGraphite', (0.5600, -0.3700, 0.4150), 0.1600, 0.1600, 0.0300, 0.0080)
+        Slab(Kit, 'MagFwd.Foot', 'RobotGraphite', (0.5000, -0.3750, 0.4300), 0.0400, 0.1600, 0.0600, 0.0080)
+        #-- the transverse arm the slide rides on, ahead of the tyre's front face: an arm at the
+        #   wheel's own x is a bar through the tyre disc, and its top sits 5 mm under the lowest
+        #   jaw finger at full reach, which is the whole clearance budget for the shuttle's road across
+        Slab(Kit, 'MagFwd.Arm', 'RobotGraphite', (0.7000, -0.3900, 0.4200), 0.2000, 1.1200, 0.0400, 0.0100)
+
+    with Kit.On('MagSlide'):
+        #-- The slide frame lives BELOW and BESIDE the wheel, never across it: a beam under the tray
+        #   (the tray rests on it as authored, and the lift is the tray leaving it), two uprights
+        #   outboard of the tyre faces carrying the arm rollers. Anything in the wheel's own x band
+        #   at axle height is inside the tyre disc, which is the whole of the first draft's faults.
+        Slab(Kit, 'MagSlide.Beam', 'RobotGraphite', (0.3500, -0.8200, 0.1450), 0.5000, 0.4400, 0.0600,
+             0.0100)
+        Slab(Kit, 'MagSlide.Upright1', 'SatinAluminium', (0.1400, -0.7800, 0.2525), 0.0400, 0.0800, 0.1550,
+             0.0080)
+        Slab(Kit, 'MagSlide.Upright2', 'SatinAluminium', (0.5650, -0.7800, 0.3075), 0.0400, 0.0800, 0.2650,
+             0.0080)
+        Slab(Kit, 'MagSlide.Riser', 'SatinAluminium', (0.5650, -0.7000, 0.4600), 0.0400, 0.2800, 0.0400,
+             0.0060)
+        Slab(Kit, 'MagSlide.Bracket', 'SatinAluminium', (0.6050, -0.6000, 0.4600), 0.1200, 0.2000, 0.0400,
+             0.0060)
+        for Index, Lane in enumerate((-0.6600, -0.5400)):
+            Barrel(Kit, 'MagSlide.Roller%d' % (Index + 1), 'GripRubber', (0.6250, Lane, 0.4700),
+                   (1.0, 0.0, 0.0), 0.0300, 0.0500, Segments=16)
+
+    with Kit.On('MagLift'):
+        SpareWheel(Kit, MagC)
+        #-- the cradle: tray under the tyre, two low cheeks against its sidewalls. Low, because the
+        #   handler's jaw sliders sweep the space beside the tyre at axle height, and tall cheeks
+        #   are cheeks the sliders drive into; and nothing stands on the axis behind the wheel,
+        #   because the handler advances along that axis and anything there is in its road
+        Slab(Kit, 'Tray', 'RobotGraphite', (0.3500, -0.7900, 0.1900), 0.3000, 0.4400, 0.0300, 0.0100)
+        for Index, Spot in enumerate((MagC[0] - 0.1300, MagC[0] + 0.1300)):
+            Slab(Kit, 'Cheek%d' % (Index + 1), 'RobotGraphite', (Spot, -0.7100, 0.2525), 0.0300, 0.4200,
+                 0.0950, 0.0080)
+
+    with Kit.On('Lift'):
+        for Sign in (-1.0, 1.0):
+            Kit.Profile('Carriage.Shoe%s' % ('Right' if Sign > 0 else 'Left'), 'BrushedSteel',
+                        Section((-0.3900, Sign * 0.1500, BoomAxis - 0.1300), (0.0, 0.0, 1.0)),
+                        PolygonLoop([(-0.0290, -0.0310), (-0.0290, -0.0560), (0.0580, -0.0560),
+                                     (0.0580, 0.0560), (-0.0290, 0.0560), (-0.0290, 0.0310),
+                                     (-0.0010, 0.0310), (-0.0010, -0.0310)]), 0.2600)
+        #-- two side plates instead of v1's slab: the longer boom tube this version needs starts
+        #   70 mm further back, and a slab across its lane is a slab the tube passes through
+        for Sign in (-1.0, 1.0):
+            Slab(Kit, 'Carriage.Plate%s' % ('Right' if Sign > 0 else 'Left'), 'RobotGraphite',
+                 (-0.2800, Sign * 0.1600, BoomAxis), 0.0400, 0.1400, 0.3200, 0.0240)
+        Kit.Profile('Carriage.Sleeve', 'RobotGraphite', Section((-0.3400, 0.0, BoomAxis), (1.0, 0.0, 0.0)),
+                    RoundedRectangle(0.2000, 0.2000, 0.0260), 0.6000,
+                    Inner=RoundedRectangle(0.1580, 0.1580, 0.0160), ArcSegments=4)
+
+    with Kit.On('Reach'):
+        #-- 1.18 m of tube from x -0.400: at the 480 mm fit reach its tail is still 120 mm inside
+        #   the carriage sleeve, where v1's shorter tube would have walked out of it
+        Kit.Profile('BoomArm', 'SatinAluminium', Section((-0.4000, 0.0, BoomAxis), (1.0, 0.0, 0.0)),
+                    RoundedRectangle(0.1560, 0.1560, 0.0200), 1.1800,
+                    Inner=RoundedRectangle(0.1260, 0.1260, 0.0120), ArcSegments=4)
+        Slab(Kit, 'BoomArm.Nose', 'SatinAluminium', (0.7900, 0.0, BoomAxis), 0.0400, 0.2000, 0.2000,
+             0.0240)
+        Conduit(Kit, 'BoomArm.Hose', [(0.3200, 0.0500, BoomAxis + 0.0800),
+                                      (0.4800, 0.0700, BoomAxis + 0.1100),
+                                      (0.6600, 0.0700, BoomAxis + 0.1000),
+                                      (0.7700, 0.0500, BoomAxis + 0.0900)], 0.0220, Rings=6)
+        ToolChanger(Kit, 'Coupler', (0.8100, 0.0, BoomAxis), (1.0, 0.0, 0.0))
+        Barrel(Kit, 'Handler', 'RobotOrange', (0.8900, 0.0, BoomAxis), (1.0, 0.0, 0.0), 0.1000, 0.0600,
+               Segments=26)
+        Barrel(Kit, 'Handler.Nose', 'SatinAluminium', (Wrist, 0.0, BoomAxis), (1.0, 0.0, 0.0), 0.0520,
+               0.0300, Segments=22)
+
+    with Kit.On('Head'):
+        Barrel(Kit, 'Faceplate.Boss', 'RobotOrange', (Wrist, 0.0, BoomAxis), (1.0, 0.0, 0.0), 0.0700,
+               0.0300, 0.0530, 24)
+        Kit.Cylinder('Faceplate', 'RobotOrange', Spindle((0.9510, 0.0, BoomAxis), (1.0, 0.0, 0.0)), 0.1700,
+                     0.0320, Segments=30)
+        Spoke = Kit.Profile('Faceplate.Spoke', 'RobotOrange', Section((0.9670, 0.0, BoomAxis),
+                                                                     (0.0, 0.0, 1.0)),
+                            PolygonLoop([(0.0000, -0.0520), (0.0320, -0.0520), (0.0320, 0.0520),
+                                         (0.0000, 0.0520)]), 0.3000, Start=0.0600)
+        Kit.Radial(Spoke, 3, (Plate, 0.0, BoomAxis), (1.0, 0.0, 0.0))
+        Shaft(Kit, 'Faceplate.Pivot', 'SatinAluminium', (Plate, 0.0, BoomAxis), (1.0, 0.0, 0.0), 0.0260,
+              0.0600)
+
+    for Name, Degrees in (('JawTop', 90.0), ('JawLeft', 210.0), ('JawRight', 330.0)):
+        Angle = math.radians(Degrees)
+        Radial = (0.0, math.cos(Angle), math.sin(Angle))
+        with Kit.On(Name):
+            RimJaw(Kit, Name, Radial,
+                   (1.0440, 0.2900 * math.cos(Angle), BoomAxis + 0.2900 * math.sin(Angle)))
+
+    with Kit.On('Index'):
+        Barrel(Kit, 'Index', 'RobotGraphite', (1.0280, 0.0, BoomAxis), (1.0, 0.0, 0.0), 0.0460, 0.0300,
+               0.0270, 22)
+        Kit.Profile('Index.Arm', 'RobotGraphite', Section((1.0280, 0.0, BoomAxis), (0.0, 1.0, 0.0)),
+                    PolygonLoop([(-0.0200, -0.0180), (0.0200, -0.0180), (0.0200, 0.0180),
+                                 (-0.0200, 0.0180)]), Studs + 0.0420, Start=0.0400)
+
+    with Kit.On('Advance'):
+        NutRunner(Kit, 'Runner', (1.0460, 0.0, BoomAxis))
+
+    with Kit.On('Socket'):
+        #-- a stub shaft and bored hex at the runner's nose: the lugs stand on the wheel's outer
+        #   face, so the socket meets them head-on and the hex bore (clear of the lug corners at
+        #   any spin angle) is the whole engagement
+        Shaft(Kit, 'Socket', 'RobotGraphite', (1.1080, Studs, BoomAxis), (1.0, 0.0, 0.0), 0.0230, 0.0350)
+        Kit.Cylinder('Socket.Hex', 'BrushedSteel', Spindle((1.1430, Studs, BoomAxis), (1.0, 0.0, 0.0)),
+                     0.0190, 0.0100, Inner=0.0135, Segments=6)
+
+    Kit.Weld('Chassis', 'Chassis.*', 'Drive*.Arch', 'Drive*.Motor', 'Scanner*', 'Beacon', 'Beacon.*',
+             'Mast', 'Mast.*', 'Battery', 'Battery.*', 'ChargeShoe*', 'MagRail.*')
+    Kit.Weld('MagFwd.*')
+    Kit.Weld('MagSlide.*')
+    Kit.Weld('Spare.*', 'Tray*', 'Cheek*')
+    Kit.Weld('Carriage', 'Carriage.*')
+    Kit.Weld('BoomArm', 'BoomArm.*', 'Coupler', 'Coupler.Cone', 'Coupler.Screw', 'Coupler.Port')
+    Kit.Weld('Handler', 'Handler.*', 'Coupler.Plate')
+    Kit.Weld('Faceplate', 'Faceplate.*')
+    Kit.Weld('Index', 'Index.*', 'Runner', 'Runner.*')
+    Kit.Weld('Socket', 'Socket.*')
+    for Name in ('JawTop', 'JawLeft', 'JawRight'):
+        Kit.Weld(Name, '%s.Finger' % Name, '%s.Pad' % Name)
+
+    #-- one visit, both halves: run the old wheel's nuts off and draw it clear, shuttle the spare
+    #   forward-across-up onto the axis, seat it, grip, and run the nuts back on in reverse ---------
+    Fit = Kit.Motion('RemoveAndFitWheel', 32.0, True,
+                     'remove the old wheel, shuttle the spare in, seat it and run the nuts on')
+    Fit.Track('Travel', [(0.0, -0.55), (2.6, 0.0), (30.4, 0.0), (32.0, -0.55)])
+    Fit.Track('DriveLeft', [(0.0, 0.0), (2.6, 300.0), (30.4, 300.0), (32.0, 0.0)])
+    Fit.Track('DriveRight', [(0.0, 0.0), (2.6, 300.0), (30.4, 300.0), (32.0, 0.0)])
+    Fit.Track('Lift', [(0.0, 0.18), (2.0, 0.18), (3.6, -0.02), (12.8, -0.02), (13.8, 0.18),
+                       (18.2, 0.18), (19.0, -0.02), (26.4, -0.02), (28.4, 0.18), (32.0, 0.18)])
+    Fit.Track('Reach', [(0.0, -0.02), (3.4, -0.02), (4.6, 0.300), (12.0, 0.300), (13.2, -0.02),
+                        (19.0, -0.02), (20.2, 0.370), (24.4, 0.370), (25.6, -0.02), (32.0, -0.02)])
+    for Name in ('JawTop', 'JawLeft', 'JawRight'):
+        Fit.Track(Name, [(0.0, 0.0), (4.8, 0.0), (5.8, 0.002), (12.0, 0.002), (12.8, 0.0),
+                         (19.6, 0.0), (20.4, 0.002), (24.4, 0.002), (25.2, 0.0), (32.0, 0.0)])
+    Fit.Track('Index', [(0.0, 0.0), (6.0, 0.0), (6.8, 72.0), (7.6, 144.0), (8.4, 216.0),
+                        (9.2, 288.0), (10.0, 360.0), (20.4, 360.0), (21.2, 288.0), (22.0, 216.0),
+                        (22.8, 144.0), (23.6, 72.0), (24.4, 0.0), (32.0, 0.0)])
+    Fit.Track('Advance', [(0.0, 0.0), (6.2, 0.0), (6.5, 0.020), (7.1, 0.0), (7.4, 0.020),
+                          (7.9, 0.0), (8.2, 0.020), (8.7, 0.0), (9.0, 0.020), (9.5, 0.0),
+                          (9.8, 0.020), (10.4, 0.0), (20.6, 0.0), (20.9, 0.020), (21.5, 0.0),
+                          (21.8, 0.020), (22.3, 0.0), (22.6, 0.020), (23.1, 0.0), (23.4, 0.020),
+                          (23.9, 0.0), (24.2, 0.020), (24.8, 0.0), (32.0, 0.0)])
+    Fit.Track('Socket', [(0.0, 0.0), (6.2, 0.0), (10.4, -2600.0), (20.6, -2600.0), (24.8, 0.0),
+                         (32.0, 0.0)])
+    Fit.Track('MagLift', [(0.0, 0.0), (12.8, 0.0), (13.8, 0.350), (18.2, 0.350), (19.0, 0.100),
+                          (25.6, 0.100), (26.4, 0.350), (27.8, 0.350), (29.6, 0.0), (32.0, 0.0)])
+    Fit.Track('MagForward', [(0.0, 0.0), (13.8, 0.0), (16.6, 1.241), (18.2, 1.241), (19.0, 1.316),
+                             (27.8, 1.316), (29.6, 0.0), (32.0, 0.0)])
+    Fit.Track('MagSlide', [(0.0, 0.0), (16.6, 0.0), (18.2, 0.780), (26.4, 0.780), (27.8, 0.0),
+                           (32.0, 0.0)])
+
+    Kit.Note('Mast.Lift and Boom.Reach are the travels the RemoveAndFitWheel clip works through; '
+             'Boom.Reach is longer than v1 because the fit reach puts the jaw tips on the spare; the shuttle crosses the deck at full lift and lowers onto the axis once it is across, because a wheel at axis height sweeps its bottom through the carriage block and rail on the way across. '
+             'The mast lifts the handler clear while the shuttle road runs underneath it, and drops it back onto the axis as the spare settles; the return crossing rises before it slides out for the same reason the outward one does.')
+    Kit.Note('Handler.Grip closes all three rim jaws together, on the old wheel and on the spare.')
+    Kit.Note('The spare is seated by the shuttle (MagForward 1.316) before the boom advances: the '
+             'gripper arrives at a wheel already on the hub, and the runner meets the flange lugs '
+             'standing on the wheel\'s outer face, seen through the centre bore.')
+    return Kit
+
+
+#------------------------------------------------------------------------------------------------------------------------
 #                                                     3 · PAINT ROBOT
 #------------------------------------------------------------------------------------------------------------------------
 # 📝 A paint robot is the odd one out: slim, white, hollow-wristed and explosion-proof, because it works

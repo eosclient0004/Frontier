@@ -64,7 +64,7 @@ from Parts.Lighting import (BuildCobMonolightFresnel, BuildEllipsoidalProfileSpo
                             BuildStripSoftbox, BuildTwinHeadWorkLight)
 from Parts.Robots import (                                                                   # noqa: E402
     BuildCarWashGantry, BuildEngineTechnician, BuildPaintRobot, BuildSpotWeldRobot,
-    BuildWheelChangeRobot,
+    BuildWheelCarryFitRobot, BuildWheelChangeRobot,
 )
 from ValidateSolidArc import ValidateDocument                                                # noqa: E402
 
@@ -113,6 +113,7 @@ KitCatalogue = [
     ('Grip', BuildLightingTruss),
     ('Robotics', BuildCarWashGantry),
     ('Robotics', BuildWheelChangeRobot),
+    ('Robotics', BuildWheelCarryFitRobot),
     ('Robotics', BuildPaintRobot),
     ('Robotics', BuildEngineTechnician),
     ('Robotics', BuildSpotWeldRobot),

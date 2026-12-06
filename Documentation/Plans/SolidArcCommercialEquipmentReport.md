@@ -146,7 +146,8 @@ choreography — travel in, yaw 90°, lower, roll a full turn, raise, travel hom
 | `VerticalTyreCarousel` | `248` | `30,804` | `2740 x 1380 x 2890` | Rectangular portal frame, chain-driven carriers between top and bottom sprocket shafts (Vidir pattern), six three-tyre cradles, geared motor drive, animated `CarouselRun` loop |
 | `HorizontalAxleTyreCarousel` | `164` | `19,624` | `2356 x 2319 x 2710` | Rectangular portal frames, one horizontal X shaft, four diagonal cradle arms with pipe cradles and limiter bars, twelve tyres captive, animated `Spin` |
 | `TwoPostVehicleLift` | `98` | `9,272` | `3815 x 1779 x 3560` | Rotary-class symmetric two-post lift (SPO12 dimensions), travelling carriages, four two-stage swing arms, overhead beam, power unit; animated `LiftCycle` |
-| `CircularRotatorCrane` | `166` | `19,484` | `7260 x 2560 x 5680` | Original overhead body rotator: twin-rail gantry, trolley, ring-gear slew with drive pods and octagonal crown, telescopic mast, orange arch roll-yoke with sill grippers; animated `RotatorCycle` |
+| `CircularRotatorCrane` | `167` | `19,688` | `7260 x 2560 x 5680` | Original overhead body rotator: twin-rail gantry, trolley, ring-gear slew with drive pods and octagonal crown, telescopic mast, orange arch roll-yoke with sill grippers; animated `RotatorCycle` |
+| `WheelCarryFitRobot` | `139` | `23,292` | `2429 x 1725 x 1376` | Wheel-change AGV carrying its own spare: v1 mast, telescopic boom, three-jaw rim handler and indexing nut runner, plus a three-axis deck shuttle (forward rails, transverse slide, lift cradle) that presents the spare coaxially and seats it on the hub; animated `RemoveAndFitWheel` |
 
 Kernel note from this batch: cylinder/prism/block extrusions sweep from `Start` to `Height` (the `Height`
 argument is the end coordinate, not the length), so every builder here places frame origins at the start of

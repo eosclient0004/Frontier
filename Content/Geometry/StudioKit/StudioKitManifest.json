@@ -595,6 +595,21 @@
         0.32
       ]
     },
+    "PortalCyan": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.32,
+        0.83,
+        0.93
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.3,
+      "Emissive": [
+        0.14,
+        0.72,
+        0.84
+      ]
+    },
     "SeaBlueGloss": {
       "Matcap": "BluePaint",
       "BaseColour": [
@@ -4272,6 +4287,930 @@
       ],
       "Maximum": [
         1.6003,
+        0.63,
+        1.376
+      ]
+    },
+    {
+      "Name": "WheelCarryFitRobot",
+      "Title": "Wheel Carry & Fit Robot",
+      "Department": "Robotics",
+      "Description": "Wheel-handling AGV with deck magazine \u00b7 a spare wheel on a three-axis shuttle (forward rails, transverse slide, lift) \u00b7 removes the old wheel, presents and seats the spare, fits and runs the nuts on \u00b7 indexing nut runner on a 114.3 mm stud circle",
+      "Summary": "A wheel-change AGV carrying a spare wheel on a side shuttle, three-jaw rim handler and indexing nut runner on a lifting telescopic boom.",
+      "Notes": [
+        "Mast.Lift and Boom.Reach are the travels the RemoveAndFitWheel clip works through; Boom.Reach is longer than v1 because the fit reach puts the jaw tips on the spare; the shuttle crosses the deck at full lift and lowers onto the axis once it is across, because a wheel at axis height sweeps its bottom through the carriage block and rail on the way across. The mast lifts the handler clear while the shuttle road runs underneath it, and drops it back onto the axis as the spare settles; the return crossing rises before it slides out for the same reason the outward one does.",
+        "Handler.Grip closes all three rim jaws together, on the old wheel and on the spare.",
+        "The spare is seated by the shuttle (MagForward 1.316) before the boom advances: the gripper arrives at a wheel already on the hub, and the runner meets the flange lugs standing on the wheel's outer face, seen through the centre bore."
+      ],
+      "Document": "Content/SolidArc/StudioKit/WheelCarryFitRobot.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/WheelCarryFitRobot.glb",
+      "Wavefront": "Content/Geometry/StudioKit/WheelCarryFitRobot.obj",
+      "Bodies": 139,
+      "Steps": 281,
+      "Modifiers": 3,
+      "Parameters": [
+        {
+          "Name": "Mast.Lift",
+          "Value": 0.35,
+          "Low": 0.2,
+          "High": 0.52,
+          "Description": "how far the carriage rises up the mast"
+        },
+        {
+          "Name": "Boom.Reach",
+          "Value": 0.58,
+          "Low": 0.3,
+          "High": 0.64,
+          "Description": "telescopic travel of the boom"
+        },
+        {
+          "Name": "Handler.Grip",
+          "Value": 0.04,
+          "Low": 0.02,
+          "High": 0.09,
+          "Description": "radial close of the three rim jaws"
+        }
+      ],
+      "Triangles": 23292,
+      "Vertices": 19800,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Travel",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -0.8,
+            0.8
+          ],
+          "Note": "the trolley driving up to the wheel"
+        },
+        {
+          "Name": "DriveLeft",
+          "Parent": "Travel",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            -0.54,
+            0.13
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -7200.0,
+            7200.0
+          ],
+          "Note": "driven wheel"
+        },
+        {
+          "Name": "DriveRight",
+          "Parent": "Travel",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.54,
+            0.13
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -7200.0,
+            7200.0
+          ],
+          "Note": "driven wheel"
+        },
+        {
+          "Name": "Lift",
+          "Parent": "Travel",
+          "Kind": "Prismatic",
+          "Origin": [
+            -0.27,
+            0.0,
+            0.62
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -0.06,
+            0.35
+          ],
+          "Note": "mast carriage"
+        },
+        {
+          "Name": "Reach",
+          "Parent": "Lift",
+          "Kind": "Prismatic",
+          "Origin": [
+            -0.27,
+            0.0,
+            0.62
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.58
+          ],
+          "Note": "telescopic boom"
+        },
+        {
+          "Name": "Head",
+          "Parent": "Reach",
+          "Kind": "Revolute",
+          "Origin": [
+            0.935,
+            0.0,
+            0.62
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -200.0,
+            200.0
+          ],
+          "Note": "handler faceplate"
+        },
+        {
+          "Name": "JawTop",
+          "Parent": "Head",
+          "Kind": "Prismatic",
+          "Origin": [
+            1.044,
+            0.0,
+            0.91
+          ],
+          "Axis": [
+            0.0,
+            -0.0,
+            -1.0
+          ],
+          "Limits": [
+            -0.02,
+            0.04
+          ],
+          "Note": "rim jaw, closing inwards"
+        },
+        {
+          "Name": "JawLeft",
+          "Parent": "Head",
+          "Kind": "Prismatic",
+          "Origin": [
+            1.044,
+            -0.251147,
+            0.475
+          ],
+          "Axis": [
+            0.0,
+            0.866025,
+            0.5
+          ],
+          "Limits": [
+            -0.02,
+            0.04
+          ],
+          "Note": "rim jaw, closing inwards"
+        },
+        {
+          "Name": "JawRight",
+          "Parent": "Head",
+          "Kind": "Prismatic",
+          "Origin": [
+            1.044,
+            0.251147,
+            0.475
+          ],
+          "Axis": [
+            0.0,
+            -0.866025,
+            0.5
+          ],
+          "Limits": [
+            -0.02,
+            0.04
+          ],
+          "Note": "rim jaw, closing inwards"
+        },
+        {
+          "Name": "Index",
+          "Parent": "Head",
+          "Kind": "Revolute",
+          "Origin": [
+            1.028,
+            0.0,
+            0.62
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -400.0,
+            400.0
+          ],
+          "Note": "nut runner indexing round the studs"
+        },
+        {
+          "Name": "Advance",
+          "Parent": "Index",
+          "Kind": "Prismatic",
+          "Origin": [
+            1.046,
+            0.0,
+            0.62
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -0.01,
+            0.07
+          ],
+          "Note": "runner feeding onto the nut"
+        },
+        {
+          "Name": "Socket",
+          "Parent": "Advance",
+          "Kind": "Revolute",
+          "Origin": [
+            1.108,
+            0.0572,
+            0.62
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -7200.0,
+            7200.0
+          ],
+          "Note": "socket rotation"
+        },
+        {
+          "Name": "MagForward",
+          "Parent": "Travel",
+          "Kind": "Prismatic",
+          "Origin": [
+            0.35,
+            -0.78,
+            0.5
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            0.0,
+            1.316
+          ],
+          "Note": "the shuttle carriage running forward on the deck rails"
+        },
+        {
+          "Name": "MagSlide",
+          "Parent": "MagForward",
+          "Kind": "Prismatic",
+          "Origin": [
+            0.35,
+            -0.78,
+            0.5
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            0.0,
+            0.78
+          ],
+          "Note": "the transverse slide bringing the spare across to the boom axis"
+        },
+        {
+          "Name": "MagLift",
+          "Parent": "MagSlide",
+          "Kind": "Prismatic",
+          "Origin": [
+            0.35,
+            -0.78,
+            0.5
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            0.0,
+            0.35
+          ],
+          "Note": "the lift raising the spare onto the boom axis"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "RemoveAndFitWheel",
+          "Duration": 32.0,
+          "Loop": true,
+          "Note": "remove the old wheel, shuttle the spare in, seat it and run the nuts on",
+          "Tracks": {
+            "Travel": [
+              [
+                0.0,
+                -0.55
+              ],
+              [
+                2.6,
+                0.0
+              ],
+              [
+                30.4,
+                0.0
+              ],
+              [
+                32.0,
+                -0.55
+              ]
+            ],
+            "DriveLeft": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.6,
+                300.0
+              ],
+              [
+                30.4,
+                300.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "DriveRight": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.6,
+                300.0
+              ],
+              [
+                30.4,
+                300.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "Lift": [
+              [
+                0.0,
+                0.18
+              ],
+              [
+                2.0,
+                0.18
+              ],
+              [
+                3.6,
+                -0.02
+              ],
+              [
+                12.8,
+                -0.02
+              ],
+              [
+                13.8,
+                0.18
+              ],
+              [
+                18.2,
+                0.18
+              ],
+              [
+                19.0,
+                -0.02
+              ],
+              [
+                26.4,
+                -0.02
+              ],
+              [
+                28.4,
+                0.18
+              ],
+              [
+                32.0,
+                0.18
+              ]
+            ],
+            "Reach": [
+              [
+                0.0,
+                -0.02
+              ],
+              [
+                3.4,
+                -0.02
+              ],
+              [
+                4.6,
+                0.3
+              ],
+              [
+                12.0,
+                0.3
+              ],
+              [
+                13.2,
+                -0.02
+              ],
+              [
+                19.0,
+                -0.02
+              ],
+              [
+                20.2,
+                0.37
+              ],
+              [
+                24.4,
+                0.37
+              ],
+              [
+                25.6,
+                -0.02
+              ],
+              [
+                32.0,
+                -0.02
+              ]
+            ],
+            "JawTop": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.8,
+                0.0
+              ],
+              [
+                5.8,
+                0.002
+              ],
+              [
+                12.0,
+                0.002
+              ],
+              [
+                12.8,
+                0.0
+              ],
+              [
+                19.6,
+                0.0
+              ],
+              [
+                20.4,
+                0.002
+              ],
+              [
+                24.4,
+                0.002
+              ],
+              [
+                25.2,
+                0.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "JawLeft": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.8,
+                0.0
+              ],
+              [
+                5.8,
+                0.002
+              ],
+              [
+                12.0,
+                0.002
+              ],
+              [
+                12.8,
+                0.0
+              ],
+              [
+                19.6,
+                0.0
+              ],
+              [
+                20.4,
+                0.002
+              ],
+              [
+                24.4,
+                0.002
+              ],
+              [
+                25.2,
+                0.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "JawRight": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.8,
+                0.0
+              ],
+              [
+                5.8,
+                0.002
+              ],
+              [
+                12.0,
+                0.002
+              ],
+              [
+                12.8,
+                0.0
+              ],
+              [
+                19.6,
+                0.0
+              ],
+              [
+                20.4,
+                0.002
+              ],
+              [
+                24.4,
+                0.002
+              ],
+              [
+                25.2,
+                0.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "Index": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                6.8,
+                72.0
+              ],
+              [
+                7.6,
+                144.0
+              ],
+              [
+                8.4,
+                216.0
+              ],
+              [
+                9.2,
+                288.0
+              ],
+              [
+                10.0,
+                360.0
+              ],
+              [
+                20.4,
+                360.0
+              ],
+              [
+                21.2,
+                288.0
+              ],
+              [
+                22.0,
+                216.0
+              ],
+              [
+                22.8,
+                144.0
+              ],
+              [
+                23.6,
+                72.0
+              ],
+              [
+                24.4,
+                0.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "Advance": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                6.2,
+                0.0
+              ],
+              [
+                6.5,
+                0.02
+              ],
+              [
+                7.1,
+                0.0
+              ],
+              [
+                7.4,
+                0.02
+              ],
+              [
+                7.9,
+                0.0
+              ],
+              [
+                8.2,
+                0.02
+              ],
+              [
+                8.7,
+                0.0
+              ],
+              [
+                9.0,
+                0.02
+              ],
+              [
+                9.5,
+                0.0
+              ],
+              [
+                9.8,
+                0.02
+              ],
+              [
+                10.4,
+                0.0
+              ],
+              [
+                20.6,
+                0.0
+              ],
+              [
+                20.9,
+                0.02
+              ],
+              [
+                21.5,
+                0.0
+              ],
+              [
+                21.8,
+                0.02
+              ],
+              [
+                22.3,
+                0.0
+              ],
+              [
+                22.6,
+                0.02
+              ],
+              [
+                23.1,
+                0.0
+              ],
+              [
+                23.4,
+                0.02
+              ],
+              [
+                23.9,
+                0.0
+              ],
+              [
+                24.2,
+                0.02
+              ],
+              [
+                24.8,
+                0.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "Socket": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                6.2,
+                0.0
+              ],
+              [
+                10.4,
+                -2600.0
+              ],
+              [
+                20.6,
+                -2600.0
+              ],
+              [
+                24.8,
+                0.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "MagLift": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.8,
+                0.0
+              ],
+              [
+                13.8,
+                0.35
+              ],
+              [
+                18.2,
+                0.35
+              ],
+              [
+                19.0,
+                0.1
+              ],
+              [
+                25.6,
+                0.1
+              ],
+              [
+                26.4,
+                0.35
+              ],
+              [
+                27.8,
+                0.35
+              ],
+              [
+                29.6,
+                0.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "MagForward": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                13.8,
+                0.0
+              ],
+              [
+                16.6,
+                1.241
+              ],
+              [
+                18.2,
+                1.241
+              ],
+              [
+                19.0,
+                1.316
+              ],
+              [
+                27.8,
+                1.316
+              ],
+              [
+                29.6,
+                0.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ],
+            "MagSlide": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                16.6,
+                0.0
+              ],
+              [
+                18.2,
+                0.78
+              ],
+              [
+                26.4,
+                0.78
+              ],
+              [
+                27.8,
+                0.0
+              ],
+              [
+                32.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        3395.1,
+        1725.0,
+        1376.0
+      ],
+      "Rest": [
+        2429.1,
+        1725.0,
+        1376.0
+      ],
+      "Minimum": [
+        -1.2791,
+        -1.095,
+        0.0
+      ],
+      "Maximum": [
+        2.116,
         0.63,
         1.376
       ]
@@ -9096,16 +10035,16 @@
       "Name": "DogRingAirlock",
       "Title": "Dog Ring Airlock Door",
       "Department": "Airlocks",
-      "Description": "Hydraulic pressure door \u00b7 1.4 m clear bore in a 2 m bolted bulkhead plate \u00b7 six dogs on six rams under cast cleats \u00b7 92\u00b0 davit hinge \u00b7 centre hand wheel and three inspection ports",
-      "Summary": "A heavy round steel airlock door in a square bolted frame, orange leaf with six chrome hydraulic dog rams around a red hand wheel, standing on two bolted feet.",
+      "Description": "Hydraulic pressure door \u00b7 1.4 m clear bore in a 2 m bolted octagonal frame \u00b7 six dogs on six rams under cast cleats \u00b7 92\u00b0 davit hinge \u00b7 centre hand wheel and three inspection ports",
+      "Summary": "A heavy round sci-fi airlock door in an octagonal bolted frame, white leaf with six chrome hydraulic dog rams around a red hand wheel, standing on two bolted feet.",
       "Notes": [
         "The dogs are home before the leaf moves: a bar standing 100 mm past the rim does not pass a cleat, and the clip is keyframed so it never tries."
       ],
       "Document": "Content/SolidArc/StudioKit/DogRingAirlock.solidarc",
       "Mesh": "Content/Geometry/StudioKit/DogRingAirlock.glb",
       "Wavefront": "Content/Geometry/StudioKit/DogRingAirlock.obj",
-      "Bodies": 76,
-      "Steps": 152,
+      "Bodies": 80,
+      "Steps": 160,
       "Modifiers": 12,
       "Parameters": [
         {
@@ -9123,8 +10062,8 @@
           "Description": "how far each dog pulls back to clear"
         }
       ],
-      "Triangles": 9244,
-      "Vertices": 9595,
+      "Triangles": 10892,
+      "Vertices": 10492,
       "Hover": 0.0,
       "Links": [
         {
@@ -9625,24 +10564,24 @@
         }
       ],
       "Extent": [
-        2075.5,
+        2119.5,
         2203.2,
-        2180.0
+        2224.0
       ],
       "Rest": [
-        2000.0,
+        2088.0,
         742.0,
-        2180.0
+        2224.0
       ],
       "Minimum": [
-        -1.0,
+        -1.044,
         -0.31,
         0.0
       ],
       "Maximum": [
         1.0755,
         1.8932,
-        2.18
+        2.224
       ]
     },
     {
@@ -9650,15 +10589,15 @@
       "Title": "Iris Blast Hatch",
       "Department": "Airlocks",
       "Description": "Eight-gate hydraulic blast iris \u00b7 720 mm clear bore in a 2.9 m ring \u00b7 two interleaved layers of four sector gates \u00b7 one 370 mm ram each with guide rails, lamp bar and bolted legs",
-      "Summary": "A round steel blast iris, eight yellow and orange wedge gates closed on the centre of a heavy grey ring, eight chrome hydraulic rams radiating outwards, standing on two bolted legs.",
+      "Summary": "A round steel blast iris, eight white and grey wedge gates closed on the centre of a heavy grey ring, eight chrome hydraulic rams radiating outwards, standing on two bolted legs.",
       "Notes": [
         "Two layers 40 mm apart on a 45\u00b0 pitch, 42\u00b0 of near gate and 50\u00b0 of far: the 1\u00b0 of overlap at every seam is what closes the aperture, and no two gates ever touch."
       ],
       "Document": "Content/SolidArc/StudioKit/IrisHatch.solidarc",
       "Mesh": "Content/Geometry/StudioKit/IrisHatch.glb",
       "Wavefront": "Content/Geometry/StudioKit/IrisHatch.obj",
-      "Bodies": 122,
-      "Steps": 244,
+      "Bodies": 132,
+      "Steps": 264,
       "Modifiers": 3,
       "Parameters": [
         {
@@ -9669,8 +10608,8 @@
           "Description": "how far each gate drives out of the bore"
         }
       ],
-      "Triangles": 10360,
-      "Vertices": 11136,
+      "Triangles": 13944,
+      "Vertices": 13216,
       "Hover": 0.0,
       "Links": [
         {
@@ -10294,15 +11233,15 @@
       "Title": "Bi-Parting Blast Door",
       "Department": "Airlocks",
       "Description": "Two-leaf hydraulic blast door \u00b7 1.1 m clear opening in a 3.4 m portal \u00b7 overhead rollers on a flat rail \u00b7 one 1.36 m ram per leaf \u00b7 hazard striping, header lamp and threshold kerbs",
-      "Summary": "A heavy industrial blast door with two yellow steel leaves parted in the middle of a dark portal frame, black and yellow hazard striping, lit header and two long chrome rams on top.",
+      "Summary": "A heavy sci-fi blast door with two white steel leaves parted in the middle of a dark portal frame, black and yellow hazard striping, lit header and two long chrome rams on top.",
       "Notes": [
         "The leaves hang 4 mm clear of their own threshold: the rollers carry the weight and the kerbs keep the plane, so nothing drags across the sill through either clip."
       ],
       "Document": "Content/SolidArc/StudioKit/BiPartingBlastDoor.solidarc",
       "Mesh": "Content/Geometry/StudioKit/BiPartingBlastDoor.glb",
       "Wavefront": "Content/Geometry/StudioKit/BiPartingBlastDoor.obj",
-      "Bodies": 70,
-      "Steps": 140,
+      "Bodies": 76,
+      "Steps": 152,
       "Modifiers": 2,
       "Parameters": [
         {
@@ -10313,8 +11252,8 @@
           "Description": "how far each leaf runs off the opening"
         }
       ],
-      "Triangles": 8240,
-      "Vertices": 8464,
+      "Triangles": 9096,
+      "Vertices": 9336,
       "Hover": 0.0,
       "Links": [
         {
@@ -10506,15 +11445,15 @@
       "Title": "Sliding Plug Door",
       "Department": "Airlocks",
       "Description": "Screw-driven sliding plug door \u00b7 1.2 m x 1.48 m stepped opening \u00b7 the slab unseats 110 mm on two rams then runs 1.62 m on a lead screw \u00b7 bogies on a floor rail and four guide rollers",
-      "Summary": "A thick orange steel plug door slid open beside its opening in a grey bulkhead wall, riding on a long lead screw and two wheeled bogies, with hydraulic rams behind the slab.",
+      "Summary": "A thick white steel plug door slid open beside its opening in a grey bulkhead wall, riding on a long lead screw and two wheeled bogies, with hydraulic rams behind the slab.",
       "Notes": [
         "The screw turns three full revolutions for the run and the plug rams hold still while it does: the clip keyframes the unseat clear of the slide at both ends."
       ],
       "Document": "Content/SolidArc/StudioKit/SlidingPlugDoor.solidarc",
       "Mesh": "Content/Geometry/StudioKit/SlidingPlugDoor.glb",
       "Wavefront": "Content/Geometry/StudioKit/SlidingPlugDoor.obj",
-      "Bodies": 69,
-      "Steps": 138,
+      "Bodies": 75,
+      "Steps": 150,
       "Modifiers": 5,
       "Parameters": [
         {
@@ -10532,8 +11471,8 @@
           "Description": "how far it comes off the seal first"
         }
       ],
-      "Triangles": 30360,
-      "Vertices": 19210,
+      "Triangles": 31220,
+      "Vertices": 20090,
       "Hover": 0.0,
       "Links": [
         {
@@ -10745,15 +11684,15 @@
       "Title": "Guillotine Gate",
       "Department": "Airlocks",
       "Description": "Vertical lift blast gate \u00b7 1.0 m x 1.1 m opening \u00b7 a 1.26 m leaf in two full-height channels lifted 1.18 m by two floor-mounted rams \u00b7 hazard striping and a lit head beam",
-      "Summary": "A vertical steel guillotine gate in a tall twin-column frame, orange leaf with hazard stripes raised clear of the opening, two long chrome hydraulic rams standing either side.",
+      "Summary": "A vertical steel guillotine gate in a tall twin-column frame, white leaf with hazard stripes raised clear of the opening, two long chrome hydraulic rams standing either side.",
       "Notes": [
         "The leaf seats on its own sill when it is down and keeps both channel faces all the way up: the only thing that leaves the frame is the top of the arms."
       ],
       "Document": "Content/SolidArc/StudioKit/GuillotineGate.solidarc",
       "Mesh": "Content/Geometry/StudioKit/GuillotineGate.glb",
       "Wavefront": "Content/Geometry/StudioKit/GuillotineGate.obj",
-      "Bodies": 63,
-      "Steps": 126,
+      "Bodies": 67,
+      "Steps": 134,
       "Modifiers": 4,
       "Parameters": [
         {
@@ -10764,8 +11703,8 @@
           "Description": "how far the leaf rises off its sill"
         }
       ],
-      "Triangles": 9948,
-      "Vertices": 8104,
+      "Triangles": 10520,
+      "Vertices": 8688,
       "Hover": 0.0,
       "Links": [
         {
@@ -10885,15 +11824,15 @@
       "Title": "Slat Lift Shutter",
       "Department": "Airlocks",
       "Description": "Straight-lift slat shutter \u00b7 1.6 m x 0.96 m opening \u00b7 five overlapping slats on two layers, each with its own stroke \u00b7 two 1.2 m rams in the head \u00b7 stacks into the frame as it lifts",
-      "Summary": "An industrial slat shutter part raised over a loading hatch, five yellow steel slats stacked under the head of a dark frame, with two chrome hydraulic rams down the sides.",
+      "Summary": "A sci-fi slat shutter part raised over a loading hatch, five white and grey slats stacked under the head of a dark frame, with two chrome hydraulic rams down the sides.",
       "Notes": [
         "Five strokes, all different: the bottom slat travels 1010 mm and the top one 650, which is what makes the curtain pack instead of just sliding up as one piece."
       ],
       "Document": "Content/SolidArc/StudioKit/SlatLiftShutter.solidarc",
       "Mesh": "Content/Geometry/StudioKit/SlatLiftShutter.glb",
       "Wavefront": "Content/Geometry/StudioKit/SlatLiftShutter.obj",
-      "Bodies": 59,
-      "Steps": 118,
+      "Bodies": 64,
+      "Steps": 128,
       "Modifiers": 1,
       "Parameters": [
         {
@@ -10904,8 +11843,8 @@
           "Description": "how far the bottom slat lifts"
         }
       ],
-      "Triangles": 7004,
-      "Vertices": 7264,
+      "Triangles": 7724,
+      "Vertices": 8004,
       "Hover": 0.0,
       "Links": [
         {
@@ -11313,15 +12252,15 @@
       "Title": "Vault Door",
       "Department": "Airlocks",
       "Description": "Hydraulic strongroom door \u00b7 1.42 m x 1.90 m hole \u00b7 a 340 mm leaf with a 300 mm plug, eight bolts on two crossheads thrown by two rams in the leaf cavity \u00b7 three-knuckle hinge pier",
-      "Summary": "A heavy blue vault door standing open on a massive steel hinge pier, eight chrome locking bolts thrown out of the edges of its stepped plug, a red handwheel on the face.",
+      "Summary": "A heavy white vault door standing open on a massive steel hinge pier, eight chrome locking bolts thrown out of the edges of its stepped plug, a red handwheel on the face.",
       "Notes": [
         "Measured from the hinge, the plug face stands 340 mm out and the lining face 280 mm: that 60 mm is the whole reason the door can open, and it is why the plug is narrower than the hole it fills."
       ],
       "Document": "Content/SolidArc/StudioKit/VaultDoor.solidarc",
       "Mesh": "Content/Geometry/StudioKit/VaultDoor.glb",
       "Wavefront": "Content/Geometry/StudioKit/VaultDoor.obj",
-      "Bodies": 84,
-      "Steps": 168,
+      "Bodies": 86,
+      "Steps": 172,
       "Modifiers": 5,
       "Parameters": [
         {
@@ -11339,8 +12278,8 @@
           "Description": "how far the leaf comes off the frame"
         }
       ],
-      "Triangles": 11512,
-      "Vertices": 11952,
+      "Triangles": 11796,
+      "Vertices": 12240,
       "Hover": 0.0,
       "Links": [
         {
@@ -11578,15 +12517,15 @@
       "Title": "Personnel Hatch",
       "Department": "Airlocks",
       "Description": "Quick-acting personnel hatch \u00b7 0.70 m x 1.70 m opening over a 140 mm coaming \u00b7 three wedge dogs on one rotary rod, driven by a rack and a 110 mm ram \u00b7 hinge pier and bolted footings",
-      "Summary": "An orange quick-acting ship hatch on a steel coaming frame, three wedge dogs on a vertical rod down the leading edge, a small chrome ram and rack across the face of the leaf.",
+      "Summary": "A white quick-acting ship hatch on a steel coaming frame, three wedge dogs on a vertical rod down the leading edge, a small chrome ram and rack across the face of the leaf.",
       "Notes": [
         "Rack and pinion are driven by two tracks in step rather than by contact: 110 mm of rack against 90 degrees of rod is the pinion radius doing its job, and the clip is where that relationship is written down."
       ],
       "Document": "Content/SolidArc/StudioKit/PersonnelHatch.solidarc",
       "Mesh": "Content/Geometry/StudioKit/PersonnelHatch.glb",
       "Wavefront": "Content/Geometry/StudioKit/PersonnelHatch.obj",
-      "Bodies": 63,
-      "Steps": 126,
+      "Bodies": 65,
+      "Steps": 130,
       "Modifiers": 5,
       "Parameters": [
         {
@@ -11604,8 +12543,8 @@
           "Description": "how far the hatch stands open"
         }
       ],
-      "Triangles": 8152,
-      "Vertices": 8886,
+      "Triangles": 8436,
+      "Vertices": 9174,
       "Hover": 0.0,
       "Links": [
         {
@@ -11843,15 +12782,15 @@
       "Title": "Cantilever Vehicle Gate",
       "Department": "Airlocks",
       "Description": "Cantilever sliding vehicle gate \u00b7 2.2 m clear opening \u00b7 a 4.6 m beam on two bogies with a counterweight tail \u00b7 two-stage telescopic ram for 2.3 m of travel \u00b7 nothing on the ground",
-      "Summary": "A yellow industrial cantilever gate half open across a vehicle entrance, its long steel beam running on bogie trucks on a low pier, with a telescopic hydraulic ram on a gantry above.",
+      "Summary": "A white sci-fi cantilever gate half open across a vehicle entrance, its long steel beam running on bogie trucks on a low pier, with a telescopic hydraulic ram on a gantry above.",
       "Notes": [
         "Both ram stages run 1150 mm and the gate runs 2300: that is a telescopic cylinder written as two tracks, and it is why the retracted ram is barely longer than the gantry it hangs from."
       ],
       "Document": "Content/SolidArc/StudioKit/CantileverGate.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CantileverGate.glb",
       "Wavefront": "Content/Geometry/StudioKit/CantileverGate.obj",
-      "Bodies": 47,
-      "Steps": 94,
+      "Bodies": 48,
+      "Steps": 96,
       "Modifiers": 2,
       "Parameters": [
         {
@@ -11862,8 +12801,8 @@
           "Description": "how far the gate draws back"
         }
       ],
-      "Triangles": 5864,
-      "Vertices": 6415,
+      "Triangles": 6008,
+      "Vertices": 6563,
       "Hover": 0.0,
       "Links": [
         {
@@ -12127,15 +13066,15 @@
       "Title": "Folding Concertina Door",
       "Department": "Airlocks",
       "Description": "Four-panel folding door \u00b7 3.2 m x 2.3 m opening \u00b7 two bi-folds on 800 mm hinge pitch with interleaved knuckles \u00b7 carriages in twin head tracks drawn by two 1.1 m hydraulic rams",
-      "Summary": "A wide industrial concertina door, four orange folding panels part stacked against the jambs of a dark steel frame, hydraulic rams and trolleys in the head beam above.",
+      "Summary": "A wide sci-fi concertina door, four white and grey folding panels part stacked against the jambs of a dark steel frame, hydraulic rams and trolleys in the head beam above.",
       "Notes": [
         "Three tracks per leaf, all cut from one angle: alpha at the jamb, minus two alpha at the knuckle, and 1106 mm of trolley. Move the fold parameter and all three follow."
       ],
       "Document": "Content/SolidArc/StudioKit/FoldingConcertina.solidarc",
       "Mesh": "Content/Geometry/StudioKit/FoldingConcertina.glb",
       "Wavefront": "Content/Geometry/StudioKit/FoldingConcertina.obj",
-      "Bodies": 126,
-      "Steps": 252,
+      "Bodies": 128,
+      "Steps": 256,
       "Modifiers": 4,
       "Parameters": [
         {
@@ -12146,8 +13085,8 @@
           "Description": "how far the leading panel folds back"
         }
       ],
-      "Triangles": 15792,
-      "Vertices": 16136,
+      "Triangles": 16072,
+      "Vertices": 16424,
       "Hover": 0.0,
       "Links": [
         {
@@ -29592,12 +30531,12 @@
       "Document": "Content/SolidArc/StudioKit/CircularRotatorCrane.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CircularRotatorCrane.glb",
       "Wavefront": "Content/Geometry/StudioKit/CircularRotatorCrane.obj",
-      "Bodies": 166,
-      "Steps": 332,
+      "Bodies": 167,
+      "Steps": 334,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 19484,
-      "Vertices": 19840,
+      "Triangles": 19688,
+      "Vertices": 20048,
       "Hover": 0.0,
       "Links": [
         {

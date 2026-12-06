@@ -78,6 +78,9 @@ StudioFinishes = {
                         'Emissive': (0.880, 0.460, 0.055)},
     'StatusLamp':      {'Matcap': 'Ceramic',          'BaseColour': (0.180, 0.880, 0.420), 'Metallic': 0.00, 'Roughness': 0.30,
                         'Emissive': (0.120, 0.760, 0.320)},
+    #-- the airlock skin: one cold emissive for every portal strip, ring and slat lip in the set --
+    'PortalCyan':      {'Matcap': 'Ceramic',          'BaseColour': (0.320, 0.830, 0.930), 'Metallic': 0.00, 'Roughness': 0.30,
+                        'Emissive': (0.140, 0.720, 0.840)},
 
     #-- Wartime aircraft. Camouflage is flat and chalky because it was sprayed thin over dope and alloy; the
     #   naval blue is the exception, a gloss finish that was meant to shed salt. Natural metal is a skin, not

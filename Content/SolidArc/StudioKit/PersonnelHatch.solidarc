@@ -13,18 +13,18 @@ Modifiers = [
   { Label = 'CircularArray#1', Kind = 3, KindLabel = 'CircularArray', Caption = 'Foot1.Bolt.Pattern', Enabled = true, Target = 'Extrude#10', Count = { Literal = 2.0 }, Merge = false, Align = true, Angle = { Literal = 3.14159265 }, AxisOrigin = [ -0.485, -0.08, 0.0 ], AxisDirection = [ 0.0, 0.0, 1.0 ], Offset = { Literal = 0.0 } },
   { Label = 'CircularArray#2', Kind = 3, KindLabel = 'CircularArray', Caption = 'Foot2.Bolt.Pattern', Enabled = true, Target = 'Extrude#20', Count = { Literal = 2.0 }, Merge = false, Align = true, Angle = { Literal = 3.14159265 }, AxisOrigin = [ 0.485, -0.08, 0.0 ], AxisDirection = [ 0.0, 0.0, 1.0 ], Offset = { Literal = 0.0 } },
   { Label = 'LinearArray#3', Kind = 2, KindLabel = 'LinearArray', Caption = 'Frame.Hazard.Pattern', Enabled = true, Target = 'Extrude#46', Count = { Literal = 4.0 }, Merge = false, Align = true, Direction = [ 1.0, 0.0, 0.0 ], Distance = { Literal = 0.26 }, SecondaryCount = { Literal = 1.0 } },
-  { Label = 'CircularArray#4', Kind = 3, KindLabel = 'CircularArray', Caption = 'Rod.Pinion.Teeth.Ridge.Pattern', Enabled = true, Target = 'Extrude#104', Count = { Literal = 18.0 }, Merge = false, Align = true, Angle = { Literal = 6.28318531 }, AxisOrigin = [ -0.3, 0.1, 1.176 ], AxisDirection = [ 0.0, 0.0, 1.0 ], Offset = { Literal = 0.0 } },
-  { Label = 'LinearArray#5', Kind = 2, KindLabel = 'LinearArray', Caption = 'Rack.Tooth.Pattern', Enabled = true, Target = 'Extrude#112', Count = { Literal = 16.0 }, Merge = false, Align = true, Direction = [ 1.0, 0.0, 0.0 ], Distance = { Literal = 0.028 }, SecondaryCount = { Literal = 1.0 } },
+  { Label = 'CircularArray#4', Kind = 3, KindLabel = 'CircularArray', Caption = 'Rod.Pinion.Teeth.Ridge.Pattern', Enabled = true, Target = 'Extrude#108', Count = { Literal = 18.0 }, Merge = false, Align = true, Angle = { Literal = 6.28318531 }, AxisOrigin = [ -0.3, 0.1, 1.176 ], AxisDirection = [ 0.0, 0.0, 1.0 ], Offset = { Literal = 0.0 } },
+  { Label = 'LinearArray#5', Kind = 2, KindLabel = 'LinearArray', Caption = 'Rack.Tooth.Pattern', Enabled = true, Target = 'Extrude#116', Count = { Literal = 16.0 }, Merge = false, Align = true, Direction = [ 1.0, 0.0, 0.0 ], Distance = { Literal = 0.028 }, SecondaryCount = { Literal = 1.0 } },
 ]
 
 [Appearance]
 BodyMatcap = 'Studio'
 Bodies = [
   { Body = 'Extrude#2', Matcap = 'GunmetalAnodized' },
-  { Body = 'Extrude#58', Matcap = 'SatinPlastic' },
-  { Body = 'Extrude#92', Matcap = 'CncAluminium' },
-  { Body = 'Extrude#94', Matcap = 'RedPlastic' },
-  { Body = 'Extrude#110', Matcap = 'CncAluminium' },
+  { Body = 'Extrude#58', Matcap = 'Ceramic' },
+  { Body = 'Extrude#96', Matcap = 'CncAluminium' },
+  { Body = 'Extrude#98', Matcap = 'RedPlastic' },
+  { Body = 'Extrude#114', Matcap = 'CncAluminium' },
 ]
 
 [[Steps]]
@@ -2126,6 +2126,78 @@ Target = 'Extrude#58'
 Kind = 0
 KindLabel = 'Sketch'
 Label = 'Sketch#91'
+Caption = 'Leaf.Port'
+PlaneOrigin = [ -0.05, 0.056, 1.05 ]
+PlaneXAxis = [ 0.0, 0.0, 1.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.085, Construction = false },
+    { Kind = 1, Identifier = 2, Start = -1, End = -1, Centre = 1, Radius = 0.0612, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.085, SecondValue = 0.0, Label = 'Radius' },
+    { Kind = 12, First = 1, Second = -1, Third = -1, Value = 0.0612, SecondValue = 0.0, Label = 'Bore' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#92'
+Caption = 'Leaf.Port'
+Profile = 'Sketch#91'
+Extent = { Literal = 0.036 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#58'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#93'
+Caption = 'Leaf.Port.Glass'
+PlaneOrigin = [ -0.05, 0.056, 1.05 ]
+PlaneXAxis = [ 0.0, 0.0, 1.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.0652, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.0652, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#94'
+Caption = 'Leaf.Port.Glass'
+Profile = 'Sketch#93'
+Extent = { Literal = 0.038 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#58'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#95'
 Caption = 'Rod'
 PlaneOrigin = [ -0.3, 0.1, 0.2 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2148,9 +2220,9 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#92'
+Label = 'Extrude#96'
 Caption = 'Rod'
-Profile = 'Sketch#91'
+Profile = 'Sketch#95'
 Extent = { Literal = 1.66 }
 Combination = 4
 AxisIdentifier = -1
@@ -2159,7 +2231,7 @@ Angle = { Literal = 0.0 }
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#93'
+Label = 'Sketch#97'
 Caption = 'Rod.Dog1'
 PlaneOrigin = [ -0.385, 0.1, 0.397 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2198,9 +2270,9 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#94'
+Label = 'Extrude#98'
 Caption = 'Rod.Dog1'
-Profile = 'Sketch#93'
+Profile = 'Sketch#97'
 Extent = { Literal = 0.046 }
 Combination = 4
 AxisIdentifier = -1
@@ -2209,7 +2281,7 @@ Angle = { Literal = 0.0 }
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#95'
+Label = 'Sketch#99'
 Caption = 'Rod.Dog2'
 PlaneOrigin = [ -0.385, 0.1, 0.957 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2248,19 +2320,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#96'
+Label = 'Extrude#100'
 Caption = 'Rod.Dog2'
-Profile = 'Sketch#95'
+Profile = 'Sketch#99'
 Extent = { Literal = 0.046 }
 Combination = 1
 AxisIdentifier = -1
 Angle = { Literal = 0.0 }
-Target = 'Extrude#94'
+Target = 'Extrude#98'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#97'
+Label = 'Sketch#101'
 Caption = 'Rod.Dog3'
 PlaneOrigin = [ -0.385, 0.1, 1.517 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2299,19 +2371,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#98'
+Label = 'Extrude#102'
 Caption = 'Rod.Dog3'
-Profile = 'Sketch#97'
+Profile = 'Sketch#101'
 Extent = { Literal = 0.046 }
 Combination = 1
 AxisIdentifier = -1
 Angle = { Literal = 0.0 }
-Target = 'Extrude#94'
+Target = 'Extrude#98'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#99'
+Label = 'Sketch#103'
 Caption = 'Rod.Pinion'
 PlaneOrigin = [ -0.3, 0.1, 1.175 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2334,19 +2406,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#100'
+Label = 'Extrude#104'
 Caption = 'Rod.Pinion'
-Profile = 'Sketch#99'
+Profile = 'Sketch#103'
 Extent = { Literal = 0.05 }
 Combination = 1
 AxisIdentifier = -1
 Angle = { Literal = 0.0 }
-Target = 'Extrude#94'
+Target = 'Extrude#98'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#101'
+Label = 'Sketch#105'
 Caption = 'Rod.Pinion.Teeth.Band'
 PlaneOrigin = [ -0.3, 0.1, 1.176 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2376,19 +2448,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 2
 KindLabel = 'Revolve'
-Label = 'Revolve#102'
+Label = 'Revolve#106'
 Caption = 'Rod.Pinion.Teeth.Band'
-Profile = 'Sketch#101'
+Profile = 'Sketch#105'
 Extent = { Literal = 0.0 }
 Combination = 1
 AxisIdentifier = 1
 Angle = { Literal = 6.28318531 }
-Target = 'Extrude#94'
+Target = 'Extrude#98'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#103'
+Label = 'Sketch#107'
 Caption = 'Rod.Pinion.Teeth.Ridge'
 PlaneOrigin = [ -0.226, 0.1, 1.1775 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2411,19 +2483,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#104'
+Label = 'Extrude#108'
 Caption = 'Rod.Pinion.Teeth.Ridge'
-Profile = 'Sketch#103'
+Profile = 'Sketch#107'
 Extent = { Literal = 0.045 }
 Combination = 1
 AxisIdentifier = -1
 Angle = { Literal = 0.0 }
-Target = 'Extrude#94'
+Target = 'Extrude#98'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#105'
+Label = 'Sketch#109'
 Caption = 'Rod.Handle'
 PlaneOrigin = [ -0.365, 0.1, 1.778 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2462,19 +2534,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#106'
+Label = 'Extrude#110'
 Caption = 'Rod.Handle'
-Profile = 'Sketch#105'
+Profile = 'Sketch#109'
 Extent = { Literal = 0.044 }
 Combination = 1
 AxisIdentifier = -1
 Angle = { Literal = 0.0 }
-Target = 'Extrude#94'
+Target = 'Extrude#98'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#107'
+Label = 'Sketch#111'
 Caption = 'Rod.Grip'
 PlaneOrigin = [ -0.41, 0.05, 1.8 ]
 PlaneXAxis = [ 0.0, 0.0, 1.0 ]
@@ -2497,19 +2569,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#108'
+Label = 'Extrude#112'
 Caption = 'Rod.Grip'
-Profile = 'Sketch#107'
+Profile = 'Sketch#111'
 Extent = { Literal = 0.1 }
 Combination = 1
 AxisIdentifier = -1
 Angle = { Literal = 0.0 }
-Target = 'Extrude#94'
+Target = 'Extrude#98'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#109'
+Label = 'Sketch#113'
 Caption = 'Rack.Bar'
 PlaneOrigin = [ -0.19, 0.22, 1.17 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2548,9 +2620,9 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#110'
+Label = 'Extrude#114'
 Caption = 'Rack.Bar'
-Profile = 'Sketch#109'
+Profile = 'Sketch#113'
 Extent = { Literal = 0.06 }
 Combination = 4
 AxisIdentifier = -1
@@ -2559,7 +2631,7 @@ Angle = { Literal = 0.0 }
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#111'
+Label = 'Sketch#115'
 Caption = 'Rack.Tooth'
 PlaneOrigin = [ -0.4, 0.206, 1.2 ]
 PlaneXAxis = [ 0.0, 0.0, 1.0 ]
@@ -2584,19 +2656,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#112'
+Label = 'Extrude#116'
 Caption = 'Rack.Tooth'
-Profile = 'Sketch#111'
+Profile = 'Sketch#115'
 Extent = { Literal = 0.02 }
 Combination = 1
 AxisIdentifier = -1
 Angle = { Literal = 0.0 }
-Target = 'Extrude#110'
+Target = 'Extrude#114'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#113'
+Label = 'Sketch#117'
 Caption = 'Rack.Arm'
 PlaneOrigin = [ 0.03, 0.205, 1.17 ]
 PlaneXAxis = [ 1.0, 0.0, 0.0 ]
@@ -2635,19 +2707,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#114'
+Label = 'Extrude#118'
 Caption = 'Rack.Arm'
-Profile = 'Sketch#113'
+Profile = 'Sketch#117'
 Extent = { Literal = 0.23 }
 Combination = 1
 AxisIdentifier = -1
 Angle = { Literal = 0.0 }
-Target = 'Extrude#110'
+Target = 'Extrude#114'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#115'
+Label = 'Sketch#119'
 Caption = 'Latch.Case'
 PlaneOrigin = [ -0.32, 0.192, 1.34 ]
 PlaneXAxis = [ 0.0, 0.0, 1.0 ]
@@ -2672,9 +2744,9 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#116'
+Label = 'Extrude#120'
 Caption = 'Latch.Case'
-Profile = 'Sketch#115'
+Profile = 'Sketch#119'
 Extent = { Literal = 0.26 }
 Combination = 1
 AxisIdentifier = -1
@@ -2684,7 +2756,7 @@ Target = 'Extrude#58'
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#117'
+Label = 'Sketch#121'
 Caption = 'Latch.Gland'
 PlaneOrigin = [ -0.06, 0.192, 1.34 ]
 PlaneXAxis = [ 0.0, 0.0, 1.0 ]
@@ -2709,9 +2781,9 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#118'
+Label = 'Extrude#122'
 Caption = 'Latch.Gland'
-Profile = 'Sketch#117'
+Profile = 'Sketch#121'
 Extent = { Literal = 0.036 }
 Combination = 1
 AxisIdentifier = -1
@@ -2721,7 +2793,7 @@ Target = 'Extrude#58'
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#119'
+Label = 'Sketch#123'
 Caption = 'Latch.Cap'
 PlaneOrigin = [ -0.372, 0.192, 1.34 ]
 PlaneXAxis = [ 0.0, 0.0, 1.0 ]
@@ -2744,9 +2816,9 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#120'
+Label = 'Extrude#124'
 Caption = 'Latch.Cap'
-Profile = 'Sketch#119'
+Profile = 'Sketch#123'
 Extent = { Literal = 0.052 }
 Combination = 1
 AxisIdentifier = -1
@@ -2756,7 +2828,7 @@ Target = 'Extrude#58'
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#121'
+Label = 'Sketch#125'
 Caption = 'Latch.Rod'
 PlaneOrigin = [ -0.29, 0.192, 1.34 ]
 PlaneXAxis = [ 0.0, 0.0, 1.0 ]
@@ -2779,19 +2851,19 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#122'
+Label = 'Extrude#126'
 Caption = 'Latch.Rod'
-Profile = 'Sketch#121'
+Profile = 'Sketch#125'
 Extent = { Literal = 0.33 }
 Combination = 1
 AxisIdentifier = -1
 Angle = { Literal = 0.0 }
-Target = 'Extrude#110'
+Target = 'Extrude#114'
 
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#123'
+Label = 'Sketch#127'
 Caption = 'Latch.Feed.Boss'
 PlaneOrigin = [ -0.15, 0.228, 1.34 ]
 PlaneXAxis = [ 0.0, 0.0, 1.0 ]
@@ -2814,9 +2886,9 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#124'
+Label = 'Extrude#128'
 Caption = 'Latch.Feed.Boss'
-Profile = 'Sketch#123'
+Profile = 'Sketch#127'
 Extent = { Literal = 0.044 }
 Combination = 1
 AxisIdentifier = -1
@@ -2826,7 +2898,7 @@ Target = 'Extrude#58'
 [[Steps]]
 Kind = 0
 KindLabel = 'Sketch'
-Label = 'Sketch#125'
+Label = 'Sketch#129'
 Caption = 'Latch.Feed.Tail'
 PlaneOrigin = [ -0.15, 0.268, 1.34 ]
 PlaneXAxis = [ 0.0, 0.0, 1.0 ]
@@ -2849,9 +2921,9 @@ Elevation = { Literal = 0.0 }
 [[Steps]]
 Kind = 1
 KindLabel = 'Extrude'
-Label = 'Extrude#126'
+Label = 'Extrude#130'
 Caption = 'Latch.Feed.Tail'
-Profile = 'Sketch#125'
+Profile = 'Sketch#129'
 Extent = { Literal = 0.16 }
 Combination = 1
 AxisIdentifier = -1

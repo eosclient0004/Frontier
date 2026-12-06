@@ -23,6 +23,12 @@
 #    And the mechanism is STEEL while the leaf is PAINT. Rams, dogs, linkages, flanges and rollers are
 #    machined alloy, graphite and chrome; the leaf panels, the striping and the lamp strips carry the
 #    colour. That split is what makes a 2 m door read as engineering rather than as a slab.
+#
+#    The ten doors share one sci-fi skin, redrawn from ship-bulkhead and film-prop language the
+#    industrial originals lacked: octagonal and stepped portal frames in graphite, segmented
+#    off-white leaves with dark seams, emissive strips in the frame mouths and glass portholes
+#    standing proud of their bezels. The mechanisms underneath — dogs, rams, screws, racks — are
+#    untouched: the redesign is the hull, not the engine.
 
 import math
 
@@ -44,6 +50,7 @@ Rod = 'PolishedChrome'
 Gasket = 'MattPlastic'
 Lamp = 'LampEmissive'
 Glass = 'SensorGlass'
+Glow = 'PortalCyan'        # the cold emissive every portal strip and ring is lit with
 
 
 #-----------------------------------------------------------------------------------------------------------------------
@@ -180,6 +187,31 @@ def Footing(Kit, Caption, Spot, Width, Depth, Height, Rise, Face, Material=Dark)
              (0.0,), Material)
 
 
+def GlowRing(Kit, Caption, Centre, Axis, Radius, Tube=0.013):
+    """An emissive ring half-sunk in a frame face: the light line every sci-fi portal is read by.
+
+       The torus centre sits ON the face plane, so half the tube stands proud and half is buried
+       in the plate it is welded to — a ring laid wholly on a face is a decal, and a ring let
+       wholly into it is invisible."""
+    Kit.Revolve(Caption, Glow, Spindle(Centre, Normalize(Axis)), TorusProfile(Radius, Tube), 48)
+
+
+def Porthole(Kit, Caption, Centre, Axis, Radius=0.100):
+    """A glass porthole blister on a leaf face: a bored steel bezel sunk 4 mm into the leaf, the
+       glass overlapping the bore wall by 4 mm and standing 2 mm proud of the bezel face.
+
+       `Centre` is a point ON the leaf face and `Axis` points out of it. The sink is only 4 mm
+       deep on purpose: the auditor samples triangle centroids, and a bezel sunk 14 mm puts
+       nearly every sample inside the leaf it is mounted on — buried, however proud its face
+       stands. Four millimetres is a fit the sampler reads as contact without reading as burial,
+       which is the DogRing port's own arrangement."""
+    Unit = Normalize(Axis)
+    Barrel(Kit, Caption, Steel, Add(Centre, Scale(Unit, 0.014)), Unit, Radius, 0.036,
+           Bore=Radius * 0.72, Segments=24)
+    Barrel(Kit, '%s.Glass' % Caption, Glass, Add(Centre, Scale(Unit, 0.015)), Unit,
+           Radius * 0.72 + 0.004, 0.038, Segments=24)
+
+
 #=======================================================================================================================
 #                                           DOOR 1 — DOG RING AIRLOCK
 #=======================================================================================================================
@@ -199,9 +231,9 @@ def BuildDogRingAirlock():
     Kit = Part(
         'DogRingAirlock',
         'Dog Ring Airlock Door',
-        'Hydraulic pressure door · 1.4 m clear bore in a 2 m bolted bulkhead plate · six dogs on six '
+        'Hydraulic pressure door · 1.4 m clear bore in a 2 m bolted octagonal frame · six dogs on six '
         'rams under cast cleats · 92° davit hinge · centre hand wheel and three inspection ports',
-        'A heavy round steel airlock door in a square bolted frame, orange leaf with six chrome '
+        'A heavy round sci-fi airlock door in an octagonal bolted frame, white leaf with six chrome '
         'hydraulic dog rams around a red hand wheel, standing on two bolted feet.')
 
     Open_ = Kit.Parameter('Leaf.Swing', 92.0, 0.0, 100.0, 'how far the leaf swings off its seat')
@@ -214,9 +246,14 @@ def BuildDogRingAirlock():
     Middle = (0.0, 0.0, 1.180)
 
     #-- the frame: a bolted plate with a round hole in it, on two feet ------------------------------------
+    #-- 📝 The plate is an OCTAGON, not the square of the reference drawing: eight flats are what
+    #   a ship's pressure ring actually looks like, and the feet move inboard to x +-0.550 to stay
+    #   under the flats the corners gave up. The cleats (outer 1.000) and the bolt ring (0.880)
+    #   both sit inside the octagon's 1.044 inradius, so nothing else had to move.
     Kit.Profile('Frame.Plate', Dark, FrameAt((0.0, -Face, 1.180), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
-                RoundedRectangle(2.000, 2.000, 0.090), 2.0 * Face, Inner=CircleLoop(Bore, 40),
-                ArcSegments=6)
+                PolygonLoop([(1.130 * math.cos(math.radians(22.5 + 45 * Step)),
+                              1.130 * math.sin(math.radians(22.5 + 45 * Step))) for Step in range(8)]),
+                2.0 * Face, Inner=CircleLoop(Bore, 40), ArcSegments=6)
     Barrel(Kit, 'Frame.Seat', Steel, (0.0, -Face - 0.045, 1.180), (0.0, 1.0, 0.0), 0.790, 0.090,
            Bore=Bore, Segments=40)
     #-- 📝 The seal stands 24 mm PROUD of the frame face and the leaf lands on it, which is the
@@ -226,12 +263,13 @@ def BuildDogRingAirlock():
            Seat - Face, Bore=Bore + 0.012, Segments=40)
     BoltRing(Kit, 'Frame.Bolt', 'BrushedSteel', (0.0, Face, 1.180), (0.0, 1.0, 0.0), 0.880, 24,
              Head=0.030, Thick=0.024)
+    GlowRing(Kit, 'Frame.Glow', (0.0, Face, 1.180), (0.0, 1.0, 0.0), 0.860, 0.014)
     #-- 📝 The mouth is measured from the frame face but the dog rides on the LEAF face, 85 mm
     #   further out: a cleat sized off the frame alone is a cap resting on the bars it is meant
     #   to capture.
     Cleat(Kit, 'Frame.Cleat', Middle, (0.0, 1.0, 0.0), 0.780, 1.000, Face, 0.187, 0.260, 6)
     for Index, Side in enumerate((-1.0, 1.0)):
-        Footing(Kit, 'Foot%d' % (Index + 1), (Side * 0.740, 0.0, 0.0), 0.460, 0.620, 0.180, 0.300,
+        Footing(Kit, 'Foot%d' % (Index + 1), (Side * 0.550, 0.0, 0.0), 0.460, 0.620, 0.180, 0.300,
                 Face)
     #-- the davit: two knuckles on the frame, and the leaf's knuckle between them --------------------
     #-- 📝 Two straps rather than one plate, because the leaf's own arm has to come in BETWEEN
@@ -261,14 +299,24 @@ def BuildDogRingAirlock():
         #   weld group is a cylinder interpenetrating the door it drives.
         Kit.Weld('Leaf.*', 'Wheel.*', 'Dog*.Ram.Case', 'Dog*.Ram.Gland', 'Dog*.Ram.Cap',
                  'Dog*.Guide*')
-        Kit.Cylinder('Leaf.Body', 'TrafficOrange', Spindle((0.0, Seat, 1.180), (0.0, 1.0, 0.0)), Rim,
+        Kit.Cylinder('Leaf.Body', 'RobotWhite', Spindle((0.0, Seat, 1.180), (0.0, 1.0, 0.0)), Rim,
                      Leaf - Seat, Segments=40)
+        #-- Three lit bars at 60/180/300 degrees, interleaved with the three ports at
+        #   0/120/240: every other place round this face is swept by a dog, a guide or a rod,
+        #   and a light bar a dog slides through is a fault, not a detail.
+        for Step in range(3):
+            Turn = math.radians(60.0 + 120.0 * Step)
+            Out = (math.cos(Turn), 0.0, math.sin(Turn))
+            Kit.Profile('Leaf.Glow%d' % (Step + 1), Glow,
+                        FrameAt(Add(Add(Middle, Scale(Out, 0.620)), (0.0, Leaf, 0.0)),
+                                (0.0, 1.0, 0.0), Out),
+                        RoundedRectangle(0.020, 0.160, 0.006), 0.012, ArcSegments=3)
         #-- 📝 170 mm, not 300. The rods lie on this face and sweep 165 mm inwards when the dogs
         #   come home, so every millimetre of boss past the ram mounts is boss the hydraulics
         #   retract straight through — a fault that cannot be seen in the pose it is drawn in.
-        Barrel(Kit, 'Leaf.Dish', 'TrafficOrange', (0.0, Leaf + 0.026, 1.180), (0.0, 1.0, 0.0), 0.170,
+        Barrel(Kit, 'Leaf.Dish', 'PowderCoatGrey', (0.0, Leaf + 0.026, 1.180), (0.0, 1.0, 0.0), 0.170,
                0.052, Segments=28)
-        Rib = Kit.Profile('Leaf.Rib', 'CraneOrange',
+        Rib = Kit.Profile('Leaf.Rib', 'PowderCoatGrey',
                           FrameAt((0.0, Leaf, 1.180), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)),
                           PolygonLoop([(0.120, -0.052), (0.400, -0.030), (0.400, 0.030),
                                        (0.120, 0.052)]), 0.040)
@@ -371,7 +419,7 @@ def BuildIrisHatch():
         'Iris Blast Hatch',
         'Eight-gate hydraulic blast iris · 720 mm clear bore in a 2.9 m ring · two interleaved layers '
         'of four sector gates · one 370 mm ram each with guide rails, lamp bar and bolted legs',
-        'A round steel blast iris, eight yellow and orange wedge gates closed on the centre of a heavy '
+        'A round steel blast iris, eight white and grey wedge gates closed on the centre of a heavy '
         'grey ring, eight chrome hydraulic rams radiating outwards, standing on two bolted legs.')
 
     Shift = Kit.Parameter('Gate.Shift', 0.370, 0.220, 0.420, 'how far each gate drives out of the bore')
@@ -397,6 +445,10 @@ def BuildIrisHatch():
            Bore=Bore, Segments=32)
     BoltRing(Kit, 'Frame.Bolt', 'BrushedSteel', (0.0, 0.0, Hub), (0.0, 1.0, 0.0), 1.330, 24,
              Head=0.028, Thick=0.022)
+    #-- Two light lines in the ring face: one round the bore the gates close on, one out at the
+    #   ram saddles. Both sit in the face plane (y = 0) clear of every gate, rail and saddle.
+    GlowRing(Kit, 'Frame.GlowInner', (0.0, 0.0, Hub), (0.0, 1.0, 0.0), 0.460, 0.012)
+    GlowRing(Kit, 'Frame.GlowOuter', (0.0, 0.0, Hub), (0.0, 1.0, 0.0), 1.205, 0.012)
     for Index, Side in enumerate((-1.0, 1.0)):
         Leg = Side * 0.760
         Rise = Hub - math.sqrt(Ring ** 2 - Leg ** 2) + 0.040
@@ -406,7 +458,7 @@ def BuildIrisHatch():
     #-- 📝 The lamp bar is sunk 21 mm into the crown on purpose: a flat bar laid across a 1.5 m radius
     #   touches it at one point, and a light that touches its own frame at one point is a light that
     #   floats the moment anything is re-sized.
-    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.070, Hub + 1.465 + 0.022), 0.500, 0.060, 0.044)
+    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.070, Hub + 1.465 + 0.022), 0.500, 0.060, 0.044, Glow)
     Placard(Kit, 'Frame.Sign', (-0.760, 0.158, 0.330), 0.200, 0.110)
 
     #-- eight gates: four on the near layer, four on the far one ------------------------------------------
@@ -447,12 +499,19 @@ def BuildIrisHatch():
                   'gate %d driving out of the bore' % (Index + 1))
         with Kit.On(Name):
             #-- the sector itself, drawn in its own radial frame: x runs out, y runs across
-            Kit.Profile(Name, 'CraneYellow' if Index % 2 else 'CraneOrange',
+            Kit.Profile(Name, 'PowderCoatGrey' if Index % 2 else 'RobotWhite',
                         FrameAt((0.0, Lift, Hub), (0.0, 1.0, 0.0), Out),
                         PolygonLoop([(Near * math.cos(Wide), -Near * math.sin(Wide)),
                                      (Far * math.cos(Wide), -Far * math.sin(Wide)),
                                      (Far * math.cos(Wide), Far * math.sin(Wide)),
                                      (Near * math.cos(Wide), Near * math.sin(Wide))]), 0.034)
+            #-- A lit bar across each gate near its tip: eight of them make the closed iris read as
+            #   a ring of light round the bore, and they never reach the neighbouring layer
+            #   (14 degrees of strip against 20 degrees of daylight to the far gate's edge).
+            Kit.Profile('%s.Glow' % Name, Glow,
+                        FrameAt(Add(Add(Middle, Scale(Out, 0.300)), (0.0, Lift + 0.034, 0.0)),
+                                (0.0, 1.0, 0.0), Out),
+                        RoundedRectangle(0.030, 0.150, 0.006), 0.010, ArcSegments=3)
             #-- 📝 The lug stops 100 mm short of the rod's own gland. It is the one body on a long
             #   stroke that can collide with the cylinder driving it, and it does so at the END of
             #   the travel — the pose nobody authors in.
@@ -461,7 +520,7 @@ def BuildIrisHatch():
                                 (0.0, 1.0, 0.0), Out),
                         RoundedRectangle(0.112, 0.120, 0.010), High + 0.036 - Lift - 0.034,
                         ArcSegments=3)
-            Kit.Weld(Name, '%s.Lug' % Name, '%s.Ram.Rod' % Name)
+            Kit.Weld(Name, '%s.Lug' % Name, '%s.Glow' % Name, '%s.Ram.Rod' % Name)
         Thruster(Kit, '%s.Ram' % Name, Add(Add(Middle, Scale(Out, Stand)), (0.0, High, 0.0)),
                  Scale(Out, -1.0), Reach, Shift.Current, 0.0, Name, Case=0.058, Bore=0.034)
         Hose(Kit, '%s.Feed' % Name,
@@ -509,7 +568,7 @@ def BuildBiPartingBlastDoor():
         'Bi-Parting Blast Door',
         'Two-leaf hydraulic blast door · 1.1 m clear opening in a 3.4 m portal · overhead rollers on a '
         'flat rail · one 1.36 m ram per leaf · hazard striping, header lamp and threshold kerbs',
-        'A heavy industrial blast door with two yellow steel leaves parted in the middle of a dark '
+        'A heavy sci-fi blast door with two white steel leaves parted in the middle of a dark '
         'portal frame, black and yellow hazard striping, lit header and two long chrome rams on top.')
 
     Run = Kit.Parameter('Leaf.Run', 0.560, 0.200, 0.600, 'how far each leaf runs off the opening')
@@ -535,7 +594,12 @@ def BuildBiPartingBlastDoor():
     Slab(Kit, 'Frame.Beam', Dark, (0.0, -0.110, 2.536), 3.400, 0.300, 0.168, 0.014)
     #-- 📝 The header lamp hides 18 mm inside the lintel. Anything standing proud of that face is in
     #   the plane the leaf hangers sweep through, and a light fitting is not a thing to park there.
-    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.108, 2.300), 1.400, 0.040, 0.070)
+    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.108, 2.300), 1.400, 0.040, 0.070, Glow)
+    #-- Light lines down the inner edges of the portal posts, stopping 5 mm behind the leaf
+    #   plane so a leaf running off the opening sweeps past them without ever touching.
+    for Index, Side in enumerate((-1.0, 1.0)):
+        Slab(Kit, 'Frame.Glow%d' % (Index + 1), Glow, (Side * 0.575, -0.088, 1.160), 0.030, 0.016,
+             1.900, 0.004)
     Placard(Kit, 'Frame.Sign', (-0.700, -0.086, 1.700), 0.240, 0.140, (0.0, -1.0, 0.0))
 
     Static = ['Frame.*']
@@ -559,14 +623,14 @@ def BuildBiPartingBlastDoor():
         Kit.Joint(Name, (Hub, 0.0, 1.164), (Side, 0.0, 0.0), None, 'Prismatic', (0.0, Run.Current),
                   'leaf %d running off the opening' % (Index + 1))
         with Kit.On(Name):
-            Kit.Weld(Name, '%s.Nose' % Name, '%s.Rib*' % Name, '%s.Hazard*' % Name,
+            Kit.Weld(Name, '%s.Nose' % Name, '%s.Rib*' % Name, '%s.Port*' % Name, '%s.Hazard*' % Name,
                      '%s.Lamp.*' % Name, '%s.Sign.*' % Name, '%s.Hanger*' % Name,
                      '%s.Roller*' % Name, '%s.Lug' % Name, '%s.Ram.Rod' % Name)
-            Slab(Kit, Name, 'CraneYellow', (Hub, 0.0, 1.164), Wide, Thick, 2.100, 0.010)
+            Slab(Kit, Name, 'RobotWhite', (Hub, 0.0, 1.164), Wide, Thick, 2.100, 0.010)
             Slab(Kit, '%s.Nose' % Name, Steel, (Side * 0.018, 0.0, 1.164), 0.032, Thick + 0.020,
                  2.100, 0.006)
             for Step, Lane in enumerate((-0.290, 0.290)):
-                Slab(Kit, '%s.Rib%d' % (Name, Step + 1), 'CraneOrange', (Hub + Lane, 0.090, 1.164),
+                Slab(Kit, '%s.Rib%d' % (Name, Step + 1), 'PowderCoatGrey', (Hub + Lane, 0.090, 1.164),
                      0.060, 0.030, 1.920, 0.008)
             #-- 📝 Striping and lamp both sit in the 580 mm between the stiffeners. A decal laid over
             #   a rib is a decal with a step in it, and this kit has no texture stage to hide that.
@@ -574,6 +638,7 @@ def BuildBiPartingBlastDoor():
                      0.480, 0.200, 0.160)
             LampStrip(Kit, '%s.Lamp' % Name, (Hub, 0.072, 1.960), 0.420, 0.030, 0.056)
             Placard(Kit, '%s.Sign' % Name, (Hub, 0.071, 1.420), 0.300, 0.150)
+            Porthole(Kit, '%s.Port' % Name, (Hub, 0.075, 1.640), (0.0, 1.0, 0.0), 0.100)
             for Step, Lane in enumerate((-0.250, 0.250)):
                 Slab(Kit, '%s.Hanger%d' % (Name, Step + 1), Dark, (Hub + Lane, 0.0, 2.247), 0.160,
                      0.140, 0.074, 0.010)
@@ -629,7 +694,7 @@ def BuildSlidingPlugDoor():
         'Sliding Plug Door',
         'Screw-driven sliding plug door · 1.2 m x 1.48 m stepped opening · the slab unseats 110 mm on '
         'two rams then runs 1.62 m on a lead screw · bogies on a floor rail and four guide rollers',
-        'A thick orange steel plug door slid open beside its opening in a grey bulkhead wall, riding '
+        'A thick white steel plug door slid open beside its opening in a grey bulkhead wall, riding '
         'on a long lead screw and two wheeled bogies, with hydraulic rams behind the slab.')
 
     Travel = Kit.Parameter('Slab.Travel', 1.620, 0.800, 1.700, 'how far the slab runs off the opening')
@@ -660,6 +725,14 @@ def BuildSlidingPlugDoor():
     Slab(Kit, 'Frame.Rail', Steel, (0.900, 0.150, 0.060), 3.600, 0.460, 0.120, 0.010)
     Chevrons(Kit, 'Frame.Hazard', (0.0, Wall - 0.006, 2.280), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0),
              1.560, 0.160, 0.260)
+    #-- A light rectangle round the opening, 110 mm out from its edge: clear of the slab's boss
+    #   (which stops 12 mm inside the edge) and 6 mm behind the slab's back face, so the plug
+    #   seats and runs without ever touching its own frame light.
+    Slab(Kit, 'Frame.GlowTop', Glow, (0.0, Wall + 0.004, Crown + 0.110), 1.480, 0.020, 0.050, 0.004)
+    Slab(Kit, 'Frame.GlowBot', Glow, (0.0, Wall + 0.004, Deck - 0.110), 1.480, 0.020, 0.050, 0.004)
+    for Index, Side in enumerate((-1.0, 1.0)):
+        Slab(Kit, 'Frame.GlowSide%d' % (Index + 1), Glow,
+             (Side * (Mouth + 0.110), Wall + 0.004, Mid), 0.050, 0.020, Crown - Deck + 0.270, 0.004)
     Placard(Kit, 'Frame.Sign', (-0.880, Wall - 0.004, 1.700), 0.260, 0.150)
 
     #-- the lead screw, between two pillow blocks, with its thread as one live array ----------------------
@@ -713,19 +786,20 @@ def BuildSlidingPlugDoor():
               'the slab coming off its seal before it runs')
     with Kit.On('Plug'):
         Kit.Weld('Slab', 'Slab.*', 'Lamp.*', 'Sign.*', 'Plug*.Rod')
-        Slab(Kit, 'Slab', 'TrafficOrange', (0.0, 0.0, 1.460), 1.520, 0.280, 1.920, 0.014)
+        Slab(Kit, 'Slab', 'RobotWhite', (0.0, 0.0, 1.460), 1.520, 0.280, 1.920, 0.014)
         Kit.Profile('Slab.Boss', Steel, FrameAt((0.0, -0.140, Mid), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0)),
                     PolygonLoop([(Deck - Mid + 0.012, -Mouth + 0.012),
                                  (Crown - Mid - 0.012, -Mouth + 0.012),
                                  (Crown - Mid - 0.012, Mouth - 0.012),
                                  (Deck - Mid + 0.012, Mouth - 0.012)]), 0.024)
         for Index, Lane in enumerate((-0.560, 0.560)):
-            Slab(Kit, 'Slab.Rib%d' % (Index + 1), 'CraneOrange', (Lane, 0.158, 1.460), 0.080, 0.036,
+            Slab(Kit, 'Slab.Rib%d' % (Index + 1), 'PowderCoatGrey', (Lane, 0.158, 1.460), 0.080, 0.036,
                  1.760, 0.010)
         Chevrons(Kit, 'Slab.Hazard', (0.0, 0.134, 0.740), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), 0.900,
                  0.220, 0.300)
         LampStrip(Kit, 'Lamp', (0.0, 0.146, 2.280), 0.860, 0.040, 0.070)
         Placard(Kit, 'Sign', (0.0, 0.136, 1.700), 0.320, 0.170)
+        Porthole(Kit, 'Slab.Port', (0.0, 0.140, 1.980), (0.0, 1.0, 0.0), 0.110)
 
     #-- the plug rams stand on the carriage and push a rod that belongs to the slab ----------------------
     with Kit.On('Slide'):
@@ -775,7 +849,7 @@ def BuildGuillotineGate():
         'Guillotine Gate',
         'Vertical lift blast gate · 1.0 m x 1.1 m opening · a 1.26 m leaf in two full-height channels '
         'lifted 1.18 m by two floor-mounted rams · hazard striping and a lit head beam',
-        'A vertical steel guillotine gate in a tall twin-column frame, orange leaf with hazard stripes '
+        'A vertical steel guillotine gate in a tall twin-column frame, white leaf with hazard stripes '
         'raised clear of the opening, two long chrome hydraulic rams standing either side.')
 
     Lift = Kit.Parameter('Leaf.Lift', 1.180, 0.400, 1.260, 'how far the leaf rises off its sill')
@@ -814,7 +888,7 @@ def BuildGuillotineGate():
                                  (0.900, 0.330, 0.330), (0.860, 0.290, 0.150)])
     Conduit(Kit, 'Power.Line2', [(1.210, 0.200, 0.600), (1.150, 0.330, 0.430),
                                  (-0.860, 0.330, 0.430), (-0.860, 0.290, 0.150)])
-    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.096, 1.330), 0.900, 0.040, 0.070)
+    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.096, 1.330), 0.900, 0.040, 0.070, Glow)
     Placard(Kit, 'Frame.Sign', (-0.610, 0.094, 0.500), 0.200, 0.120)
     #-- 📝 A band laid on the face a Chevrons call sweeps AWAY from is a band inside the slab:
     #   100% buried, every time, and welding does not excuse burial the way it excuses overlap.
@@ -831,14 +905,18 @@ def BuildGuillotineGate():
               'the leaf rising out of the opening')
     with Kit.On('Leaf'):
         Kit.Weld('Leaf', 'Leaf.*', 'Hoist*.Rod')
-        Slab(Kit, 'Leaf', 'TrafficOrange', (0.0, 0.0, 0.760), 2.0 * Edge, 0.120, 1.260, 0.012)
+        Slab(Kit, 'Leaf', 'RobotWhite', (0.0, 0.0, 0.760), 2.0 * Edge, 0.120, 1.260, 0.012)
         for Step, Lane in enumerate((-0.330, 0.330)):
-            Slab(Kit, 'Leaf.Rib%d' % (Step + 1), 'CraneOrange', (Lane, 0.078, 0.760), 0.070, 0.036,
+            Slab(Kit, 'Leaf.Rib%d' % (Step + 1), 'PowderCoatGrey', (Lane, 0.078, 0.760), 0.070, 0.036,
                  1.140, 0.008)
         Chevrons(Kit, 'Leaf.Hazard', (0.0, 0.052, 0.280), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), 0.560,
                  0.220, 0.190)
-        LampStrip(Kit, 'Leaf.Lamp', (0.0, 0.058, 1.240), 0.500, 0.030, 0.056)
+        LampStrip(Kit, 'Leaf.Lamp', (0.0, 0.058, 1.240), 0.500, 0.030, 0.056, Glow)
         Placard(Kit, 'Leaf.Sign', (0.0, 0.056, 0.880), 0.300, 0.150)
+        Porthole(Kit, 'Leaf.Port', (0.0, 0.060, 1.060), (0.0, 1.0, 0.0), 0.090)
+        for Step, Side in enumerate((-1.0, 1.0)):
+            Slab(Kit, 'Leaf.Glow%d' % (Step + 1), Glow, (Side * 0.500, 0.064, 0.760), 0.030, 0.020,
+                 1.100, 0.004)
         for Step, Side in enumerate((-1.0, 1.0)):
             Kit.Revolve('Leaf.Eye%d' % (Step + 1), 'ForgedSteel',
                         Spindle((Side * 0.240, 0.000, 1.372), (0.0, 1.0, 0.0)),
@@ -893,7 +971,7 @@ def BuildSlatLiftShutter():
         'Slat Lift Shutter',
         'Straight-lift slat shutter · 1.6 m x 0.96 m opening · five overlapping slats on two layers, '
         'each with its own stroke · two 1.2 m rams in the head · stacks into the frame as it lifts',
-        'An industrial slat shutter part raised over a loading hatch, five yellow steel slats stacked '
+        'A sci-fi slat shutter part raised over a loading hatch, five white and grey slats stacked '
         'under the head of a dark frame, with two chrome hydraulic rams down the sides.')
 
     Draw = Kit.Parameter('Slat.Draw', 1.010, 0.400, 1.060, 'how far the bottom slat lifts')
@@ -912,6 +990,8 @@ def BuildSlatLiftShutter():
     for Index, Side in enumerate((-1.0, 1.0)):
         Slab(Kit, 'Frame.Channel%d' % (Index + 1), Dark, (Side * 0.850, 0.020, 1.250), 0.100, 0.160,
              2.300, 0.010)
+        Slab(Kit, 'Frame.Glow%d' % (Index + 1), Glow, (Side * 0.850, 0.104, 1.250), 0.050, 0.016,
+             2.200, 0.004)
     Slab(Kit, 'Frame.Head', Dark, (0.0, 0.090, 2.490), 2.300, 0.300, 0.180, 0.014)
     for Index, Side in enumerate((-1.0, 1.0)):
         Slab(Kit, 'Frame.Reveal%d' % (Index + 1), Gasket, (Side * 0.830, -0.070, 1.190), 0.060,
@@ -922,7 +1002,7 @@ def BuildSlatLiftShutter():
                (1.0, 0.0, 0.0), 0.110, 0.140, Bore=0.036 + Slip, Segments=24)
     Shaft(Kit, 'Gear.Shaft', 'BrushedSteel', (-1.040, 0.300, 2.420), (1.0, 0.0, 0.0), 0.034, 2.080)
     Slab(Kit, 'Gear.Bracket', Dark, (0.0, 0.270, 2.360), 2.060, 0.080, 0.060, 0.008)
-    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.096, 1.900), 1.200, 0.040, 0.070)
+    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.096, 1.900), 1.200, 0.040, 0.070, Glow)
     Placard(Kit, 'Frame.Sign', (-0.620, 0.234, 2.490), 0.240, 0.130)
     Chevrons(Kit, 'Frame.Hazard', (0.0, 0.164, 0.050), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), 2.100,
              0.100, 0.300)
@@ -942,14 +1022,20 @@ def BuildSlatLiftShutter():
                   'slat %d lifting into the stack' % (Index + 1))
         with Kit.On(Name):
             Kit.Weld(Name, '%s.*' % Name, 'Hoist*.Rod' if Index == 0 else '%s.Nothing' % Name)
-            Slab(Kit, Name, 'CraneYellow' if Index % 2 == 0 else 'RobotYellow',
+            Slab(Kit, Name, 'RobotWhite' if Index % 2 == 0 else 'PowderCoatGrey',
                  (0.0, Lay, Low + 0.5 * Tall), 2.0 * Mouth, 0.044, Tall, 0.008)
             #-- 📝 The weather lip goes on the BACK of a near slat and the FRONT of a far one.
             #   There are only 4 mm between the two layers, so a lip that always stands forward
             #   is a lip that always stands in its neighbour.
-            Slab(Kit, '%s.Lip' % Name, Steel,
+            Slab(Kit, '%s.Lip' % Name, Glow if Index % 2 else Steel,
                  (0.0, Lay - 0.030 if Index % 2 == 0 else Lay + 0.030, Low + 0.5 * Tall), 1.500,
                  0.016, 0.060, 0.006)
+            if Index % 2 == 0:
+                #-- A dark seam band low on every near slat's face. It sits in the clear middle of
+                #   the slat (the lap zones are the top and bottom 10 mm), so no neighbour's lip
+                #   or face ever reaches it, stacked or shut.
+                Slab(Kit, '%s.Band' % Name, 'AnodizedBlack', (0.0, Lay + 0.026, Low + 0.060), 1.500,
+                     0.008, 0.030, 0.004)
             Barrel(Kit, '%s.Knuckle' % Name, Steel, (0.0, Lay, Low + 0.022), (1.0, 0.0, 0.0),
                    0.020, 1.560, Segments=16)
             for Step, Side in enumerate((-1.0, 1.0)):
@@ -1020,7 +1106,7 @@ def BuildVaultDoor():
         'Vault Door',
         'Hydraulic strongroom door · 1.42 m x 1.90 m hole · a 340 mm leaf with a 300 mm plug, eight '
         'bolts on two crossheads thrown by two rams in the leaf cavity · three-knuckle hinge pier',
-        'A heavy blue vault door standing open on a massive steel hinge pier, eight chrome locking '
+        'A heavy white vault door standing open on a massive steel hinge pier, eight chrome locking '
         'bolts thrown out of the edges of its stepped plug, a red handwheel on the face.')
 
     Throw = Kit.Parameter('Bolt.Throw', 0.195, 0.060, 0.210, 'how far each bolt stands out of the edge')
@@ -1054,7 +1140,7 @@ def BuildVaultDoor():
     for Step, Height in enumerate((0.300, 1.050, 1.800)):
         Barrel(Kit, 'Frame.Knuckle%d' % (Step + 1), Steel, (Axis_[0], Axis_[1], Height),
                (0.0, 0.0, 1.0), 0.130, 0.220, Bore=0.045 + Slip, Segments=22)
-    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.014, 2.200), 1.400, 0.040, 0.080)
+    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.014, 2.200), 1.400, 0.040, 0.080, Glow)
     Placard(Kit, 'Frame.Sign', (0.880, -0.014, 1.300), 0.260, 0.140)
     #-- 📝 The striping goes OUTBOARD of the leaf, not across the sill: the one band of arch the
     #   leaf never covers is the 380 mm of jamb beyond its own edge.
@@ -1070,8 +1156,8 @@ def BuildVaultDoor():
         #   own group, and whichever is declared last wins the captions they both claim.
         Kit.Weld('Leaf', 'Leaf.*', 'Throw1.Case', 'Throw1.Gland', 'Throw1.Cap', 'Throw1.Feed.*',
                  'Throw2.Case', 'Throw2.Gland', 'Throw2.Cap', 'Throw2.Feed.*')
-        Slab(Kit, 'Leaf', 'AnodizedBlue', (0.0, 0.170, 1.080), 1.360, 0.340, 2.080, 0.018)
-        Slab(Kit, 'Leaf.Plug', 'ContainerBlue', (0.0, -0.250, 1.050), 2.0 * Plug, 0.100, 1.820, 0.012)
+        Slab(Kit, 'Leaf', 'PowderCoatWhite', (0.0, 0.170, 1.080), 1.360, 0.340, 2.080, 0.018)
+        Slab(Kit, 'Leaf.Plug', 'PowderCoatGrey', (0.0, -0.250, 1.050), 2.0 * Plug, 0.100, 1.820, 0.012)
         for Step, Height in enumerate((0.170, 1.930)):
             Slab(Kit, 'Leaf.Shut%d' % (Step + 1), Steel, (0.0, -0.100, Height), 2.0 * Plug, 0.200,
                  0.060, 0.008)
@@ -1089,7 +1175,7 @@ def BuildVaultDoor():
                        (Side * 0.430, -0.045 if Side > 0.0 else -0.155, Height), (1.0, 0.0, 0.0),
                        0.072, 0.080, Bore=0.045 + Slip, Segments=18)
         for Step, Side in enumerate((-1.0, 1.0)):
-            Slab(Kit, 'Leaf.Rib%d' % (Step + 1), 'ContainerBlue', (Side * 0.520, 0.360, 1.080), 0.100,
+            Slab(Kit, 'Leaf.Rib%d' % (Step + 1), 'AnodizedBlack', (Side * 0.520, 0.360, 1.080), 0.100,
                  0.040, 1.840, 0.008)
             Barrel(Kit, 'Leaf.Knuckle%d' % (Step + 1), Steel, (Axis_[0], Axis_[1], 0.675 + Step * 0.750),
                    (0.0, 0.0, 1.0), 0.110, 0.280, Bore=0.045 + Slip, Segments=22)
@@ -1113,7 +1199,8 @@ def BuildVaultDoor():
         Placard(Kit, 'Leaf.Sign', (0.0, 0.334, 0.500), 0.340, 0.160)
         Chevrons(Kit, 'Leaf.Hazard', (0.0, 0.342, 0.180), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), 1.200,
                  0.170, 0.300)
-        LampStrip(Kit, 'Leaf.Lamp', (0.0, 0.348, 1.960), 0.900, 0.030, 0.060)
+        LampStrip(Kit, 'Leaf.Lamp', (0.0, 0.348, 1.960), 0.900, 0.030, 0.060, Glow)
+        Porthole(Kit, 'Leaf.Port', (0.0, 0.340, 1.840), (0.0, 1.0, 0.0), 0.090)
 
         #-- the boltwork: one crosshead a side, four bolts on it, one ram pushing it from across -------
         for Step, Side in enumerate((-1.0, 1.0)):
@@ -1180,7 +1267,7 @@ def BuildPersonnelHatch():
         'Personnel Hatch',
         'Quick-acting personnel hatch · 0.70 m x 1.70 m opening over a 140 mm coaming · three wedge '
         'dogs on one rotary rod, driven by a rack and a 110 mm ram · hinge pier and bolted footings',
-        'An orange quick-acting ship hatch on a steel coaming frame, three wedge dogs on a vertical '
+        'A white quick-acting ship hatch on a steel coaming frame, three wedge dogs on a vertical '
         'rod down the leading edge, a small chrome ram and rack across the face of the leaf.')
 
     Turn = Kit.Parameter('Dog.Turn', -90.0, -120.0, -30.0, 'how far the rod winds the dogs clear')
@@ -1206,7 +1293,7 @@ def BuildPersonnelHatch():
              0.040, 0.006)
         Slab(Kit, 'Frame.Keep%d.Leg' % (Index + 1), Dark, (-0.520, 0.100, Height - 0.015), 0.060,
              0.200, 0.180, 0.008)
-    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.008, 1.950), 0.700, 0.034, 0.060)
+    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.008, 1.950), 0.700, 0.034, 0.060, Glow)
     Placard(Kit, 'Frame.Sign', (-0.500, -0.008, 0.700), 0.200, 0.120)
     Chevrons(Kit, 'Frame.Hazard', (0.0, -0.080, Step_), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), 1.100,
              0.130, 0.260)
@@ -1224,8 +1311,8 @@ def BuildPersonnelHatch():
               (Swing.Current, 0.0), 'the hatch swinging out of its coaming')
     with Kit.On('Leaf'):
         Kit.Weld('Leaf', 'Leaf.*', 'Latch.Case', 'Latch.Gland', 'Latch.Cap', 'Latch.Feed.*')
-        Slab(Kit, 'Leaf', 'CraneOrange', (0.0, 0.030, 0.990), 0.800, 0.060, 1.820, 0.030)
-        Slab(Kit, 'Leaf.Kick', 'TrafficOrange', (0.0, 0.070, 0.240), 0.700, 0.020, 0.240, 0.010)
+        Slab(Kit, 'Leaf', 'RobotWhite', (0.0, 0.030, 0.990), 0.800, 0.060, 1.820, 0.030)
+        Slab(Kit, 'Leaf.Kick', 'AnodizedBlack', (0.0, 0.070, 0.240), 0.700, 0.020, 0.240, 0.010)
         for Index, Height in enumerate((1.300, 1.700)):
             Slab(Kit, 'Leaf.Rib%d' % (Index + 1), Steel, (0.040, 0.072, Height), 0.620, 0.024, 0.070,
                  0.008)
@@ -1240,8 +1327,9 @@ def BuildPersonnelHatch():
             Barrel(Kit, 'Leaf.Bearing%d' % (Index + 1), Steel, (Rod_, Lane, Height), (0.0, 0.0, 1.0),
                    0.048, 0.070, Bore=0.022 + Slip, Segments=18)
         Slab(Kit, 'Leaf.Mount', Steel, (-0.368, 0.120, 1.340), 0.064, 0.160, 0.130, 0.008)
-        LampStrip(Kit, 'Leaf.Lamp', (0.040, 0.070, 1.520), 0.400, 0.026, 0.050)
+        LampStrip(Kit, 'Leaf.Lamp', (0.040, 0.070, 1.520), 0.400, 0.026, 0.050, Glow)
         Placard(Kit, 'Leaf.Sign', (0.040, 0.054, 0.880), 0.260, 0.130)
+        Porthole(Kit, 'Leaf.Port', (-0.050, 0.060, 1.050), (0.0, 1.0, 0.0), 0.085)
 
         #-- the rod: three dogs, a pinion and a handle, all on one revolute -------------------------
         Kit.Joint('Rod', (Rod_, Lane, 0.0), (0.0, 0.0, 1.0), 'Leaf', 'Revolute', (Turn.Current, 0.0),
@@ -1331,7 +1419,7 @@ def BuildCantileverGate():
         'Cantilever Vehicle Gate',
         'Cantilever sliding vehicle gate · 2.2 m clear opening · a 4.6 m beam on two bogies with a '
         'counterweight tail · two-stage telescopic ram for 2.3 m of travel · nothing on the ground',
-        'A yellow industrial cantilever gate half open across a vehicle entrance, its long steel beam '
+        'A white sci-fi cantilever gate half open across a vehicle entrance, its long steel beam '
         'running on bogie trucks on a low pier, with a telescopic hydraulic ram on a gantry above.')
 
     Run = Kit.Parameter('Gate.Run', 2.300, 0.400, 2.400, 'how far the gate draws back')
@@ -1363,7 +1451,7 @@ def BuildCantileverGate():
     for Index, Spot in enumerate((2.340, 3.050)):
         Slab(Kit, 'Frame.Arm%d' % (Index + 1), Steel, (Spot, -0.150, 2.275), 0.180, 0.560, 0.150,
              0.012)
-    LampStrip(Kit, 'Frame.Lamp', (2.340, -0.464, 1.900), 0.160, 0.034, 0.300)
+    LampStrip(Kit, 'Frame.Lamp', (2.340, -0.464, 1.900), 0.160, 0.034, 0.300, Glow)
     Placard(Kit, 'Frame.Sign', (2.340, -0.464, 1.000), 0.300, 0.160, (0.0, -1.0, 0.0))
 
     #-- the gate: channel at the bottom, everything else standing on it -----------------------------
@@ -1375,12 +1463,12 @@ def BuildCantileverGate():
         for Index, Side in enumerate((-1.0, 1.0)):
             Slab(Kit, 'Gate.Cheek%d' % (Index + 1), Steel, (Middle, Side * 0.132, Soffit - 0.102),
                  Beam, 0.036, 0.204, 0.008)
-        Slab(Kit, 'Gate.Kerb', 'CraneYellow', (Middle, 0.000, 0.952), Beam, 0.200, 0.120, 0.012)
+        Slab(Kit, 'Gate.Kerb', 'RobotWhite', (Middle, 0.000, 0.952), Beam, 0.200, 0.120, 0.012)
         Slab(Kit, 'Gate.Brace', Steel, (Middle, 0.000, 1.522), Beam - 0.120, 0.070, 0.070, 0.008)
-        Slab(Kit, 'Gate.Rail', 'CraneYellow', (Middle, 0.000, 2.092), Beam, 0.200, 0.120, 0.012)
+        Slab(Kit, 'Gate.Rail', 'RobotWhite', (Middle, 0.000, 2.092), Beam, 0.200, 0.120, 0.012)
         #-- Both ends land flat on a face: a picket run up into the rail hides its own cap inside it
         #   and the two skins never meet.
-        Picket = Kit.Prism('Gate.Picket', 'CraneYellow',
+        Picket = Kit.Prism('Gate.Picket', 'PowderCoatGrey',
                            FloorFrame((Middle - 0.5 * Beam + 0.200, 0.000, 1.012)), 0.040, 4, 1.020)
         Kit.Linear(Picket, 25, (1.0, 0.0, 0.0), 0.175)
         for Index, Spot in enumerate((Middle - 0.5 * Beam + 0.070, Middle + 0.5 * Beam - 0.070)):
@@ -1390,7 +1478,8 @@ def BuildCantileverGate():
         Chevrons(Kit, 'Gate.Hazard', (Middle, 0.094, 2.092), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0),
                  Beam - 0.200, 0.110, 0.300)
         Placard(Kit, 'Gate.Sign', (-0.400, 0.094, 0.952), 0.300, 0.110)
-        LampStrip(Kit, 'Gate.Lamp', (Middle - 0.5 * Beam + 0.070, 0.062, 1.400), 0.090, 0.028, 0.260)
+        Slab(Kit, 'Gate.Glow', Glow, (Middle, 0.104, 0.952), Beam - 0.400, 0.016, 0.050, 0.004)
+        LampStrip(Kit, 'Gate.Lamp', (Middle - 0.5 * Beam + 0.070, 0.062, 1.400), 0.090, 0.028, 0.260, Glow)
 
     #-- the ram: case on the gantry, stage one out of it, stage two out of stage one -----------------
     Kit.Cylinder('Ram.Case', Steel, Spindle((3.200, 0.000, Lift), (-1.0, 0.0, 0.0)), 0.100, 1.600,
@@ -1460,7 +1549,7 @@ def BuildFoldingConcertina():
         'Folding Concertina Door',
         'Four-panel folding door · 3.2 m x 2.3 m opening · two bi-folds on 800 mm hinge pitch with '
         'interleaved knuckles · carriages in twin head tracks drawn by two 1.1 m hydraulic rams',
-        'A wide industrial concertina door, four orange folding panels part stacked against the '
+        'A wide sci-fi concertina door, four white and grey folding panels part stacked against the '
         'jambs of a dark steel frame, hydraulic rams and trolleys in the head beam above.')
 
     Fold = Kit.Parameter('Panel.Fold', 72.0, 8.0, 74.0, 'how far the leading panel folds back')
@@ -1475,7 +1564,7 @@ def BuildFoldingConcertina():
     #-- the frame -----------------------------------------------------------------------------------
     Slab(Kit, 'Frame.Sill', Dark, (0.0, 0.000, 0.050), 3.800, 0.640, 0.100, 0.012)
     Slab(Kit, 'Frame.Head', Dark, (0.0, 0.000, 2.980), 3.800, 0.640, 0.400, 0.016)
-    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.334, 2.980), 2.800, 0.040, 0.120)
+    LampStrip(Kit, 'Frame.Lamp', (0.0, -0.334, 2.980), 2.800, 0.040, 0.120, Glow)
     Placard(Kit, 'Frame.Sign', (1.800, -0.234, 1.800), 0.240, 0.140, (0.0, -1.0, 0.0))
 
     Static = ['Frame.*', 'Foot1.*', 'Foot2.*']
@@ -1521,7 +1610,7 @@ def BuildFoldingConcertina():
                   (0.0, Fold.Current), 'panel %d swinging off the jamb' % First)
         with Kit.On('Fold%d' % Hand):
             Kit.Weld('Panel%d' % First, 'Panel%d.*' % First)
-            Slab(Kit, 'Panel%d' % First, 'TrafficOrange', (Side * (Jamb - 0.5 * Pitch), Lane,
+            Slab(Kit, 'Panel%d' % First, 'RobotWhite', (Side * (Jamb - 0.5 * Pitch), Lane,
                  Deck + 0.5 * Tall), Wide, Thick, Tall, 0.010)
             for Step, Height in enumerate((0.800, 2.000)):
                 Slab(Kit, 'Panel%d.Rail%d' % (First, Step + 1), Steel,
@@ -1545,7 +1634,7 @@ def BuildFoldingConcertina():
                       'panel %d folding back onto panel %d' % (Second, First))
             with Kit.On('Snap%d' % Hand):
                 Kit.Weld('Panel%d' % Second, 'Panel%d.*' % Second)
-                Slab(Kit, 'Panel%d' % Second, 'CraneOrange', (Side * (Jamb - 1.5 * Pitch), Lane,
+                Slab(Kit, 'Panel%d' % Second, 'PowderCoatGrey', (Side * (Jamb - 1.5 * Pitch), Lane,
                      Deck + 0.5 * Tall), Wide, Thick, Tall, 0.010)
                 for Step, Height in enumerate((0.800, 2.000)):
                     Slab(Kit, 'Panel%d.Rail%d' % (Second, Step + 1), Steel,
@@ -1566,6 +1655,12 @@ def BuildFoldingConcertina():
                        0.072, 0.260, Bore=0.030, Segments=20)
                 Placard(Kit, 'Panel%d.Sign' % Second, (Side * (Jamb - 1.5 * Pitch), Lane - 0.014,
                         1.400), 0.280, 0.150, (0.0, -1.0, 0.0))
+                #-- A light line down the meeting stile's front face: the one edge of a concertina
+                #   leaf an eye tracks all the way across the opening. It stands 20 mm proud on
+                #   the -y face, which no fold ever brings near the other panel (its y band is
+                #   the panel's own, and the strip is outside it).
+                Slab(Kit, 'Panel%d.Glow' % Second, Glow, (Side * 0.045, Lane - 0.043,
+                     Deck + 0.5 * Tall), 0.050, 0.024, Tall - 0.400, 0.004)
 
         #-- the carriage ------------------------------------------------------------------------------
         Kit.Joint('Shoe%d' % Hand, (0.0, Lane, Track), (Side, 0.0, 0.0), None, 'Prismatic',
