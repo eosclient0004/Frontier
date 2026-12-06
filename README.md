@@ -29,7 +29,17 @@ installed store apps, audio mix, climate, game high-score) persists in
 | Persistent climate bar: dual temps, fan, A/C, seat heat, defrost | dock bar |
 | Toasts, UI click sounds | `js/state.js` |
 
-## Apps (all fully functional, no mock screens)
+## Apps and prototype limitations
+
+The interfaces are interactive, but this is a standalone prototype, not a
+connected vehicle OS. Feed and lobby players are simulated; posts are not
+shared or persisted. Navigation uses a fictional canvas map and simulated
+drives, not GPS or live routing. The store installs built-in demo actions,
+not external Android apps. Radio shows simulated text transmissions: it
+does not capture or play player voice, connect to other players, or provide
+encryption. Vehicle settings and climate controls do not connect to hardware.
+A backend, real-time voice transport, map services and vehicle integration
+would be needed for those features.
 
 - **Navigation** — canvas map (streets, park, river, area labels), route
   polyline with traffic segments, turn-by-turn list that advances as you
@@ -63,11 +73,12 @@ installed store apps, audio mix, climate, game high-score) persists in
   (oscillators + noise → filter) of engine/exhaust/intake/wind with an
   RPM gauge, rev animation, profiles (Stock/Sport/V8 Growl/Electric
   Whine) and an alert-chime tester. Mix persists.
-- **Radio · Comms** — party voice channels (Squad Alpha, Nearby Drivers,
-  Race Control, Pit Crew): you **listen** to other drivers' transmissions
-  (animated speaking indicators + transcript log) and talk back with
-  hold-to-talk (button or **Space**), which triggers a squad reply.
-  Per-driver volume, mic mute, deafen, master volume, join/leave.
+- **Radio · Comms** — simulated party-channel interface (Squad Alpha,
+  Nearby Drivers, Race Control, Pit Crew): animated speaking indicators and
+  generated transcript lines, plus a hold-to-talk interaction (button or
+  **Space**) that triggers a simulated reply. Volume, mute, deafen and
+  join/leave controls demonstrate the interface only; no voice is transmitted
+  or played.
 - **Settings** — 4 OS themes, 3 wallpapers, brightness, font size/family,
   master volume & toggles, units (km/h·mph, °C·°F, kPa·psi — applied
   OS-wide), driver profile, and an About page showing live WebGPU status.
