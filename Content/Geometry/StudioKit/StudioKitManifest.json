@@ -595,6 +595,46 @@
         0.32
       ]
     },
+    "SignalAmber": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.96,
+        0.623,
+        0.106
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.3,
+      "Emissive": [
+        0.96,
+        0.5,
+        0.055
+      ]
+    },
+    "SignalGreen": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.096,
+        0.78,
+        0.352
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.3,
+      "Emissive": [
+        0.048,
+        0.7,
+        0.24
+      ]
+    },
+    "PlinthConcrete": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.552,
+        0.548,
+        0.532
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.94
+    },
     "PortalCyan": {
       "Matcap": "Ceramic",
       "BaseColour": [
@@ -35670,12 +35710,12 @@
       "Document": "Content/SolidArc/StudioKit/CircularRotatorCrane.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CircularRotatorCrane.glb",
       "Wavefront": "Content/Geometry/StudioKit/CircularRotatorCrane.obj",
-      "Bodies": 344,
-      "Steps": 688,
+      "Bodies": 338,
+      "Steps": 676,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 34492,
-      "Vertices": 34771,
+      "Triangles": 34364,
+      "Vertices": 34576,
       "Hover": 0.0,
       "Links": [
         {
@@ -36056,12 +36096,12 @@
       "Extent": [
         7260.0,
         2757.0,
-        5680.0
+        5905.0
       ],
       "Rest": [
         7260.0,
         2560.0,
-        5680.0
+        5905.0
       ],
       "Minimum": [
         -3.63,
@@ -36071,207 +36111,167 @@
       "Maximum": [
         3.63,
         1.3785,
-        5.68
+        5.905
       ]
     },
     {
-      "Name": "SweepBladeLamp",
-      "Title": "Sweep Blade Street Lamp",
-      "Department": "StreetLights",
-      "Description": "continuous-curve blade pole \u00b7 leaf luminaire with opal strip \u00b7 4.1 m",
-      "Summary": "A street lamp whose pole sweeps up in one continuous curve, past a slim leaf luminaire hung off its flank, to a softened tip.",
+      "Name": "MastArmSignal",
+      "Title": "Mast Arm Traffic Signal",
+      "Department": "TrafficLights",
+      "Description": "bolted foot \u00b7 tapered pole \u00b7 outreach arm with riser and back-brace \u00b7 three-aspect head over the lane",
+      "Summary": "The intersection signal: a foot bolted to a concrete plinth, a pole carrying a horizontal outreach arm braced from above, and a three-aspect head hung under the arm over the traffic lane.",
       "Notes": [],
-      "Document": "Content/SolidArc/StudioKit/SweepBladeLamp.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/SweepBladeLamp.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SweepBladeLamp.obj",
-      "Bodies": 16,
-      "Steps": 32,
+      "Document": "Content/SolidArc/StudioKit/MastArmSignal.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/MastArmSignal.glb",
+      "Wavefront": "Content/Geometry/StudioKit/MastArmSignal.obj",
+      "Bodies": 40,
+      "Steps": 80,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 1460,
-      "Vertices": 1394,
+      "Triangles": 3952,
+      "Vertices": 4176,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
-        1589.1,
-        340.0,
-        4055.2
+        3239.0,
+        620.0,
+        5070.0
       ],
       "Rest": [
-        1589.1,
-        340.0,
-        4055.2
+        3239.0,
+        620.0,
+        5070.0
       ],
       "Minimum": [
-        -0.17,
-        -0.17,
+        -0.31,
+        -0.31,
         0.0
       ],
       "Maximum": [
-        1.4191,
-        0.17,
-        4.0552
+        2.929,
+        0.31,
+        5.07
       ]
     },
     {
-      "Name": "BarTopLamp",
-      "Title": "Bar Top Street Lamp",
-      "Department": "StreetLights",
-      "Description": "square pole and bar \u00b7 LED strip and lens row under the bar \u00b7 3.6 m",
-      "Summary": "An architectural street lamp: a square pole carrying one long square bar, the light a bright strip with a row of lenses beneath it.",
+      "Name": "CantileverSignal",
+      "Title": "Cantilever Traffic Signal",
+      "Department": "TrafficLights",
+      "Description": "cranked gooseneck pole \u00b7 lowering hinge \u00b7 three-aspect head over the kerb line",
+      "Summary": "A signal mast that bends out over the kerb in one cranked curve, carrying a three-aspect head on a lowering hinge so the head can be serviced from the footway.",
       "Notes": [],
-      "Document": "Content/SolidArc/StudioKit/BarTopLamp.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/BarTopLamp.glb",
-      "Wavefront": "Content/Geometry/StudioKit/BarTopLamp.obj",
-      "Bodies": 24,
-      "Steps": 48,
+      "Document": "Content/SolidArc/StudioKit/CantileverSignal.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/CantileverSignal.glb",
+      "Wavefront": "Content/Geometry/StudioKit/CantileverSignal.obj",
+      "Bodies": 37,
+      "Steps": 74,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 1720,
-      "Vertices": 1864,
+      "Triangles": 3996,
+      "Vertices": 4083,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
-        1569.0,
-        380.0,
-        3647.5
+        2849.0,
+        660.0,
+        4570.0
       ],
       "Rest": [
-        1569.0,
-        380.0,
-        3647.5
+        2849.0,
+        660.0,
+        4570.0
       ],
       "Minimum": [
-        -0.32,
-        -0.19,
+        -0.33,
+        -0.33,
         0.0
       ],
       "Maximum": [
-        1.249,
-        0.19,
-        3.6475
+        2.519,
+        0.33,
+        4.57
       ]
     },
     {
-      "Name": "HaloLoopLamp",
-      "Title": "Halo Loop Street Lamp",
-      "Department": "StreetLights",
-      "Description": "pole flowering into a full loop \u00b7 emissive inner ring on spokes \u00b7 3.7 m",
-      "Summary": "A street lamp whose pole opens into a complete circle, a second glowing ring suspended inside it on three spokes from a hub.",
+      "Name": "PillarSignal",
+      "Title": "Pillar Traffic Signal",
+      "Department": "TrafficLights",
+      "Description": "post-top three-aspect head under a capped hood \u00b7 short plinth \u00b7 pedestrian island signal",
+      "Summary": "A compact island signal: a short heavy post on a concrete plinth carrying a three-aspect head directly on top, capped by a weather hood and ringed by a black lens board.",
       "Notes": [],
-      "Document": "Content/SolidArc/StudioKit/HaloLoopLamp.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/HaloLoopLamp.glb",
-      "Wavefront": "Content/Geometry/StudioKit/HaloLoopLamp.obj",
-      "Bodies": 19,
-      "Steps": 38,
+      "Document": "Content/SolidArc/StudioKit/PillarSignal.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/PillarSignal.glb",
+      "Wavefront": "Content/Geometry/StudioKit/PillarSignal.obj",
+      "Bodies": 32,
+      "Steps": 64,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 2992,
-      "Vertices": 2114,
+      "Triangles": 3180,
+      "Vertices": 3354,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
-        1292.0,
-        320.0,
-        3682.0
+        909.0,
+        470.0,
+        2182.0
       ],
       "Rest": [
-        1292.0,
-        320.0,
-        3682.0
+        909.0,
+        470.0,
+        2182.0
       ],
       "Minimum": [
-        -0.16,
-        -0.16,
+        -0.235,
+        -0.235,
         0.0
       ],
       "Maximum": [
-        1.132,
-        0.16,
-        3.682
+        0.674,
+        0.235,
+        2.182
       ]
     },
     {
-      "Name": "OrbStemLamp",
-      "Title": "Orb Stem Street Lamp",
-      "Department": "StreetLights",
-      "Description": "tapered stem \u00b7 opal glass orb in a steel cup \u00b7 2.7 m",
-      "Summary": "A garden-scale street lamp: one tapered stem rising to a steel cup, an opal orb resting in it, glowing all round.",
+      "Name": "PedestrianSignal",
+      "Title": "Pedestrian Crossing Signal",
+      "Department": "TrafficLights",
+      "Description": "two-aspect pedestrian head \u00b7 red standing and green walking figures \u00b7 call box with wait lamp \u00b7 2.9 m",
+      "Summary": "A pedestrian crossing signal: a post carrying a two-aspect head with the red standing figure and the green walking figure, a push-button call box with a wait lamp, and a weather hood over the head.",
       "Notes": [],
-      "Document": "Content/SolidArc/StudioKit/OrbStemLamp.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/OrbStemLamp.glb",
-      "Wavefront": "Content/Geometry/StudioKit/OrbStemLamp.obj",
-      "Bodies": 15,
-      "Steps": 30,
+      "Document": "Content/SolidArc/StudioKit/PedestrianSignal.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/PedestrianSignal.glb",
+      "Wavefront": "Content/Geometry/StudioKit/PedestrianSignal.obj",
+      "Bodies": 41,
+      "Steps": 82,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 1928,
-      "Vertices": 1506,
+      "Triangles": 4856,
+      "Vertices": 5050,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
-        400.0,
-        400.0,
-        2735.0
+        430.0,
+        460.0,
+        3060.0
       ],
       "Rest": [
-        400.0,
-        400.0,
-        2735.0
+        430.0,
+        460.0,
+        3060.0
       ],
       "Minimum": [
-        -0.2,
-        -0.2,
+        -0.215,
+        -0.23,
         0.0
       ],
       "Maximum": [
-        0.2,
-        0.2,
-        2.735
-      ]
-    },
-    {
-      "Name": "ForkTwinLamp",
-      "Title": "Fork Twin Street Lamp",
-      "Department": "StreetLights",
-      "Description": "forked twin arms \u00b7 slim drum luminaires \u00b7 3.5 m",
-      "Summary": "A street lamp that forks like a sapling into two smooth arms, each ending in a slim drum head tilted down over the path.",
-      "Notes": [],
-      "Document": "Content/SolidArc/StudioKit/ForkTwinLamp.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/ForkTwinLamp.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ForkTwinLamp.obj",
-      "Bodies": 20,
-      "Steps": 40,
-      "Modifiers": 0,
-      "Parameters": [],
-      "Triangles": 1612,
-      "Vertices": 1589,
-      "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
-      "Extent": [
-        320.0,
-        1371.4,
-        3608.0
-      ],
-      "Rest": [
-        320.0,
-        1371.4,
-        3608.0
-      ],
-      "Minimum": [
-        -0.16,
-        -0.6857,
-        0.0
-      ],
-      "Maximum": [
-        0.16,
-        0.6857,
-        3.608
+        0.215,
+        0.23,
+        3.06
       ]
     },
     {

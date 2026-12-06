@@ -26,7 +26,7 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 | Previews | `Content/Geometry/StudioKit/Previews/*.png` | Plus `StudioKitContactSheet.png`. |
 | Rig | the same `.glb`, plus `Links` and `Clips` in the manifest | One node per joint, one keyframe track per link. |
 
-## The 96 parts
+## The 95 parts
 
 **Camera** — four 2026-generation cine bodies, each a machined block with hard chamfers, a bored locking lens
 mount and a prime that runs down inside it: `CineCameraFlagship` (ALEXA 35 class, 186 x 149 x 132 mm body —
@@ -127,17 +127,21 @@ limiter bar, the whole rotor turning about the horizontal axis), `TwoPostVehicle
 two-post vehicle lift — safety-yellow columns on anchor-bolted base plates, carriages rising on the inner faces,
 four two-stage swing arms with rubber pads, overhead beam with conduit and pulldown cables, power unit with
 motor and control buttons), `CircularRotatorCrane` (original overhead body rotator — twin-rail floor gantry,
-ring-gear slew with four hydraulic drive pods and a crown-mounted power pack, telescopic mast, and a true
-circular roll ring of four segments: hydraulic rams in bored barrels drive each quadrant in and out to suit
-the car, with sill grippers on the side segments). All three carousels, the lift and the rotator are rigged and animated in the viewer
+ring-gear slew driven by two roller pods under the trolley plate, the hydraulic power pack riding on the
+trolley top plate, telescopic mast, and a true circular roll ring of four segments: hydraulic rams in bored
+barrels drive each quadrant in and out to suit the car, with sill grippers on the side segments. The near
+side of the ring — the mouth the car comes in through — carries no machinery at all: no pod, bracket or
+hose hangs below the plate on the entry side). All three carousels, the lift and the rotator are rigged and animated in the viewer
 (`Spin`, `CarouselRun`, `LiftCycle` and `RotatorCycle` clips), `HighBayLight` (finned UFO pendant with an opal diffuser,
 stem suspension and safety cable, live drop).
 
-**Street lights** — five minimal, sculptural lamp designs, deliberately not cobra-head highway columns:
-`SweepBladeLamp` (a blade pole sweeping forward into a leaf luminaire with a glowing underside strip),
-`BarTopLamp` (square-section pole carrying a long LED bar with a row of opal lenses),
-`HaloLoopLamp` (a full loop on a curved stem with a glowing inner ring on spokes),
-`OrbStemLamp` (an opal glass orb on a slim stem), and `ForkTwinLamp` (twin drum heads on forked arms).
+**Traffic lights** — four road signal heads, each a real mechanism with working aspects:
+`MastArmSignal` (the intersection signal — bolted foot on a concrete pad, tapered pole, horizontal outreach
+arm with a riser and back-brace, three-aspect head hung over the lane), `CantileverSignal` (a cranked
+gooseneck pole bending out over the kerb, with a lowering hinge at the bend), `PillarSignal` (a compact
+post-top head for a pedestrian island under a capped weather hood), and `PedestrianSignal` (a two-aspect
+crossing signal with the red standing and green walking figures, a push-button call box and a wait lamp).
+Every aspect is a lens set in a black ring under a hood, on a modular head board — not a ball on a stick.
 
 **Aircraft** — three Second World War single-seat fighters, each **rigged**, each drawn from a table of
 stations rather than from boxes: `CarrierFighter` (radial-engined naval fighter — folding wings, arrestor

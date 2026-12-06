@@ -54,8 +54,8 @@ from Parts.Garage import (BuildCordlessDrill, BuildHydraulicFloorJack,
                             BuildGasCylinderTrolley, BuildJackStandPair, BuildRollingToolCabinet, BuildTyreCarouselRack, BuildWorkbench,
                             BuildHighBayLight, BuildHorizontalAxleTyreCarousel,
                             BuildVerticalTyreCarousel, BuildTwoPostVehicleLift, BuildCircularRotatorCrane)                                                  # noqa: E402,E501
-from Parts.StreetLights import (BuildBarTopLamp, BuildForkTwinLamp, BuildHaloLoopLamp,  # noqa: E402,E501
-                            BuildOrbStemLamp, BuildSweepBladeLamp)
+from Parts.TrafficLights import (BuildCantileverSignal, BuildMastArmSignal, BuildPedestrianSignal,  # noqa: E402,E501
+                                 BuildPillarSignal)
 from Parts.Grip import (                                                                     # noqa: E402
     BuildAppleBox, BuildCableCoil, BuildCenturyStand, BuildCStandGripArm, BuildLightingTruss,
     BuildRoundReflector,
@@ -167,11 +167,10 @@ KitCatalogue = [
     ('Garage', BuildHorizontalAxleTyreCarousel),
     ('Garage', BuildTwoPostVehicleLift),
     ('Garage', BuildCircularRotatorCrane),
-    ('StreetLights', BuildSweepBladeLamp),
-    ('StreetLights', BuildBarTopLamp),
-    ('StreetLights', BuildHaloLoopLamp),
-    ('StreetLights', BuildOrbStemLamp),
-    ('StreetLights', BuildForkTwinLamp),
+    ('TrafficLights', BuildMastArmSignal),
+    ('TrafficLights', BuildCantileverSignal),
+    ('TrafficLights', BuildPillarSignal),
+    ('TrafficLights', BuildPedestrianSignal),
     ('Ships', BuildRomanMerchantman),
 ]
 

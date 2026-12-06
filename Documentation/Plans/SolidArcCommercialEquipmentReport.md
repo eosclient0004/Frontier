@@ -146,12 +146,11 @@ choreography — travel in, yaw 90°, lower, roll a full turn, raise, travel hom
 | `VerticalTyreCarousel` | `248` | `30,804` | `2740 x 1380 x 2890` | Rectangular portal frame, chain-driven carriers between top and bottom sprocket shafts (Vidir pattern), six three-tyre cradles, geared motor drive, animated `CarouselRun` loop |
 | `HorizontalAxleTyreCarousel` | `164` | `19,624` | `2356 x 2319 x 2710` | Rectangular portal frames, one horizontal X shaft, four diagonal cradle arms with pipe cradles and limiter bars, twelve tyres captive, animated `Spin` |
 | `TwoPostVehicleLift` | `98` | `9,272` | `3815 x 1779 x 3560` | Rotary-class symmetric two-post lift (SPO12 dimensions), travelling carriages, four two-stage swing arms, overhead beam, power unit; animated `LiftCycle` |
-| `CircularRotatorCrane` | `344` | `34,492` | `7260 x 2560 x 5680` | Original overhead body rotator: twin-rail gantry, trolley, ring-gear slew with four hydraulic drive pods and crown power pack, telescopic mast, true circular roll ring of four hydraulic segments that change radius per car, sill grippers; animated `RotatorCycle` |
-| `SweepBladeLamp` | `16` | `1,460` | `1589 x 340 x 4055` | Sculptural blade pole sweeping forward into a tilted leaf luminaire with glowing underside strip |
-| `BarTopLamp` | `24` | `1,720` | `1569 x 380 x 3648` | Square-section pole with a long top LED bar and a row of nine opal lenses |
-| `HaloLoopLamp` | `19` | `2,992` | `1292 x 320 x 3682` | Full loop on a curved stem, glowing inner ring carried on three spokes |
-| `OrbStemLamp` | `15` | `1,928` | `400 x 400 x 2735` | Opal glass orb on a slim stem with collar and cup |
-| `ForkTwinLamp` | `20` | `1,612` | `320 x 1371 x 3608` | Forked twin arms carrying two drum luminaires with glowing end lenses |
+| `CircularRotatorCrane` | `338` | `34,300` | `7260 x 2560 x 5680` | Original overhead body rotator: twin-rail gantry, trolley, ring-gear slew driven by two roller pods under the plate with the hydraulic power pack on top, telescopic mast, true circular roll ring of four hydraulic segments that change radius per car; the car-entry side of the ring carries no machinery; animated `RotatorCycle` |
+| `MastArmSignal` | `40` | `3,828` | `3239 x 620 x 5070` | Intersection signal: bolted foot on a concrete pad, tapered pole, outreach arm with riser and back-brace, three-aspect head over the lane |
+| `CantileverSignal` | `37` | `3,996` | `2849 x 660 x 4570` | Cranked gooseneck pole bending out over the kerb with a lowering hinge and a three-aspect head |
+| `PillarSignal` | `32` | `3,056` | `909 x 470 x 2182` | Island signal: short post carrying a three-aspect head under a capped weather hood |
+| `PedestrianSignal` | `41` | `4,732` | `430 x 460 x 3060` | Two-aspect crossing signal with red standing and green walking figures, call box and wait lamp |
 | `ChronometerRobot` | `78` | `14,188` | `520 x 684 x 1245` | Signal robot with a working chest clock: bored bezel, dial, twelve ticks, hour/minute/second hands at 30x real time; animated `TimePassing` |
 | `WordDisplayRobot` | `107` | `18,064` | `520 x 684 x 1245` | Signal robot spelling HELLO in 3x5 block letters, each letter a prismatic link in a travelling wave; animated `WaveHello` |
 | `HourglassRobot` | `75` | `13,588` | `668 x 684 x 1245` | Signal robot with a glass hourglass (sand piles, falling stream) flipping end over end on panel brackets; animated `FlipHourglass` |
@@ -165,8 +164,11 @@ each extrusion and leaves `Start` at zero — the authored `.solidarc` and the t
 A fifth batch redesigned the rotator crane's roll yoke as a true circular ring — four arc segments on
 hydraulic rams (chrome rods in bored barrels and bushings) that open and close the ring diameter to suit
 different cars, friction-roller slew pods driven from a crown-mounted hydraulic power pack, and a pinion-drive
-roll motor — and added five sculptural street-light designs (blade, bar-top, halo loop, orb stem and forked
-twin) plus four signal robots that carry their display on a chest panel: a working clock, a travelling-wave
-word display, a flipping hourglass and a jointed walking pictogram, each swept-collision-probed through its
-clip. Catalogue now **96 parts · 8,892 bodies · 505 live modifiers · 1,898,866 triangles**, still 0 assembly
-faults across the full catalogue and every clip replaying cleanly in the viewer.
+roll motor — and added four road signal heads — a mast-arm intersection signal, a cranked cantilever signal, a pillar
+island signal and a two-aspect pedestrian crossing signal with call box — every aspect a lens in a black
+ring under a hood — plus four signal robots that carry their display on a chest panel: a working clock, a
+travelling-wave word display, a flipping hourglass and a jointed walking pictogram, each
+swept-collision-probed through its clip. The crane's slew drives and power pack were moved off the ring's
+mouth so the entry side a car comes in through is clear. Catalogue now **95 parts · 8,942 bodies · 505 live
+modifiers · 1,905,010 triangles**, still 0 assembly faults across the full catalogue and every clip
+replaying cleanly in the viewer.

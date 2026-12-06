@@ -78,6 +78,13 @@ StudioFinishes = {
                         'Emissive': (0.880, 0.460, 0.055)},
     'StatusLamp':      {'Matcap': 'Ceramic',          'BaseColour': (0.180, 0.880, 0.420), 'Metallic': 0.00, 'Roughness': 0.30,
                         'Emissive': (0.120, 0.760, 0.320)},
+    #-- the three road-signal aspects. Signal red and green borrow the status lamp family; amber is its
+    #   own lens because a traffic amber sits between the two and must not read as a warning beacon.
+    'SignalAmber':     {'Matcap': 'Ceramic',          'BaseColour': (0.960, 0.623, 0.106), 'Metallic': 0.00, 'Roughness': 0.30,
+                        'Emissive': (0.960, 0.500, 0.055)},
+    'SignalGreen':     {'Matcap': 'Ceramic',          'BaseColour': (0.096, 0.780, 0.352), 'Metallic': 0.00, 'Roughness': 0.30,
+                        'Emissive': (0.048, 0.700, 0.240)},
+    'PlinthConcrete':  {'Matcap': 'CadClay',          'BaseColour': (0.552, 0.548, 0.532), 'Metallic': 0.00, 'Roughness': 0.94},
     #-- the airlock skin: one cold emissive for every portal strip, ring and slat lip in the set --
     'PortalCyan':      {'Matcap': 'Ceramic',          'BaseColour': (0.320, 0.830, 0.930), 'Metallic': 0.00, 'Roughness': 0.30,
                         'Emissive': (0.140, 0.720, 0.840)},

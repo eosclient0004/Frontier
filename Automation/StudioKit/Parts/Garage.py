@@ -1220,7 +1220,11 @@ def BuildCircularRotatorCrane():
                           FrameAt((Sx * 0.450, Sy * 0.300, 4.860)), 0.140, 0.140, 0.280, Round=0.004)
         Kit.Block(T + 'Housing', 'AnodizedBlack', FrameAt((0.0, 0.0, 5.300)), 0.900, 0.800, 0.340, Round=0.008)
         Kit.Block(T + 'TopPlate', 'TrafficOrange', FrameAt((0.0, 0.0, 5.640)), 0.980, 0.880, 0.040, Round=0.004)
-        Kit.Block(T + 'UndersidePlate', 'AnodizedBlack', FrameAt((0.0, 0.0, 4.760)), 1.500, 1.300, 0.100, Round=0.005)
+        #-- the underside plate carries only the slew bearing directly over the ring; it stops at y = -0.440
+        #   so it cannot foul a car entering the ring from the near side
+        Kit.Block(T + 'UndersidePlate', 'AnodizedBlack', FrameAt((0.0, 0.180, 4.760)), 1.500, 0.700, 0.100, Round=0.005)
+        #-- the near side of the trolley stays completely clear: nothing hangs below the underside plate on
+        #   the entry side of the ring, so a body can come straight in through the mouth
     Kit.Weld(T + '*')
 
     #-- slew assembly: ring gear with teeth, four drive pods, octagonal crown, outer mast tube
@@ -1232,30 +1236,30 @@ def BuildCircularRotatorCrane():
             Kit.Block(Sl + 'Tooth%d' % Ti, 'MachinedAlloy',
                       FrameAt((0.830 * math.cos(A), 0.830 * math.sin(A), 4.500), (0.0, 0.0, 1.0), (math.cos(A), math.sin(A), 0.0)),
                       0.100, 0.075, 0.160, Round=0.002)
-        for Pi, Deg in enumerate((45.0, 135.0, 225.0, 315.0)):
-            A = math.radians(Deg)
-            Kit.Cylinder(Sl + 'Roller%d' % Pi, 'GripRubber', FrameAt((0.890 * math.cos(A), 0.890 * math.sin(A), 4.450), (0.0, 0.0, 1.0)), 0.090, 0.050, Segments=22)
-            Kit.Cylinder(Sl + 'Pod%d' % Pi, 'AnodizedBlack', FrameAt((0.880 * math.cos(A), 0.880 * math.sin(A), 4.500), (0.0, 0.0, 1.0)), 0.085, 0.140, Segments=18)
-            Kit.Cylinder(Sl + 'PodMotor%d' % Pi, 'TrafficOrange', FrameAt((0.880 * math.cos(A), 0.880 * math.sin(A), 4.640), (0.0, 0.0, 1.0)), 0.060, 0.120, Segments=16)
-        Kit.Prism(Sl + 'Crown', 'AnodizedBlack', FrameAt((0.0, 0.0, 4.100)), 0.780, 8, 0.400, Phase=math.pi / 8.0)
-        Kit.Cylinder(Sl + 'CrownPlate', 'MachinedAlloy', FrameAt((0.0, 0.0, 4.020), (0.0, 0.0, 1.0)), 0.320, 0.080, Segments=28)
+        #-- two friction-roller slew drives hang under the trolley plate at the +x and -x ends, outside the
+        #   plate footprint and clear of both rails. The near side of the ring (the mouth a body comes in
+        #   through) carries no machinery at all.
+        for Pi, Sx in enumerate((-1.0, 1.0)):
+            Kit.Block(Sl + 'PodArm%d' % Pi, 'AnodizedBlack', FrameAt((Sx * 0.885, 0.0, 4.700)), 0.240, 0.170, 0.120, Round=0.004)
+            Kit.Cylinder(Sl + 'Pod%d' % Pi, 'AnodizedBlack', FrameAt((Sx * 0.890, 0.0, 4.560), (0.0, 0.0, 1.0)), 0.085, 0.240, Segments=18)
+            Kit.Cylinder(Sl + 'PodCap%d' % Pi, 'TrafficOrange', FrameAt((Sx * 0.890, 0.0, 4.800), (0.0, 0.0, 1.0)), 0.070, 0.045, Segments=16)
+            Kit.Cylinder(Sl + 'Roller%d' % Pi, 'GripRubber', FrameAt((Sx * 0.890, 0.0, 4.400), (0.0, 0.0, 1.0)), 0.090, 0.100, Segments=22)
+        Kit.Cylinder(Sl + 'Crown', 'AnodizedBlack', FrameAt((0.0, 0.0, 4.100), (0.0, 0.0, 1.0)), 0.300, 0.400, Segments=32)
+        Kit.Cylinder(Sl + 'CrownPlate', 'MachinedAlloy', FrameAt((0.0, 0.0, 3.960), (0.0, 0.0, 1.0)), 0.360, 0.180, Segments=28)
         Kit.Cylinder(Sl + 'Stage1Tube', 'AnodizedBlack', FrameAt((0.0, 0.0, 3.300), (0.0, 0.0, 1.0)), 0.210, 0.800, Inner=0.175, Segments=32)
         Kit.Cylinder(Sl + 'Stage1Collar', 'TrafficOrange', FrameAt((0.0, 0.0, 3.180), (0.0, 0.0, 1.0)), 0.240, 0.120, Inner=0.175, Segments=32)
-        #-- hydraulic power pack on the crown: tank, pump motor, manifold, hoses to the four slew
-        #   drives, and a drop hose to the mast valve block feeding the roll motor
-        Kit.Block(Sl + 'HydTank', 'AnodizedBlack', FrameAt((0.280, -0.280, 4.500)), 0.340, 0.240, 0.160, Round=0.008)
-        Kit.Cylinder(Sl + 'HydCap', 'TrafficOrange', FrameAt((0.140, -0.360, 4.660), (0.0, 0.0, 1.0)), 0.045, 0.050, Segments=14)
-        Kit.Cylinder(Sl + 'HydMotor', 'MachinedAlloy', FrameAt((0.150, -0.210, 4.690), (1.0, 0.0, 0.0)), 0.055, 0.240, Segments=18)
-        Kit.Block(Sl + 'HydManifold', 'BrushedSteel', FrameAt((0.280, -0.280, 4.660)), 0.200, 0.160, 0.060, Round=0.004)
-        for Pi, Deg in enumerate((45.0, 135.0, 225.0, 315.0)):
-            A = math.radians(Deg)
+        Kit.Block(Sl + 'HydTank', 'AnodizedBlack', FrameAt((-0.200, 0.120, 5.680)), 0.300, 0.240, 0.170, Round=0.008)
+        Kit.Cylinder(Sl + 'HydCap', 'TrafficOrange', FrameAt((-0.200, 0.120, 5.845), (0.0, 0.0, 1.0)), 0.048, 0.060, Segments=14)
+        Kit.Cylinder(Sl + 'HydMotor', 'MachinedAlloy', FrameAt((-0.200, 0.320, 5.680), (0.0, 0.0, 1.0)), 0.058, 0.180, Segments=18)
+        Kit.Block(Sl + 'HydManifold', 'BrushedSteel', FrameAt((-0.380, 0.120, 5.680)), 0.120, 0.200, 0.070, Round=0.004)
+        for Pi, Sx in enumerate((-1.0, 1.0)):
             Kit.Pipe(Sl + 'HydHose%d' % Pi, 'CableJacket',
-                     [(0.280, -0.280, 4.720), (0.320 * math.cos(A), 0.320 * math.sin(A), 4.730),
-                      (0.480 * math.cos(A), 0.480 * math.sin(A), 4.730), (0.610 * math.cos(A), 0.610 * math.sin(A), 4.700)],
-                     0.016, Segments=8)
-        Kit.Block(Sl + 'MastValve', 'BrushedSteel', FrameAt((0.190, -0.190, 3.120)), 0.120, 0.120, 0.140, Round=0.004)
+                     [(-0.380, 0.120, 5.700), (-0.380, 0.120, 5.800), (Sx * 0.380, 0.110, 5.800),
+                      (Sx * 0.700, 0.060, 5.500), (Sx * 0.890, 0.0, 4.830)],
+                     0.014, Segments=8)
+        Kit.Block(Sl + 'CrownGland', 'BrushedSteel', FrameAt((0.150, 0.110, 4.070)), 0.110, 0.110, 0.060, Round=0.004)
         Kit.Pipe(Sl + 'RollHose', 'CableJacket',
-                 [(0.280, -0.280, 4.560), (0.300, -0.300, 3.950), (0.270, -0.270, 3.450), (0.230, -0.230, 3.270)],
+                 [(0.100, 0.120, 5.680), (0.140, 0.115, 5.000), (0.150, 0.110, 4.360), (0.150, 0.110, 4.130)],
                  0.018, Segments=8)
     Kit.Weld(Sl + '*')
 
@@ -1352,7 +1356,7 @@ def BuildCircularRotatorCrane():
                     Dir = (math.cos(A), 0.0, math.sin(A))
                     Kit.Cylinder('Rotator.%s.Rod%s%d' % (Name, Tag, Ri), 'PolishedChrome',
                                  FrameAt(((0.400 if Ri == 1 else 0.420) * Dir[0], Plane, 1.720 + (0.400 if Ri == 1 else 0.420) * Dir[2]), Dir),
-                                 0.028 if Ri == 1 else 0.022, 0.520 if Ri == 1 else 0.500, Segments=12)
+                                 0.028 if Ri == 1 else 0.022, 0.660 if Ri == 1 else 0.620, Segments=12)
                     Kit.Cylinder('Rotator.%s.Lug%s%d' % (Name, Tag, Ri), 'AnodizedBlack',
                                  FrameAt((0.940 * Dir[0], Plane - 0.110, 1.720 + 0.940 * Dir[2]), (0.0, 1.0, 0.0)), 0.040, 0.220, Segments=14)
             for Sy in (-1.0, 1.0):
