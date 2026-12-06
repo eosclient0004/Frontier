@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Frontier OS — Vehicle HMI</title>
+<link rel="stylesheet" href="css/hmi.css">
+</head>
+<body data-theme="midnight" data-wallpaper="carbon" class="wp-carbon">
+<canvas id="gpuBg" aria-hidden="true"></canvas>
+<div id="screen">
+
+  <!-- ══════════ STATUS BAR (Android-style) ══════════ -->
+  <header id="statusbar">
+    <div class="sb-left">
+      <span id="sbTime">12:35</span><span id="sbDate" class="muted">Fri, 6 Dec</span>
+      <span class="sb-badge" id="sbProfile">Driver</span>
+    </div>
+    <div class="sb-center"><span id="vehicleStatePill">● PARK &nbsp;·&nbsp; 0 km/h &nbsp;·&nbsp; DOORS LOCKED</span></div>
+    <div class="sb-right">
+      <span class="muted" id="sbOutside">18° outside</span>
+      <span class="sb-icons" aria-label="signal">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M2 22h3v-7H2v7zm5 0h3V10H7v12zm5 0h3V6h-3v16zm5 0h3V2h-3v20z"/></svg>
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 21l3.5-4.5C17 14 18 12 18 9.5A6 6 0 0 0 6 9.5C6 12 7 14 8.5 16.5L12 21zm0-11a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>
+        <span class="batt"><span class="batt-fill" id="sbBattFill"></span></span><span id="sbBatteryPct">71%</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- ══════════ HOME SCREEN ══════════ -->
+  <main id="homeScreen">
+    <section id="homeTop">
+      <div class="clock-widget panel">
+        <div class="clock-time" id="clockTime">12:35</div>
+        <div class="clock-date" id="clockDate">Friday, 6 December</div>
+        <div class="searchbar">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+          <input id="searchInput" type="text" placeholder="Search apps…" autocomplete="off">
+        </div>
+        <div id="searchResults" hidden></div>
+      </div>
+
+      <div class="widget-row">
+        <div class="widget panel" id="wSpeedo">
+          <svg viewBox="0 0 120 120" class="mini-gauge">
+            <circle cx="60" cy="60" r="52" class="g-track"/>
+            <circle cx="60" cy="60" r="52" class="g-arc" id="speedArc"/>
+            <text x="60" y="58" class="g-big" id="widgetSpeed">0</text>
+            <text x="60" y="76" class="g-small" id="widgetSpeedUnit">km/h</text>
+            <text x="60" y="94" class="g-small2" id="widgetBatteryRing">71% batt</text>
+          </svg>
+          <div class="widget-label">CLUSTER</div>
+        </div>
+
+        <div class="widget panel" id="wTyres">
+          <svg viewBox="0 0 90 150" class="tyre-svg">
+            <rect x="22" y="14" width="46" height="122" rx="20" class="tyre-car"/>
+            <rect x="30" y="38" width="30" height="44" rx="8" class="tyre-cabin"/>
+            <rect class="twheel" id="twFL" x="14" y="30" width="10" height="26" rx="4"/>
+            <rect class="twheel" id="twFR" x="66" y="30" width="10" height="26" rx="4"/>
+            <rect class="twheel" id="twRL" x="14" y="98" width="10" height="26" rx="4"/>
+            <rect class="twheel" id="twRR" x="66" y="98" width="10" height="26" rx="4"/>
+          </svg>
+          <div class="tyre-vals">
+            <span><b id="tyreFL">254</b><small id="tyreFLu">kPa</small></span>
+            <span><b id="tyreFR">254</b><small>kPa</small></span>
+            <span><b id="tyreRL">251</b><small>kPa</small></span>
+            <span><b id="tyreRR">251</b><small>kPa</small></span>
+          </div>
+          <div class="widget-label">TYRE PRESSURE</div>
+        </div>
+
+        <button class="widget panel widget-btn" data-open="navigation">
+          <div class="nav-w-arrow">➤</div>
+          <div class="nav-w-dest" id="widgetNavDest">Benoni → Johannesburg</div>
+          <div class="nav-w-eta"><b id="widgetNavEta">0h 50min</b><span>· 38 km</span></div>
+          <div class="widget-label">NAVIGATION · TAP TO OPEN</div>
+        </button>
+
+        <div class="widget panel" id="wAttitude">
+          <svg viewBox="0 0 120 120" class="mini-gauge">
+            <circle cx="60" cy="60" r="52" class="g-track"/>
+            <text x="60" y="34" class="g-small" id="widgetCompassDeg">117° SE</text>
+            <path d="M60 44 L68 66 L60 60 L52 66 Z" class="compass-needle" id="compassNeedle"/>
+            <text x="60" y="84" class="g-small">N ↑</text>
+          </svg>
+          <div class="att-vals"><span>Pitch <b id="pitchVal">12°</b></span><span>Roll <b id="rollVal">−6°</b></span></div>
+          <div class="widget-label">COMPASS · ATTITUDE</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="launcher">
+      <div class="launcher-head">
+        <span class="launcher-title">FRONTIER <em>VEHICLE OS</em></span>
+        <span class="page-dots" id="pageDots">
+          <button class="dot active" data-page="0" aria-label="Page 1"></button>
+          <button class="dot" data-page="1" aria-label="Page 2"></button>
+          <button class="dot" data-page="2" aria-label="Page 3"></button>
+        </span>
+      </div>
+
+      <div id="pagesWrap">
+        <!-- PAGE 1 · MAIN APPS -->
+        <div class="page active" data-page="0">
+          <div class="app-grid">
+            <button class="app-icon" data-open="navigation">
+              <span class="tile t-nav"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/><path d="M20 44 L44 20 L38 38 L28 38 Z" fill="#fff"/><path d="M20 44 L28 38 L38 38 Z" fill="#cfe4ff"/></svg></span>
+              <span class="app-name">Navigation</span></button>
+
+            <button class="app-icon" data-open="feed">
+              <span class="tile t-feed"><svg viewBox="0 0 64 64"><path d="M8 36 Q20 20 32 32 T56 28" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="42" r="4" fill="#fff"/><path d="M10 48h44" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg><span class="tile-badge" id="feedBadge">3</span></span>
+              <span class="app-name">Feed</span></button>
+
+            <button class="app-icon" data-open="game">
+              <span class="tile t-game"><svg viewBox="0 0 64 64"><path d="M32 12 L36 24 L52 24 L39 33 L44 48 L32 39 L20 48 L25 33 L12 24 L28 24 Z" fill="#fff"/><circle cx="32" cy="32" r="3" fill="#ff6a00"/></svg></span>
+              <span class="app-name">Game Centre</span></button>
+
+            <button class="app-icon" data-open="configurator">
+              <span class="tile t-cfg"><svg viewBox="0 0 64 64"><rect x="14" y="18" width="36" height="28" rx="13" fill="none" stroke="#fff" stroke-width="3"/><rect x="22" y="24" width="20" height="13" rx="5" fill="#fff" opacity=".85"/><circle cx="21" cy="47" r="5" fill="#fff"/><circle cx="43" cy="47" r="5" fill="#fff"/><circle cx="32" cy="14" r="4" fill="#ffd9a8"/></svg></span>
+              <span class="app-name">Configurator</span></button>
+
+            <button class="app-icon" data-open="paint">
+              <span class="tile t-paint"><svg viewBox="0 0 64 64"><rect x="10" y="14" width="34" height="13" rx="6" fill="#fff"/><path d="M44 20 h6 v14 h-16 v10" fill="none" stroke="#fff" stroke-width="4"/><rect x="29" y="44" width="10" height="12" rx="3" fill="#fff"/></svg></span>
+              <span class="app-name">Paint</span></button>
+
+            <button class="app-icon" data-open="audio">
+              <span class="tile t-audio"><svg viewBox="0 0 64 64"><path d="M14 26v12h8l10 9V17L22 26H14z" fill="#fff"/><path d="M38 22a11 11 0 0 1 0 20M44 17a18 18 0 0 1 0 30" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg></span>
+              <span class="app-name">Audio</span></button>
+
+            <button class="app-icon" data-open="radio">
+              <span class="tile t-radio"><svg viewBox="0 0 64 64"><rect x="12" y="22" width="40" height="24" rx="5" fill="#fff"/><rect x="17" y="28" width="20" height="6" rx="3" fill="#c81e1e"/><circle cx="44" cy="38" r="4" fill="#c81e1e"/><path d="M20 22 L40 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span class="tile-badge live" id="radioBadge">LIVE</span></span>
+              <span class="app-name">Radio · Comms</span></button>
+
+            <button class="app-icon" data-open="store">
+              <span class="tile t-store"><svg viewBox="0 0 64 64"><path d="M14 20h36l-3 30H17L14 20z" fill="#fff"/><path d="M24 20a8 8 0 0 1 16 0" fill="none" stroke="#fff" stroke-width="4"/><path d="M27 28l14 7-14 7z" fill="#e63946"/></svg></span>
+              <span class="app-name">Play Store</span></button>
+
+            <button class="app-icon" data-open="settings">
+              <span class="tile t-settings"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="none" stroke="#fff" stroke-width="5"/><circle cx="32" cy="32" r="8" fill="#fff"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M14 14l6 6M44 44l6 6M50 14l-6 6M20 44l-6 6" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></span>
+              <span class="app-name">Settings</span></button>
+          </div>
+        </div>
+
+        <!-- PAGE 2 · GARAGE + INSTALLED -->
+        <div class="page" data-page="1">
+          <div class="page-heading">GARAGE · INSTALLED APPS</div>
+          <div class="app-grid" id="installedGrid"></div>
+          <div class="shortcut-row">
+            <button class="shortcut-card panel" data-open="configurator"><b>⚙ Vehicle Status</b><span id="scStatus">Dual Motor · AWD · Auto</span></button>
+            <button class="shortcut-card panel" data-open="configurator"><b>◎ Tyres &amp; Brakes</b><span id="scTyres">254 kPa · Sport compound</span></button>
+            <button class="shortcut-card panel" data-open="paint"><b>✦ Current Paint</b><span id="scPaint">Midnight Graphite · Gloss</span></button>
+          </div>
+        </div>
+
+        <!-- PAGE 3 · THEMES -->
+        <div class="page" data-page="2">
+          <div class="page-heading">THEMES · WALLPAPERS</div>
+          <div class="theme-grid">
+            <button class="theme-card panel" data-set-theme="midnight"><span class="theme-swatch th-midnight"></span><b>Midnight Orange</b><small>Integrated Center Stack</small></button>
+            <button class="theme-card panel" data-set-theme="cyan"><span class="theme-swatch th-cyan"></span><b>Cyber Cyan</b><small>Wireframe / EV blue</small></button>
+            <button class="theme-card panel" data-set-theme="arctic"><span class="theme-swatch th-arctic"></span><b>Arctic Light</b><small>Daylight cockpit</small></button>
+            <button class="theme-card panel" data-set-theme="crimson"><span class="theme-swatch th-crimson"></span><b>Crimson Race</b><small>Track cluster red</small></button>
+          </div>
+          <p class="page-note">Themes re-skin the whole OS instantly — try one, then open any app. Also available in Settings → Display.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ══════════ APP SCREEN ══════════ -->
+  <main id="appScreen" hidden>
+    <header id="appbar">
+      <button id="backBtn" class="icon-btn" aria-label="Back">←</button>
+      <span id="appIconWrap" class="appbar-icon"></span>
+      <div class="appbar-titles"><h1 id="appTitle">App</h1><p id="appSubtitle"></p></div>
+      <span class="appbar-spacer"></span>
+      <span class="appbar-mode" id="appMode">PARK MODE</span>
+    </header>
+
+    <section id="appPanels">
+
+      <!-- ───── NAVIGATION ───── -->
+      <div class="app-panel" data-panel="navigation">
+        <div class="split split-nav">
+          <div class="panel map-panel">
+            <div class="panel-toolbar">
+              <input id="navSearch" type="text" placeholder="Search destination… (try: airport, mall, home)">
+              <div class="dest-chips" id="navDestChips">
+                <button data-dest="home">Home</button><button data-dest="work">Work</button>
+                <button data-dest="airport">OR Tambo ✈</button><button data-dest="mall">Mall</button><button data-dest="joburg">Johannesburg</button>
+              </div>
+            </div>
+            <div class="map-wrap">
+              <canvas id="navCanvas" width="880" height="520"></canvas>
+              <div class="map-overlay top-left panel"><b id="navDestName">Johannesburg CBD</b><span id="navDistRemain">38.0 km remaining</span></div>
+              <div class="map-controls">
+                <button id="navZoomIn" class="icon-btn">+</button>
+                <button id="navZoomOut" class="icon-btn">−</button>
+                <button id="navTrafficToggle" class="chip toggle active">Traffic</button>
+              </div>
+              <div class="map-overlay bottom-bar">
+                <button id="navPlayBtn" class="btn primary">▶ Simulate Drive</button>
+                <span class="hud-stat"><span id="navSpeedNow">0</span> km/h</span>
+                <span class="hud-stat">ETA <b id="navEtaTime">13:25</b></span>
+                <span class="hud-stat"><b id="navTotalTime">0h 50min</b> total</span>
+              </div>
+            </div>
+          </div>
+          <aside class="panel side-panel">
+            <h3>Turn by turn</h3>
+            <ol id="navSteps" class="turn-list"></ol>
+            <button id="navRerouteBtn" class="btn">⟳ Reroute (avoid traffic)</button>
+            <div class="mini-stats">
+              <div><span>Distance</span><b id="navStatDist">38 km</b></div>
+              <div><span>Avg speed</span><b>46 km/h</b></div>
+              <div><span>Traffic</span><b id="navStatTraffic" class="warn">Moderate</b></div>
+              <div><span>Altitude</span><b>1,762 m</b></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- ───── FEED ───── -->
+      <div class="app-panel" data-panel="feed">
+        <div class="split split-feed">
+          <div class="panel lobby-card">
+            <div class="lobby-head"><span class="live-dot"></span> WAITING LOBBY</div>
+            <div class="lobby-count" id="lobbyCountdown">04:59</div>
+            <p class="muted">Match starts when the lobby fills. Chat, ready-up and vote on the next map while you wait.</p>
+            <div class="story-row" id="storyRow"></div>
+            <div class="lobby-players" id="lobbyPlayers"></div>
+            <div class="row-gap">
+              <button id="readyBtn" class="btn primary">✓ Ready up</button>
+              <button id="queueBtn" class="btn">Join queue</button>
+            </div>
+            <div class="vote-box">
+              <h4>Vote next map</h4>
+              <button class="vote-btn" data-vote="Neon Highway">Neon Highway <span>42%</span></button>
+              <button class="vote-btn" data-vote="Rain City">Rain City <span>33%</span></button>
+              <button class="vote-btn" data-vote="Desert Sprint">Desert Sprint <span>25%</span></button>
+            </div>
+          </div>
+          <div class="panel feed-panel">
+            <div class="feed-tabs" id="feedTabs">
+              <button class="active" data-filter="all">All</button>
+              <button data-filter="squad">Squad</button>
+              <button data-filter="events">Events</button>
+              <button data-filter="updates">Updates</button>
+            </div>
+            <div class="composer">
+              <span class="avatar" id="composerAvatar">YO</span>
+              <input id="postInput" type="text" placeholder="Share with the lobby…">
+              <button id="postBtn" class="btn primary">Post</button>
+            </div>
+            <div id="feedList" class="feed-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── GAME CENTRE ───── -->
+      <div class="app-panel" data-panel="game">
+        <div class="split split-game">
+          <div class="panel game-panel">
+            <div class="game-hud">
+              <span>SCORE <b id="gameScore">0</b></span>
+              <span><b id="gameSpeedHud">0</b> km/h</span>
+              <span class="hull-wrap">HULL <span class="hull-bar"><span id="gameHullBar"></span></span></span>
+              <span>BEST <b id="gameHigh">0</b></span>
+            </div>
+            <div class="game-wrap">
+              <canvas id="gameCanvas" width="880" height="460"></canvas>
+              <div id="gameOverlay">
+                <h2 id="gameOverlayTitle">NEON RUSH GP</h2>
+                <p id="gameOverlayMsg">Dodge traffic, grab energy cells. ← → or A/D to steer · ↑ gas · ↓ brake</p>
+                <button id="gameOverlayBtn" class="btn primary big">🏁 Start Match</button>
+              </div>
+            </div>
+            <div class="game-controls">
+              <button id="gameStartBtn" class="btn primary">▶ Start</button>
+              <button id="gamePauseBtn" class="btn">❚❚ Pause</button>
+              <button id="gameRestartBtn" class="btn">⟳ Restart</button>
+              <span class="touch-controls">
+                <button id="touchLeft" class="touch-btn">◀</button>
+                <button id="touchBrake" class="touch-btn">▼</button>
+                <button id="touchGas" class="touch-btn">▲</button>
+                <button id="touchRight" class="touch-btn">▶</button>
+              </span>
+            </div>
+          </div>
+          <aside class="panel side-panel">
+            <h3>Match lobby</h3>
+            <div class="lobby-count small" id="lobbyCountdownGame">04:59</div>
+            <div id="gameLobbyPlayers" class="mini-player-list"></div>
+            <h4>How to play</h4>
+            <ul class="howto">
+              <li>Steer with <b>← →</b> / <b>A D</b> or on-screen buttons</li>
+              <li><b>↑ / W</b> accelerate · <b>↓ / S</b> brake</li>
+              <li>Collect ⚡ cells for points, avoid traffic</li>
+              <li>3 hull hits = wrecked. Beat your best score!</li>
+            </ul>
+            <button class="btn" data-open="feed">Open Feed / Lobby Chat →</button>
+          </aside>
+        </div>
+      </div>
+
+      <!-- ───── CONFIGURATOR ───── -->
+      <div class="app-panel" data-panel="configurator">
+        <div class="split split-cfg">
+          <div class="panel cfg-visual">
+            <svg viewBox="0 0 260 480" class="cfg-car-svg" id="cfgCarSvg">
+              <ellipse cx="130" cy="240" rx="105" ry="215" class="cfg-shadow"/>
+              <g id="cfgCarBody">
+                <rect x="62" y="42" width="136" height="396" rx="58" id="cfgBodyPath" fill="#3a3f46"/>
+                <rect x="76" y="120" width="108" height="170" rx="34" class="cfg-glass"/>
+                <rect x="84" y="330" width="92" height="58" rx="22" class="cfg-glass2"/>
+                <circle cx="130" cy="150" r="20" id="cfgMotorF" class="cfg-motor"/>
+                <circle cx="130" cy="345" r="20" id="cfgMotorR" class="cfg-motor"/>
+                <text x="130" y="155" class="cfg-motor-t">MOTOR F</text>
+                <text x="130" y="350" class="cfg-motor-t">MOTOR R</text>
+                <path d="M130 170 V325" class="cfg-shaft" id="cfgShaft"/>
+              </g>
+              <g id="cfgWheels">
+                <rect class="cfg-wheel" id="cwFL" x="42" y="92" width="26" height="62" rx="10"/>
+                <rect class="cfg-wheel" id="cwFR" x="192" y="92" width="26" height="62" rx="10"/>
+                <rect class="cfg-wheel" id="cwRL" x="42" y="326" width="26" height="62" rx="10"/>
+                <rect class="cfg-wheel" id="cwRR" x="192" y="326" width="26" height="62" rx="10"/>
+              </g>
+              <g class="cfg-ride-ind">
+                <path d="M232 60 v40 M226 66 l6-8 6 8 M226 94 l6 8 6-8" />
+                <text x="238" y="86" id="cfgRideText">145mm</text>
+              </g>
+            </svg>
+            <div class="cfg-stats">
+              <div class="stat-row"><span>Power</span><div class="bar"><i id="barPower"></i></div><b id="statPower">0 kW</b></div>
+              <div class="stat-row"><span>Grip</span><div class="bar"><i id="barGrip"></i></div><b id="statGrip">0%</b></div>
+              <div class="stat-row"><span>Comfort</span><div class="bar"><i id="barComfort"></i></div><b id="statComfort">0%</b></div>
+              <div class="stat-row"><span>Top speed</span><div class="bar"><i id="barTop"></i></div><b id="statTop">0 km/h</b></div>
+              <div class="stat-row"><span>0–100</span><div class="bar"><i id="barAccel"></i></div><b id="statAccel">0.0 s</b></div>
+            </div>
+          </div>
+
+          <div class="panel cfg-controls">
+            <div class="preset-row" id="cfgPresets">
+              <button data-preset="city">🏙 City Comfort</button>
+              <button data-preset="track">🏁 Sport Track</button>
+              <button data-preset="offroad">⛰ Off-Road</button>
+              <button data-preset="drift">💨 Drift King</button>
+            </div>
+            <div class="cfg-tabs" id="cfgTabs">
+              <button class="active" data-cfg-tab="suspension">Suspension</button>
+              <button data-cfg-tab="drivetrain">Drivetrain</button>
+              <button data-cfg-tab="gearbox">Gearbox</button>
+              <button data-cfg-tab="wheels">Wheels &amp; Brakes</button>
+              <button data-cfg-tab="aero">Aero / Body</button>
+            </div>
+
+            <div class="cfg-panel active" data-cfg-panel="suspension">
+              <label class="ctl"><span>Spring stiffness <b id="valStiffness"></b></span><input type="range" id="cfgStiffness" min="0" max="100" value="45"></label>
+              <label class="ctl"><span>Damping <b id="valDamping"></b></span><input type="range" id="cfgDamping" min="0" max="100" value="50"></label>
+              <label class="ctl"><span>Ride height <b id="valRide"></b></span><input type="range" id="cfgRide" min="90" max="220" value="145"></label>
+              <label class="ctl"><span>Anti-roll bar <b id="valAntiRoll"></b></span><input type="range" id="cfgAntiRoll" min="0" max="100" value="40"></label>
+              <p class="hint">Stiffer + lower = sharper handling, less comfort. Higher + softer = off-road ready.</p>
+            </div>
+
+            <div class="cfg-panel" data-cfg-panel="drivetrain">
+              <div class="ctl"><span>Layout</span>
+                <div class="seg" id="cfgDrivetrainSeg"><button data-val="AWD" class="active">AWD</button><button data-val="RWD">RWD</button><button data-val="FWD">FWD</button></div></div>
+              <label class="ctl"><span>Powertrain</span>
+                <select id="cfgEngine"><option value="dual">Electric · Dual Motor</option><option value="v6">V6 Hybrid</option><option value="v8">V8 Performance</option><option value="evsingle">Electric · Single Motor</option></select></label>
+              <label class="ctl"><span>Power output <b id="valPower"></b></span><input type="range" id="cfgPower" min="120" max="650" value="380"></label>
+              <label class="ctl"><span>Torque split (rear bias) <b id="valTorque"></b></span><input type="range" id="cfgTorque" min="0" max="100" value="55"></label>
+            </div>
+
+            <div class="cfg-panel" data-cfg-panel="gearbox">
+              <div class="ctl"><span>Transmission</span>
+                <div class="seg" id="cfgGearSeg"><button data-val="auto" class="active">Automatic</button><button data-val="manual">Manual</button><button data-val="dct">DCT</button></div></div>
+              <label class="ctl"><span>Shift speed <b id="valShift"></b></span><input type="range" id="cfgShift" min="0" max="100" value="60"></label>
+              <label class="ctl"><span>Gear ratios</span>
+                <select id="cfgRatios"><option>Comfort eco</option><option>Balanced</option><option>Short track</option><option>Long top-end</option></select></label>
+              <p class="hint" id="gearHint">Automatic: the HMI shifts for you. Choose Manual for the gated shifter + clutch pedal profile.</p>
+            </div>
+
+            <div class="cfg-panel" data-cfg-panel="wheels">
+              <label class="ctl"><span>Tyre compound</span>
+                <select id="cfgCompound"><option value="road">Road Touring</option><option value="sport">Sport</option><option value="slick">Track Slick</option><option value="at">All-Terrain</option></select></label>
+              <label class="ctl"><span>Tyre pressure <b id="valPressure"></b></span><input type="range" id="cfgPressure" min="180" max="320" value="254"></label>
+              <label class="ctl"><span>Wheel size</span>
+                <select id="cfgWheelSize"><option>18 inch</option><option selected>20 inch</option><option>21 inch</option><option>22 inch</option></select></label>
+              <label class="ctl"><span>Brake bias (rear) <b id="valBrake"></b></span><input type="range" id="cfgBrakeBias" min="20" max="60" value="38"></label>
+            </div>
+
+            <div class="cfg-panel" data-cfg-panel="aero">
+              <label class="ctl"><span>Downforce <b id="valDownforce"></b></span><input type="range" id="cfgDownforce" min="0" max="100" value="30"></label>
+              <div class="ctl"><span>Rear wing</span>
+                <div class="seg" id="cfgWingSeg"><button data-val="off">None</button><button data-val="ducktail" class="active">Ducktail</button><button data-val="gt">GT Wing</button></div></div>
+              <label class="ctl"><span>Body kit</span>
+                <select id="cfgBodyKit"><option>Stock</option><option>Carbon Pack</option><option>Widebody</option><option>Off-Road Armour</option></select></label>
+              <p class="hint">Paint &amp; body colour live in the Paint app — your livery is applied on top of this body.</p>
+            </div>
+
+            <div class="cfg-footer">
+              <div class="budget"><span>Build budget</span><div class="bar"><i id="cfgCostBar"></i></div><b id="cfgCostText">R 0</b></div>
+              <button id="cfgResetBtn" class="btn">Reset</button>
+              <button id="cfgSaveBtn" class="btn primary">✓ Save to Vehicle</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── PAINT ───── -->
+      <div class="app-panel" data-panel="paint">
+        <div class="split split-paint">
+          <div class="panel paint-stage">
+            <canvas id="paintCanvas" width="920" height="500"></canvas>
+            <div class="paint-status panel"><span>Base: <b id="paintBaseName">Midnight Graphite</b></span><span>Finish: <b id="paintFinishName">Gloss</b></span></div>
+          </div>
+          <aside class="panel side-panel paint-tools">
+            <h3>Vehicle Paint</h3>
+            <div class="swatches" id="paintColors"></div>
+            <label class="ctl inline"><span>Custom</span><input type="color" id="paintCustomColor" value="#ff6a00"></label>
+            <div class="ctl"><span>Finish</span>
+              <div class="seg" id="paintFinishSeg"><button data-val="gloss" class="active">Gloss</button><button data-val="metallic">Metallic</button><button data-val="pearl">Pearl</button><button data-val="matte">Matte</button></div></div>
+            <div class="ctl"><span>Tool</span>
+              <div class="seg" id="paintToolSeg"><button data-val="brush" class="active">🖌 Brush</button><button data-val="spray">Spray</button><button data-val="eraser">Eraser</button></div></div>
+            <label class="ctl"><span>Brush size <b id="valBrush">18</b></span><input type="range" id="brushSize" min="2" max="70" value="18"></label>
+            <div class="ctl"><span>Liveries</span>
+              <div class="livery-row">
+                <button data-livery="stripes">🏁 Racing Stripes</button>
+                <button data-livery="swoosh">~ Swoosh</button>
+                <button data-livery="twotone">◐ Two-Tone</button>
+                <button data-livery="flame">🔥 Flame</button>
+              </div></div>
+            <div class="row-gap wrap">
+              <button id="undoBtn" class="btn small">↩ Undo</button>
+              <button id="redoBtn" class="btn small">↪ Redo</button>
+              <button id="clearPaintBtn" class="btn small danger">Clear</button>
+            </div>
+            <div class="row-gap wrap">
+              <button id="applyBaseBtn" class="btn">Apply colour as base</button>
+              <button id="savePaintBtn" class="btn primary">✓ Save Paint</button>
+            </div>
+            <p class="hint">Paint strokes are clipped to the bodywork. The finish changes how the HMI renders sheen/flake over your paint.</p>
+          </aside>
+        </div>
+      </div>
+
+      <!-- ───── AUDIO (vehicle sound) ───── -->
+      <div class="app-panel" data-panel="audio">
+        <div class="split split-audio">
+          <div class="panel audio-stage">
+            <svg viewBox="0 0 320 210" class="rpm-svg">
+              <path d="M30 175 A135 135 0 0 1 290 175" class="rpm-track"/>
+              <path d="M30 175 A135 135 0 0 1 290 175" class="rpm-arc" id="rpmArc"/>
+              <g id="rpmNeedle"><line x1="160" y1="175" x2="160" y2="62"/></g>
+              <circle cx="160" cy="175" r="11" class="rpm-hub"/>
+              <text x="160" y="150" class="rpm-val" id="rpmValBig">800</text>
+              <text x="160" y="168" class="rpm-unit">RPM</text>
+              <text x="34" y="196" class="rpm-tick">0</text><text x="270" y="196" class="rpm-tick">7k</text>
+            </svg>
+            <div class="row-gap center">
+              <button id="engineBtn" class="btn primary big">▶ Start Engine Sound</button>
+              <button id="revBtn" class="btn big">🔥 Rev</button>
+            </div>
+            <p class="muted center" id="audioStateText">Engine off — press Start. Sound is synthesized live (WebAudio) from your mix below.</p>
+            <label class="ctl rpm-slider"><span>Engine speed <b id="rpmVal">800 rpm</b></span><input type="range" id="rpmSlider" min="800" max="7000" step="50" value="800"></label>
+          </div>
+          <aside class="panel side-panel">
+            <h3>Vehicle sound mix</h3>
+            <div class="ctl"><span>Sound profile</span>
+              <div class="seg wrap-seg" id="soundProfileSeg">
+                <button data-val="stock" class="active">Stock</button><button data-val="sport">Sport</button>
+                <button data-val="v8">V8 Growl</button><button data-val="electric">Electric Whine</button></div></div>
+            <label class="ctl"><span>Engine tone <b id="valSndEngine"></b></span><input type="range" id="sndEngine" min="0" max="100" value="55"></label>
+            <label class="ctl"><span>Exhaust <b id="valSndExhaust"></b></span><input type="range" id="sndExhaust" min="0" max="100" value="45"></label>
+            <label class="ctl"><span>Intake / turbo <b id="valSndIntake"></b></span><input type="range" id="sndIntake" min="0" max="100" value="30"></label>
+            <label class="ctl"><span>Tyre &amp; wind noise <b id="valSndNoise"></b></span><input type="range" id="sndNoise" min="0" max="100" value="15"></label>
+            <label class="ctl"><span>Alert chimes <b id="valSndChime"></b></span><input type="range" id="sndChime" min="0" max="100" value="60"></label>
+            <div class="row-gap">
+              <button id="chimeBtn" class="btn">♪ Test chime</button>
+              <button id="audioSaveBtn" class="btn primary">✓ Save Sound Setup</button>
+            </div>
+            <p class="hint">This is vehicle sound design — engine, exhaust and cabin alerts — not music playback.</p>
+          </aside>
+        </div>
+      </div>
+
+      <!-- ───── RADIO / COMMS ───── -->
+      <div class="app-panel" data-panel="radio">
+        <div class="split split-radio">
+          <aside class="panel side-panel">
+            <h3>Channels</h3>
+            <div id="channelList" class="channel-list"></div>
+            <button id="joinChannelBtn" class="btn primary block">✓ In channel</button>
+            <hr>
+            <label class="ctl"><span>Master volume <b id="valMasterVol"></b></span><input type="range" id="masterVol" min="0" max="100" value="80"></label>
+            <div class="row-gap wrap">
+              <button id="micToggle" class="btn toggle active">🎙 Mic on</button>
+              <button id="deafenToggle" class="btn toggle">🔇 Deafen</button>
+            </div>
+            <p class="hint">Radio = party comms. You <b>listen</b> to other drivers and talk back with Push-to-Talk. You don't broadcast a station.</p>
+          </aside>
+          <div class="panel radio-main">
+            <div class="radio-head">
+              <div><h3 id="currentChannelName">Squad Alpha</h3><p class="muted" id="channelMeta">6 drivers online · encrypted</p></div>
+              <div class="waveform" id="radioWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div id="memberList" class="member-list"></div>
+            <div class="tx-log" id="txLog"></div>
+            <button id="pttBtn" class="ptt-btn">🎙 HOLD TO TALK</button>
+            <p class="muted center small-note">Hold the button (or hold <b>Space</b>) to transmit. Release to listen.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── PLAY STORE ───── -->
+      <div class="app-panel" data-panel="store">
+        <div class="panel store-panel">
+          <div class="store-toolbar">
+            <div class="searchbar grow"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg><input id="storeSearch" type="text" placeholder="Search apps, themes, sound packs…"></div>
+            <div class="store-cats" id="storeCats">
+              <button class="active" data-cat="all">All</button><button data-cat="games">Games</button><button data-cat="themes">Themes</button>
+              <button data-cat="vehicle">Vehicle</button><button data-cat="audio">Audio</button><button data-cat="nav">Navigation</button>
+            </div>
+          </div>
+          <div id="storeGrid" class="store-grid"></div>
+        </div>
+      </div>
+
+      <!-- ───── SETTINGS ───── -->
+      <div class="app-panel" data-panel="settings">
+        <div class="split split-settings">
+          <aside class="panel side-panel settings-nav" id="settingsNav">
+            <button class="active" data-set-section="display">🎨 Display &amp; Theme</button>
+            <button data-set-section="sound">🔊 Sound</button>
+            <button data-set-section="vehicle">🚗 Vehicle Units</button>
+            <button data-set-section="profile">👤 Driver Profile</button>
+            <button data-set-section="about">ℹ About Frontier OS</button>
+          </aside>
+          <div class="panel settings-main">
+            <div class="set-section active" data-section="display">
+              <h3>Theme</h3>
+              <div class="theme-grid small">
+                <button class="theme-card panel" data-set-theme="midnight"><span class="theme-swatch th-midnight"></span><b>Midnight Orange</b></button>
+                <button class="theme-card panel" data-set-theme="cyan"><span class="theme-swatch th-cyan"></span><b>Cyber Cyan</b></button>
+                <button class="theme-card panel" data-set-theme="arctic"><span class="theme-swatch th-arctic"></span><b>Arctic Light</b></button>
+                <button class="theme-card panel" data-set-theme="crimson"><span class="theme-swatch th-crimson"></span><b>Crimson Race</b></button>
+              </div>
+              <h3>Wallpaper</h3>
+              <div class="seg" id="wallpaperSeg"><button data-val="carbon" class="active">Carbon Grid</button><button data-val="nebula">Nebula</button><button data-val="horizon">Horizon</button></div>
+              <label class="ctl"><span>Brightness <b id="valBrightness"></b></span><input type="range" id="brightnessRange" min="55" max="115" value="100"></label>
+              <div class="ctl"><span>Font size</span>
+                <div class="seg" id="fontSizeSeg"><button data-val="s">Small</button><button data-val="m" class="active">Medium</button><button data-val="l">Large</button></div></div>
+              <label class="ctl"><span>Font family</span>
+                <select id="fontFamilySelect">
+                  <option value="system">System (Segoe / Roboto)</option>
+                  <option value="geo">Geometric (Orbitron-style)</option>
+                  <option value="rounded">Rounded</option>
+                  <option value="mono">Mono / Cluster</option>
+                </select></label>
+            </div>
+            <div class="set-section" data-section="sound">
+              <h3>Sound</h3>
+              <label class="ctl"><span>Master volume <b id="valSetVol"></b></span><input type="range" id="volRange" min="0" max="100" value="80"></label>
+              <label class="switch-row"><span>UI click sounds</span><input type="checkbox" id="uiClickToggle" checked><i></i></label>
+              <label class="switch-row"><span>Indicator tick sound</span><input type="checkbox" id="indicatorToggle" checked><i></i></label>
+              <label class="switch-row"><span>Reduce motion</span><input type="checkbox" id="motionToggle"><i></i></label>
+              <p class="hint">Vehicle sounds (engine/exhaust/chimes) are mixed in the Audio app.</p>
+            </div>
+            <div class="set-section" data-section="vehicle">
+              <h3>Units</h3>
+              <div class="ctl"><span>Speed</span><div class="seg" id="unitSpeedSeg"><button data-val="kmh" class="active">km/h</button><button data-val="mph">mph</button></div></div>
+              <div class="ctl"><span>Temperature</span><div class="seg" id="unitTempSeg"><button data-val="c" class="active">°C</button><button data-val="f">°F</button></div></div>
+              <div class="ctl"><span>Tyre pressure</span><div class="seg" id="unitPressSeg"><button data-val="kpa" class="active">kPa</button><button data-val="psi">psi</button></div></div>
+            </div>
+            <div class="set-section" data-section="profile">
+              <h3>Driver profile</h3>
+              <label class="ctl"><span>Driver name</span><input type="text" id="driverNameInput" value="Driver" maxlength="24"></label>
+              <label class="ctl"><span>Garage name</span><input type="text" id="garageNameInput" value="Frontier GT" maxlength="30"></label>
+              <button id="profileSaveBtn" class="btn primary">✓ Save Profile</button>
+            </div>
+            <div class="set-section" data-section="about">
+              <h3>About Frontier OS</h3>
+              <dl class="about-list">
+                <div><dt>System</dt><dd>Frontier Vehicle HMI · Android-style launcher</dd></div>
+                <div><dt>Renderer</dt><dd id="aboutGpuStatus">WebGPU: detecting…</dd></div>
+                <div><dt>Display</dt><dd>Vehicle centre-stack · landscape</dd></div>
+                <div><dt>Build target</dt><dd>HTML/WebGPU prototype → C++ (SDL/Vulkan) port — see README</dd></div>
+                <div><dt>Saved state</dt><dd>Settings, vehicle build, paint, store installs &amp; audio mix persist on this device</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ══════════ RECENTS ══════════ -->
+  <div id="recentsPanel" hidden>
+    <div class="recents-head"><h2>Recent apps</h2><button id="recentsClose" class="icon-btn">✕</button></div>
+    <div id="recentsList"></div>
+  </div>
+
+  <!-- ══════════ CLIMATE / ANDROID NAV BAR ══════════ -->
+  <footer id="dockbar">
+    <div class="dock-cluster">
+      <button id="fanBtn" class="dock-btn" title="Fan speed">❄ <span id="fanVal">3</span></button>
+      <button id="tempMinusL" class="dock-btn">−</button>
+      <span class="dock-temp" id="tempL">21.5°</span>
+    </div>
+    <div class="dock-center">
+      <button id="acBtn" class="dock-btn toggle active" title="A/C">A/C</button>
+      <button id="backNavBtn" class="dock-btn nav-tri" title="Back">◁</button>
+      <button id="homeBtn" class="home-btn" title="Home">⌂</button>
+      <button id="recentsBtn" class="dock-btn nav-sq" title="Recents">▣</button>
+      <button id="seatBtn" class="dock-btn toggle" title="Seat heat">♨ Seat</button>
+    </div>
+    <div class="dock-cluster">
+      <span class="dock-temp" id="tempR">21.5°</span>
+      <button id="tempPlusR" class="dock-btn">+</button>
+      <button id="defrostBtn" class="dock-btn toggle" title="Defrost">▦</button>
+    </div>
+  </footer>
+
+  <div id="toast" role="status"></div>
+</div>
+
+<script src="js/state.js"></script>
+<script src="js/webgpu-bg.js"></script>
+<script src="js/launcher.js"></script>
+<script src="js/apps.js"></script>
+<script src="js/vehicle.js"></script>
+<script src="js/comms.js"></script>
+<script src="js/navgame.js"></script>
+</body>
+</html>
