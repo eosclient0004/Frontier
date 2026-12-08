@@ -118,7 +118,6 @@ export function buildVents() {
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
-
         uniform sampler2D uTex; uniform float uHeat;
         varying float vLife; varying float vSeed;
         void main(){

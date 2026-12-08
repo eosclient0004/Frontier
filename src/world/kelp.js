@@ -515,7 +515,6 @@ export function buildGlowCorals(camera) {
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: `
-
       uniform float uTime; uniform vec3 uColorA; uniform vec3 uColorB; uniform vec3 uCamPos;
       varying vec3 vWorld; varying vec3 vNormalW;
       ${''}

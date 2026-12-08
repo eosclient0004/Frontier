@@ -272,7 +272,6 @@ function makeBubbles() {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-
       uniform sampler2D uTex;
       varying float vA;
       void main(){
@@ -303,7 +302,6 @@ function makeShockwave() {
       varying vec2 vUv;
       void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
-
       uniform float uFade; uniform float uTime;
       varying vec2 vUv;
       void main(){

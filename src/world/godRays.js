@@ -201,7 +201,6 @@ export function createGodRays(camera) {
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
-
         uniform sampler2D uTex; uniform vec3 uColor;
         varying float vFade;
         void main(){

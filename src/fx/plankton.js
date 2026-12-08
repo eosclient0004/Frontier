@@ -60,7 +60,6 @@ export function createPlankton(count = 2600) {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-
       uniform sampler2D uTex; uniform vec3 uColor;
       varying float vA; varying float vGlow;
       void main(){

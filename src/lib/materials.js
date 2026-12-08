@@ -239,9 +239,18 @@ export function mergeGeos(geos) {
  * ------------------------------------------------------------------ */
 
 /**
- * Every hand-written shader in the level goes through this so it is a valid
- * #version 300 es program on its own (matching what three's GLSL3 path emits),
- * with a location-qualified fragment output.
+ * Every hand-written shader in the level goes through this factory.
+ *
+ * It deliberately does NOT set glslVersion and does NOT prepend a prologue.
+ * three emits `#version 300 es` and supplies the ES3 macro layer itself
+ * (attribute->in, varying->out/in, gl_FragColor->pc_fragColor, plus the
+ * `layout(location=0) out highp vec4 pc_fragColor;` declaration). Shaders here
+ * therefore use the classic GLSL1 idiom and write gl_FragColor.
+ *
+ * Setting glslVersion: THREE.GLSL3 instead would REMOVE the pc_fragColor
+ * declaration and the gl_FragColor define, breaking every shader that writes
+ * gl_FragColor; prepending our own #version puts a second directive after
+ * three's prefix, which is a hard compile error. See tools/README.md.
  */
 export function makeShaderMaterial({ uniforms = {}, vertexShader, fragmentShader, ...rest }) {
   // NOTE: do not set glslVersion and do not prepend #version / an `out`
