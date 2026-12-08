@@ -126,6 +126,38 @@ for (const m of materials) {
 console.log('captures:', captures.length);
 fs.writeFileSync('/tmp/qa/captures.json', JSON.stringify(captures));
 
+// ---- static guard: gl_FragColor is NEVER legal in this project ----
+// The preprocess step below renames gl_FragColor -> pc_fragColor, so a leftover
+// gl_FragColor inside a hand-written shader would be MASKED by the compile run
+// and silently crash at runtime (the GLSL3 prologue declares `out FRAG_OUT`).
+// Scan the real source files instead.
+{
+  const files = [];
+  (function walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.js')) files.push(p);
+    }
+  })('/home/user/Frontier/src');
+
+  const hits = [];
+  for (const f of files) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+      if (/\bgl_FragColor\s*=/.test(line) && !/^\s*(\/\/|\*)/.test(line)) {
+        hits.push(`${f.replace('/home/user/Frontier/', '')}:${i + 1}: ${line.trim()}`);
+      }
+    });
+  }
+  if (hits.length) {
+    console.error('\nFRAG_OUT GUARD FAILED - use FRAG_OUT, never gl_FragColor:');
+    for (const h of hits) console.error('  ' + h);
+    process.exitCode = 1;
+  } else {
+    console.log('FRAG_OUT guard: clean (no gl_FragColor in src/)');
+  }
+}
+
 // ---- validate through the native compiler ----
 
 

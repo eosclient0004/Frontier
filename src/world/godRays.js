@@ -60,7 +60,7 @@ const rayFrag = /* glsl */ `
     float core = 1.0 - glow*0.6;
 
     float a = edge * body * fade * pulse * core * uIntensity;
-    gl_FragColor = vec4(uColor * a, a);
+    FRAG_OUT = vec4(uColor * a, a);
   }`;
 
 const causticVeilFrag = /* glsl */ `
@@ -85,7 +85,7 @@ const causticVeilFrag = /* glsl */ `
     c = pow(clamp(c,0.0,1.0), 6.0);
     float heightFade = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
     float a = c * heightFade * uIntensity;
-    gl_FragColor = vec4(uColor * a, a);
+    FRAG_OUT = vec4(uColor * a, a);
   }`;
 
 export function createGodRays(camera) {

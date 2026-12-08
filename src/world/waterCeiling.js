@@ -58,88 +58,86 @@ function rippleFrag() {
 
   ${GLSL_NOISE}
 
-  // Animated normal field from layered noise gradients.
+  // Animated normal field from layered noise gradients. Two scales: broad swell
+  // and fine capillary chop.
   vec3 surfNormal(vec2 p, float t){
-    float e = 1.5;
-    vec3 q = vec3(p*0.040, t*0.15);
+    float e = 1.2;
+    vec3 q = vec3(p*0.055, t*0.13);
     float h  = fbm3(q);
-    float hx = fbm3(q + vec3(e*0.040,0.0,0.0));
-    float hz = fbm3(q + vec3(0.0,0.0,e*0.040));
-    vec3 q2 = vec3(p*0.15, t*0.31 + 5.0);
+    float hx = fbm3(q + vec3(e*0.055,0.0,0.0));
+    float hz = fbm3(q + vec3(0.0,0.0,e*0.055));
+    vec3 q2 = vec3(p*0.21, t*0.33 + 5.0);
     float g  = fbm3(q2);
-    float gx = fbm3(q2 + vec3(e*0.15,0.0,0.0));
-    float gz = fbm3(q2 + vec3(0.0,0.0,e*0.15));
-    // small-scale chop
-    vec3 q3 = vec3(p*0.52, t*0.6 + 11.0);
-    float c  = vnoise(q3);
-    float cx = vnoise(q3 + vec3(0.24,0.0,0.0));
-    float cz = vnoise(q3 + vec3(0.0,0.0,0.24));
-    float nx = (hx-h)*9.0 + (gx-g)*4.4 + (cx-c)*1.5;
-    float nz = (hz-h)*9.0 + (gz-g)*4.4 + (cz-c)*1.5;
+    float gx = fbm3(q2 + vec3(e*0.21,0.0,0.0));
+    float gz = fbm3(q2 + vec3(0.0,0.0,e*0.21));
+    float nx = (hx-h)*7.0 + (gx-g)*3.6;
+    float nz = (hz-h)*7.0 + (gz-g)*3.6;
     return normalize(vec3(nx*-1.0, 1.0, nz*-1.0));
   }
 
-  // bright focused caustic network on the underside of the surface
+  // thin bright caustic lattice (the same light threads that land on the floor)
   float surCaustic(vec2 p, float t){
-    vec3 q = vec3(p*0.28, t*0.22);
+    vec3 q = vec3(p*0.22, t*0.2);
     float n1 = fbm3(q + fbm3(q*0.7 + t*0.05));
-    float n2 = fbm3(q*1.6 - vec3(t*0.05, 0.0, -t*0.04) + n1*2.0);
+    float n2 = fbm3(q*1.5 - vec3(t*0.04, 0.0, -t*0.05) + n1*2.0);
     float c = 1.0 - abs(n2*2.0-1.0);
-    return pow(clamp(c,0.0,1.0), 5.0);
+    return pow(clamp(c,0.0,1.0), 4.0);
+  }
+
+  // ripple crests: a second network that reads as visible surface relief
+  float crest(vec2 p, float t){
+    vec3 q = vec3(p*0.09, t*0.22);
+    float n = fbm3(q + fbm3(q*1.3 - t*0.06));
+    return pow(0.5 + 0.5*sin(n*18.0 - t*1.5), 3.0);
   }
 
   void main(){
     vec3 V = normalize(cameraPosition - vWorld);
-
     float T = uTime;
     vec3 n = surfNormal(vPlane, T);
 
     // ---- Snell's window ---------------------------------------------------
     float cosT = clamp(dot(-V, n), 0.0, 1.0);
-    float criticalCos = 0.661; // cos(48.6 deg)
-    float window = smoothstep(criticalCos - 0.015, criticalCos + 0.075, cosT);
+    float criticalCos = 0.655; // cos(49 deg)
+    float window = smoothstep(criticalCos - 0.03, criticalCos + 0.09, cosT);
 
-    // Seen through the window: a compressed sky. Near vertical the view
-    // compresses the most, so texture toward the middle.
-    float skyGrad = pow(cosT, 1.4);
-    vec3 skyLow = vec3(0.20, 0.68, 0.70);
-    vec3 skyHigh = vec3(0.86, 1.0, 0.99);
-    vec3 sky = mix(skyLow, skyHigh, skyGrad);
-    // sun hot spot slightly off-axis
-    vec2 sunUv = (n.xz / max(n.y, 0.2)) ;
-    float sun = exp(-dot(sunUv - vec2(0.22, -0.12), sunUv - vec2(0.22, -0.12)) * 2.2);
-    sky += vec3(1.0, 0.98, 0.85) * sun * 1.6 * window;
+    // inside the window: compressed view of sky + sun, bright and warm-cool
+    float skyGrad = pow(cosT, 1.1);
+    vec3 sky = mix(vec3(0.16, 0.62, 0.64), vec3(0.92, 1.0, 1.0), skyGrad);
+    vec2 sunUv = n.xz / max(n.y, 0.25);
+    float sun = exp(-dot(sunUv - vec2(0.3, -0.2), sunUv - vec2(0.3, -0.2)) * 1.6);
+    sky += vec3(1.0, 0.97, 0.86) * sun * 2.4 * window;
 
-    // total internal reflection: the underside mirrors the dim cavern
-    vec3 mirrored = mix(uDeep, uLit*0.30, 0.18 + 0.3*abs(n.x*n.z));
-    // faint reflected glow of the cavern's own lights smeared by the mirror
-    mirrored += uLit * pow(clamp(1.0-abs(n.x*n.z)*3.0,0.0,1.0), 6.0) * 0.06;
+    // outside the window: total internal reflection of the dark cavern
+    vec3 mirrored = mix(uDeep * 0.85, uLit*0.26, 0.15 + 0.3*abs(n.x*n.z));
+    vec3 col = mix(mirrored, sky*1.9, window);
 
-    vec3 col = mix(mirrored, sky*2.1, window);
-
-    // caustics on the underside, strongest inside the window
+    // visible water threads: caustic lattice + crest highlights, always present
     float caus = surCaustic(vPlane, T);
-    col += uLit * caus * (0.35 + window*0.75);
+    col += uLit * caus * (0.42 + window*0.7);
+    float cr = crest(vPlane, T);
+    col += vec3(0.55, 0.95, 0.95) * cr * (0.25 + window*0.35);
 
-    // specular glints riding the ripples
-    vec3 H = normalize(V + vec3(0.3,1.0,0.15));
-    float spec = pow(max(dot(n, H), 0.0), 90.0);
-    col += vec3(0.8,1.0,0.98) * spec * 1.4;
+    // fine chop sparkle
+    vec3 H = normalize(V + vec3(0.25,1.0,0.15));
+    float spec = pow(max(dot(n, H), 0.0), 120.0);
+    col += vec3(0.85,1.0,0.98) * spec * 2.2;
 
-    // darken at grazing angles
-    col *= mix(0.5, 1.0, smoothstep(0.0, 0.6, cosT));
+    // grazing angles go dark (you are looking *along* the underside of the sea)
+    col *= mix(0.32, 1.0, smoothstep(0.0, 0.75, cosT));
 
-    // wet meniscus + rock occlusion band near the rim
+    // wet meniscus at the rim, with a bright lip where water meets rock
     float r = length(vUv - 0.5) * 2.0;
     float rimWet = smoothstep(0.995, 0.9, r);
-    col *= mix(0.14, 1.0, rimWet);
-    col += vec3(0.25,1.0,0.95) * pow(1.0-rimWet, 3.0) * 0.18 * (0.6+0.4*sin(T*0.8 + vPlane.x*0.1));
+    col *= mix(0.1, 1.0, rimWet);
+    col += vec3(0.3,1.0,0.95) * pow(1.0-rimWet, 2.5) * 0.35 * (0.6+0.4*sin(T*0.7 + vPlane.x*0.08));
 
-    // atmospheric absorption with distance
-    float absorb = exp(-vDist * 0.014);
-    col *= mix(0.28, 1.0, absorb);
+    // absorption with distance (the far sheet reads fainter)
+    col *= mix(0.35, 1.0, exp(-vDist * 0.011));
+    // be sure nothing above the sheet renders bright black
+    col = max(col, vec3(0.012, 0.05, 0.055));
 
-    gl_FragColor = vec4(col, 1.0);
+    FRAG_OUT = vec4(col, 1.0);
   }`;
 }
 
@@ -162,7 +160,7 @@ export function createWaterCeiling() {
   });
 
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.y = WORLD.ceilingY + 4;
+  mesh.position.y = WORLD.ceilingY + 1.5;
   mesh.frustumCulled = false;
   mesh.renderOrder = -2;
 
@@ -194,7 +192,7 @@ export function createWaterCeiling() {
     fog: false,
   });
   const skirt = new THREE.Mesh(skirtGeo, skirtMat);
-  skirt.position.y = WORLD.ceilingY + 4 + 20;
+  skirt.position.y = WORLD.ceilingY + 1.5 + 20;
   skirt.frustumCulled = false;
   skirt.renderOrder = -3;
 
