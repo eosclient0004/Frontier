@@ -380,6 +380,15 @@ function setupInput() {
     }
   });
   $('#load-btn').addEventListener('click', startLevel);
+  // Belt and braces: any real gesture unlocks audio, so the cinematic
+  // auto-start path never tries to construct an AudioContext without one.
+  const unlockAudio = () => {
+    try { SOUND.unlock(); } catch (e) { /* audio optional */ }
+    window.removeEventListener('pointerdown', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+  };
+  window.addEventListener('pointerdown', unlockAudio, { once: true });
+  window.addEventListener('keydown', unlockAudio, { once: true });
 }
 
 function showToast(text) {
@@ -393,7 +402,7 @@ function showToast(text) {
 function startLevel() {
   if (state.started) return;
   state.started = true;
-  try { SOUND.init(); SOUND.resume(); } catch (e) { /* audio optional */ }
+  try { SOUND.unlock(); } catch (e) { /* audio optional */ }
   controller.enabled = true;
   $('#load-btn').classList.add('hidden');
   $('#loading').classList.add('gone');

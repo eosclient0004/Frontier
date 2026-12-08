@@ -2,6 +2,9 @@
 // No audio files — everything is synthesised with WebAudio on first gesture.
 
 export const SOUND = (() => {
+  // Set true by unlock() from a real user gesture (click/keydown). Until then
+  // init() is a no-op so we never trip the browser's autoplay policy.
+  let unlocked = false;
   let ctx = null;
   let master = null;
   let started = false;
@@ -42,12 +45,20 @@ export const SOUND = (() => {
 
   function init() {
     if (started) return;
+    // Browsers refuse to start an AudioContext without a user gesture, and each
+    // attempt logs a warning. Never construct one until a gesture has unlocked
+    // audio, otherwise a non-gesture path (e.g. the cinematic auto-start) floods
+    // the console and still produces silence.
+    if (!unlocked) return;
     started = true;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
+      // Some browsers create the context 'suspended' until a gesture; only
+      // construct it once we know we are inside one.
       ctx = new AC();
     } catch (e) {
+      started = false;
       return;
     }
     master = ctx.createGain();
@@ -196,6 +207,12 @@ export const SOUND = (() => {
     o.start(t0); o.stop(t0 + 1.2);
   }
 
+  function unlock() {
+    unlocked = true;
+    if (!started) init();
+    resume();
+  }
+
   function resume() {
     if (ctx && ctx.state === 'suspended') ctx.resume();
   }
@@ -204,5 +221,5 @@ export const SOUND = (() => {
     if (master) master.gain.linearRampToValueAtTime(v, ctx.currentTime + 0.6);
   }
 
-  return { init, whaleCall, crackle, ping, resume, setVolume, get ready() { return !!ctx; } };
+  return { init, unlock, whaleCall, crackle, ping, resume, setVolume, get ready() { return !!ctx; } };
 })();
