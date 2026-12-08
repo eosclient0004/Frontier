@@ -1,0 +1,7 @@
+node_modules/
+dist/
+preview/
+image-search/
+debug-*.mjs
+.DS_Store
+*.log

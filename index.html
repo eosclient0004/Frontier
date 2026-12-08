@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Abyssal — 3D Fish Library</title>
+    <meta name="description" content="An ultra-realistic 3D fish library: five species, procedural anatomy, field-researched behaviour and swim kinematics." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23041a22'/%3E%3Cpath d='M6 16c5-6 13-6 18 0-5 6-13 6-18 0z' fill='%235fe0d0'/%3E%3Ccircle cx='20' cy='15' r='1.6' fill='%23041a22'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="ui" class="ui">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55" />
+            <path d="M6 16c5.2-6.4 13.3-6.4 18.5 0-5.2 6.4-13.3 6.4-18.5 0z" fill="none" stroke="currentColor" stroke-width="1.3" />
+            <circle cx="20" cy="15.1" r="1.5" fill="currentColor" />
+            <path d="M24.5 16c1.5-.9 2.5-2.2 2.5-2.2S26.4 16 27 16s1-2.2 1-2.2" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".7" />
+          </svg>
+          <div class="brand-text">
+            <div class="wordmark">ABYSSAL</div>
+            <div class="subword">3D FISH LIBRARY <span class="dot">·</span> VOL. 01</div>
+          </div>
+        </div>
+
+        <nav class="modes" role="tablist" aria-label="View mode">
+          <button class="mode active" data-mode="aquarium" role="tab">Aquarium</button>
+          <button class="mode" data-mode="studio" role="tab">Specimen</button>
+        </nav>
+
+        <div class="top-actions">
+          <button class="chip" id="btn-anatomy" title="Toggle anatomy labels (N)">
+            <svg viewBox="0 0 20 20"><path d="M3 10h14M10 3v14" stroke="currentColor" stroke-width="1.2"/><circle cx="10" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+            Anatomy
+          </button>
+          <button class="chip" id="btn-wire" title="Toggle wireframe (X)">
+            <svg viewBox="0 0 20 20"><path d="M3 5.5 10 2l7 3.5v9L10 18l-7-3.5z M3 5.5 10 9l7-3.5M10 9v9" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
+            X-ray
+          </button>
+          <button class="chip" id="btn-pause" title="Pause simulation (Space)">
+            <svg viewBox="0 0 20 20"><path d="M7.5 4v12M12.5 4v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Pause
+          </button>
+        </div>
+      </header>
+
+      <aside class="rail" aria-label="Species">
+        <div class="rail-head">
+          <span>Species</span>
+          <span class="rail-count">05</span>
+        </div>
+        <div id="rail-list"></div>
+        <div class="rail-foot">
+          <div class="swatch-key"><i></i> procedural · reference-matched</div>
+        </div>
+      </aside>
+
+      <section class="dossier" id="dossier" aria-live="polite"></section>
+
+      <div class="hint" id="hint">
+        <span class="hint-dot"></span>
+        Drag to orbit · Scroll to zoom · Click a fish for its signature behaviour
+      </div>
+
+      <div class="hud">
+        <div class="hud-item"><span class="hud-label">FPS</span><span id="fps">60</span></div>
+        <div class="hud-item"><span class="hud-label">SPECIMENS</span><span>5 / 5</span></div>
+        <div class="hud-item"><span class="hud-label">MODE</span><span id="hud-mode">aquarium</span></div>
+      </div>
+
+      <div id="annotations" class="annotations" aria-hidden="true"></div>
+    </div>
+
+    <div id="loader" class="loader">
+      <div class="loader-inner">
+        <div class="loader-mark">ABYSSAL</div>
+        <div class="loader-sub">Building procedural specimens</div>
+        <div class="loader-bar"><span id="loader-fill"></span></div>
+        <div class="loader-task" id="loader-task">compiling shaders…</div>
+        <ul class="loader-list" id="loader-list"></ul>
+      </div>
+    </div>
+
+    <div id="fatal" class="fatal" role="alert">
+      <div class="fatal-card">
+        <h2>Something stopped the scene</h2>
+        <p>ABYSSAL needs a WebGL 2 capable browser. The error that was raised is below.</p>
+        <pre id="fatal-detail"></pre>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

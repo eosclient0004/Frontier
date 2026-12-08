@@ -1,0 +1,33 @@
+{
+  "name": "frontier",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node scripts/smoke.mjs && node scripts/shader-check.mjs",
+    "check:shaders": "node scripts/shader-check.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eosclient0004/Frontier.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/eosclient0004/Frontier/issues"
+  },
+  "homepage": "https://github.com/eosclient0004/Frontier#readme",
+  "dependencies": {
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "@shaderfrog/glsl-parser": "^7.0.1",
+    "sharp": "^0.35.6",
+    "vite": "^5.4.10"
+  },
+  "type": "module"
+}
