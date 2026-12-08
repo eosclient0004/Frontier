@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#04121c" />
+    <title>FRONTIER — Level 04 · The Hollow Deep</title>
+    <meta
+      name="description"
+      content="An air-filled cavern beneath the sea: bioluminescent flora, boids, sharks, whales, an electric eel, god rays, caustics and a breathing water ceiling overhead."
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene"></canvas>
+
+      <!-- cinematic grade: vignette + subtle grain -->
+      <div id="vignette" class="fx"></div>
+      <div id="grain" class="fx"></div>
+
+      <div id="hud" class="hidden">
+        <div class="hud-tl">
+          <div class="brand">FRONTIER <span>/ LEVEL 04</span></div>
+          <div class="title">THE HOLLOW DEEP</div>
+          <div class="sub">air cavern beneath the sea · 1,240 m</div>
+        </div>
+
+        <div class="hud-tr">
+          <div class="row"><span class="k">SPECIMENS</span><span id="stat-species" class="v">—</span></div>
+          <div class="row"><span class="k">DEPTH</span><span id="stat-depth" class="v">—</span></div>
+          <div class="row"><span class="k">O₂ TETHER</span><span id="stat-o2" class="v">—</span></div>
+          <div class="row"><span class="k">TEMP</span><span class="v">14.2 °C</span></div>
+        </div>
+
+        <div id="reticle"><i></i><i></i><b></b></div>
+        <div id="prompt" class="hidden"></div>
+
+        <div class="hud-bl">
+          <div class="keys">
+            <span><kbd>WASD</kbd> drift</span>
+            <span><kbd>SPACE</kbd>/<kbd>SHIFT</kbd> rise / sink</span>
+            <span><kbd>E</kbd> scan</span>
+            <span><kbd>F</kbd> free-cam</span>
+            <span><kbd>H</kbd> hud</span>
+            <span><kbd>C</kbd> cinema</span>
+          </div>
+        </div>
+
+        <div class="hud-br">
+          <div id="now-playing"></div>
+          <div id="fps"></div>
+        </div>
+
+        <div id="discoveries">
+          <div class="h">FIELD NOTES</div>
+          <ul id="discovery-list">
+            <li data-id="boids">Veil of glassfish — a single boid mind</li>
+            <li data-id="whale">Humpback passing the column</li>
+            <li data-id="shark">Hammerhead patrol</li>
+            <li data-id="eel">Electric eel charging</li>
+            <li data-id="turtle">Green sea turtle, grazing</li>
+            <li data-id="crab">Crab on the spoil heap</li>
+            <li data-id="engine">The Ship Grave — engine block</li>
+            <li data-id="vent">Hydrothermal vent field</li>
+            <li data-id="bells">Forest of pristine bells</li>
+            <li data-id="altar">The Dry Altar above</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="loading">
+        <div class="load-inner">
+          <div class="load-brand">FRONTIER</div>
+          <div class="load-title">THE HOLLOW DEEP</div>
+          <div class="bar"><i id="load-bar"></i></div>
+          <div id="load-msg">sounding the seam…</div>
+          <button id="load-btn" class="hidden">DESCEND</button>
+          <div class="tip">headphones recommended · no water below, only air</div>
+        </div>
+      </div>
+
+      <div id="card" class="hidden">
+        <div class="card-inner">
+          <div class="tag">SPECIMEN FILED</div>
+          <h2 id="card-title">—</h2>
+          <p id="card-body">—</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
