@@ -1,0 +1,352 @@
+# Frontier Studio Kit material library — CarrierRaceCircuit
+
+newmtl CarGlassDark
+Kd 0.0300 0.0400 0.0520
+Ka 0.0015 0.0020 0.0026
+Ks 0.5500 0.5500 0.5500
+Ns 416.16
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl CarbonFibre
+Kd 0.0620 0.0640 0.0700
+Ka 0.0031 0.0032 0.0035
+Ks 0.6250 0.6250 0.6250
+Ns 404.01
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl CatTrackSteel
+Kd 0.2050 0.2080 0.2150
+Ka 0.0103 0.0104 0.0108
+Ks 0.9250 0.9250 0.9250
+Ns 243.36
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl ContainerBlue
+Kd 0.0550 0.2320 0.4180
+Ka 0.0028 0.0116 0.0209
+Ks 0.6250 0.6250 0.6250
+Ns 144.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl ContainerOxide
+Kd 0.4320 0.1480 0.0980
+Ka 0.0216 0.0074 0.0049
+Ks 0.6250 0.6250 0.6250
+Ns 104.04
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl CradleTimber
+Kd 0.3000 0.2640 0.2120
+Ka 0.0150 0.0132 0.0106
+Ks 0.5000 0.5000 0.5000
+Ns 12.96
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl CraneYellow
+Kd 0.9360 0.6880 0.0620
+Ka 0.0468 0.0344 0.0031
+Ks 0.5250 0.5250 0.5250
+Ns 207.36
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl DeckNonSkid
+Kd 0.1050 0.1080 0.1130
+Ka 0.0053 0.0054 0.0057
+Ks 0.5250 0.5250 0.5250
+Ns 5.76
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl DeckPaintRed
+Kd 0.6200 0.0750 0.0580
+Ka 0.0310 0.0037 0.0029
+Ks 0.5000 0.5000 0.5000
+Ns 182.25
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl DeckPaintWhite
+Kd 0.8800 0.8800 0.8550
+Ka 0.0440 0.0440 0.0428
+Ks 0.5000 0.5000 0.5000
+Ns 182.25
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl DeckPaintYellow
+Kd 0.8500 0.6200 0.0750
+Ka 0.0425 0.0310 0.0037
+Ks 0.5000 0.5000 0.5000
+Ns 182.25
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl ExhaustMetal
+Kd 0.2620 0.2020 0.1580
+Ka 0.0131 0.0101 0.0079
+Ks 0.9500 0.9500 0.9500
+Ns 129.96
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl GalvanisedSteel
+Kd 0.6000 0.6160 0.6400
+Ka 0.0300 0.0308 0.0320
+Ks 1.0000 1.0000 1.0000
+Ns 190.44
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl HeliGrey
+Kd 0.2050 0.2400 0.2600
+Ka 0.0103 0.0120 0.0130
+Ks 0.6250 0.6250 0.6250
+Ns 158.76
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl HullGrey
+Kd 0.3200 0.3500 0.3800
+Ka 0.0160 0.0175 0.0190
+Ks 0.5750 0.5750 0.5750
+Ns 129.96
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl IslandGrey
+Kd 0.3850 0.4150 0.4400
+Ka 0.0193 0.0208 0.0220
+Ks 0.5750 0.5750 0.5750
+Ns 144.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl JbdSteel
+Kd 0.3000 0.3100 0.3300
+Ka 0.0150 0.0155 0.0165
+Ks 0.8500 0.8500 0.8500
+Ns 182.25
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl JetDarkGrey
+Kd 0.1650 0.1750 0.1850
+Ka 0.0083 0.0087 0.0092
+Ks 0.7000 0.7000 0.7000
+Ns 182.25
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl JetGrey
+Kd 0.3950 0.4300 0.4600
+Ka 0.0198 0.0215 0.0230
+Ks 0.6500 0.6500 0.6500
+Ns 207.36
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl KerbRed
+Kd 0.6600 0.0900 0.0700
+Ka 0.0330 0.0045 0.0035
+Ks 0.5000 0.5000 0.5000
+Ns 225.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl LampEmissive
+Kd 0.9800 0.9620 0.9200
+Ka 0.0490 0.0481 0.0460
+Ks 0.5000 0.5000 0.5000
+Ns 466.56
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl MachinedAlloy
+Kd 0.4700 0.4820 0.5120
+Ka 0.0235 0.0241 0.0256
+Ks 1.0000 1.0000 1.0000
+Ns 345.96
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl MattPlastic
+Kd 0.0440 0.0450 0.0500
+Ka 0.0022 0.0022 0.0025
+Ks 0.5000 0.5000 0.5000
+Ns 252.81
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl OliveDrab
+Kd 0.2260 0.2160 0.1460
+Ka 0.0113 0.0108 0.0073
+Ks 0.5000 0.5000 0.5000
+Ns 81.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl RaceCarBlue
+Kd 0.0380 0.0980 0.3750
+Ka 0.0019 0.0049 0.0188
+Ks 0.6000 0.6000 0.6000
+Ns 441.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl RaceCarRed
+Kd 0.5800 0.0300 0.0320
+Ka 0.0290 0.0015 0.0016
+Ks 0.6000 0.6000 0.6000
+Ns 441.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl RaceLiveryWhite
+Kd 0.9000 0.9000 0.8800
+Ka 0.0450 0.0450 0.0440
+Ks 0.5250 0.5250 0.5250
+Ns 345.96
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl RadomeGrey
+Kd 0.5200 0.5400 0.5550
+Ka 0.0260 0.0270 0.0278
+Ks 0.5000 0.5000 0.5000
+Ns 302.76
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl ReflectiveTape
+Kd 0.9050 0.9120 0.9180
+Ka 0.0453 0.0456 0.0459
+Ks 0.5000 0.5000 0.5000
+Ns 207.36
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl RobotOrange
+Kd 0.8800 0.3220 0.0550
+Ka 0.0440 0.0161 0.0028
+Ks 0.5250 0.5250 0.5250
+Ns 262.44
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl ScreenPanel
+Kd 0.0580 0.0700 0.0900
+Ka 0.0029 0.0035 0.0045
+Ks 0.5000 0.5000 0.5000
+Ns 745.29
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl ShipBronze
+Kd 0.3920 0.2680 0.1240
+Ka 0.0196 0.0134 0.0062
+Ks 0.7500 0.7500 0.7500
+Ns 225.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl SignalRedLight
+Kd 1.0000 0.0350 0.0250
+Ka 0.0500 0.0018 0.0013
+Ks 0.5000 0.5000 0.5000
+Ns 506.25
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl TrackAsphalt
+Kd 0.0580 0.0580 0.0620
+Ka 0.0029 0.0029 0.0031
+Ks 0.5000 0.5000 0.5000
+Ns 2.25
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl TrafficOrange
+Kd 0.9450 0.2680 0.0470
+Ka 0.0473 0.0134 0.0024
+Ks 0.5000 0.5000 0.5000
+Ns 441.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl TyrePaintWhite
+Kd 0.8200 0.8200 0.8000
+Ka 0.0410 0.0410 0.0400
+Ks 0.5000 0.5000 0.5000
+Ns 81.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl TyreRubber
+Kd 0.0500 0.0500 0.0540
+Ka 0.0025 0.0025 0.0027
+Ks 0.5000 0.5000 0.5000
+Ns 9.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl WarningAmber
+Kd 0.9520 0.6160 0.1180
+Ka 0.0476 0.0308 0.0059
+Ks 0.5000 0.5000 0.5000
+Ns 466.56
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl WireRope
+Kd 0.2520 0.2580 0.2720
+Ka 0.0126 0.0129 0.0136
+Ks 0.9250 0.9250 0.9250
+Ns 158.76
+Ni 1.45
+d 1.000
+illum 2

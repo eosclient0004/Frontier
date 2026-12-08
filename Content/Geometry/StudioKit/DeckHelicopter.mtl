@@ -1,0 +1,82 @@
+# Frontier Studio Kit material library — DeckHelicopter
+
+newmtl CarGlassDark
+Kd 0.0300 0.0400 0.0520
+Ka 0.0015 0.0020 0.0026
+Ks 0.5500 0.5500 0.5500
+Ns 416.16
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl CraneYellow
+Kd 0.9360 0.6880 0.0620
+Ka 0.0468 0.0344 0.0031
+Ks 0.5250 0.5250 0.5250
+Ns 207.36
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl ExhaustMetal
+Kd 0.2620 0.2020 0.1580
+Ka 0.0131 0.0101 0.0079
+Ks 0.9500 0.9500 0.9500
+Ns 129.96
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl HeliGrey
+Kd 0.2050 0.2400 0.2600
+Ka 0.0103 0.0120 0.0130
+Ks 0.6250 0.6250 0.6250
+Ns 158.76
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl JetDarkGrey
+Kd 0.1650 0.1750 0.1850
+Ka 0.0083 0.0087 0.0092
+Ks 0.7000 0.7000 0.7000
+Ns 182.25
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl MachinedAlloy
+Kd 0.4700 0.4820 0.5120
+Ka 0.0235 0.0241 0.0256
+Ks 1.0000 1.0000 1.0000
+Ns 345.96
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl ScreenPanel
+Kd 0.0580 0.0700 0.0900
+Ka 0.0029 0.0035 0.0045
+Ks 0.5000 0.5000 0.5000
+Ns 745.29
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl TyreRubber
+Kd 0.0500 0.0500 0.0540
+Ka 0.0025 0.0025 0.0027
+Ks 0.5000 0.5000 0.5000
+Ns 9.00
+Ni 1.45
+d 1.000
+illum 2
+
+newmtl WireRope
+Kd 0.2520 0.2580 0.2720
+Ka 0.0126 0.0129 0.0136
+Ks 0.9250 0.9250 0.9250
+Ns 158.76
+Ni 1.45
+d 1.000
+illum 2

@@ -1,0 +1,2325 @@
+{
+  "Kit": "Frontier Carrier Race Track (StudioKit package)",
+  "Units": "metres",
+  "UpAxis": "Z",
+  "Generator": "Automation/StudioKit/BuildCarrierRaceTrack.py",
+  "Finishes": {
+    "CameraShell": {
+      "Matcap": "GunmetalAnodized",
+      "BaseColour": [
+        0.15,
+        0.155,
+        0.166
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.46
+    },
+    "AnodizedBlack": {
+      "Matcap": "GunmetalAnodized",
+      "BaseColour": [
+        0.082,
+        0.085,
+        0.092
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.38
+    },
+    "SatinAluminium": {
+      "Matcap": "SatinAluminium",
+      "BaseColour": [
+        0.79,
+        0.805,
+        0.84
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.34
+    },
+    "BrushedSteel": {
+      "Matcap": "BrushedSteel",
+      "BaseColour": [
+        0.66,
+        0.672,
+        0.7
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.26
+    },
+    "PolishedChrome": {
+      "Matcap": "ClassAChrome",
+      "BaseColour": [
+        0.952,
+        0.958,
+        0.972
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.055
+    },
+    "TurnedBrass": {
+      "Matcap": "TurnedBrass",
+      "BaseColour": [
+        0.862,
+        0.682,
+        0.336
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.3
+    },
+    "CarbonFibre": {
+      "Matcap": "CarbonFibre",
+      "BaseColour": [
+        0.062,
+        0.064,
+        0.07
+      ],
+      "Metallic": 0.25,
+      "Roughness": 0.33
+    },
+    "MattPlastic": {
+      "Matcap": "GlossBlackPlastic",
+      "BaseColour": [
+        0.044,
+        0.045,
+        0.05
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.47
+    },
+    "GripRubber": {
+      "Matcap": "VulcanRubber",
+      "BaseColour": [
+        0.052,
+        0.052,
+        0.056
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.86
+    },
+    "LensGlass": {
+      "Matcap": "ClassAChrome",
+      "BaseColour": [
+        0.021,
+        0.038,
+        0.062
+      ],
+      "Metallic": 0.2,
+      "Roughness": 0.045
+    },
+    "FresnelGlass": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.88,
+        0.905,
+        0.93
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.12,
+      "Opacity": 0.42,
+      "DoubleSided": true,
+      "Emissive": [
+        0.24,
+        0.222,
+        0.188
+      ]
+    },
+    "LampEmissive": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.98,
+        0.962,
+        0.92
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.28,
+      "Emissive": [
+        1.0,
+        0.934,
+        0.796
+      ]
+    },
+    "DiffusionCloth": {
+      "Matcap": "RipstopNylon",
+      "BaseColour": [
+        0.918,
+        0.926,
+        0.94
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.92,
+      "DoubleSided": true,
+      "Emissive": [
+        0.12,
+        0.114,
+        0.1
+      ]
+    },
+    "SilverFabric": {
+      "Matcap": "WovenFabric",
+      "BaseColour": [
+        0.735,
+        0.748,
+        0.775
+      ],
+      "Metallic": 0.62,
+      "Roughness": 0.44,
+      "DoubleSided": true
+    },
+    "BlackFabric": {
+      "Matcap": "VelvetSuede",
+      "BaseColour": [
+        0.034,
+        0.034,
+        0.038
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.95,
+      "DoubleSided": true
+    },
+    "Plywood": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.576,
+        0.42,
+        0.238
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.72
+    },
+    "SignalRed": {
+      "Matcap": "RedPlastic",
+      "BaseColour": [
+        0.62,
+        0.062,
+        0.048
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.34
+    },
+    "AnodizedBlue": {
+      "Matcap": "SteelBlue",
+      "BaseColour": [
+        0.086,
+        0.228,
+        0.42
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.3
+    },
+    "MachinedAlloy": {
+      "Matcap": "CncAluminium",
+      "BaseColour": [
+        0.47,
+        0.482,
+        0.512
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.38
+    },
+    "ScreenPanel": {
+      "Matcap": "GlossBlackPlastic",
+      "BaseColour": [
+        0.058,
+        0.07,
+        0.09
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.09,
+      "Emissive": [
+        0.085,
+        0.12,
+        0.165
+      ]
+    },
+    "TrussAluminium": {
+      "Matcap": "CncAluminium",
+      "BaseColour": [
+        0.7,
+        0.712,
+        0.735
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.4
+    },
+    "CableJacket": {
+      "Matcap": "VulcanRubber",
+      "BaseColour": [
+        0.038,
+        0.038,
+        0.042
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.78
+    },
+    "LampCeramic": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.902,
+        0.886,
+        0.848
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.52
+    },
+    "PowderCoatBlack": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.055,
+        0.056,
+        0.06
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.68
+    },
+    "PowderCoatWhite": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.902,
+        0.906,
+        0.912
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.64
+    },
+    "PowderCoatGrey": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.368,
+        0.376,
+        0.39
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.66
+    },
+    "CobaltBlue": {
+      "Matcap": "BluePaint",
+      "BaseColour": [
+        0.098,
+        0.158,
+        0.572
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.58
+    },
+    "CobaltWebbing": {
+      "Matcap": "WovenFabric",
+      "BaseColour": [
+        0.118,
+        0.192,
+        0.65
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.86
+    },
+    "GalvanisedSteel": {
+      "Matcap": "BrushedSteel",
+      "BaseColour": [
+        0.6,
+        0.616,
+        0.64
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.54
+    },
+    "MillScaleSteel": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.188,
+        0.198,
+        0.216
+      ],
+      "Metallic": 0.88,
+      "Roughness": 0.56
+    },
+    "ArchitecturalBronze": {
+      "Matcap": "TurnedBrass",
+      "BaseColour": [
+        0.295,
+        0.214,
+        0.148
+      ],
+      "Metallic": 0.86,
+      "Roughness": 0.38
+    },
+    "FanWalnut": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.43,
+        0.252,
+        0.116
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.48
+    },
+    "WalnutTimber": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.32,
+        0.195,
+        0.114
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.64
+    },
+    "CreamEnamel": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.948,
+        0.868,
+        0.752
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.3,
+      "Emissive": [
+        0.34,
+        0.26,
+        0.17
+      ]
+    },
+    "OpalDiffuser": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.958,
+        0.952,
+        0.936
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.38,
+      "Emissive": [
+        0.96,
+        0.904,
+        0.79
+      ]
+    },
+    "AmberDiffuser": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.99,
+        0.78,
+        0.42
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.24,
+      "Emissive": [
+        1.0,
+        0.58,
+        0.12
+      ]
+    },
+    "CoolDaylightDiffuser": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.955,
+        0.975,
+        1.0
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.22,
+      "Emissive": [
+        0.86,
+        0.93,
+        1.0
+      ]
+    },
+    "CobPhosphor": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        1.0,
+        0.82,
+        0.24
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.24,
+      "Emissive": [
+        1.0,
+        0.78,
+        0.18
+      ]
+    },
+    "PrismaticWing": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.92,
+        0.958,
+        1.0
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.16,
+      "Opacity": 0.84,
+      "DoubleSided": true,
+      "Emissive": [
+        0.74,
+        0.84,
+        0.98
+      ]
+    },
+    "SignalRedLight": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        1.0,
+        0.035,
+        0.025
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.25,
+      "Emissive": [
+        1.0,
+        0.01,
+        0.01
+      ]
+    },
+    "TrafficOrange": {
+      "Matcap": "RedPlastic",
+      "BaseColour": [
+        0.945,
+        0.268,
+        0.047
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.3
+    },
+    "FluoroLime": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.545,
+        0.88,
+        0.09
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.4
+    },
+    "ConeRubber": {
+      "Matcap": "VulcanRubber",
+      "BaseColour": [
+        0.048,
+        0.048,
+        0.052
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.92
+    },
+    "ReflectiveTape": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.905,
+        0.912,
+        0.918
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.52
+    },
+    "SignFace": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.918,
+        0.922,
+        0.93
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.4
+    },
+    "ContainerIvory": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.8,
+        0.79,
+        0.74
+      ],
+      "Metallic": 0.22,
+      "Roughness": 0.58
+    },
+    "ContainerSlate": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.17,
+        0.19,
+        0.2
+      ],
+      "Metallic": 0.35,
+      "Roughness": 0.58
+    },
+    "ContainerGlazing": {
+      "Matcap": "GlossBlackPlastic",
+      "BaseColour": [
+        0.09,
+        0.17,
+        0.2
+      ],
+      "Metallic": 0.15,
+      "Roughness": 0.15
+    },
+    "ContainerBlue": {
+      "Matcap": "BluePaint",
+      "BaseColour": [
+        0.055,
+        0.232,
+        0.418
+      ],
+      "Metallic": 0.25,
+      "Roughness": 0.6
+    },
+    "ContainerOxide": {
+      "Matcap": "RedPlastic",
+      "BaseColour": [
+        0.432,
+        0.148,
+        0.098
+      ],
+      "Metallic": 0.25,
+      "Roughness": 0.66
+    },
+    "ContainerGreen": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.118,
+        0.268,
+        0.182
+      ],
+      "Metallic": 0.25,
+      "Roughness": 0.64
+    },
+    "ReeferSkin": {
+      "Matcap": "SatinAluminium",
+      "BaseColour": [
+        0.8,
+        0.812,
+        0.828
+      ],
+      "Metallic": 0.55,
+      "Roughness": 0.42
+    },
+    "WeatheredSteel": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.228,
+        0.216,
+        0.202
+      ],
+      "Metallic": 0.9,
+      "Roughness": 0.74
+    },
+    "RobotWhite": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.872,
+        0.878,
+        0.886
+      ],
+      "Metallic": 0.1,
+      "Roughness": 0.42
+    },
+    "RobotYellow": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.902,
+        0.648,
+        0.07
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.46
+    },
+    "RobotOrange": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.88,
+        0.322,
+        0.055
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.46
+    },
+    "RobotGraphite": {
+      "Matcap": "GunmetalAnodized",
+      "BaseColour": [
+        0.112,
+        0.116,
+        0.124
+      ],
+      "Metallic": 0.8,
+      "Roughness": 0.44
+    },
+    "JointSeal": {
+      "Matcap": "VulcanRubber",
+      "BaseColour": [
+        0.072,
+        0.074,
+        0.08
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.88
+    },
+    "DressPack": {
+      "Matcap": "Rubber",
+      "BaseColour": [
+        0.102,
+        0.104,
+        0.112
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.8
+    },
+    "CopperElectrode": {
+      "Matcap": "Copper",
+      "BaseColour": [
+        0.722,
+        0.398,
+        0.212
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.28
+    },
+    "WashBristle": {
+      "Matcap": "RipstopNylon",
+      "BaseColour": [
+        0.238,
+        0.482,
+        0.742
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.94,
+      "DoubleSided": true
+    },
+    "HazardStripe": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.082,
+        0.084,
+        0.09
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.58
+    },
+    "SensorGlass": {
+      "Matcap": "ClassAChrome",
+      "BaseColour": [
+        0.028,
+        0.046,
+        0.072
+      ],
+      "Metallic": 0.3,
+      "Roughness": 0.06
+    },
+    "CraneYellow": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.936,
+        0.688,
+        0.062
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.52
+    },
+    "CraneOrange": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.856,
+        0.386,
+        0.074
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.52
+    },
+    "WireRope": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.252,
+        0.258,
+        0.272
+      ],
+      "Metallic": 0.85,
+      "Roughness": 0.58
+    },
+    "ForgedSteel": {
+      "Matcap": "BrushedSteel",
+      "BaseColour": [
+        0.486,
+        0.494,
+        0.508
+      ],
+      "Metallic": 0.95,
+      "Roughness": 0.38
+    },
+    "WarningAmber": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.952,
+        0.616,
+        0.118
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.28,
+      "Emissive": [
+        0.88,
+        0.46,
+        0.055
+      ]
+    },
+    "StatusLamp": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.18,
+        0.88,
+        0.42
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.3,
+      "Emissive": [
+        0.12,
+        0.76,
+        0.32
+      ]
+    },
+    "PortalCyan": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.32,
+        0.83,
+        0.93
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.3,
+      "Emissive": [
+        0.14,
+        0.72,
+        0.84
+      ]
+    },
+    "SeaBlueGloss": {
+      "Matcap": "BluePaint",
+      "BaseColour": [
+        0.052,
+        0.094,
+        0.166
+      ],
+      "Metallic": 0.1,
+      "Roughness": 0.34
+    },
+    "IntermediateBlue": {
+      "Matcap": "BluePaint",
+      "BaseColour": [
+        0.258,
+        0.356,
+        0.472
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.52
+    },
+    "InsigniaWhite": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.858,
+        0.868,
+        0.872
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.52
+    },
+    "OliveDrab": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.226,
+        0.216,
+        0.146
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.7
+    },
+    "DesertSand": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.604,
+        0.532,
+        0.382
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.76
+    },
+    "DesertShadow": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.432,
+        0.376,
+        0.268
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.78
+    },
+    "TrackSteel": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.085,
+        0.082,
+        0.079
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.88
+    },
+    "ShipOak": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.396,
+        0.286,
+        0.172
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.8
+    },
+    "DeckPlank": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.508,
+        0.408,
+        0.272
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.82
+    },
+    "ShipPitch": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.092,
+        0.084,
+        0.078
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.86
+    },
+    "ShipCanvas": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.684,
+        0.642,
+        0.548
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.88
+    },
+    "TarredRope": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.196,
+        0.164,
+        0.126
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.9
+    },
+    "ShipBronze": {
+      "Matcap": "TurnedBrass",
+      "BaseColour": [
+        0.392,
+        0.268,
+        0.124
+      ],
+      "Metallic": 0.5,
+      "Roughness": 0.5
+    },
+    "CradleTimber": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.3,
+        0.264,
+        0.212
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.88
+    },
+    "Terracotta": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.552,
+        0.3,
+        0.196
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.74
+    },
+    "NeutralGrey": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.418,
+        0.424,
+        0.432
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.66
+    },
+    "RafDarkGreen": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.142,
+        0.186,
+        0.13
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.68
+    },
+    "RafOceanGrey": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.326,
+        0.35,
+        0.366
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.64
+    },
+    "SkyUnderside": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.652,
+        0.698,
+        0.616
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.62
+    },
+    "NaturalMetal": {
+      "Matcap": "SatinAluminium",
+      "BaseColour": [
+        0.742,
+        0.756,
+        0.782
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.3
+    },
+    "RoundelRed": {
+      "Matcap": "RedPlastic",
+      "BaseColour": [
+        0.518,
+        0.072,
+        0.074
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.46
+    },
+    "RoundelBlue": {
+      "Matcap": "BluePaint",
+      "BaseColour": [
+        0.078,
+        0.138,
+        0.358
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.46
+    },
+    "InsigniaYellow": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.82,
+        0.618,
+        0.088
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.46
+    },
+    "PropBlade": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.046,
+        0.048,
+        0.052
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.62
+    },
+    "PropTip": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.862,
+        0.662,
+        0.06
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.5
+    },
+    "CanopyGlass": {
+      "Matcap": "ClassAChrome",
+      "BaseColour": [
+        0.715,
+        0.775,
+        0.8
+      ],
+      "Metallic": 0.1,
+      "Roughness": 0.06,
+      "Opacity": 0.34,
+      "DoubleSided": true
+    },
+    "TyreRubber": {
+      "Matcap": "VulcanRubber",
+      "BaseColour": [
+        0.05,
+        0.05,
+        0.054
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.9
+    },
+    "ExhaustMetal": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.262,
+        0.202,
+        0.158
+      ],
+      "Metallic": 0.9,
+      "Roughness": 0.62
+    },
+    "EngineAlloy": {
+      "Matcap": "CncAluminium",
+      "BaseColour": [
+        0.438,
+        0.45,
+        0.472
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.44
+    },
+    "CockpitGreen": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.258,
+        0.33,
+        0.198
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.72
+    },
+    "GunBlue": {
+      "Matcap": "GunmetalAnodized",
+      "BaseColour": [
+        0.088,
+        0.094,
+        0.104
+      ],
+      "Metallic": 1.0,
+      "Roughness": 0.3
+    },
+    "HullGrey": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.32,
+        0.35,
+        0.38
+      ],
+      "Metallic": 0.15,
+      "Roughness": 0.62
+    },
+    "IslandGrey": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.385,
+        0.415,
+        0.44
+      ],
+      "Metallic": 0.15,
+      "Roughness": 0.6
+    },
+    "DeckNonSkid": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.105,
+        0.108,
+        0.113
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.92
+    },
+    "DeckPaintWhite": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.88,
+        0.88,
+        0.855
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.55
+    },
+    "DeckPaintYellow": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.85,
+        0.62,
+        0.075
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.55
+    },
+    "DeckPaintRed": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.62,
+        0.075,
+        0.058
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.55
+    },
+    "TrackAsphalt": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.058,
+        0.058,
+        0.062
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.95
+    },
+    "KerbRed": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.66,
+        0.09,
+        0.07
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.5
+    },
+    "TyrePaintWhite": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.82,
+        0.82,
+        0.8
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.7
+    },
+    "CatTrackSteel": {
+      "Matcap": "BrushedSteel",
+      "BaseColour": [
+        0.205,
+        0.208,
+        0.215
+      ],
+      "Metallic": 0.85,
+      "Roughness": 0.48
+    },
+    "JbdSteel": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.3,
+        0.31,
+        0.33
+      ],
+      "Metallic": 0.7,
+      "Roughness": 0.55
+    },
+    "RadomeGrey": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.52,
+        0.54,
+        0.555
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.42
+    },
+    "RaceCarRed": {
+      "Matcap": "BluePaint",
+      "BaseColour": [
+        0.58,
+        0.03,
+        0.032
+      ],
+      "Metallic": 0.2,
+      "Roughness": 0.3
+    },
+    "RaceCarBlue": {
+      "Matcap": "BluePaint",
+      "BaseColour": [
+        0.038,
+        0.098,
+        0.375
+      ],
+      "Metallic": 0.2,
+      "Roughness": 0.3
+    },
+    "RaceLiveryWhite": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.9,
+        0.9,
+        0.88
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.38
+    },
+    "JetGrey": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.395,
+        0.43,
+        0.46
+      ],
+      "Metallic": 0.3,
+      "Roughness": 0.52
+    },
+    "JetDarkGrey": {
+      "Matcap": "GunmetalAnodized",
+      "BaseColour": [
+        0.165,
+        0.175,
+        0.185
+      ],
+      "Metallic": 0.4,
+      "Roughness": 0.55
+    },
+    "HeliGrey": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.205,
+        0.24,
+        0.26
+      ],
+      "Metallic": 0.25,
+      "Roughness": 0.58
+    },
+    "CarGlassDark": {
+      "Matcap": "GlossBlackPlastic",
+      "BaseColour": [
+        0.03,
+        0.04,
+        0.052
+      ],
+      "Metallic": 0.1,
+      "Roughness": 0.32
+    }
+  },
+  "Parts": [
+    {
+      "Name": "AircraftCarrier",
+      "Title": "Aircraft Carrier",
+      "Department": "Carrier Racing",
+      "Description": "Original-concept supercarrier \u00b7 332.5 m flight deck, 76.8 m deck width, 40.8 m waterline beam \u00b7 angled deck to port with four arresting wires, four catapults with hinged jet blast deflectors, four deck-edge elevators, island with mast, yardarms and air-search faces, four screws and twin rudders",
+      "Summary": "A supercarrier at rest in flight-operations trim, angled deck aft to port, island on the starboard side, catapult tracks and arresting wires painted on a dark non-skid deck.",
+      "Notes": [
+        "The deflectors are the only moving parts on the ship. Everything else \u2014 island, elevators, arresting gear \u2014 is fixed structure, so the launch clip is the one honest motion to declare."
+      ],
+      "Document": "Content/SolidArc/StudioKit/AircraftCarrier.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/AircraftCarrier.glb",
+      "Wavefront": "Content/Geometry/StudioKit/AircraftCarrier.obj",
+      "Bodies": 272,
+      "Steps": 570,
+      "Modifiers": 4,
+      "Parameters": [
+        {
+          "Name": "JbdPanelWidth",
+          "Value": 7.5,
+          "Low": 5.0,
+          "High": 9.0,
+          "Description": "width of each jet blast deflector panel"
+        },
+        {
+          "Name": "MastYardLength",
+          "Value": 17.0,
+          "Low": 10.0,
+          "High": 24.0,
+          "Description": "span of the upper mast yardarm"
+        }
+      ],
+      "Triangles": 22190,
+      "Vertices": 22221,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Cat1Jbd",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            208.2,
+            -6.5,
+            30.7
+          ],
+          "Axis": [
+            -0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -75.0,
+            5.0
+          ],
+          "Note": "the jet blast deflector, hinged at its aft edge"
+        },
+        {
+          "Name": "Cat2Jbd",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            208.2,
+            6.5,
+            30.7
+          ],
+          "Axis": [
+            -0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -75.0,
+            5.0
+          ],
+          "Note": "the jet blast deflector, hinged at its aft edge"
+        },
+        {
+          "Name": "Cat3Jbd",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            102.1968,
+            30.9648,
+            30.7
+          ],
+          "Axis": [
+            0.176068,
+            0.984378,
+            0.0
+          ],
+          "Limits": [
+            -75.0,
+            5.0
+          ],
+          "Note": "the jet blast deflector, hinged at its aft edge"
+        },
+        {
+          "Name": "Cat4Jbd",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            102.1968,
+            19.4648,
+            30.7
+          ],
+          "Axis": [
+            0.176068,
+            0.984378,
+            0.0
+          ],
+          "Limits": [
+            -75.0,
+            5.0
+          ],
+          "Note": "the jet blast deflector, hinged at its aft edge"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Catapult Launch",
+          "Duration": 6.0,
+          "Loop": false,
+          "Note": "all four jet blast deflectors raised for launching",
+          "Tracks": {
+            "Cat1Jbd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                0.0
+              ],
+              [
+                4.0,
+                -52.0
+              ],
+              [
+                6.0,
+                -52.0
+              ]
+            ],
+            "Cat2Jbd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                0.0
+              ],
+              [
+                4.0,
+                -52.0
+              ],
+              [
+                6.0,
+                -52.0
+              ]
+            ],
+            "Cat3Jbd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                0.0
+              ],
+              [
+                4.0,
+                -52.0
+              ],
+              [
+                6.0,
+                -52.0
+              ]
+            ],
+            "Cat4Jbd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                0.0
+              ],
+              [
+                4.0,
+                -52.0
+              ],
+              [
+                6.0,
+                -52.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        334700.0,
+        107800.0,
+        68500.0
+      ],
+      "Rest": [
+        334700.0,
+        107800.0,
+        68500.0
+      ],
+      "Minimum": [
+        -1.5,
+        -47.75,
+        0.0
+      ],
+      "Maximum": [
+        333.2,
+        60.05,
+        68.5
+      ]
+    },
+    {
+      "Name": "CarrierRaceCircuit",
+      "Title": "Carrier Race Circuit",
+      "Department": "Carrier Racing",
+      "Description": "Race circuit on a supercarrier flight deck \u00b7 332.5 m deck carrying a closed asphalt circuit with bow sweeper, port-straight chicane, angled-deck run and stern hairpin, start gantry with five-lamp panel, pit lane and grid \u00b7 two GT race cars, three folded-wing fighters, helicopter and tow tractor parked clear of the track",
+      "Summary": "A supercarrier flight deck turned into a race circuit: dark asphalt loop with red and white kerbs, a yellow start gantry over the grid, tyre stacks at the corners, jets parked on the port side and a helicopter on the stern spot.",
+      "Notes": [
+        "One lap of the smoothed centreline measures 629 m on a 12 m wide ribbon. The ship, the track and every parked vehicle are one welded assembly here because that is how the scene is placed: the standalone parts carry their own rigs and welds."
+      ],
+      "Document": "Content/SolidArc/StudioKit/CarrierRaceCircuit.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/CarrierRaceCircuit.glb",
+      "Wavefront": "Content/Geometry/StudioKit/CarrierRaceCircuit.obj",
+      "Bodies": 1191,
+      "Steps": 2504,
+      "Modifiers": 18,
+      "Parameters": [
+        {
+          "Name": "JbdPanelWidth",
+          "Value": 7.5,
+          "Low": 5.0,
+          "High": 9.0,
+          "Description": "width of each jet blast deflector panel"
+        },
+        {
+          "Name": "MastYardLength",
+          "Value": 17.0,
+          "Low": 10.0,
+          "High": 24.0,
+          "Description": "span of the upper mast yardarm"
+        }
+      ],
+      "Triangles": 139860,
+      "Vertices": 141016,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        334700.0,
+        107800.0,
+        68500.0
+      ],
+      "Rest": [
+        334700.0,
+        107800.0,
+        68500.0
+      ],
+      "Minimum": [
+        -1.5,
+        -47.75,
+        0.0
+      ],
+      "Maximum": [
+        333.2,
+        60.05,
+        68.5
+      ]
+    },
+    {
+      "Name": "DeckRaceCar",
+      "Title": "Deck Race Car",
+      "Department": "Carrier Racing",
+      "Description": "GT-class race car \u00b7 4.90 m long over splitter and wing, 2.00 m wide, 1.28 m tall, 2.90 m wheelbase \u00b7 lofted body and glasshouse, splitter, dive planes, swan-neck rear wing, diffuser, slicks on centre-lock discs",
+      "Summary": "A GT race car in racing red with a white roof stripe, standing on slicks with its front wheels turned slightly into the corner.",
+      "Notes": [
+        "The car is authored at rest with its wheels straight; the clip is a rolling-road demonstration, the same convention the rest of the kit uses for spinning machinery."
+      ],
+      "Document": "Content/SolidArc/StudioKit/DeckRaceCar.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/DeckRaceCar.glb",
+      "Wavefront": "Content/Geometry/StudioKit/DeckRaceCar.obj",
+      "Bodies": 44,
+      "Steps": 97,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "RearTyreWidth",
+          "Value": 0.34,
+          "Low": 0.26,
+          "High": 0.44,
+          "Description": "width of the rear slicks"
+        },
+        {
+          "Name": "FrontSplitterWidth",
+          "Value": 1.86,
+          "Low": 1.5,
+          "High": 2.1,
+          "Description": "width of the front splitter"
+        }
+      ],
+      "Triangles": 5324,
+      "Vertices": 5333,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "SteerL",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.45,
+            0.94,
+            0.3
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -35.0,
+            35.0
+          ],
+          "Note": "front steering upright"
+        },
+        {
+          "Name": "WheelFL",
+          "Parent": "SteerL",
+          "Kind": "Revolute",
+          "Origin": [
+            1.45,
+            0.94,
+            0.335
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -2000.0,
+            2000.0
+          ],
+          "Note": "front wheel"
+        },
+        {
+          "Name": "SteerR",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.45,
+            -0.94,
+            0.3
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -35.0,
+            35.0
+          ],
+          "Note": "front steering upright"
+        },
+        {
+          "Name": "WheelFR",
+          "Parent": "SteerR",
+          "Kind": "Revolute",
+          "Origin": [
+            1.45,
+            -0.94,
+            0.335
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -2000.0,
+            2000.0
+          ],
+          "Note": "front wheel"
+        },
+        {
+          "Name": "WheelRL",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -1.55,
+            0.96,
+            0.35
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -2000.0,
+            2000.0
+          ],
+          "Note": "rear wheel"
+        },
+        {
+          "Name": "WheelRR",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -1.55,
+            -0.96,
+            0.35
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -2000.0,
+            2000.0
+          ],
+          "Note": "rear wheel"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Rolling Road",
+          "Duration": 8.0,
+          "Loop": true,
+          "Note": "wheels turning on the rollers with the steering working",
+          "Tracks": {
+            "WheelFL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                8.0,
+                1440.0
+              ]
+            ],
+            "WheelFR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                8.0,
+                1440.0
+              ]
+            ],
+            "WheelRL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                8.0,
+                1440.0
+              ]
+            ],
+            "WheelRR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                8.0,
+                1440.0
+              ]
+            ],
+            "SteerL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                14.0
+              ],
+              [
+                4.0,
+                -10.0
+              ],
+              [
+                6.0,
+                6.0
+              ],
+              [
+                8.0,
+                0.0
+              ]
+            ],
+            "SteerR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                14.0
+              ],
+              [
+                4.0,
+                -10.0
+              ],
+              [
+                6.0,
+                6.0
+              ],
+              [
+                8.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        5500.0,
+        2380.0,
+        1405.0
+      ],
+      "Rest": [
+        5500.0,
+        2380.0,
+        1405.0
+      ],
+      "Minimum": [
+        -2.73,
+        -1.19,
+        -0.0
+      ],
+      "Maximum": [
+        2.77,
+        1.19,
+        1.405
+      ]
+    },
+    {
+      "Name": "CarrierFighterJet",
+      "Title": "Carrier Fighter Jet",
+      "Department": "Carrier Racing",
+      "Description": "Carrier-based fighter at rest, wings folded \u00b7 18.3 m long, 4.9 m to the tail tops \u00b7 nine-station fuselage loft, bubble canopy, wedge intakes, LERX strakes, folded outer wing panels along the fuselage sides, canted twin tails, twin nozzles, centreline tank, tricycle gear",
+      "Summary": "A naval fighter parked on a flight deck with its outer wing panels folded back along the fuselage, canopy closed, intakes dark and gear chocked by its own weight.",
+      "Notes": [
+        "Wings folded is the parked state that matters on a carrier deck: the span collapses from 13.6 m to little more than the fuselage width, and the fold fairings and hinge line are modelled rather than hidden."
+      ],
+      "Document": "Content/SolidArc/StudioKit/CarrierFighterJet.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/CarrierFighterJet.glb",
+      "Wavefront": "Content/Geometry/StudioKit/CarrierFighterJet.obj",
+      "Bodies": 51,
+      "Steps": 117,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "IntakeWidth",
+          "Value": 0.85,
+          "Low": 0.6,
+          "High": 1.1,
+          "Description": "width of each intake box"
+        },
+        {
+          "Name": "PitotLength",
+          "Value": 0.9,
+          "Low": 0.4,
+          "High": 1.6,
+          "Description": "length of the nose pitot probe"
+        }
+      ],
+      "Triangles": 5556,
+      "Vertices": 5595,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        19500.0,
+        6364.6,
+        4652.3
+      ],
+      "Rest": [
+        19500.0,
+        6364.6,
+        4652.3
+      ],
+      "Minimum": [
+        -9.45,
+        -3.1823,
+        0.0
+      ],
+      "Maximum": [
+        10.05,
+        3.1823,
+        4.6523
+      ]
+    },
+    {
+      "Name": "DeckTowTractor",
+      "Title": "Deck Tow Tractor",
+      "Department": "Carrier Racing",
+      "Description": "Flight-deck tow tractor \u00b7 3.6 m body with a converging tow bar, glazed cab on four posts, roof beacon, fenders, exhaust stack and headlights \u00b7 rigged steering knuckles and spinning wheels",
+      "Summary": "A low yellow deck tug with an open glazed cab, tow bar reaching forward to its hitch pin and a amber beacon on the roof.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/DeckTowTractor.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/DeckTowTractor.glb",
+      "Wavefront": "Content/Geometry/StudioKit/DeckTowTractor.obj",
+      "Bodies": 35,
+      "Steps": 76,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "RearTyreWidth",
+          "Value": 0.26,
+          "Low": 0.2,
+          "High": 0.34,
+          "Description": "width of the rear tyres"
+        },
+        {
+          "Name": "TowBarLength",
+          "Value": 1.3,
+          "Low": 1.0,
+          "High": 1.8,
+          "Description": "length of the tow bar centre section"
+        }
+      ],
+      "Triangles": 3626,
+      "Vertices": 3692,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "SteerL",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.15,
+            0.84,
+            0.26
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -40.0,
+            40.0
+          ],
+          "Note": "steering knuckle"
+        },
+        {
+          "Name": "WheelFL",
+          "Parent": "SteerL",
+          "Kind": "Revolute",
+          "Origin": [
+            1.15,
+            0.84,
+            0.34
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -2000.0,
+            2000.0
+          ],
+          "Note": "front wheel"
+        },
+        {
+          "Name": "SteerR",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.15,
+            -0.84,
+            0.26
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -40.0,
+            40.0
+          ],
+          "Note": "steering knuckle"
+        },
+        {
+          "Name": "WheelFR",
+          "Parent": "SteerR",
+          "Kind": "Revolute",
+          "Origin": [
+            1.15,
+            -0.84,
+            0.34
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -2000.0,
+            2000.0
+          ],
+          "Note": "front wheel"
+        },
+        {
+          "Name": "WheelRL",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -1.25,
+            0.86,
+            0.38
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -2000.0,
+            2000.0
+          ],
+          "Note": "rear wheel"
+        },
+        {
+          "Name": "WheelRR",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -1.25,
+            -0.86,
+            0.38
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -2000.0,
+            2000.0
+          ],
+          "Note": "rear wheel"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Tow Away",
+          "Duration": 8.0,
+          "Loop": true,
+          "Note": "tractor driving away with the steering working",
+          "Tracks": {
+            "WheelFL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                8.0,
+                1080.0
+              ]
+            ],
+            "WheelFR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                8.0,
+                1080.0
+              ]
+            ],
+            "WheelRL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                8.0,
+                1080.0
+              ]
+            ],
+            "WheelRR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                8.0,
+                1080.0
+              ]
+            ],
+            "SteerL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.5,
+                18.0
+              ],
+              [
+                5.0,
+                -14.0
+              ],
+              [
+                8.0,
+                0.0
+              ]
+            ],
+            "SteerR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.5,
+                18.0
+              ],
+              [
+                5.0,
+                -14.0
+              ],
+              [
+                8.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        4905.0,
+        2100.0,
+        2690.0
+      ],
+      "Rest": [
+        4905.0,
+        2100.0,
+        2690.0
+      ],
+      "Minimum": [
+        -1.8,
+        -1.05,
+        0.0
+      ],
+      "Maximum": [
+        3.105,
+        1.05,
+        2.69
+      ]
+    },
+    {
+      "Name": "DeckHelicopter",
+      "Title": "Deck Helicopter",
+      "Department": "Carrier Racing",
+      "Description": "Shipborne helicopter at rest \u00b7 15 m cabin and boom loft, glazed cockpit, engine deck with side exhausts, four-blade main rotor, tail fin and two-blade tail rotor, sensor ball, rescue hoist, sponsons and wheeled gear",
+      "Summary": "A grey shipborne helicopter parked on a deck spot, main rotor blades at rest across the mast and the sensor ball under its nose.",
+      "Notes": [
+        "The tail rotor turns at 4.8 times main-rotor speed with the opposite sign, which is the gearing the real gearbox provides; the clip keeps that ratio honest."
+      ],
+      "Document": "Content/SolidArc/StudioKit/DeckHelicopter.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/DeckHelicopter.glb",
+      "Wavefront": "Content/Geometry/StudioKit/DeckHelicopter.obj",
+      "Bodies": 36,
+      "Steps": 85,
+      "Modifiers": 1,
+      "Parameters": [
+        {
+          "Name": "MainBladeLength",
+          "Value": 7.6,
+          "Low": 6.0,
+          "High": 9.0,
+          "Description": "length of each main rotor blade"
+        }
+      ],
+      "Triangles": 4056,
+      "Vertices": 3736,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "MainRotor",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -0.6,
+            0.0,
+            4.3
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -9000.0,
+            9000.0
+          ],
+          "Note": "the main rotor head"
+        },
+        {
+          "Name": "TailRotor",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -9.45,
+            0.16,
+            3.15
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -30000.0,
+            30000.0
+          ],
+          "Note": "the tail rotor"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Ground Run",
+          "Duration": 10.0,
+          "Loop": true,
+          "Note": "main and tail rotors turning at flight idle",
+          "Tracks": {
+            "MainRotor": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                10.0,
+                2880.0
+              ]
+            ],
+            "TailRotor": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                10.0,
+                -13800.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        18616.6,
+        14957.8,
+        5709.3
+      ],
+      "Rest": [
+        17003.9,
+        14957.8,
+        5705.0
+      ],
+      "Minimum": [
+        -11.7377,
+        -7.4789,
+        0.0
+      ],
+      "Maximum": [
+        6.8789,
+        7.4789,
+        5.7093
+      ]
+    },
+    {
+      "Name": "StartFinishGantry",
+      "Title": "Start Finish Gantry",
+      "Department": "Carrier Racing",
+      "Description": "Race start gantry \u00b7 twin truss legs clear of a 12 m track, two-chord beam 6.5 m over the deck, chevron banner face and a five-lamp start-light panel facing the grid",
+      "Summary": "A yellow truss gantry spanning a race track, its banner striped black and red and its start lights hanging below the beam over the middle of the road.",
+      "Notes": [
+        "The legs stand 8.4 m either side of centre, clear of a 12 m wide circuit; the panel lamps are emissive geometry, so the sequence they show is the red phase a driver actually sees."
+      ],
+      "Document": "Content/SolidArc/StudioKit/StartFinishGantry.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/StartFinishGantry.glb",
+      "Wavefront": "Content/Geometry/StudioKit/StartFinishGantry.obj",
+      "Bodies": 43,
+      "Steps": 100,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "BeamSpan",
+          "Value": 17.4,
+          "Low": 14.0,
+          "High": 21.0,
+          "Description": "span of the top beam across the track"
+        }
+      ],
+      "Triangles": 4700,
+      "Vertices": 4872,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1150.0,
+        17950.0,
+        6560.0
+      ],
+      "Rest": [
+        1150.0,
+        17950.0,
+        6560.0
+      ],
+      "Minimum": [
+        -0.575,
+        -8.975,
+        0.0
+      ],
+      "Maximum": [
+        0.575,
+        8.975,
+        6.56
+      ]
+    }
+  ]
+}
