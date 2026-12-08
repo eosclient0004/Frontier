@@ -3,6 +3,7 @@
 // "surge" when something moves through.
 
 import * as THREE from 'three';
+import { makeShaderMaterial } from '../lib/materials.js';
 import { sparkSprite } from '../lib/textures.js';
 import { WORLD } from '../world/env.js';
 import { TAU } from '../lib/math.js';
@@ -25,7 +26,7 @@ export function createPlankton(count = 2600) {
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
 
-  const mat = new THREE.ShaderMaterial({
+  const mat = makeShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uTex: { value: sparkSprite(64) },
@@ -58,7 +59,8 @@ export function createPlankton(count = 2600) {
         gl_PointSize = aSize * (10.0 + near*26.0 + chg*20.0) / -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `out highp vec4 FRAG_OUT;
+
       uniform sampler2D uTex; uniform vec3 uColor;
       varying float vA; varying float vGlow;
       void main(){
@@ -66,7 +68,7 @@ export function createPlankton(count = 2600) {
         float a = t.a * vA;
         if (a < 0.004) discard;
         vec3 col = mix(uColor, vec3(0.55, 1.0, 0.65), vGlow);
-        gl_FragColor = vec4(col * a * 1.6, a);
+        FRAG_OUT = vec4(col * a * 1.6, a);
       }`,
     transparent: true,
     depthWrite: false,

@@ -24,7 +24,8 @@ const GradeShader = {
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: /* glsl */ `
+  fragmentShader: `out highp vec4 FRAG_OUT;
+
     uniform sampler2D tDiffuse;
     uniform float uTime, uAberration, uVignette, uGrain, uSaturation, uContrast, uFlash;
     uniform vec3 uLift, uTint;
@@ -68,7 +69,7 @@ const GradeShader = {
       float g = (rand(uv * 1024.0 + fract(uTime) * 100.0) - 0.5) * uGrain;
       col += g;
 
-      gl_FragColor = vec4(max(col, 0.0), 1.0);
+      FRAG_OUT = vec4(max(col, 0.0), 1.0);
     }`,
 };
 

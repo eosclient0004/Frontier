@@ -3,6 +3,7 @@
 // veil hanging in the air (light threaded through the surface above).
 
 import * as THREE from 'three';
+import { makeShaderMaterial } from '../lib/materials.js';
 import { WORLD } from './env.js';
 import { radialSprite, sparkSprite } from '../lib/textures.js';
 import { NOISE } from '../lib/math.js';
@@ -107,7 +108,7 @@ export function createGodRays(camera) {
     const len = 46 + rand() * 60;
     // tapered cylinder open-ended, axis along Y
     const geo = new THREE.CylinderGeometry(topR, botR, len, 24, 1, true);
-    const mat = new THREE.ShaderMaterial({
+    const mat = makeShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uSeed: { value: rand() * 12.0 },
@@ -140,7 +141,7 @@ export function createGodRays(camera) {
   // ---- a big soft cone of "shaft" that follows the sun direction ----------
   const keyLen = 120;
   const keyGeo = new THREE.CylinderGeometry(5, 34, keyLen, 32, 1, true);
-  const keyMat = new THREE.ShaderMaterial({
+  const keyMat = makeShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uSeed: { value: 3.2 },
@@ -179,7 +180,7 @@ export function createGodRays(camera) {
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
-    const mat = new THREE.ShaderMaterial({
+    const mat = makeShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uTex: { value: sparkSprite(64) },
@@ -199,14 +200,15 @@ export function createGodRays(camera) {
           vFade = 0.35 + 0.65*abs(sin(uTime*0.4 + aSeed));
           gl_Position = projectionMatrix * mv;
         }`,
-      fragmentShader: /* glsl */ `
+      fragmentShader: `out highp vec4 FRAG_OUT;
+
         uniform sampler2D uTex; uniform vec3 uColor;
         varying float vFade;
         void main(){
           vec4 t = texture2D(uTex, gl_PointCoord);
           float a = t.a * vFade;
           if (a < 0.01) discard;
-          gl_FragColor = vec4(uColor * a, a);
+          FRAG_OUT = vec4(uColor * a, a);
         }`,
       transparent: true,
       depthWrite: false,
@@ -222,7 +224,7 @@ export function createGodRays(camera) {
   // ---- caustic light veil on the air itself ------------------------------
   const veil = (() => {
     const geo = new THREE.CylinderGeometry(WORLD.radius * 1.02, WORLD.radius * 0.98, 62, 48, 1, true);
-    const mat = new THREE.ShaderMaterial({
+    const mat = makeShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uColor: { value: new THREE.Color(0.35, 0.9, 0.9) },

@@ -3,6 +3,7 @@
 // bioluminescent flora). All built procedurally.
 
 import * as THREE from 'three';
+import { makeShaderMaterial } from '../lib/materials.js';
 import { WORLD } from './env.js';
 import { NOISE, clamp, lerp, mulberry32 } from '../lib/math.js';
 import { patchCaustics, patchSway, stdMat } from '../lib/materials.js';
@@ -489,7 +490,7 @@ export function buildGlowCorals(camera) {
   patchCaustics(stemMat, { strength: 0.4, scale: 0.14 });
 
   const capGeo = new THREE.SphereGeometry(0.42, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62);
-  const capMat = new THREE.ShaderMaterial({
+  const capMat = makeShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uColorA: { value: new THREE.Color(0.15, 0.95, 0.95) },
@@ -508,7 +509,8 @@ export function buildGlowCorals(camera) {
         vNormalW = normalize(mat3(modelMatrix)*normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `out highp vec4 FRAG_OUT;
+
       uniform float uTime; uniform vec3 uColorA; uniform vec3 uColorB; uniform vec3 uCamPos;
       varying vec3 vWorld; varying vec3 vNormalW;
       ${''}
@@ -521,7 +523,7 @@ export function buildGlowCorals(camera) {
         vec3 col = mix(uColorA, uColorB, smoothstep(-0.3, 0.6, sin(uTime*0.3 + vWorld.x*0.05)));
         float core = 0.34 + fres*0.9;
         vec3 outc = col * (core * pulse * (0.4 + prox*0.9));
-        gl_FragColor = vec4(outc, 1.0);
+        FRAG_OUT = vec4(outc, 1.0);
       }`,
     transparent: false,
     fog: false,

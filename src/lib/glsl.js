@@ -96,3 +96,12 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
+
+// Standard ES 3.0 prologue for hand-written ShaderMaterials.
+// three.js prepends its own prologue for GLSL3 materials, so custom shaders
+// here must declare precision + a location-qualified fragment output that does
+// not clash with three's generated `pc_fragColor` output.
+export const GLSL3 = {
+  vert: '#version 300 es\nprecision highp float;\nprecision highp int;\n',
+  frag: '#version 300 es\nprecision highp float;\nprecision highp int;\nlayout(location = 0) out highp vec4 FRAG_OUT;\n',
+};

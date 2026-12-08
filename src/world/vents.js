@@ -2,6 +2,7 @@
 // shimmering heat-light, bacterial mats, and tube-worm clusters.
 
 import * as THREE from 'three';
+import { makeShaderMaterial } from '../lib/materials.js';
 import { terrainHeight } from './terrain.js';
 import { NOISE, clamp, mulberry32 } from '../lib/math.js';
 import { patchCaustics } from '../lib/materials.js';
@@ -94,7 +95,7 @@ export function buildVents() {
     geo.setAttribute('aLife', new THREE.BufferAttribute(life, 1));
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
     geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
-    const mat = new THREE.ShaderMaterial({
+    const mat = makeShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uTex: { value: MIST },
@@ -116,7 +117,8 @@ export function buildVents() {
           vLife = t; vSeed = aSeed;
           gl_Position = projectionMatrix * mv;
         }`,
-      fragmentShader: /* glsl */ `
+      fragmentShader: `out highp vec4 FRAG_OUT;
+
         uniform sampler2D uTex; uniform float uHeat;
         varying float vLife; varying float vSeed;
         void main(){
@@ -124,7 +126,7 @@ export function buildVents() {
           float a = t.a * (1.0 - vLife) * smoothstep(0.0,0.12,vLife) * 0.55;
           if (a < 0.004) discard;
           vec3 col = mix(vec3(0.05,0.09,0.09), vec3(0.35,0.28,0.22), (1.0-vLife)*uHeat);
-          gl_FragColor = vec4(col, a);
+          FRAG_OUT = vec4(col, a);
         }`,
       transparent: true,
       depthWrite: false,

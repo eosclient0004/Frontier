@@ -12,6 +12,7 @@
 // volume behind everything.
 
 import * as THREE from 'three';
+import { makeShaderMaterial } from '../lib/materials.js';
 import { GLSL_NOISE } from '../lib/glsl.js';
 import { WORLD, PALETTE } from './env.js';
 
@@ -146,7 +147,7 @@ export function createWaterCeiling() {
   const geo = new THREE.CircleGeometry(WORLD.radius * 1.7, 180, 0, Math.PI * 2);
   geo.rotateX(Math.PI / 2); // face downward
 
-  const mat = new THREE.ShaderMaterial({
+  const mat = makeShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uCenter: { value: new THREE.Vector2(0, 0) },
@@ -167,7 +168,7 @@ export function createWaterCeiling() {
 
   // thick murky water volume beyond the cavern rim
   const skirtGeo = new THREE.CylinderGeometry(WORLD.radius * 1.55, WORLD.radius * 1.6, 40, 96, 1, true);
-  const skirtMat = new THREE.ShaderMaterial({
+  const skirtMat = makeShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uTop: { value: PALETTE.waterLit.clone() },
@@ -177,7 +178,8 @@ export function createWaterCeiling() {
       varying vec2 vUv; varying vec3 vWorld;
       void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); vWorld=wp.xyz;
         gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `out highp vec4 FRAG_OUT;
+
       uniform float uTime; uniform vec3 uTop; uniform vec3 uBottom;
       varying vec2 vUv; varying vec3 vWorld;
       ${GLSL_NOISE}
@@ -186,7 +188,7 @@ export function createWaterCeiling() {
         vec3 col = mix(uBottom, uTop, pow(depthGrad, 1.5));
         col *= 0.65 + fbm3(vec3(vUv.x*20.0, vUv.y*4.0 + uTime*0.07, uTime*0.05)) * 0.8;
         col *= smoothstep(0.05, 0.55, vUv.y);
-        gl_FragColor = vec4(col*0.55, 1.0);
+        FRAG_OUT = vec4(col*0.55, 1.0);
       }`,
     side: THREE.BackSide,
     fog: false,

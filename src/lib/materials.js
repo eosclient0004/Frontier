@@ -2,7 +2,7 @@
 // on vegetation. All injected via onBeforeCompile so we keep real PBR lighting.
 
 import * as THREE from 'three';
-import { GLSL_NOISE, GLSL_CAUSTICS, clock } from './glsl.js';
+import { GLSL_NOISE, GLSL_CAUSTICS, GLSL3, clock } from './glsl.js';
 import { WORLD } from '../world/env.js';
 
 /* ------------------------------------------------------------------ *
@@ -49,13 +49,13 @@ export function patchCaustics(material, opts = {}) {
         uniform float uTime; uniform float uCaustic; uniform float uCausticScale;
         uniform vec3 uCausticTint; uniform float uCeilY;
         varying vec3 vCWorld;
+        vec3 additiveLight = vec3(0.0);
         ${GLSL_NOISE}
         ${GLSL_CAUSTICS}`
       )
       .replace(
-        '#include <dithering_fragment>',
-        `#include <dithering_fragment>
-        {
+        '#include <tonemapping_fragment>',
+        `{
           // caustics projected down from the water sheet, fading with depth
           float depth = max(0.0, uCeilY - vCWorld.y);
           float atten = exp(-depth * 0.022);
@@ -63,8 +63,10 @@ export function patchCaustics(material, opts = {}) {
           float c = causticNet(cp, uTime);
           // second, slower layer for richness
           float c2 = causticNet(cp * 1.63 + 17.0, uTime * 0.72);
-          gl_FragColor.rgb += uCausticTint * (c * 0.75 + c2 * 0.35) * uCaustic * atten * 0.55;
-        }`
+          additiveLight += uCausticTint * (c * 0.75 + c2 * 0.35) * uCaustic * atten * 0.55;
+        }
+        outgoingLight += additiveLight;
+        #include <tonemapping_fragment>`
       );
   };
   material.customProgramCacheKey = () => `caustic-${strength}-${scale}-${reflectSway}`;
@@ -158,7 +160,7 @@ export function patchFishWiggle(material, opts = {}) {
         `#include <common>
         uniform float uTime; uniform float uWigAmp; uniform float uWigFreq; uniform float uWigPhase;
         #ifdef USE_INSTANCING
-          attribute float aPhase;
+          in float aPhase;
         #endif`
       )
       .replace(
@@ -230,4 +232,31 @@ export function mergeGeos(geos) {
     out.setIndex(new THREE.BufferAttribute(idx, 1));
   }
   return out;
+}
+
+/* ------------------------------------------------------------------ *
+ *  ES 3.0 ShaderMaterial factory
+ * ------------------------------------------------------------------ */
+
+/**
+ * Every hand-written shader in the level goes through this so it is a valid
+ * #version 300 es program on its own (matching what three's GLSL3 path emits),
+ * with a location-qualified fragment output.
+ */
+export function makeShaderMaterial({ uniforms = {}, vertexShader, fragmentShader, ...rest }) {
+  const norm = (src) =>
+    String(src || '')
+      .replace(/^\s*#version[^\n]*\n/, '')
+      .replace(/out highp vec4 FRAG_OUT;\n?/g, '')
+      .replace(/\bvarying\b/g, 'in')
+      .replace(/\battribute\b/g, 'in');
+  const bodyV = norm(vertexShader).replace(/\bin\b(?=\s+(float|vec|mat|int|bool|sampler))/g, 'out');
+  const bodyF = norm(fragmentShader);
+  return new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    uniforms,
+    vertexShader: GLSL3.vert + bodyV,
+    fragmentShader: GLSL3.frag + bodyF,
+    ...rest,
+  });
 }

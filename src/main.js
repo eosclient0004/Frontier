@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeShaderMaterial } from './lib/materials.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { WORLD, FOG, PALETTE } from './world/env.js';
 import { buildTerrain } from './world/terrain.js';
@@ -249,7 +250,7 @@ function makeBubbles() {
   geo.setAttribute('aSpeed', new THREE.BufferAttribute(spd, 1));
   geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
   geo.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
-  const mat = new THREE.ShaderMaterial({
+  const mat = makeShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uTex: { value: sparkSprite(64) },
@@ -269,14 +270,15 @@ function makeBubbles() {
         vA = 0.35 + 0.4*sin(uTime*3.0 + aPhase);
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `out highp vec4 FRAG_OUT;
+
       uniform sampler2D uTex;
       varying float vA;
       void main(){
         vec4 t = texture2D(uTex, gl_PointCoord);
         float a = t.a * vA;
         if (a < 0.01) discard;
-        gl_FragColor = vec4(vec3(0.8,1.0,0.98)*a, a);
+        FRAG_OUT = vec4(vec3(0.8,1.0,0.98)*a, a);
       }`,
     transparent: true,
     depthWrite: false,
@@ -294,18 +296,19 @@ function makeBubbles() {
 function makeShockwave() {
   const geo = new THREE.RingGeometry(0.86, 1.0, 96, 1);
   geo.rotateX(Math.PI / 2);
-  const mat = new THREE.ShaderMaterial({
+  const mat = makeShaderMaterial({
     uniforms: { uFade: { value: 0 }, uTime: { value: 0 } },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `out highp vec4 FRAG_OUT;
+
       uniform float uFade; uniform float uTime;
       varying vec2 vUv;
       void main(){
         float band = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.6, vUv.y);
         float a = band * uFade * 0.85;
-        gl_FragColor = vec4(vec3(0.75,1.0,0.95)*a, a);
+        FRAG_OUT = vec4(vec3(0.75,1.0,0.95)*a, a);
       }`,
     transparent: true,
     depthWrite: false,

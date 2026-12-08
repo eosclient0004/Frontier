@@ -3,6 +3,7 @@
 // landmark and the point where the cavern "breathes" the surface.
 
 import * as THREE from 'three';
+import { makeShaderMaterial } from '../lib/materials.js';
 import { terrainHeight } from './terrain.js';
 import { NOISE, clamp, mulberry32 } from '../lib/math.js';
 import { patchCaustics } from '../lib/materials.js';
@@ -135,17 +136,18 @@ export function buildAltar() {
 
   // vertical light shaft from the wet ceiling down onto the tip
   const shaftGeo = new THREE.CylinderGeometry(1.4, 5.2, WORLD.ceilingY - baseY - H, 20, 1, true);
-  const shaftMat = new THREE.ShaderMaterial({
+  const shaftMat = makeShaderMaterial({
     uniforms: { uTime: { value: 0 } },
     vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vW;
       void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: /* glsl */ `uniform float uTime; varying vec2 vUv; varying vec3 vW;
+    fragmentShader: `out highp vec4 FRAG_OUT;
+uniform float uTime; varying vec2 vUv; varying vec3 vW;
       void main(){
         float edge = pow(sin(vUv.x*3.14159), 1.4);
         float y = vUv.y;
         float flick = 0.6+0.4*sin(uTime*0.8 + y*9.0);
         float a = edge * smoothstep(0.0,0.35,y) * smoothstep(1.0,0.5,y) * flick * 0.16;
-        gl_FragColor = vec4(vec3(0.6,1.0,0.92)*a, a);
+        FRAG_OUT = vec4(vec3(0.6,1.0,0.92)*a, a);
       }`,
     transparent: true,
     depthWrite: false,
