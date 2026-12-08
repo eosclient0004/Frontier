@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Autospace — The racing game built for frontier systems</title>
+<meta name="description" content="Autospace is a high-speed racing game set in the quiet machinery of the frontier. Vector Sprint, Apex Trial and Grid Lock across eleven generated circuits. Season 01 is live." />
+<meta name="theme-color" content="#060707" />
+<meta property="og:title" content="Autospace" />
+<meta property="og:description" content="High-speed racing in the quiet machinery of the frontier. Season 01 is live." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="assets/img/logo.png" />
+<link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="css/site.css" />
+</head>
+<body>
+
+<a class="sr-only" href="#main">Skip to content</a>
+
+<!-- ============================ header ============================ -->
+<header class="site-header" id="header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="Autospace home">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 17 12 3l8 14"/><path d="M7.5 17h9"/><path d="M12 10.5v8.5"/><path d="M8.5 21h7"/>
+        </svg>
+      </span>
+      <span><b>AUTOSPACE</b><i>®</i></span>
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      <a href="#modes">Game</a>
+      <a href="#world">World</a>
+      <a href="#garage">Garage</a>
+      <a href="#features">Systems</a>
+      <a href="#access">Access</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="btn btn-primary btn-sm" href="#access">
+        Play free
+        <svg class="arrow" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </a>
+      <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileNav" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobileNav">
+  <nav aria-label="Mobile">
+    <a href="#modes">Game <span class="mono">01</span></a>
+    <a href="#world">World <span class="mono">02</span></a>
+    <a href="#garage">Garage <span class="mono">03</span></a>
+    <a href="#features">Systems <span class="mono">04</span></a>
+    <a href="#access">Access <span class="mono">05</span></a>
+    <a href="privacy.html">Privacy <span class="mono">06</span></a>
+  </nav>
+</div>
+
+<main id="main">
+
+<!-- ============================ hero ============================ -->
+<section class="hero">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="hero-glow" aria-hidden="true"></div>
+
+  <div class="wrap hero-inner">
+    <p class="eyebrow" data-reveal><span class="dot" aria-hidden="true"></span>Season 01 · Frontier Drift</p>
+
+    <h1 class="display" data-reveal data-delay="1">
+      AUTO<span class="thin">SPACE</span>
+    </h1>
+
+    <p class="lede" data-reveal data-delay="2">
+      A high-speed racing game set in the quiet machinery of the frontier.
+      No traffic. No horizon. Just you, eleven generated circuits, and
+      one very fast car.
+    </p>
+
+    <div class="hero-cta" data-reveal data-delay="3">
+      <a class="btn btn-primary" href="#access">
+        Play free
+        <svg class="arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="#modes">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5v7l5-3.5-5-3.5Z"/></svg>
+        See the modes
+      </a>
+    </div>
+
+    <div class="hero-meta" data-reveal data-delay="3">
+      <span>Platform <b>PC · Console</b></span>
+      <span>Players <b>1–16</b></span>
+      <span>Price <b>Free</b></span>
+    </div>
+
+    <div class="stage">
+      <div class="stage-inner">
+        <div class="ring" aria-hidden="true"></div>
+        <div class="sweep" aria-hidden="true"></div>
+        <div class="car" id="heroCar" data-reveal data-delay="2"></div>
+      </div>
+      <div class="paint-dock" role="group" aria-label="Vehicle paint">
+        <span class="paint-name" id="paintName">Obsidian</span>
+        <div class="swatches" id="swatches" style="display:flex;gap:12px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ strip ============================ -->
+<section class="strip" aria-label="At a glance">
+  <div class="wrap" style="padding-inline:0">
+    <div class="strip-grid">
+      <div class="strip-cell">
+        <div class="v num">11</div>
+        <div class="k mono">Generated circuits</div>
+      </div>
+      <div class="strip-cell">
+        <div class="v num">340<em>km/h</em></div>
+        <div class="k mono">Top speed · tuned</div>
+      </div>
+      <div class="strip-cell">
+        <div class="v num">16</div>
+        <div class="k mono">Grid slots</div>
+      </div>
+      <div class="strip-cell">
+        <div class="v num">0<em>DLC</em></div>
+        <div class="k mono">Everything unlockable</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ modes ============================ -->
+<section class="section" id="modes">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="mono accent" style="display:block;margin-bottom:16px">01 — The game</span>
+        <h2 class="section-title" data-reveal>Three ways to move through space.</h2>
+      </div>
+      <div>
+        <p class="lede" data-reveal data-delay="1">
+          Every mode runs on the same handling model. Learn the car once,
+          and every circuit in the season reads differently.
+        </p>
+        <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="Game modes" style="margin-top:22px">
+          <button type="button" role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true">Vector Sprint</button>
+          <button type="button" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false">Apex Trial</button>
+          <button type="button" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false">Grid Lock</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modePanels">
+      <div class="mode-panel is-active" id="panel-0" role="tabpanel" aria-labelledby="tab-0">
+        <div class="mode-body">
+          <div>
+            <h3 style="font-size:clamp(22px,2.6vw,30px);font-weight:300;letter-spacing:-.02em">Race the line, not the clock.</h3>
+            <p class="lede" style="margin-top:12px">
+              A straight fight through the delta. Eight laps, sixteen cars,
+              clean overtakes only — contact costs you the sector.
+            </p>
+            <ul class="mode-list">
+              <li><span class="idx">01</span><div><b>Eight-lap sprints</b><span>Grid start, rolling restarts, no rubber-banding.</span></div></li>
+              <li><span class="idx">02</span><div><b>Slipstream model</b><span>Draft builds over 0.8s and tops out at +12% straight-line speed.</span></div></li>
+              <li><span class="idx">03</span><div><b>Sector scoring</b><span>Purple sectors bank a small boost for the next lap only.</span></div></li>
+            </ul>
+          </div>
+          <div class="spec-frame">
+            <div class="car js-car js-car-sprint"></div>
+            <div class="caption">
+              <span class="mono">Chassis · ControlVehicle</span>
+              <span class="mono accent">Sprint build</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-panel" id="panel-1" role="tabpanel" aria-labelledby="tab-1">
+        <div class="mode-body">
+          <div>
+            <h3 style="font-size:clamp(22px,2.6vw,30px);font-weight:300;letter-spacing:-.02em">One lap. No second chances.</h3>
+            <p class="lede" style="margin-top:12px">
+              A hot lap against a ghost that never gets tired. The course is
+              the same; the weather is not.
+            </p>
+            <ul class="mode-list">
+              <li><span class="idx">01</span><div><b>Ghost replays</b><span>Your best lap stays on the grid until you beat it.</span></div></li>
+              <li><span class="idx">02</span><div><b>Shifting grip</b><span>Surface temperature moves lap to lap; tyres read it live.</span></div></li>
+              <li><span class="idx">03</span><div><b>Setup saves</b><span>Spring rate, ride height and diff lock all travel with the ghost.</span></div></li>
+            </ul>
+          </div>
+          <div class="spec-frame">
+            <div class="car js-car js-car-apex"></div>
+            <div class="caption">
+              <span class="mono">Chassis · ControlVehicle</span>
+              <span class="mono accent">Time attack</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2">
+        <div class="mode-body">
+          <div>
+            <h3 style="font-size:clamp(22px,2.6vw,30px);font-weight:300;letter-spacing:-.02em">Hold the grid. Break the pack.</h3>
+            <p class="lede" style="margin-top:12px">
+              Sixteen-player team racing with a shared energy budget.
+              Spent well, the whole grid moves faster.
+            </p>
+            <ul class="mode-list">
+              <li><span class="idx">01</span><div><b>Shared toe</b><span>Team draft links up to four cars behind the leader.</span></div></li>
+              <li><span class="idx">02</span><div><b>Energy budget</b><span>Boosts draw from one pool — call it over voice or lose it.</span></div></li>
+              <li><span class="idx">03</span><div><b>Live standings</b><span>A quiet HUD shows gaps, never a leaderboard overlay.</span></div></li>
+            </ul>
+          </div>
+          <div class="spec-frame">
+            <div class="car js-car js-car-grid"></div>
+            <div class="caption">
+              <span class="mono">Chassis · ControlVehicle</span>
+              <span class="mono accent">Team build</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ world ============================ -->
+<section class="section" id="world" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="mono accent" style="display:block;margin-bottom:16px">02 — The world</span>
+        <h2 class="section-title" data-reveal>Eleven circuits, one quiet frontier.</h2>
+      </div>
+      <div>
+        <p class="lede" data-reveal data-delay="1">
+          Each circuit is generated from the same terrain solver, then
+          hand-tuned for a single feeling. Pick a route to preview it.
+        </p>
+      </div>
+    </div>
+
+    <div class="world">
+      <div class="map-panel">
+        <div class="grid-lines" aria-hidden="true"></div>
+        <svg class="map" id="trackMap" viewBox="0 0 600 450" fill="none" aria-hidden="true">
+          <path id="trackBase" d="" stroke="rgba(255,255,255,.10)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+          <path id="trackPath" d="" stroke="#62ff9b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgba(98,255,155,.8))"/>
+          <circle r="3.5" fill="#62ff9b" id="trackDot" style="filter:drop-shadow(0 0 8px #62ff9b)">
+            <animateMotion id="dotMotion" dur="9s" repeatCount="indefinite" path="" />
+          </circle>
+        </svg>
+        <div class="hud">
+          <span class="chip"><span class="dot"></span><span id="mapName">Coldline Basin</span></span>
+          <span class="chip" style="color:var(--ink-3)">Sector preview</span>
+        </div>
+        <div class="map-legend">
+          <span class="hot"><i></i>Racing line</span>
+          <span><i></i>Service road</span>
+        </div>
+      </div>
+
+      <div class="track-list" id="trackList" role="group" aria-label="Circuits">
+        <button type="button" class="track" aria-pressed="true" data-track="0">
+          <span class="track-top"><span class="ttl">Coldline Basin</span><span class="mono">01 / 11</span></span>
+          <span class="tdesc">Long sweepers across frozen service lanes.</span>
+          <span class="stats"><span>Length <b>5.8 km</b></span><span>Corners <b>14</b></span><span>Grade <b>Easy</b></span></span>
+        </button>
+        <button type="button" class="track" aria-pressed="false" data-track="1">
+          <span class="track-top"><span class="ttl">Vault Nine</span><span class="mono">02 / 11</span></span>
+          <span class="tdesc">Tight technical switchbacks through a dead hangar.</span>
+          <span class="stats"><span>Length <b>3.2 km</b></span><span>Corners <b>21</b></span><span>Grade <b>Hard</b></span></span>
+        </button>
+        <button type="button" class="track" aria-pressed="false" data-track="2">
+          <span class="track-top"><span class="ttl">Dawn Meridian</span><span class="mono">03 / 11</span></span>
+          <span class="tdesc">A flat-out desert ring with one honest hairpin.</span>
+          <span class="stats"><span>Length <b>7.1 km</b></span><span>Corners <b>9</b></span><span>Grade <b>Medium</b></span></span>
+        </button>
+        <button type="button" class="track" aria-pressed="false" data-track="3">
+          <span class="track-top"><span class="ttl">Ridgeline Cut</span><span class="mono">04 / 11</span></span>
+          <span class="tdesc">Elevation changes that unload the suspension mid-corner.</span>
+          <span class="stats"><span>Length <b>4.6 km</b></span><span>Corners <b>17</b></span><span>Grade <b>Hard</b></span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ features ============================ -->
+<section class="section" id="features" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="mono accent" style="display:block;margin-bottom:16px">03 — Systems</span>
+        <h2 class="section-title" data-reveal>Built to be felt, not read.</h2>
+      </div>
+      <div>
+        <p class="lede" data-reveal data-delay="1">
+          Autospace runs a deterministic simulation at 120 Hz. Everything you
+          see is the output of the physics, from the body roll to the light
+          coming off the tyres.
+        </p>
+      </div>
+    </div>
+
+    <div class="cards">
+      <article class="card" data-reveal data-tilt>
+        <span class="tag">Physics</span>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3.2"/></svg>
+        </div>
+        <h3>120 Hz handling</h3>
+        <p>Tyre slip, weight transfer and differential lock are solved on a fixed step. The car answers the same way every time, on every input.</p>
+      </article>
+
+      <article class="card" data-reveal data-delay="1" data-tilt>
+        <span class="tag">Audio</span>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg>
+        </div>
+        <h3>Engine as instrument</h3>
+        <p>The powertrain is synthesised in real time from load, not sampled. Lift off and you hear the intake, not a loop.</p>
+      </article>
+
+      <article class="card" data-reveal data-delay="2" data-tilt>
+        <span class="tag">Rendering</span>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5v8l-9 5-9-5V8l9-5Z"/><path d="m3 8 9 5 9-5M12 21v-8"/></svg>
+        </div>
+        <h3>Geometry, not textures</h3>
+        <p>Bodies, rims and tyres are parametric surfaces compiled per session. Ten paint finishes, zero bake times.</p>
+      </article>
+
+      <article class="card" data-reveal data-tilt>
+        <span class="tag">Assist</span>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v6c0 4.4 3.4 7.4 8 8 4.6-.6 8-3.6 8-8V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <h3>Assists that fade</h3>
+        <p>Traction control, brake assist and the racing line are available to everyone and scale down as your own delta improves.</p>
+      </article>
+
+      <article class="card" data-reveal data-delay="1" data-tilt>
+        <span class="tag">Access</span>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 10v4M16 10v4M12 10v4"/></svg>
+        </div>
+        <h3>Remappable everything</h3>
+        <p>Full input remapping, UI scale from 80% to 160%, colour-blind palettes and subtitle sizing on every screen.</p>
+      </article>
+
+      <article class="card" data-reveal data-delay="2" data-tilt>
+        <span class="tag">Online</span>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.4"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>
+        </div>
+        <h3>Quiet netcode</h3>
+        <p>Rollback on inputs, server-side tie-breaks, and no visible correction for gaps under 120 ms. Cross-play by default.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ garage ============================ -->
+<section class="section" id="garage" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <span class="mono accent" style="display:block;margin-bottom:16px">04 — Garage</span>
+        <h2 class="section-title" data-reveal>Four chassis. One shared simulation.</h2>
+      </div>
+      <div>
+        <p class="lede" data-reveal data-delay="1">
+          Every car in the garage is unlocked through play. Paint, rims and
+          aero are cosmetic and free — nobody buys grip in Autospace.
+        </p>
+      </div>
+    </div>
+    <div class="garage-grid" id="garageGrid"></div>
+  </div>
+</section>
+
+<!-- ============================ access ============================ -->
+<section class="section" id="access" style="padding-top:0">
+  <div class="wrap">
+    <div class="cta-panel">
+      <span class="mono accent">Season 01 · live now</span>
+      <h2 class="display" style="margin-top:20px">GET ON THE GRID</h2>
+      <p class="lede" style="margin-top:20px">
+        Free to play on PC and console. Sign in with an Epic Games account to
+        carry your garage, rank and season progress across platforms.
+      </p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="#" data-cta="play">
+          Play free
+          <svg class="arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </a>
+        <a class="btn btn-ghost" href="#" data-cta="wishlist">Add to wishlist</a>
+      </div>
+      <p class="cta-note">Windows 10+ · Xbox Series X|S · PlayStation 5 · Steam Deck verified</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================ footer ============================ -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col footer-brand">
+        <a class="brand" href="index.html" aria-label="Autospace home">
+          <span class="mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 12 3l8 14"/><path d="M7.5 17h9"/><path d="M12 10.5v8.5"/><path d="M8.5 21h7"/></svg>
+          </span>
+          <span><b>AUTOSPACE</b><i>®</i></span>
+        </a>
+        <p>A racing game about the machine, the line, and the silence between corners.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Game</h4>
+        <ul>
+          <li><a href="#modes">Modes</a></li>
+          <li><a href="#world">Circuits</a></li>
+          <li><a href="#garage">Garage</a></li>
+          <li><a href="#features">Systems</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Player support</h4>
+        <ul>
+          <li><a href="mailto:support@autospace.game">Contact support</a></li>
+          <li><a href="privacy.html#rights">Privacy choices</a></li>
+          <li><a href="privacy.html#children">Parents &amp; guardians</a></li>
+          <li><a href="privacy.html#cookies">Cookie preferences</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="privacy.html">Privacy policy</a></li>
+          <li><a href="privacy.html#epic">Epic Games services</a></li>
+          <li><a href="privacy.html#retention">Data retention</a></li>
+          <li><a href="privacy.html#contact">Data protection contact</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2026 Autospace Studio. All rights reserved.</span>
+      <div class="legal-links">
+        <a href="privacy.html">Privacy</a>
+        <a href="privacy.html#cookies">Cookies</a>
+        <a href="privacy.html#epic">Epic services</a>
+        <a href="#" id="cookiePrefs">Cookie settings</a>
+      </div>
+      <span>Built for the frontier · v1.0.4</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="dot"></span><span id="toastMsg">Saved</span></div>
+
+<script type="module" src="js/site.js"></script>
+</body>
+</html>
