@@ -123,9 +123,9 @@ const BETTA = {
     { name: 'pelvicR', side: 1, t: 0.33, elevation: 0.09, chord: 0.022, span: 0.20, droop: 0.16, sweep: 0.02, style: 'pelvic' },
   ],
   finStyles: {
-    dorsal: { base: ['#bcdde8', '#6fa6bb'], tip: ['#dff2f8', '#8fc6d8'], rays: 22, rayDark: 0.55, alpha: 0.82, edgeFade: 0.3, translucency: 0.25, fineRays: 0, iridescent: ['#bfefff', 0.22] },
-    anal: { base: ['#a84134', '#7b2620'], tip: ['#2d7fa8', '#1d5c86'], tipStart: 0.25, tipPower: 1.1, rays: 34, rayDark: 0.42, alpha: 0.86, edgeFade: 0.32, translucency: 0.2, iridescent: ['#3fa7cf', 0.18] },
-    caudal: { base: ['#b24a3c', '#8e2f2a'], tip: ['#4aa7c8', '#2f7ea6'], tipStart: 0.22, tipPower: 1.1, rays: 40, rayDark: 0.4, alpha: 0.82, edgeFade: 0.38, translucency: 0.28, iridescent: ['#8fd6e8', 0.2], stripes: { count: 16, color: '#2b6f9c', width: 0.25, dir: 'v' } },
+    dorsal: { base: ['#265f86', '#163f5c'], tip: ['#5aa8c9', '#2b7096'], tipStart: 0.62, tipPower: 1.6, rays: 24, rayDark: 0.42, alpha: 0.88, edgeFade: 0.2, translucency: 0.14, fineRays: 0, iridescent: ['#bfefff', 0.12] },
+    anal: { base: ['#9a3a2f', '#6f241d'], tip: ['#2b74a0', '#1a4f70'], tipStart: 0.34, tipPower: 1.1, rays: 34, rayDark: 0.38, alpha: 0.9, edgeFade: 0.22, translucency: 0.14, iridescent: ['#3fa7cf', 0.12] },
+    caudal: { base: ['#a8352a', '#7d241e'], tip: ['#3f93b8', '#205b7e'], tipStart: 0.4, tipPower: 1.3, rays: 40, rayDark: 0.36, alpha: 0.9, edgeFade: 0.2, translucency: 0.14, iridescent: ['#8fd6e8', 0.14], stripes: { count: 16, color: '#245f86', width: 0.22, dir: 'v' } },
     pectoral: { base: ['#c9d9c8', '#9fb8a8'], tip: ['#e8f2f2', '#c8e0e2'], rays: 12, rayDark: 0.3, alpha: 0.55, edgeFade: 0.4, translucency: 0.55 },
     pelvic: { base: ['#a8443a', '#8a2c25'], tip: ['#c9553f', '#a8332a'], rays: 8, rayDark: 0.4, alpha: 0.75, edgeFade: 0.35, translucency: 0.25 },
   },
