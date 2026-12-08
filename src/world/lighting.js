@@ -7,13 +7,13 @@ import { WORLD } from './env.js';
 export function buildLighting(scene) {
   const group = new THREE.Group();
 
-  scene.add(new THREE.HemisphereLight(0x3e8a94, 0x081418, 0.55));
-  const ambient = new THREE.AmbientLight(0x0b2a30, 0.75);
+  scene.add(new THREE.HemisphereLight(0x4aa3ac, 0x0a1a20, 0.72));
+  const ambient = new THREE.AmbientLight(0x123840, 0.85);
   scene.add(ambient);
 
   // key: the water sheet above is a giant area light. Simulate with a strong
   // down-facing directional + a spot to get shimmering falloff.
-  const key = new THREE.DirectionalLight(0xa8f2ea, 1.55);
+  const key = new THREE.DirectionalLight(0xb4f6ee, 1.85);
   key.position.set(24, 90, 14);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);

@@ -24,8 +24,10 @@ export const PALETTE = {
 };
 
 export const FOG = {
-  color: new THREE.Color(0x0a343d),
-  density: 0.011,
+  // teal haze; kept light so the cavern reads deep rather than murky, and the
+  // far rim still dissolves into the water above
+  color: new THREE.Color(0x082a33),
+  density: 0.0058,
 };
 
 export function applyFog(scene) {

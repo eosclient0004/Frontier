@@ -244,14 +244,16 @@ export function mergeGeos(geos) {
  * with a location-qualified fragment output.
  */
 export function makeShaderMaterial({ uniforms = {}, vertexShader, fragmentShader, ...rest }) {
-  const norm = (src) =>
+  // GLSL1 -> GLSL3 interface conversion:
+  //   vertex:  attribute -> in,   varying -> out
+  //   fragment: varying  -> in
+  const strip = (src) =>
     String(src || '')
       .replace(/^\s*#version[^\n]*\n/, '')
       .replace(/out highp vec4 FRAG_OUT;\n?/g, '')
-      .replace(/\bvarying\b/g, 'in')
-      .replace(/\battribute\b/g, 'in');
-  const bodyV = norm(vertexShader).replace(/\bin\b(?=\s+(float|vec|mat|int|bool|sampler))/g, 'out');
-  const bodyF = norm(fragmentShader);
+      .replace(/layout\s*\(\s*location\s*=\s*0\s*\)\s*out\s+highp\s+vec4\s+FRAG_OUT;\n?/g, '');
+  const bodyV = strip(vertexShader).replace(/\bvarying\b/g, 'out').replace(/\battribute\b/g, 'in');
+  const bodyF = strip(fragmentShader).replace(/\bvarying\b/g, 'in').replace(/\battribute\b/g, 'in');
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     uniforms,

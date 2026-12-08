@@ -45,7 +45,7 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.85));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.18;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -54,7 +54,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(FOG.color.getHex(), FOG.density);
 scene.background = new THREE.Color(0x03161c);
 
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 420);
+const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 460);
 camera.position.set(4, 4, 34);
 
 const clock = new THREE.Clock();
@@ -213,7 +213,8 @@ async function build() {
 
   // controls
   controller = new DriftController(camera, canvas, terrain.height);
-  controller.position.set(4, 5, 36);
+  controller.position.set(6, 9, 30);
+  controller.onTap = () => scan();
   cinemaCam = new CinemaCam(camera);
 
   setupInput();
@@ -371,8 +372,13 @@ function setupInput() {
     if (e.code === 'KeyC') {
       toggleCinema();
     }
-    if (e.code === 'KeyE') {
+    if (e.code === 'KeyX' || e.code === 'KeyV') {
       scan();
+    }
+    if (e.code === 'KeyM') {
+      const muted = state.muted = !state.muted;
+      try { SOUND.setVolume(muted ? 0 : 0.85); } catch (err) {}
+      showToast(muted ? 'AUDIO MUTED' : 'AUDIO ON');
     }
   });
   $('#load-btn').addEventListener('click', startLevel);
@@ -402,7 +408,7 @@ function startLevel() {
   const start = performance.now();
   const fade = () => {
     const k = Math.min(1, (performance.now() - start) / 2600);
-    renderer.toneMappingExposure = 1.12 * (0.15 + 0.85 * k);
+    renderer.toneMappingExposure = 1.18 * (0.15 + 0.85 * k);
     if (k < 1) requestAnimationFrame(fade);
   };
   fade();
@@ -548,6 +554,8 @@ function animate() {
     $("#stat-species").textContent = `${state.scans} / 10`;
     $("#stat-depth").textContent = `${(1240 + (WORLD.ceilingY - camera.position.y) * 2).toFixed(0)} m`;
     $("#stat-o2").textContent = `${(objectives ? objectives.oxygen : 99).toFixed(0)}%`;
+    const pr = $("#stat-pressure");
+    if (pr) pr.textContent = `${(objectives ? objectives.pressure : 1013).toFixed(0)} hPa`;
   }
 
   // electric flash on the grade when the eel fires near the camera

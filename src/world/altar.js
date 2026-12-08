@@ -15,7 +15,7 @@ export function buildAltar() {
   const ax = -6;
   const az = -2;
   const baseY = terrainHeight(ax, az);
-  const H = WORLD.ceilingY - baseY - 9;
+  const H = WORLD.ceilingY - baseY - 7;
 
   const rockMat = new THREE.MeshStandardMaterial({
     color: 0x2a3733,
@@ -30,9 +30,9 @@ export function buildAltar() {
   const SEGS = 7;
   for (let i = 0; i < SEGS; i++) {
     const t = i / SEGS;
-    const r = 5.6 * (1 - t * 0.62) * (0.85 + rnd() * 0.3);
+    const r = (2.9 - t * 1.75) * (0.86 + rnd() * 0.26);
     const h = (H / SEGS) * (1.05 + rnd() * 0.15);
-    const g = new THREE.CylinderGeometry(r * 0.86, r, h, 18, 8, false);
+    const g = new THREE.CylinderGeometry(r * 0.84, r, h, 16, 8, false);
     const p = g.attributes.position;
     for (let v = 0; v < p.count; v++) {
       const x = p.getX(v), y = p.getY(v), z = p.getZ(v);
@@ -68,7 +68,7 @@ export function buildAltar() {
   }
 
   // top spire, almost touching the water (a wet meniscus glow above it)
-  const tipGeo = new THREE.ConeGeometry(1.5, 6.0, 14, 4);
+  const tipGeo = new THREE.ConeGeometry(0.95, 4.6, 14, 4);
   const tp = tipGeo.attributes.position;
   for (let v = 0; v < tp.count; v++) {
     const a = Math.atan2(tp.getZ(v), tp.getX(v));
@@ -90,7 +90,7 @@ export function buildAltar() {
   const ballastMat = rockMat;
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * Math.PI * 2 + rnd() * 0.3;
-    const r = 7 + rnd() * 4;
+    const r = 5 + rnd() * 3;
     const s = 0.8 + rnd() * 2.2;
     const g = new THREE.IcosahedronGeometry(s, 2);
     const p = g.attributes.position;
@@ -113,7 +113,7 @@ export function buildAltar() {
   }
 
   // glowing ring of flora at the base: instanced bell-caps with additive halos
-  const glowN = 46;
+  const glowN = 38;
   const capGeo = new THREE.SphereGeometry(0.3, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.6);
   const capMat = new THREE.MeshBasicMaterial({ color: 0x63ffd9 });
   const caps = new THREE.InstancedMesh(capGeo, capMat, glowN);
@@ -123,7 +123,7 @@ export function buildAltar() {
   const positions = [];
   for (let i = 0; i < glowN; i++) {
     const a = (i / glowN) * Math.PI * 2 + rnd() * 0.2;
-    const r = 5.4 + rnd() * 1.6;
+    const r = 3.4 + rnd() * 1.2;
     const y = baseY + 0.25 + rnd() * 1.1;
     const p = new THREE.Vector3(ax + Math.cos(a) * r, y, az + Math.sin(a) * r);
     positions.push(p);

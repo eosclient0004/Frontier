@@ -147,20 +147,20 @@ export function buildVents() {
   const wormGroup = new THREE.Group();
   const tubeMat = new THREE.MeshStandardMaterial({ color: 0xd8d2be, roughness: 0.7 });
   const plumeMat = new THREE.MeshStandardMaterial({
-    color: 0xc02030,
-    emissive: new THREE.Color(0x501014),
-    emissiveIntensity: 0.6,
-    roughness: 0.6,
+    color: 0x8e2f36,
+    emissive: new THREE.Color(0x3a0d12),
+    emissiveIntensity: 0.45,
+    roughness: 0.65,
   });
   for (const site of sites) {
     const y0 = terrainHeight(site.x, site.z);
-    const n = Math.floor(10 + rnd() * 14);
+    const n = Math.floor(6 + rnd() * 8);
     for (let i = 0; i < n; i++) {
       const a = rnd() * Math.PI * 2;
       const r = 1.2 + rnd() * 3.4;
       const x = site.x + Math.cos(a) * r;
       const z = site.z + Math.sin(a) * r;
-      const h = 0.7 + rnd() * 1.8;
+      const h = 0.5 + rnd() * 1.2;
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, h, 5), tubeMat);
       tube.position.set(x, y0 + h / 2, z);
       tube.rotation.z = (rnd() - 0.5) * 0.3;

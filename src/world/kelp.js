@@ -55,8 +55,8 @@ function bladeGeometry(length, width, curve, segs = 7) {
  * ------------------------------------------------------------------ */
 
 function buildKelpPlant(rnd) {
-  const height = 12 + rnd() * 26;
-  const lean = 1.2 + rnd() * 3.4;
+  const height = 6.5 + rnd() * 13.0;
+  const lean = 0.7 + rnd() * 2.0;
   const twist = rnd() * 2.0;
   const pts = stalkPoints(height, lean, twist, rnd());
   const curve = new THREE.CatmullRomCurve3(pts);
@@ -64,27 +64,28 @@ function buildKelpPlant(rnd) {
   const pieces = [];
 
   // stem: thin tapered tube
-  const stem = new THREE.TubeGeometry(curve, 24, 0.085 + rnd() * 0.08, 5, false);
+  const stem = new THREE.TubeGeometry(curve, 24, 0.05 + rnd() * 0.045, 5, false);
   // stem colour baked into vertex colours (darker at base)
-  addVertexTint(stem, new THREE.Color(0x4a5b2c), new THREE.Color(0x222c17), 'y', height);
+  addVertexTint(stem, new THREE.Color(0x3a4a28), new THREE.Color(0x1b2414), 'y', height);
   pieces.push(stem);
 
   // blades: alternate sides all the way up
-  const bladeCount = 9 + Math.floor(rnd() * 8);
+  const bladeCount = 20 + Math.floor(rnd() * 12);
   for (let i = 0; i < bladeCount; i++) {
-    const t = 0.12 + (i / bladeCount) * 0.86;
+    const t = 0.06 + (i / bladeCount) * 0.93;
     const p = curve.getPointAt(clamp(t, 0.02, 0.99));
     const tangent = curve.getTangentAt(clamp(t, 0.02, 0.99));
-    const len = (2.2 + rnd() * 4.6) * (1.0 - t * 0.35) + 0.8;
-    const wid = 0.5 + rnd() * 1.05;
+    const len = (1.5 + rnd() * 2.3) * (1.0 - t * 0.25) + 0.5;
+    const wid = 0.34 + rnd() * 0.42;
     const blade = bladeGeometry(len, wid, 0.25 + rnd() * 0.55);
 
     // orient: mostly up and out, fanning around the stem
     const az = i * 2.399 + rnd() * 0.6; // golden angle phyllotaxis
+    const droop = 0.5 + rnd() * 0.9;
     const euler = new THREE.Euler(
-      -Math.PI / 2 + (rnd() - 0.5) * 1.1 + 0.35,
+      -Math.PI / 2 + (rnd() - 0.5) * 0.5 + droop * 0.55,
       az,
-      (rnd() - 0.5) * 0.7
+      (rnd() - 0.5) * 0.9
     );
     blade.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(euler));
     // nudge out from stem
@@ -94,15 +95,15 @@ function buildKelpPlant(rnd) {
     // per-blade colour variation: olive to bottle green, some golden, some red
     const hueShift = rnd();
     let c1, c2;
-    if (hueShift > 0.86) {
-      c1 = new THREE.Color(0x6b6a22);
-      c2 = new THREE.Color(0x3d3a12);
-    } else if (hueShift > 0.72) {
-      c1 = new THREE.Color(0x4a3324);
-      c2 = new THREE.Color(0x2a1c12);
+    if (hueShift > 0.88) {
+      c1 = new THREE.Color(0x55552a);
+      c2 = new THREE.Color(0x2f2f18);
+    } else if (hueShift > 0.76) {
+      c1 = new THREE.Color(0x3d2f26);
+      c2 = new THREE.Color(0x221a14);
     } else {
-      c1 = new THREE.Color(0x4d6b2a);
-      c2 = new THREE.Color(0x2b4118);
+      c1 = new THREE.Color(0x35502f);
+      c2 = new THREE.Color(0x1c2c1b);
     }
     c1.offsetHSL((rnd() - 0.5) * 0.04, 0, (rnd() - 0.5) * 0.06);
     addVertexTint(blade, c1, c2, 'y', len, p.y);
@@ -115,7 +116,7 @@ function buildKelpPlant(rnd) {
     for (let i = 0; i < n; i++) {
       const t = 0.62 + rnd() * 0.36;
       const p = curve.getPointAt(clamp(t, 0, 0.99));
-      const s = 0.16 + rnd() * 0.16;
+      const s = 0.06 + rnd() * 0.07;
       const blob = new THREE.SphereGeometry(s, 7, 6);
       addVertexTint(blob, new THREE.Color(0x7a7630), new THREE.Color(0x4a4a1e), 'y', 1);
       blob.translate(p.x + (rnd() - 0.5) * 0.5, p.y + (rnd() - 0.5) * 0.4, p.z + (rnd() - 0.5) * 0.5);
@@ -223,16 +224,19 @@ export function buildKelpForest() {
   // 3 prototype plants, instanced
   const prototypes = [buildKelpPlant(rnd), buildKelpPlant(rnd), buildKelpPlant(rnd)];
 
-  const NUM = 260;
+  const NUM = 210;
+  const SPAWN_X = 4, SPAWN_Z = 36, SPAWN_CLEAR = 15;
   const groups = [[], [], []];
   let placed = 0;
   let guard = 0;
   while (placed < NUM && guard < NUM * 30) {
     guard++;
     const a = rnd() * Math.PI * 2;
-    const rr = 8 + Math.pow(rnd(), 0.55) * (WORLD.radius * 0.94 - 8);
+    const rr = 14 + Math.pow(rnd(), 0.55) * (WORLD.radius * 0.94 - 14);
     const x = Math.cos(a) * rr;
     const z = Math.sin(a) * rr;
+    // keep the drop point clear so the cavern reads on arrival
+    if (Math.hypot(x - SPAWN_X, z - SPAWN_Z) < SPAWN_CLEAR) continue;
     // kelp favors slopes and the shallow rim flats
     const h = terrainHeight(x, z);
     if (h > 14) continue;
@@ -243,7 +247,7 @@ export function buildKelpForest() {
     const nearWreck = Math.abs(x - 18) < 20 && Math.abs(z + 8) < 20;
     if (nearWreck && rnd() > 0.55) continue;
     const p = Math.floor(rnd() * 3);
-    const s = 0.5 + Math.pow(rnd(), 1.6) * 1.15;
+    const s = 0.45 + Math.pow(rnd(), 1.8) * 0.75;
     groups[p].push({ x, y: h - 0.4, z, s, ry: rnd() * Math.PI * 2, rx: (rnd() - 0.5) * 0.12, rz: (rnd() - 0.5) * 0.12, phase: rnd() * 6.28 });
     placed++;
   }
@@ -271,14 +275,14 @@ export function buildSeagrass() {
   const pieces = [];
   // a tuft of 5-9 blades
   for (let i = 0; i < 8; i++) {
-    const h = 1.0 + rnd() * 2.6;
-    const w = 0.09 + rnd() * 0.14;
+    const h = 0.45 + rnd() * 1.1;
+    const w = 0.05 + rnd() * 0.07;
     const g = bladeGeometry(h, w, 0.15 + rnd() * 0.4, 5);
     g.rotateY(rnd() * Math.PI * 2);
     g.translate((rnd() - 0.5) * 0.7, 0, (rnd() - 0.5) * 0.7);
     g.rotateZ((rnd() - 0.5) * 0.5);
     g.rotateX((rnd() - 0.5) * 0.5);
-    addVertexTint(g, new THREE.Color(0x39551f), new THREE.Color(0x1d2c12), 'y', h);
+    addVertexTint(g, new THREE.Color(0x2c4526), new THREE.Color(0x16210f), 'y', h);
     pieces.push(g);
   }
   const tuft = mergeSimple(pieces);
@@ -306,9 +310,10 @@ export function buildSeagrass() {
     const z = Math.sin(a) * rr;
     const h = terrainHeight(x, z);
     if (h > 10) continue;
+    if (Math.hypot(x - 4, z - 36) < 12) continue;
     const patch = NOISE.fbm2(x * 0.055 + 40, z * 0.055 - 12, 3);
     if (patch < 0.0) continue;
-    const s = 0.7 + rnd() * 1.3;
+    const s = 0.65 + rnd() * 1.0;
     q.setFromEuler(new THREE.Euler(0, rnd() * Math.PI * 2, 0));
     sc.set(s, s * (0.8 + rnd() * 0.7), s);
     m.compose(new THREE.Vector3(x, h - 0.1, z), q, sc);
@@ -344,7 +349,7 @@ export function buildSeaFans() {
     for (let i = 0; i < branches; i++) {
       const ang = (i / (branches - 1) - 0.5) * Math.PI * 1.15;
       const len = size * (0.55 + Math.random() * 0.45);
-      const w = size * 0.03;
+      const w = size * 0.016;
       const g = new THREE.CylinderGeometry(w * 0.4, w, len, 3, 4);
       // bend each branch outward
       const p = g.attributes.position;
@@ -363,7 +368,7 @@ export function buildSeaFans() {
     for (let i = 0; i < branches * 2; i++) {
       const ang = (Math.random() - 0.5) * 2.0;
       const len = size * (0.3 + Math.random() * 0.4);
-      const w = size * 0.012;
+      const w = size * 0.007;
       const g = new THREE.CylinderGeometry(w, w, len, 3, 1);
       g.rotateZ(ang * 0.6);
       g.rotateX((Math.random() - 0.5) * 0.5);
@@ -375,14 +380,14 @@ export function buildSeaFans() {
   }
 
   const protos = [
-    fanGeom(4.2, 9, 0xd2455f),
-    fanGeom(3.4, 8, 0xe07a33),
-    fanGeom(4.8, 10, 0x9a3fd0),
-    fanGeom(3.0, 7, 0xcf3550),
+    fanGeom(1.7, 9, 0x6d4450),
+    fanGeom(1.4, 8, 0x71513a),
+    fanGeom(1.9, 10, 0x53415f),
+    fanGeom(1.3, 7, 0x694049),
   ];
 
   for (let p = 0; p < protos.length; p++) {
-    const N = 22;
+    const N = 16;
     const inst = new THREE.InstancedMesh(protos[p], mat, N);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -393,7 +398,7 @@ export function buildSeaFans() {
       const x = Math.cos(a) * rr;
       const z = Math.sin(a) * rr;
       const h = terrainHeight(x, z);
-      const sc2 = 0.6 + rnd() * 1.1;
+      const sc2 = 0.55 + rnd() * 0.8;
       q.setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.25, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.25));
       s.setScalar(sc2);
       m.compose(new THREE.Vector3(x, h + 0.1, z), q, s);
@@ -427,8 +432,8 @@ export function buildSponges() {
     const pieces = [];
     const n = 3 + Math.floor(rnd() * 4);
     for (let i = 0; i < n; i++) {
-      const h = 2.0 + rnd() * 5.5;
-      const rTop = 0.45 + rnd() * 0.85;
+      const h = 1.3 + rnd() * 2.6;
+      const rTop = 0.26 + rnd() * 0.4;
       const rBot = rTop * 0.28;
       const g = new THREE.CylinderGeometry(rTop, rBot, h, 14, 6, true);
       const p = g.attributes.position;
@@ -444,7 +449,7 @@ export function buildSponges() {
         p.setY(v, y + Math.sin(t * 2.0) * 0.15);
       }
       g.computeVertexNormals();
-      const hue = rnd() > 0.5 ? 0xb8552e : 0x8f3f7a;
+      const hue = rnd() > 0.5 ? 0x8d4a32 : 0x6f3a63;
       addVertexTint(g, new THREE.Color(hue), new THREE.Color(hue).multiplyScalar(0.35), 'y', h);
       g.rotateZ((rnd() - 0.5) * 0.35);
       g.rotateX((rnd() - 0.5) * 0.3);
@@ -467,7 +472,7 @@ export function buildSponges() {
       const z = Math.sin(a) * rr;
       const h = terrainHeight(x, z);
       q.setFromEuler(new THREE.Euler(0, rnd() * Math.PI * 2, 0));
-      s.setScalar(0.6 + rnd() * 1.0);
+      s.setScalar(0.55 + rnd() * 0.7);
       m.compose(new THREE.Vector3(x, h, z), q, s);
       inst.setMatrixAt(i, m);
     }
@@ -489,7 +494,7 @@ export function buildGlowCorals(camera) {
   const stemMat = new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.8 });
   patchCaustics(stemMat, { strength: 0.4, scale: 0.14 });
 
-  const capGeo = new THREE.SphereGeometry(0.42, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  const capGeo = new THREE.SphereGeometry(0.24, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62);
   const capMat = makeShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
@@ -542,7 +547,7 @@ export function buildGlowCorals(camera) {
     if (h > 13) continue;
     const grove = NOISE.fbm2(x * 0.05 + 100, z * 0.05 + 50, 3);
     if (grove < 0.05) continue;
-    positions.push({ x, z, h, s: 0.5 + rnd() * 1.3, ph: rnd() * 6.28 });
+    positions.push({ x, z, h, s: 0.5 + rnd() * 0.8, ph: rnd() * 6.28 });
   }
 
   const stems = [];
@@ -554,7 +559,7 @@ export function buildGlowCorals(camera) {
   const stemInst = new THREE.InstancedMesh(stemsGeo, stemMat, positions.length);
 
   positions.forEach((p, i) => {
-    const hgt = 0.9 + p.s * 1.6;
+    const hgt = 0.5 + p.s * 0.9;
     q.setFromEuler(new THREE.Euler(0, p.ph * 3, (rnd() - 0.5) * 0.2));
     sv.set(p.s, hgt, p.s);
     m.compose(new THREE.Vector3(p.x, p.h + hgt / 2, p.z), q, sv);
