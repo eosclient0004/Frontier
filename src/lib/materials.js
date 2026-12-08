@@ -2,7 +2,7 @@
 // on vegetation. All injected via onBeforeCompile so we keep real PBR lighting.
 
 import * as THREE from 'three';
-import { GLSL_NOISE, GLSL_CAUSTICS, GLSL3, clock } from './glsl.js';
+import { GLSL_NOISE, GLSL_CAUSTICS, clock } from './glsl.js';
 import { WORLD } from '../world/env.js';
 
 /* ------------------------------------------------------------------ *
@@ -244,21 +244,27 @@ export function mergeGeos(geos) {
  * with a location-qualified fragment output.
  */
 export function makeShaderMaterial({ uniforms = {}, vertexShader, fragmentShader, ...rest }) {
-  // GLSL1 -> GLSL3 interface conversion:
-  //   vertex:  attribute -> in,   varying -> out
-  //   fragment: varying  -> in
-  const strip = (src) =>
-    String(src || '')
-      .replace(/^\s*#version[^\n]*\n/, '')
-      .replace(/out highp vec4 FRAG_OUT;\n?/g, '')
-      .replace(/layout\s*\(\s*location\s*=\s*0\s*\)\s*out\s+highp\s+vec4\s+FRAG_OUT;\n?/g, '');
-  const bodyV = strip(vertexShader).replace(/\bvarying\b/g, 'out').replace(/\battribute\b/g, 'in');
-  const bodyF = strip(fragmentShader).replace(/\bvarying\b/g, 'in').replace(/\battribute\b/g, 'in');
+  // NOTE: do not set glslVersion and do not prepend #version / an `out`
+  // declaration. three supplies both. Shaders keep the classic idiom
+  // (attribute/varying/gl_FragColor) and three's macro layer upgrades them to
+  // ES 3.0. Stripping a user-supplied #version is still worth doing so a stray
+  // one can never land after three's own directive.
+  const strip = (src) => String(src || '').replace(/^\s*#version[^\n]*\n/, '');
+  const warn = (name, body) => {
+    if (process.env.NODE_ENV !== 'production' && /\bout\s+highp\s+vec4\b|\bFRAG_OUT\b|#version/.test(body)) {
+      console.warn(`[makeShaderMaterial] ${name} declares its own output/#version; three handles this.`);
+    }
+  };
+  const bodyV = strip(vertexShader);
+  const bodyF = strip(fragmentShader);
+  if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV !== 'production') {
+    warn('vertexShader', bodyV);
+    warn('fragmentShader', bodyF);
+  }
   return new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3,
     uniforms,
-    vertexShader: GLSL3.vert + bodyV,
-    fragmentShader: GLSL3.frag + bodyF,
+    vertexShader: bodyV,
+    fragmentShader: bodyF,
     ...rest,
   });
 }

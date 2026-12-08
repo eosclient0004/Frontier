@@ -97,11 +97,12 @@ void main(){
 }
 `;
 
-// Standard ES 3.0 prologue for hand-written ShaderMaterials.
-// three.js prepends its own prologue for GLSL3 materials, so custom shaders
-// here must declare precision + a location-qualified fragment output that does
-// not clash with three's generated `pc_fragColor` output.
-export const GLSL3 = {
-  vert: '#version 300 es\nprecision highp float;\nprecision highp int;\n',
-  frag: '#version 300 es\nprecision highp float;\nprecision highp int;\nlayout(location = 0) out highp vec4 FRAG_OUT;\n',
-};
+// three.js ALWAYS emits "#version 300 es" itself for non-RawShaderMaterial
+// materials (see WebGLProgram.js) and supplies these macros:
+//     #define attribute in        #define varying out      (vertex)
+//     #define varying in          #define gl_FragColor pc_fragColor
+// So hand-written shaders must NOT declare #version, must NOT declare their own
+// fragment output, and should write gl_FragColor as usual. Emitting any of
+// those ourselves produces "#version directive must occur before anything else"
+// and the program fails to compile.
+export const GLSL3 = { vert: '', frag: '' };

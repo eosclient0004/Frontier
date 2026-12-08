@@ -271,7 +271,7 @@ function makeBubbles() {
         vA = 0.35 + 0.4*sin(uTime*3.0 + aPhase);
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `out highp vec4 FRAG_OUT;
+    fragmentShader: `
 
       uniform sampler2D uTex;
       varying float vA;
@@ -279,7 +279,7 @@ function makeBubbles() {
         vec4 t = texture2D(uTex, gl_PointCoord);
         float a = t.a * vA;
         if (a < 0.01) discard;
-        FRAG_OUT = vec4(vec3(0.8,1.0,0.98)*a, a);
+        gl_FragColor = vec4(vec3(0.8,1.0,0.98)*a, a);
       }`,
     transparent: true,
     depthWrite: false,
@@ -302,14 +302,14 @@ function makeShockwave() {
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `out highp vec4 FRAG_OUT;
+    fragmentShader: `
 
       uniform float uFade; uniform float uTime;
       varying vec2 vUv;
       void main(){
         float band = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.6, vUv.y);
         float a = band * uFade * 0.85;
-        FRAG_OUT = vec4(vec3(0.75,1.0,0.95)*a, a);
+        gl_FragColor = vec4(vec3(0.75,1.0,0.95)*a, a);
       }`,
     transparent: true,
     depthWrite: false,

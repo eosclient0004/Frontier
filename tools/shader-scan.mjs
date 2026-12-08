@@ -126,35 +126,46 @@ for (const m of materials) {
 console.log('captures:', captures.length);
 fs.writeFileSync('/tmp/qa/captures.json', JSON.stringify(captures));
 
-// ---- static guard: gl_FragColor is NEVER legal in this project ----
-// The preprocess step below renames gl_FragColor -> pc_fragColor, so a leftover
-// gl_FragColor inside a hand-written shader would be MASKED by the compile run
-// and silently crash at runtime (the GLSL3 prologue declares `out FRAG_OUT`).
-// Scan the real source files instead.
+// ---- static guards -------------------------------------------------------
+// These catch the two failure modes that a self-consistent harness CANNOT see,
+// because the harness reproduces whatever assumptions the source makes:
+//   1. a shader declaring its own "#version": three supplies one, so a second
+//      one lands after three's prefix -> "must occur before anything else".
+//   2. a shader declaring its own fragment output while also relying on
+//      three's gl_FragColor macro.
 {
   const files = [];
   (function walk(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = `${dir}/${e.name}`;
-      if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith('.js')) files.push(p);
+      const p2 = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(p2);
+      else if (e.name.endsWith('.js')) files.push(p2);
     }
   })('/home/user/Frontier/src');
 
-  const hits = [];
+  const problems = [];
   for (const f of files) {
-    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-      if (/\bgl_FragColor\s*=/.test(line) && !/^\s*(\/\/|\*)/.test(line)) {
-        hits.push(`${f.replace('/home/user/Frontier/', '')}:${i + 1}: ${line.trim()}`);
+    const src = fs.readFileSync(f, 'utf8');
+    const short = f.replace('/home/user/Frontier/', '');
+    src.split('\n').forEach((line, i) => {
+      const isComment = /^\s*(\/\/|\*|\/\*)/.test(line);
+      if (isComment) return;
+      // a #version inside a shader template literal
+      if (/^\s*#version\s+\d/.test(line)) {
+        problems.push(`${short}:${i + 1}: shader declares its own #version - three emits one; remove it.  ${line.trim()}`);
+      }
+      // own fragment output declaration
+      if (/^\s*(layout\s*\(.*\)\s*)?out\s+(highp\s+)?vec4\s+\w+;/.test(line)) {
+        problems.push(`${short}:${i + 1}: shader declares its own fragment output - three supplies pc_fragColor.  ${line.trim()}`);
       }
     });
   }
-  if (hits.length) {
-    console.error('\nFRAG_OUT GUARD FAILED - use FRAG_OUT, never gl_FragColor:');
-    for (const h of hits) console.error('  ' + h);
+  if (problems.length) {
+    console.error('\nSHADER SOURCE GUARD FAILED:');
+    for (const h of problems) console.error('  ' + h);
     process.exitCode = 1;
   } else {
-    console.log('FRAG_OUT guard: clean (no gl_FragColor in src/)');
+    console.log('shader source guard: clean');
   }
 }
 
@@ -195,13 +206,28 @@ function expandUnroll(src) {
 }
 
 function toES3(src, stage) {
+  // Mirror what three ACTUALLY does for a NON-Raw ShaderMaterial, which is the
+  // mode every material in this level uses (none sets glslVersion):
+  //
+  //   versionString = '#version 300 es'
+  //   vertex   prefix: #define attribute in / #define varying out
+  //   fragment prefix: #define varying in
+  //                    layout(location = 0) out highp vec4 pc_fragColor;
+  //                    #define gl_FragColor pc_fragColor
+  //
+  // The defines are why hand-written shaders here use the classic GLSL1 idiom
+  // (attribute / varying / gl_FragColor) and still compile as ES 3.0.
+  //
+  // IMPORTANT: if glslVersion === GLSL3, three OMITS the pc_fragColor
+  // declaration AND the gl_FragColor define, so any shader writing
+  // gl_FragColor fails with "'gl_FragColor' : undeclared identifier". These two
+  // modes are mutually exclusive and easy to invert - getting it wrong is what
+  // produced thousands of runtime "program not valid" errors once. See
+  // tools/README.md.
   src = preprocess(src, stage);
-  src = src.replace(/^\s*#version[^\n]*\n/, '');
-  src = src.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, stage === 'vert' ? 'out' : 'in');
-  src = src.replace(/texture2D\s*\(/g, 'texture(');
-  src = src.replace(/gl_FragColor/g, 'pc_fragColor');
-  src = src.replace(/layout\s*\(\s*location\s*=\s*0\s*\)\s*out\s+highp\s+vec4\s+FRAG_OUT\s*;/g, '');
-  src = src.replace(/\bFRAG_OUT\b/g, 'pc_fragColor');
+  const hadVersion = /^\s*#version/m.test(src);
+  src = src.replace(/^\s*#version[^\n]*\n/gm, '');
+  if (hadVersion) console.log('WARNING: shader body contained its own #version (three supplies one)');
   src = expandUnroll(src);
   return src;
 }
@@ -215,7 +241,11 @@ function preprocess(src, stage) {
   });
 }
 
+// three's real GLSL3-path prefix starts with these defines:
 const VERT_PREFIX = `#define SHADER_NAME qa
+#define attribute in
+#define varying out
+#define texture2D texture
 #define NUM_SPOT_LIGHT_COORDS 1
 #define NUM_CLIPPING_PLANES 0
 #define NUM_DIR_LIGHTS 1
@@ -236,6 +266,11 @@ uniform mat4 modelMatrix; uniform mat4 modelViewMatrix; uniform mat4 projectionM
 uniform mat3 normalMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic;
 `;
 const FRAG_PREFIX = `#define SHADER_NAME qa
+#define varying in
+#define texture2D texture
+#define texture2DProj textureProj
+layout(location = 0) out highp vec4 pc_fragColor;
+#define gl_FragColor pc_fragColor
 #define NUM_SPOT_LIGHT_MAPS 0
 #define NUM_SPOT_LIGHT_SHADOWS 1
 #define NUM_SPOT_LIGHT_SHADOWS_WITH_MAPS 1
@@ -257,7 +292,6 @@ struct PointLightShadow { float shadowBias; float shadowNormalBias; float shadow
 uniform SpotLightShadow spotLightShadows[1];
 uniform PointLightShadow directionalLightShadows[1];
 vec4 linearToOutputTexel(vec4 v) { return v; }
-layout(location = 0) out highp vec4 pc_fragColor;
 uniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic;
 `;
 let payload = '';

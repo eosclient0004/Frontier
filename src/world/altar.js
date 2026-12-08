@@ -140,14 +140,14 @@ export function buildAltar() {
     uniforms: { uTime: { value: 0 } },
     vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vW;
       void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: `out highp vec4 FRAG_OUT;
+    fragmentShader: `
 uniform float uTime; varying vec2 vUv; varying vec3 vW;
       void main(){
         float edge = pow(sin(vUv.x*3.14159), 1.4);
         float y = vUv.y;
         float flick = 0.6+0.4*sin(uTime*0.8 + y*9.0);
         float a = edge * smoothstep(0.0,0.35,y) * smoothstep(1.0,0.5,y) * flick * 0.16;
-        FRAG_OUT = vec4(vec3(0.6,1.0,0.92)*a, a);
+        gl_FragColor = vec4(vec3(0.6,1.0,0.92)*a, a);
       }`,
     transparent: true,
     depthWrite: false,

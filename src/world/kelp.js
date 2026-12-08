@@ -514,7 +514,7 @@ export function buildGlowCorals(camera) {
         vNormalW = normalize(mat3(modelMatrix)*normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
-    fragmentShader: `out highp vec4 FRAG_OUT;
+    fragmentShader: `
 
       uniform float uTime; uniform vec3 uColorA; uniform vec3 uColorB; uniform vec3 uCamPos;
       varying vec3 vWorld; varying vec3 vNormalW;
@@ -528,7 +528,7 @@ export function buildGlowCorals(camera) {
         vec3 col = mix(uColorA, uColorB, smoothstep(-0.3, 0.6, sin(uTime*0.3 + vWorld.x*0.05)));
         float core = 0.34 + fres*0.9;
         vec3 outc = col * (core * pulse * (0.4 + prox*0.9));
-        FRAG_OUT = vec4(outc, 1.0);
+        gl_FragColor = vec4(outc, 1.0);
       }`,
     transparent: false,
     fog: false,

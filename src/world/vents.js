@@ -117,7 +117,7 @@ export function buildVents() {
           vLife = t; vSeed = aSeed;
           gl_Position = projectionMatrix * mv;
         }`,
-      fragmentShader: `out highp vec4 FRAG_OUT;
+      fragmentShader: `
 
         uniform sampler2D uTex; uniform float uHeat;
         varying float vLife; varying float vSeed;
@@ -126,7 +126,7 @@ export function buildVents() {
           float a = t.a * (1.0 - vLife) * smoothstep(0.0,0.12,vLife) * 0.55;
           if (a < 0.004) discard;
           vec3 col = mix(vec3(0.05,0.09,0.09), vec3(0.35,0.28,0.22), (1.0-vLife)*uHeat);
-          FRAG_OUT = vec4(col, a);
+          gl_FragColor = vec4(col, a);
         }`,
       transparent: true,
       depthWrite: false,

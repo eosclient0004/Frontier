@@ -59,7 +59,7 @@ export function createPlankton(count = 2600) {
         gl_PointSize = aSize * (10.0 + near*26.0 + chg*20.0) / -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `out highp vec4 FRAG_OUT;
+    fragmentShader: `
 
       uniform sampler2D uTex; uniform vec3 uColor;
       varying float vA; varying float vGlow;
@@ -68,7 +68,7 @@ export function createPlankton(count = 2600) {
         float a = t.a * vA;
         if (a < 0.004) discard;
         vec3 col = mix(uColor, vec3(0.55, 1.0, 0.65), vGlow);
-        FRAG_OUT = vec4(col * a * 1.6, a);
+        gl_FragColor = vec4(col * a * 1.6, a);
       }`,
     transparent: true,
     depthWrite: false,

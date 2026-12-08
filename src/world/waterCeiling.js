@@ -137,7 +137,7 @@ function rippleFrag() {
     // be sure nothing above the sheet renders bright black
     col = max(col, vec3(0.012, 0.05, 0.055));
 
-    FRAG_OUT = vec4(col, 1.0);
+    gl_FragColor = vec4(col, 1.0);
   }`;
 }
 
@@ -176,7 +176,7 @@ export function createWaterCeiling() {
       varying vec2 vUv; varying vec3 vWorld;
       void main(){ vUv=uv; vec4 wp=modelMatrix*vec4(position,1.0); vWorld=wp.xyz;
         gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: `out highp vec4 FRAG_OUT;
+    fragmentShader: `
 
       uniform float uTime; uniform vec3 uTop; uniform vec3 uBottom;
       varying vec2 vUv; varying vec3 vWorld;
@@ -186,7 +186,7 @@ export function createWaterCeiling() {
         vec3 col = mix(uBottom, uTop, pow(depthGrad, 1.5));
         col *= 0.65 + fbm3(vec3(vUv.x*20.0, vUv.y*4.0 + uTime*0.07, uTime*0.05)) * 0.8;
         col *= smoothstep(0.05, 0.55, vUv.y);
-        FRAG_OUT = vec4(col*0.55, 1.0);
+        gl_FragColor = vec4(col*0.55, 1.0);
       }`,
     side: THREE.BackSide,
     fog: false,
