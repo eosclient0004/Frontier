@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autospace — the open-world racing game built around your garage</title>
+<meta name="description" content="Autospace is an open-world racing game where the car you build is the car you drive. Studio-grade materials, a living city, and clean competitive racing.">
+<meta name="theme-color" content="#070808">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Autospace — drive what you build">
+<meta property="og:description" content="An open-world racing game built around your garage. Wishlist on the Epic Games Store.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html" aria-label="Autospace home">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <path d="M3 17.5 12 4l9 13.5"/><path d="M7.4 17.5 12 10.4l4.6 7.1"/>
+      </svg>
+      <span class="brand-name">Autospace</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#game">The game</a>
+      <a href="#garage">Garage</a>
+      <a href="#racing">Racing</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost btn-sm" href="#roadmap">Devlog</a>
+      <a class="btn btn-primary btn-sm" href="#wishlist">
+        Wishlist
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </a>
+      <button class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ───────────────────────────────────────────────────────────── hero ── -->
+  <section class="hero" aria-labelledby="hero-title" style="min-height:auto;padding-bottom:clamp(28px,5vh,56px)">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-grid" aria-hidden="true"></div>
+
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="dot"></span>In development · Unreal Engine 5</span>
+      <h1 class="hero-title" id="hero-title">
+        <span class="w">Auto</span><span class="w">space<span class="mark">.</span></span>
+      </h1>
+      <p class="hero-sub">
+        An open-world racing game where the car in your garage is the car on the grid.
+        Build it, paint it, learn it — then take it into a city that never stops moving.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#wishlist">
+          Wishlist on Epic
+          <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="btn btn-ghost" href="#game">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5-6-3.5Z"/></svg>
+          Watch the reveal
+        </a>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="stage-floor" aria-hidden="true">
+        <div class="halo"></div>
+        <div class="ring"></div>
+        <div class="ring green"></div>
+      </div>
+      <div class="stage-canvas" role="img" aria-label="Autospace hypercar rotating on a dark studio floor"></div>
+      <p class="stage-hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>
+        Drag to orbit
+      </p>
+    </div>
+
+    <!-- the model rail under the stage -->
+    <div class="wrap">
+      <div class="model-rail" aria-label="Paint preview">
+        <div class="model-rail-meta">
+          <span class="k">AX-01 Concept</span>
+          <span class="v" data-paint-label>Obsidian</span>
+        </div>
+        <div class="swatches" role="radiogroup" aria-label="Preview body paint">
+          <button class="swatch" data-swatch="#0d0f0e" style="--sw:#0d0f0e" aria-checked="true" aria-label="Obsidian"></button>
+          <button class="swatch" data-swatch="#2b3033" style="--sw:#2b3033" aria-checked="false" aria-label="Graphite"></button>
+          <button class="swatch" data-swatch="#767d7c" style="--sw:#767d7c" aria-checked="false" aria-label="Titanium"></button>
+          <button class="swatch" data-swatch="#d9dcd5" style="--sw:#d9dcd5" aria-checked="false" aria-label="Mineral"></button>
+          <button class="swatch" data-swatch="#3df58e" style="--sw:#3df58e" aria-checked="false" aria-label="Signal"></button>
+        </div>
+        <span class="model-rail-index">01 <i>/</i> 05</span>
+      </div>
+    </div>
+
+    <div class="hero-rail left" aria-hidden="true">
+      <b>AX-01</b>
+      <span class="sep"></span>
+      <span>v0.4 / pre-alpha</span>
+    </div>
+    <div class="hero-rail right" aria-hidden="true">
+      <b id="rail-title">Nightshade</b>
+      <span class="sep"></span>
+      <span>Gloss · Studio paint</span>
+    </div>
+    <div class="scroll-cue" aria-hidden="true">Scroll</div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────────────────── ticker ── -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>Open world</span><span>Rebuilt V8 engine audio</span><span>Real-time paint studio</span>
+      <span>Cross-platform lobbies</span><span>Deterministic netcode</span><span>No pay-to-win</span>
+      <span>Open world</span><span>Rebuilt V8 engine audio</span><span>Real-time paint studio</span>
+      <span>Cross-platform lobbies</span><span>Deterministic netcode</span><span>No pay-to-win</span>
+    </div>
+  </div>
+
+  <!-- ───────────────────────────────────────────────────────────── game ── -->
+  <section class="section" id="game">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="section-num reveal">01 — The game</span>
+          <h2 class="section-title reveal" data-d="1">One car, <b>one city,</b> no filler.</h2>
+        </div>
+        <p class="section-lede reveal" data-d="2">
+          Autospace is built around a single idea: the garage is the game. Every panel, finish and
+          gear ratio you set is simulated, saved to your profile, and carried into every lobby.
+          Nothing in the store changes how fast you go.
+        </p>
+      </div>
+
+      <div class="cards">
+        <article class="card reveal">
+          <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <path d="M2 17h20M4 17V9.6a1 1 0 0 1 .4-.8l3.1-2.3a1 1 0 0 1 .6-.2h7.8a1 1 0 0 1 .6.2l3.1 2.3a1 1 0 0 1 .4.8V17"/>
+            <path d="M2.6 15.4h18.8M7 17v2M17 17v2"/>
+          </svg>
+          <h3>The garage is real</h3>
+          <p>
+            A full paint studio with flake, satin and matte response, wheel offsets, ride height and
+            gearing — all previewed in the same renderer the game uses.
+          </p>
+          <span class="card-tag">20 paint finishes</span>
+        </article>
+        <article class="card reveal" data-d="1">
+          <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.4 4.6 5.4 4.6 9S15 18.6 12 21c-3-2.4-4.6-5.4-4.6-9S9 5.4 12 3Z"/>
+          </svg>
+          <h3>A city that runs</h3>
+          <p>
+            Traffic, trams and delivery drones move on real schedules. The best races are the ones you
+            find on the way home — no menus, no waiting rooms.
+          </p>
+          <span class="card-tag">18 km of road</span>
+        </article>
+        <article class="card reveal" data-d="2">
+          <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4.2"/>
+          </svg>
+          <h3>Racing without noise</h3>
+          <p>
+            Server-authoritative physics, 128 Hz ticks and a clean split between assist levels. Skill
+            decides the order, not the car you bought.
+          </p>
+          <span class="card-tag">60 fps · 1080p</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ──────────────────────────────────────────────────────────── garage ── -->
+  <section class="section" id="garage">
+    <div class="wrap">
+      <div class="garage">
+        <div class="garage-copy">
+          <span class="section-num reveal">02 — Garage</span>
+          <h2 class="section-title reveal" data-d="1">Painted in <b>the same room</b> you race in.</h2>
+          <p class="reveal" data-d="2">
+            Try it here. The car below is the AX-01 concept, drawn live in WebGL with the studio lighting
+            set the game ships with. Change the paint and the reflection follows.
+          </p>
+
+          <div class="controls reveal" data-d="3">
+            <div>
+              <div class="ctl-label"><span>Body paint</span><em data-paint-label>Obsidian</em></div>
+              <div class="swatches" role="radiogroup" aria-label="Body paint">
+                <button class="swatch" data-swatch="#0d0f0e" style="--sw:#0d0f0e" aria-checked="true" aria-label="Obsidian"></button>
+                <button class="swatch" data-swatch="#2b3033" style="--sw:#2b3033" aria-checked="false" aria-label="Graphite"></button>
+                <button class="swatch" data-swatch="#767d7c" style="--sw:#767d7c" aria-checked="false" aria-label="Titanium"></button>
+                <button class="swatch" data-swatch="#d9dcd5" style="--sw:#d9dcd5" aria-checked="false" aria-label="Mineral"></button>
+                <button class="swatch" data-swatch="#3df58e" style="--sw:#3df58e" aria-checked="false" aria-label="Signal green"></button>
+              </div>
+            </div>
+
+            <div>
+              <div class="ctl-label"><span>Finish</span><em data-finish-label>Gloss</em></div>
+              <div class="segmented" role="radiogroup" aria-label="Paint finish">
+                <button data-finish="Gloss" aria-checked="true">Gloss</button>
+                <button data-finish="Satin" aria-checked="false">Satin</button>
+                <button data-finish="Matte" aria-checked="false">Matte</button>
+                <button data-finish="Metallic" aria-checked="false">Metallic</button>
+              </div>
+            </div>
+
+            <div class="range">
+              <div class="ctl-label"><span>Ride height</span><em data-lift-label>0 mm</em></div>
+              <input type="range" min="0" max="100" value="50" data-lift aria-label="Ride height">
+            </div>
+
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="btn btn-ghost btn-sm" data-nudge="-15" aria-label="Rotate car left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5 4 12l5 7"/></svg>
+              </button>
+              <button class="btn btn-ghost btn-sm" data-nudge="15" aria-label="Rotate car right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 5 5 7-5 7"/></svg>
+              </button>
+              <span class="ctl-label" style="margin:0 0 0 6px">Specular <em data-gloss>1.0</em></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="garage-stage reveal" data-d="2">
+          <div class="garage-readout"><i>●</i> Studio rig · 3-point + strip</div>
+          <div class="garage-chip">AX-01 · Concept</div>
+        </div>
+      </div>
+
+      <div class="specs reveal" style="margin-top:clamp(48px,8vh,84px)">
+        <div class="spec">
+          <div class="spec-k">0–100 km/h</div>
+          <div class="spec-v"><span data-count="2.7" data-dec="1">0.0</span><small>sec</small></div>
+        </div>
+        <div class="spec">
+          <div class="spec-k">Top speed</div>
+          <div class="spec-v"><span data-count="342">0</span><small>km/h</small></div>
+        </div>
+        <div class="spec">
+          <div class="spec-k">Output</div>
+          <div class="spec-v"><span data-count="761">0</span><small>hp</small></div>
+        </div>
+        <div class="spec">
+          <div class="spec-k">Dry weight</div>
+          <div class="spec-v"><span data-count="1384">0</span><small>kg</small></div>
+        </div>
+      </div>
+      <div class="spec-foot reveal">
+        <span>Mid-mounted V8 · 4.0 L twin-turbo</span>
+        <span>8-speed DCT</span>
+        <span>Rear-biased AWD</span>
+        <span>Figures are pre-alpha targets</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ──────────────────────────────────────────────────────────── racing ── -->
+  <section class="section" id="racing">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="section-num reveal">03 — Racing</span>
+          <h2 class="section-title reveal" data-d="1">Four ways <b>to lose an evening.</b></h2>
+        </div>
+        <p class="section-lede reveal" data-d="2">
+          Every mode runs on the same physics build and the same netcode. Assist levels are a
+          preference, never a matchmaking split.
+        </p>
+      </div>
+
+      <div class="modes reveal">
+        <div class="mode">
+          <span class="mode-num">01</span>
+          <h3>Sprint</h3>
+          <p>Point-to-point through the old harbour and up the ridge road. Two to four players, no laps, no second chances.</p>
+          <span class="mode-tag">2–4 players</span>
+        </div>
+        <div class="mode">
+          <span class="mode-num">02</span>
+          <h3>Circuit</h3>
+          <p>Closed loops that use the live city as scenery. Traffic in the distance, never on the racing line.</p>
+          <span class="mode-tag">8 players</span>
+        </div>
+        <div class="mode">
+          <span class="mode-num">03</span>
+          <h3>Nightshift</h3>
+          <p>3 a.m. deliveries. Wet roads, low grip, a route that reroutes while you are driving it.</p>
+          <span class="mode-tag">Solo / co-op</span>
+        </div>
+        <div class="mode">
+          <span class="mode-num">04</span>
+          <h3>Time attack</h3>
+          <p>You against a ghost you can actually read. Split times on every sector, saved per car and per setup.</p>
+          <span class="mode-tag">Leaderboards</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────────────────────────────────────── roadmap ── -->
+  <section class="section" id="roadmap">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="section-num reveal">04 — Roadmap</span>
+          <h2 class="section-title reveal" data-d="1">Built in the open, <b>shipped when it's ready.</b></h2>
+        </div>
+        <p class="section-lede reveal" data-d="2">
+          We do not date a release before the netcode holds up. These are the milestones we are
+          actually working through, updated monthly in the devlog.
+        </p>
+      </div>
+
+      <div class="roadmap">
+        <div class="phase now reveal">
+          <div class="phase-k">Now</div>
+          <h3>Vertical slice</h3>
+          <ul>
+            <li>Paint studio and materials</li>
+            <li>Handling model, pad + wheel</li>
+            <li>One district, one circuit</li>
+            <li>Closed alpha, invited players</li>
+          </ul>
+        </div>
+        <div class="phase reveal" data-d="1">
+          <div class="phase-k">Next</div>
+          <h3>Public beta</h3>
+          <ul>
+            <li>Four-player sprint lobbies</li>
+            <li>Livery editor and sharing</li>
+            <li>Photo mode</li>
+            <li>Epic Online Services accounts</li>
+          </ul>
+        </div>
+        <div class="phase reveal" data-d="2">
+          <div class="phase-k">Later</div>
+          <h3>Launch</h3>
+          <ul>
+            <li>Full city and night cycle</li>
+            <li>Cross-platform progression</li>
+            <li>Crewnet social layer</li>
+            <li>Steam Deck verification</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ────────────────────────────────────────────────────────────── cta ── -->
+  <section class="section" id="wishlist" style="padding-top:clamp(24px,4vh,48px)">
+    <div class="wrap">
+      <div class="cta reveal">
+        <h2>Get in <b>early.</b></h2>
+        <p>Wishlist Autospace to be counted into the closed alpha. We invite in waves and we read every reply.</p>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="https://store.epicgames.com/" rel="noopener" target="_blank">
+            Wishlist on Epic Games Store
+            <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="mailto:press@autospace.gg">Press kit</a>
+        </div>
+        <p class="cta-note">Pre-alpha · no purchase required · no paid advantage</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html" aria-label="Autospace home">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M3 17.5 12 4l9 13.5"/><path d="M7.4 17.5 12 10.4l4.6 7.1"/>
+          </svg>
+          <span class="brand-name">Autospace</span>
+        </a>
+        <p>An independent racing game studio. Built with Unreal Engine 5, sold on the Epic Games Store.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Game</h4>
+        <ul>
+          <li><a href="#game">Overview</a></li>
+          <li><a href="#garage">Garage</a></li>
+          <li><a href="#racing">Modes</a></li>
+          <li><a href="#roadmap">Roadmap</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Community</h4>
+        <ul>
+          <li><a href="#roadmap">Devlog</a></li>
+          <li><a href="mailto:press@autospace.gg">Press kit</a></li>
+          <li><a href="mailto:support@autospace.gg">Support</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="privacy.html">Privacy policy</a></li>
+          <li><a href="privacy.html#cookies">Cookies</a></li>
+          <li><a href="privacy.html#rights">Your rights</a></li>
+          <li><a href="#" data-open-prefs>Privacy settings</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span data-year>2025</span> Autospace Studio. All rights reserved.</span>
+      <span class="legal">
+        Autospace uses Epic Online Services for accounts, lobbies and voice. Epic Games processes that
+        data as described in the <a href="privacy.html#epic" style="color:var(--muted);text-decoration:underline;text-underline-offset:3px">privacy policy</a>.
+        Epic, Epic Games and Epic Games Store are trademarks of Epic Games, Inc.
+      </span>
+      <span class="rating"><b>12</b> Violence · Online interactivity</span>
+    </div>
+  </div>
+</footer>
+
+<!-- consent -->
+<aside class="cookie" data-cookie-banner role="dialog" aria-live="polite" aria-label="Cookie notice">
+  <h3>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 4 4 0 0 1-4.5-3.5A4 4 0 0 1 12 3Z"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="14" cy="15" r="1" fill="currentColor"/></svg>
+    We only keep what we need
+  </h3>
+  <p>
+    This site stores one local preference so it can remember your choice. No analytics or marketing
+    cookies are set unless you turn them on. Read the <a href="privacy.html#cookies">cookie notice</a>.
+  </p>
+  <div class="cookie-actions">
+    <button class="btn btn-primary btn-sm" data-accept>Accept essentials</button>
+    <button class="btn btn-ghost btn-sm" data-reject>Reject optional</button>
+    <button class="btn btn-link btn-sm" data-manage>Manage</button>
+  </div>
+</aside>
+
+<div class="modal" data-cookie-modal aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="prefs-title">
+  <div class="modal-card" tabindex="-1">
+    <h3 id="prefs-title">Privacy settings</h3>
+    <p>Choose what this site may store on your device. You can change this at any time.</p>
+    <div class="pref">
+      <div><strong>Essential</strong><span>Remembers this choice. Stored locally in your browser, never sent to us.</span></div>
+      <button class="switch" data-pref="essential" role="switch" aria-checked="true" aria-disabled="true" aria-label="Essential, always on"></button>
+    </div>
+    <div class="pref">
+      <div><strong>Diagnostics</strong><span>Anonymous crash and performance reports that help us fix the site. Off by default.</span></div>
+      <button class="switch" data-pref="diagnostics" role="switch" aria-checked="false" aria-label="Diagnostics"></button>
+    </div>
+    <div class="pref">
+      <div><strong>Marketing</strong><span>Lets us measure which announcement brought you here. Off by default.</span></div>
+      <button class="switch" data-pref="marketing" role="switch" aria-checked="false" aria-label="Marketing"></button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-sm" data-close>Cancel</button>
+      <button class="btn btn-primary btn-sm" data-save>Save choices</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="assets/js/site.js"></script>
+</body>
+</html>
