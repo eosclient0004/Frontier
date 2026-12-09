@@ -1,0 +1,85 @@
+:root {
+  color-scheme: dark;
+  --ink: #d9efe9;
+  --muted: #91b8b6;
+  --line: rgba(198, 229, 219, .25);
+  --accent: #9bcf9d;
+}
+
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #062a37; }
+body { font-family: Manrope, sans-serif; color: var(--ink); }
+button { font: inherit; }
+
+#ReefViewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 8%, #54a0a2 0%, #14596a 38%, #062b3a 100%);
+}
+#ReefViewport canvas { display: block; width: 100%; height: 100%; outline: 0; }
+
+.Topline, .Bottomline {
+  position: absolute;
+  z-index: 3;
+  left: clamp(20px, 4vw, 72px);
+  right: clamp(20px, 4vw, 72px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: rgba(218, 241, 234, .79);
+  font: 500 10px/1.2 'DM Mono', monospace;
+  letter-spacing: .16em;
+  text-shadow: 0 1px 12px rgba(0, 17, 28, .48);
+  pointer-events: none;
+}
+.Topline { top: clamp(22px, 4vh, 42px); }
+.Bottomline { bottom: clamp(22px, 4vh, 42px); }
+.Topline i, .Bottomline i { color: var(--accent); font-style: normal; padding: 0 5px; }
+.Bottomline button { pointer-events: auto; border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; background: rgba(5, 38, 48, .34); color: var(--ink); font: 500 9px 'DM Mono', monospace; letter-spacing: .13em; cursor: pointer; backdrop-filter: blur(10px); transition: background .2s, border-color .2s; }
+.Bottomline button:hover { background: rgba(42, 100, 97, .55); border-color: rgba(198,229,219,.6); }
+.Bottomline button:disabled { opacity: .58; cursor: wait; }
+
+.SceneLabel {
+  position: absolute;
+  z-index: 2;
+  left: clamp(22px, 4vw, 74px);
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: min(40vw, 530px);
+  pointer-events: none;
+  text-shadow: 0 2px 30px rgba(1, 19, 28, .62);
+}
+.SceneLabel p { margin: 0 0 12px; color: #acd59e; font: 500 10px 'DM Mono', monospace; letter-spacing: .2em; }
+.SceneLabel h1 { margin: 0; font-size: clamp(28px, 4.5vw, 66px); line-height: .97; font-weight: 500; letter-spacing: -.055em; }
+.SceneLabel span { display: block; margin-top: 16px; color: rgba(226, 242, 237, .76); font: 400 10px 'DM Mono', monospace; letter-spacing: .11em; }
+
+#Loading {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #062a37;
+  color: #bad8ce;
+  font: 500 10px 'DM Mono', monospace;
+  letter-spacing: .18em;
+  transition: opacity 700ms ease, visibility 700ms ease;
+}
+#Loading.Ready { opacity: 0; visibility: hidden; }
+.LoadingMark { width: 34px; height: 34px; border: 1px solid rgba(177, 215, 196, .2); border-top-color: #b2cf8f; border-radius: 50%; animation: turn 1s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+#ErrorMessage { position: absolute; z-index: 8; left: 50%; top: 50%; transform: translate(-50%,-50%); max-width: 620px; padding: 20px 24px; background: rgba(8,24,32,.9); border: 1px solid rgba(239,135,113,.6); color: #ffe4dc; font: 13px/1.6 'DM Mono', monospace; }
+
+@media (max-width: 760px) {
+  .Topline, .Bottomline { letter-spacing: .09em; font-size: 8px; }
+  .Topline span:last-child, .Bottomline span:last-child { display: none; }
+  .SceneLabel { top: 23%; max-width: 80vw; }
+  .SceneLabel h1 { font-size: clamp(30px, 9vw, 52px); }
+}
+@media (prefers-reduced-motion: reduce) { .LoadingMark { animation-duration: 3s; } }

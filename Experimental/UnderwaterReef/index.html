@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#062a37">
+  <title>Frontier · Pacific Kelp Reef</title>
+  <link rel="stylesheet" href="Reef.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../Tools/StudioKitViewer/vendor/three/three.module.js",
+        "three/addons/": "../../Tools/StudioKitViewer/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="ReefViewport" aria-label="Interactive underwater kelp reef environment">
+    <div id="Loading"><span class="LoadingMark"></span><span>BUILDING THE KELP REEF</span></div>
+    <div class="Topline"><span>FRONTIER <i>/</i> ENVIRONMENT STUDY</span><span>MONTEREY COAST <i>·</i> 14 M</span></div>
+    <section class="SceneLabel" aria-label="Environment name">
+      <p>PLANT-ONLY ROCKY REEF</p>
+      <h1>THE KELP FOREST</h1>
+      <span>GIANT KELP · EELGRASS · NATIVE ALGAE</span>
+    </section>
+    <div class="Bottomline">
+      <span>DRAG TO LOOK <i>·</i> SCROLL TO MOVE</span>
+      <button id="ResetView" type="button">RESET VIEW</button>
+      <span>NO FAUNA <i>·</i> PACIFIC TEMPERATE BIOME</span>
+    </div>
+    <div id="ErrorMessage" role="alert" hidden></div>
+  </main>
+  <script type="module" src="Reef.js"></script>
+</body>
+</html>
