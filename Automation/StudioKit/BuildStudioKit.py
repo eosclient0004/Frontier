@@ -27,6 +27,7 @@ from Parts.CineCameras import (                                                 
     BuildCompactCinemaCamera, BuildMediumFormatStudioCamera, BuildMirrorlessHybridCamera,
     BuildProductionCinemaCamera,
 )
+from Parts.CheckpointMecha import BuildSpiderCheckpoint
 from Parts.Armour import BuildMainBattleTank, BuildReconTank, BuildTrackedIfv, BuildTrackUnit  # noqa: E402,E501
 from Parts.Ships import BuildGreekTrireme, BuildRomanMerchantman, BuildVikingLongship  # noqa: E402,E501
 from Parts.Automation import (BuildDeckCarrierAgv, BuildForkStackerAgv,                       # noqa: E402
@@ -141,6 +142,7 @@ KitCatalogue = [
     ('Cranes', BuildCargoDeckGrabCrane),
     ('Cranes', BuildPillarJibCrane),
     ('Cranes', BuildTelescopicBoomCrane),
+    ('Mecha', BuildSpiderCheckpoint),
     ('Armour', BuildTrackUnit),
     ('Armour', BuildMainBattleTank),
     ('Armour', BuildTrackedIfv),
@@ -293,7 +295,7 @@ def Main():
                 FaultCount += 1
             MeshKit.WriteBinaryGltf(Mesh, StudioFinishes, MeshRoot / ('%s.glb' % Kit.Name), Kit.Name,
                                     Options.crease, (Kit.Links, Kit.LinkMeshes()) if Kit.Links else None,
-                                    Clips=Kit.Clips if (Department == 'Cargo' or Builder in SetFanBuilders) else None)
+                                    Clips=Kit.Clips if (Department in ('Cargo', 'Mecha') or Builder in SetFanBuilders) else None)
             Vertices, Triangles = MeshKit.WriteWavefront(
                 Mesh, StudioFinishes, MeshRoot / ('%s.obj' % Kit.Name), MeshRoot / ('%s.mtl' % Kit.Name),
                 Kit.Name, Options.crease)

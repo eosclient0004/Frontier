@@ -21812,6 +21812,310 @@
       ]
     },
     {
+      "Name": "SpiderCheckpoint",
+      "Title": "Spider Checkpoint",
+      "Department": "Mecha",
+      "Description": "Heavy quadruped roadblock with traversing weapons and a slow bracing motion.",
+      "Summary": "SolidArc source and animated glTF mechanical study",
+      "Notes": [
+        "Reference-inspired asset study. No weapons, collisions, physics or AI are implemented by this mesh."
+      ],
+      "Document": "Content/SolidArc/StudioKit/SpiderCheckpoint.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/SpiderCheckpoint.glb",
+      "Wavefront": "Content/Geometry/StudioKit/SpiderCheckpoint.obj",
+      "Bodies": 145,
+      "Steps": 312,
+      "Modifiers": 6,
+      "Parameters": [],
+      "Triangles": 19294,
+      "Vertices": 17693,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "FrontLeft",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.06,
+            0.94,
+            1.94
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -7.0,
+            7.0
+          ],
+          "Note": "Small bracing sweep; not a walking cycle"
+        },
+        {
+          "Name": "FrontRight",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.06,
+            -0.94,
+            1.94
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -7.0,
+            7.0
+          ],
+          "Note": "Small bracing sweep; not a walking cycle"
+        },
+        {
+          "Name": "RearLeft",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -1.06,
+            0.94,
+            1.94
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -7.0,
+            7.0
+          ],
+          "Note": "Small bracing sweep; not a walking cycle"
+        },
+        {
+          "Name": "RearRight",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -1.06,
+            -0.94,
+            1.94
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -7.0,
+            7.0
+          ],
+          "Note": "Small bracing sweep; not a walking cycle"
+        },
+        {
+          "Name": "Turret",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            2.62
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -38.0,
+            38.0
+          ],
+          "Note": "Checkpoint scan"
+        },
+        {
+          "Name": "Cannon",
+          "Parent": "Turret",
+          "Kind": "Revolute",
+          "Origin": [
+            0.72,
+            0.0,
+            2.5
+          ],
+          "Axis": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "Limits": [
+            -8.0,
+            12.0
+          ],
+          "Note": "Gun elevation"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Checkpoint Scan",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Traverse the turret, elevate the cannon and brace the legs.",
+          "Tracks": {
+            "Turret": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                30.0
+              ],
+              [
+                6.0,
+                30.0
+              ],
+              [
+                9.0,
+                -30.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Cannon": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                6.0
+              ],
+              [
+                6.0,
+                2.0
+              ],
+              [
+                9.0,
+                -4.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "FrontLeft": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                -3.0
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                9.0,
+                3.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "FrontRight": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                3.0
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                9.0,
+                -3.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "RearLeft": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                -3.0
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                9.0,
+                3.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "RearRight": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                3.0
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                9.0,
+                -3.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        6196.7,
+        6112.9,
+        3439.4
+      ],
+      "Rest": [
+        6020.0,
+        5950.0,
+        3439.4
+      ],
+      "Minimum": [
+        -3.0984,
+        -3.0565,
+        0.0
+      ],
+      "Maximum": [
+        3.0984,
+        3.0565,
+        3.4394
+      ]
+    },
+    {
       "Name": "TrackUnit",
       "Title": "Modular Track Unit",
       "Department": "Armour",

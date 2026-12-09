@@ -718,3 +718,10 @@ Each part declares 2–4 named sliders (`Fresnel.StandHeight`, `Softbox.MouthRad
 bound into the sketch constraints rather than baked into coordinates, so dragging them in SolidArc regenerates
 the body properly. Change a default in `Parts/`, re-run the build, and the document, the meshes and the preview
 all move together.
+
+## Checkpoint study
+
+`SpiderCheckpoint` is an early four-legged mech study, not a production-quality level asset. Its SolidArc source,
+static OBJ and animated GLB can be rebuilt with `python3 Automation/StudioKit/BuildStudioKit.py --only SpiderCheckpoint`.
+Select it under **Mecha** in the viewer to inspect the looping checkpoint scan. The limitations and remaining
+war-city runner work are recorded in `Documentation/Plans/WarCityCheckpointPlan.md`.
