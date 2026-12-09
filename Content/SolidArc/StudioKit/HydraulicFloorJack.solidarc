@@ -13,6 +13,12 @@ BodyMatcap = 'Studio'
 Bodies = [
   { Body = 'Loft#6', Matcap = 'RedPlastic' },
 ]
+ColourChannels = [
+  { Name = 'SignalRed', Caption = 'SignalRed', LinearRgb = [ 0.62, 0.062, 0.048 ], Metallic = 0.0, Roughness = 0.34, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Loft#6', Channel = 'SignalRed' },
+]
 
 [[Steps]]
 Kind = 0

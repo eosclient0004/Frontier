@@ -18,6 +18,18 @@ Bodies = [
   { Body = 'Extrude#170', Matcap = 'SatinPlastic' },
   { Body = 'Extrude#184', Matcap = 'SatinPlastic' },
 ]
+ColourChannels = [
+  { Name = 'CraneYellow', Caption = 'CraneYellow', LinearRgb = [ 0.936, 0.688, 0.062 ], Metallic = 0.05, Roughness = 0.52, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'CraneYellow' },
+  { Body = 'Extrude#94', Channel = 'CraneYellow' },
+  { Body = 'Extrude#118', Channel = 'CraneYellow' },
+  { Body = 'Extrude#142', Channel = 'CraneYellow' },
+  { Body = 'Extrude#156', Channel = 'CraneYellow' },
+  { Body = 'Extrude#170', Channel = 'CraneYellow' },
+  { Body = 'Extrude#184', Channel = 'CraneYellow' },
+]
 
 [[Steps]]
 Kind = 0

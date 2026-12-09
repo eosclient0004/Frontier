@@ -25,6 +25,18 @@ Bodies = [
   { Body = 'Extrude#12', Matcap = 'CadClay' },
   { Body = 'Extrude#14', Matcap = 'CadClay' },
 ]
+ColourChannels = [
+  { Name = 'Plywood', Caption = 'Plywood', LinearRgb = [ 0.576, 0.42, 0.238 ], Metallic = 0.0, Roughness = 0.72, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'Plywood' },
+  { Body = 'Extrude#4', Channel = 'Plywood' },
+  { Body = 'Extrude#6', Channel = 'Plywood' },
+  { Body = 'Extrude#8', Channel = 'Plywood' },
+  { Body = 'Extrude#10', Channel = 'Plywood' },
+  { Body = 'Extrude#12', Channel = 'Plywood' },
+  { Body = 'Extrude#14', Channel = 'Plywood' },
+]
 
 [[Steps]]
 Kind = 0

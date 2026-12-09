@@ -16,6 +16,14 @@ Bodies = [
   { Body = 'Pipe#2', Matcap = 'VulcanRubber' },
   { Body = 'Pipe#12', Matcap = 'RedPlastic' },
 ]
+ColourChannels = [
+  { Name = 'CableJacket', Caption = 'CableJacket', LinearRgb = [ 0.038, 0.038, 0.042 ], Metallic = 0.0, Roughness = 0.78, Emissive = 0.0 },
+  { Name = 'SignalRed', Caption = 'SignalRed', LinearRgb = [ 0.62, 0.062, 0.048 ], Metallic = 0.0, Roughness = 0.34, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Pipe#2', Channel = 'CableJacket' },
+  { Body = 'Pipe#12', Channel = 'SignalRed' },
+]
 
 [[Steps]]
 Kind = 5

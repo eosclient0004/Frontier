@@ -13,6 +13,12 @@ BodyMatcap = 'Studio'
 Bodies = [
   { Body = 'Extrude#2', Matcap = 'SatinPlastic' },
 ]
+ColourChannels = [
+  { Name = 'PowderCoatBlack', Caption = 'PowderCoatBlack', LinearRgb = [ 0.055, 0.056, 0.06 ], Metallic = 0.0, Roughness = 0.68, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'PowderCoatBlack' },
+]
 
 [[Steps]]
 Kind = 0

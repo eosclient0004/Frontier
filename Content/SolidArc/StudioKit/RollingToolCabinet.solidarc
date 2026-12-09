@@ -13,6 +13,12 @@ BodyMatcap = 'Studio'
 Bodies = [
   { Body = 'Extrude#2', Matcap = 'CncAluminium' },
 ]
+ColourChannels = [
+  { Name = 'MachinedAlloy', Caption = 'MachinedAlloy', LinearRgb = [ 0.47, 0.482, 0.512 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'MachinedAlloy' },
+]
 
 [[Steps]]
 Kind = 0

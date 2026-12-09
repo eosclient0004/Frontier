@@ -18,6 +18,14 @@ Bodies = [
   { Body = 'Extrude#2', Matcap = 'GlossBlackPlastic' },
   { Body = 'Revolve#54', Matcap = 'GunmetalAnodized' },
 ]
+ColourChannels = [
+  { Name = 'MattPlastic', Caption = 'MattPlastic', LinearRgb = [ 0.044, 0.045, 0.05 ], Metallic = 0.0, Roughness = 0.47, Emissive = 0.0 },
+  { Name = 'AnodizedBlack', Caption = 'AnodizedBlack', LinearRgb = [ 0.082, 0.085, 0.092 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'MattPlastic' },
+  { Body = 'Revolve#54', Channel = 'AnodizedBlack' },
+]
 
 [[Steps]]
 Kind = 0

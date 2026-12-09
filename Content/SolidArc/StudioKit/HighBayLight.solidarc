@@ -13,6 +13,12 @@ BodyMatcap = 'Studio'
 Bodies = [
   { Body = 'Revolve#2', Matcap = 'Ceramic' },
 ]
+ColourChannels = [
+  { Name = 'OpalDiffuser', Caption = 'OpalDiffuser', LinearRgb = [ 0.958, 0.952, 0.936 ], Metallic = 0.0, Roughness = 0.38, Emissive = 0.96 },
+]
+BodyColourChannels = [
+  { Body = 'Revolve#2', Channel = 'OpalDiffuser' },
+]
 
 [[Steps]]
 Kind = 0

@@ -22,6 +22,23 @@ Bodies = [
   { Body = 'Revolve#27', Matcap = 'SatinPlastic' },
   { Body = 'Pipe#29', Matcap = 'VulcanRubber' },
 ]
+ColourChannels = [
+  { Name = 'GalvanisedSteel', Caption = 'GalvanisedSteel', LinearRgb = [ 0.6, 0.616, 0.64 ], Metallic = 1.0, Roughness = 0.54, Emissive = 0.0 },
+  { Name = 'OpalDiffuser', Caption = 'OpalDiffuser', LinearRgb = [ 0.958, 0.952, 0.936 ], Metallic = 0.0, Roughness = 0.38, Emissive = 0.96 },
+  { Name = 'PowderCoatBlack', Caption = 'PowderCoatBlack', LinearRgb = [ 0.055, 0.056, 0.06 ], Metallic = 0.0, Roughness = 0.68, Emissive = 0.0 },
+  { Name = 'BrushedSteel', Caption = 'BrushedSteel', LinearRgb = [ 0.66, 0.672, 0.7 ], Metallic = 1.0, Roughness = 0.26, Emissive = 0.0 },
+  { Name = 'CableJacket', Caption = 'CableJacket', LinearRgb = [ 0.038, 0.038, 0.042 ], Metallic = 0.0, Roughness = 0.78, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'GalvanisedSteel' },
+  { Body = 'Extrude#11', Channel = 'OpalDiffuser' },
+  { Body = 'Revolve#15', Channel = 'PowderCoatBlack' },
+  { Body = 'Pipe#17', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#21', Channel = 'PowderCoatBlack' },
+  { Body = 'Pipe#23', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#27', Channel = 'PowderCoatBlack' },
+  { Body = 'Pipe#29', Channel = 'CableJacket' },
+]
 
 [[Steps]]
 Kind = 0

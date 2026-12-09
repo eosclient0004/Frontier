@@ -15,6 +15,14 @@ Bodies = [
   { Body = 'Loft#4', Matcap = 'SatinPlastic' },
   { Body = 'Revolve#8', Matcap = 'Ceramic' },
 ]
+ColourChannels = [
+  { Name = 'FluoroLime', Caption = 'FluoroLime', LinearRgb = [ 0.545, 0.88, 0.09 ], Metallic = 0.0, Roughness = 0.4, Emissive = 0.0 },
+  { Name = 'ReflectiveTape', Caption = 'ReflectiveTape', LinearRgb = [ 0.905, 0.912, 0.918 ], Metallic = 0.0, Roughness = 0.52, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Loft#4', Channel = 'FluoroLime' },
+  { Body = 'Revolve#8', Channel = 'ReflectiveTape' },
+]
 
 [[Steps]]
 Kind = 0

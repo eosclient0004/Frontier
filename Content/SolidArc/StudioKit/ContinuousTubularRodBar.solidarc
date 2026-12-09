@@ -22,6 +22,21 @@ Bodies = [
   { Body = 'Revolve#28', Matcap = 'GunmetalAnodized' },
   { Body = 'Pipe#30', Matcap = 'GunmetalAnodized' },
 ]
+ColourChannels = [
+  { Name = 'AnodizedBlack', Caption = 'AnodizedBlack', LinearRgb = [ 0.082, 0.085, 0.092 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+  { Name = 'CoolDaylightDiffuser', Caption = 'CoolDaylightDiffuser', LinearRgb = [ 0.955, 0.975, 1.0 ], Metallic = 0.0, Roughness = 0.22, Emissive = 1.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#4', Channel = 'CoolDaylightDiffuser' },
+  { Body = 'Extrude#6', Channel = 'CoolDaylightDiffuser' },
+  { Body = 'Revolve#16', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#18', Channel = 'AnodizedBlack' },
+  { Body = 'Revolve#22', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#24', Channel = 'AnodizedBlack' },
+  { Body = 'Revolve#28', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#30', Channel = 'AnodizedBlack' },
+]
 
 [[Steps]]
 Kind = 0

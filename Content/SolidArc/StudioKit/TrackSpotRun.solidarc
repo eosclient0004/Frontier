@@ -42,6 +42,35 @@ Bodies = [
   { Body = 'Revolve#98', Matcap = 'SatinAluminium' },
   { Body = 'Revolve#100', Matcap = 'Ceramic' },
 ]
+ColourChannels = [
+  { Name = 'PowderCoatBlack', Caption = 'PowderCoatBlack', LinearRgb = [ 0.055, 0.056, 0.06 ], Metallic = 0.0, Roughness = 0.68, Emissive = 0.0 },
+  { Name = 'BrushedSteel', Caption = 'BrushedSteel', LinearRgb = [ 0.66, 0.672, 0.7 ], Metallic = 1.0, Roughness = 0.26, Emissive = 0.0 },
+  { Name = 'SatinAluminium', Caption = 'SatinAluminium', LinearRgb = [ 0.79, 0.805, 0.84 ], Metallic = 1.0, Roughness = 0.34, Emissive = 0.0 },
+  { Name = 'OpalDiffuser', Caption = 'OpalDiffuser', LinearRgb = [ 0.958, 0.952, 0.936 ], Metallic = 0.0, Roughness = 0.38, Emissive = 0.96 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#16', Channel = 'PowderCoatBlack' },
+  { Body = 'Pipe#18', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#22', Channel = 'PowderCoatBlack' },
+  { Body = 'Pipe#24', Channel = 'BrushedSteel' },
+  { Body = 'Extrude#26', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#28', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#41', Channel = 'SatinAluminium' },
+  { Body = 'Revolve#43', Channel = 'OpalDiffuser' },
+  { Body = 'Extrude#45', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#47', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#60', Channel = 'SatinAluminium' },
+  { Body = 'Revolve#62', Channel = 'OpalDiffuser' },
+  { Body = 'Extrude#64', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#66', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#79', Channel = 'SatinAluminium' },
+  { Body = 'Revolve#81', Channel = 'OpalDiffuser' },
+  { Body = 'Extrude#83', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#85', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#98', Channel = 'SatinAluminium' },
+  { Body = 'Revolve#100', Channel = 'OpalDiffuser' },
+]
 
 [[Steps]]
 Kind = 0

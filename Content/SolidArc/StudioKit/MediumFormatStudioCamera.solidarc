@@ -42,6 +42,41 @@ Bodies = [
   { Body = 'Extrude#69', Matcap = 'GunmetalAnodized' },
   { Body = 'Extrude#75', Matcap = 'CncAluminium' },
 ]
+ColourChannels = [
+  { Name = 'AnodizedBlack', Caption = 'AnodizedBlack', LinearRgb = [ 0.082, 0.085, 0.092 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+  { Name = 'GripRubber', Caption = 'GripRubber', LinearRgb = [ 0.052, 0.052, 0.056 ], Metallic = 0.0, Roughness = 0.86, Emissive = 0.0 },
+  { Name = 'ScreenPanel', Caption = 'ScreenPanel', LinearRgb = [ 0.058, 0.07, 0.09 ], Metallic = 0.0, Roughness = 0.09, Emissive = 0.165 },
+  { Name = 'TurnedBrass', Caption = 'TurnedBrass', LinearRgb = [ 0.862, 0.682, 0.336 ], Metallic = 1.0, Roughness = 0.3, Emissive = 0.0 },
+  { Name = 'MachinedAlloy', Caption = 'MachinedAlloy', LinearRgb = [ 0.47, 0.482, 0.512 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+  { Name = 'BrushedSteel', Caption = 'BrushedSteel', LinearRgb = [ 0.66, 0.672, 0.7 ], Metallic = 1.0, Roughness = 0.26, Emissive = 0.0 },
+  { Name = 'MattPlastic', Caption = 'MattPlastic', LinearRgb = [ 0.044, 0.045, 0.05 ], Metallic = 0.0, Roughness = 0.47, Emissive = 0.0 },
+  { Name = 'LensGlass', Caption = 'LensGlass', LinearRgb = [ 0.021, 0.038, 0.062 ], Metallic = 0.2, Roughness = 0.045, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#13', Channel = 'GripRubber' },
+  { Body = 'Extrude#15', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#17', Channel = 'ScreenPanel' },
+  { Body = 'Revolve#19', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#23', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#25', Channel = 'TurnedBrass' },
+  { Body = 'Extrude#27', Channel = 'MachinedAlloy' },
+  { Body = 'Extrude#29', Channel = 'MachinedAlloy' },
+  { Body = 'Extrude#31', Channel = 'AnodizedBlack' },
+  { Body = 'Revolve#33', Channel = 'AnodizedBlack' },
+  { Body = 'Revolve#35', Channel = 'BrushedSteel' },
+  { Body = 'Extrude#47', Channel = 'ScreenPanel' },
+  { Body = 'Extrude#49', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#51', Channel = 'MachinedAlloy' },
+  { Body = 'Extrude#55', Channel = 'TurnedBrass' },
+  { Body = 'Revolve#57', Channel = 'AnodizedBlack' },
+  { Body = 'Revolve#59', Channel = 'MachinedAlloy' },
+  { Body = 'Revolve#61', Channel = 'GripRubber' },
+  { Body = 'Extrude#65', Channel = 'MattPlastic' },
+  { Body = 'Revolve#67', Channel = 'LensGlass' },
+  { Body = 'Extrude#69', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#75', Channel = 'MachinedAlloy' },
+]
 
 [[Steps]]
 Kind = 0

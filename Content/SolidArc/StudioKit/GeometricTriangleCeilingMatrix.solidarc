@@ -15,6 +15,14 @@ Bodies = [
   { Body = 'Extrude#2', Matcap = 'SatinPlastic' },
   { Body = 'Extrude#14', Matcap = 'Ceramic' },
 ]
+ColourChannels = [
+  { Name = 'PowderCoatBlack', Caption = 'PowderCoatBlack', LinearRgb = [ 0.055, 0.056, 0.06 ], Metallic = 0.0, Roughness = 0.68, Emissive = 0.0 },
+  { Name = 'CoolDaylightDiffuser', Caption = 'CoolDaylightDiffuser', LinearRgb = [ 0.955, 0.975, 1.0 ], Metallic = 0.0, Roughness = 0.22, Emissive = 1.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'PowderCoatBlack' },
+  { Body = 'Extrude#14', Channel = 'CoolDaylightDiffuser' },
+]
 
 [[Steps]]
 Kind = 0

@@ -283,6 +283,8 @@ class Document:
         self.Parameters = []
         self.Steps = []
         self.BodyMatcaps = []
+        self.ColourChannels = []
+        self.BodyColourChannels = []
         self.Dimensions = []
         self.Modifiers = []
         self.Ordinal = 0
@@ -391,6 +393,21 @@ class Document:
     def PaintBody(self, BodyKey, Matcap):
         self.BodyMatcaps.append((BodyKey, Matcap))
 
+    def EnsureColourChannel(self, Name, LinearRgb, Metallic=0.0, Roughness=0.5, Emissive=0.0, Caption=''):
+        if any(Entry['Name'] == Name for Entry in self.ColourChannels):
+            return
+        self.ColourChannels.append({
+            'Name': Name,
+            'Caption': Caption or Name,
+            'LinearRgb': tuple(float(Value) for Value in LinearRgb),
+            'Metallic': float(Metallic),
+            'Roughness': float(Roughness),
+            'Emissive': float(Emissive),
+        })
+
+    def AssignBodyColourChannel(self, BodyKey, ChannelName):
+        self.BodyColourChannels.append((BodyKey, ChannelName))
+
     def AddLinearDimension(self, Identifier, FirstPoint, SecondPoint, Value, Note='',
                            PlaneNormal=(0.0, 1.0, 0.0), Direction=(1.0, 0.0, 0.0), Offset=0.06, AxisFilter=-1):
         self.Dimensions.append({
@@ -457,13 +474,26 @@ class Document:
                 Lines.append('  { %s },' % ', '.join(Fields))
             Lines.append(']')
             Lines.append('')
-        if self.BodyMatcaps:
+        if self.BodyMatcaps or self.ColourChannels or self.BodyColourChannels:
             Lines.append('[Appearance]')
             Lines.append('BodyMatcap = %s' % Text('Studio'))
-            Lines.append('Bodies = [')
-            for BodyKey, Matcap in self.BodyMatcaps:
-                Lines.append('  { Body = %s, Matcap = %s },' % (Text(BodyKey), Text(Matcap)))
-            Lines.append(']')
+            if self.BodyMatcaps:
+                Lines.append('Bodies = [')
+                for BodyKey, Matcap in self.BodyMatcaps:
+                    Lines.append('  { Body = %s, Matcap = %s },' % (Text(BodyKey), Text(Matcap)))
+                Lines.append(']')
+            if self.ColourChannels:
+                Lines.append('ColourChannels = [')
+                for Entry in self.ColourChannels:
+                    Lines.append('  { Name = %s, Caption = %s, LinearRgb = %s, Metallic = %s, Roughness = %s, Emissive = %s },' % (
+                        Text(Entry['Name']), Text(Entry['Caption']), RealList(Entry['LinearRgb']),
+                        Real(Entry['Metallic']), Real(Entry['Roughness']), Real(Entry['Emissive'])))
+                Lines.append(']')
+            if self.BodyColourChannels:
+                Lines.append('BodyColourChannels = [')
+                for BodyKey, ChannelName in self.BodyColourChannels:
+                    Lines.append('  { Body = %s, Channel = %s },' % (Text(BodyKey), Text(ChannelName)))
+                Lines.append(']')
             Lines.append('')
         for Entry in self.Steps:
             Lines.extend(Entry.Emit())

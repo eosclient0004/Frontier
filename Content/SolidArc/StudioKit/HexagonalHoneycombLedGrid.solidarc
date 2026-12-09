@@ -33,6 +33,34 @@ Bodies = [
   { Body = 'Revolve#118', Matcap = 'GunmetalAnodized' },
   { Body = 'Pipe#120', Matcap = 'BrushedSteel' },
 ]
+ColourChannels = [
+  { Name = 'CoolDaylightDiffuser', Caption = 'CoolDaylightDiffuser', LinearRgb = [ 0.955, 0.975, 1.0 ], Metallic = 0.0, Roughness = 0.22, Emissive = 1.0 },
+  { Name = 'AnodizedBlack', Caption = 'AnodizedBlack', LinearRgb = [ 0.082, 0.085, 0.092 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+  { Name = 'PolishedChrome', Caption = 'PolishedChrome', LinearRgb = [ 0.952, 0.958, 0.972 ], Metallic = 1.0, Roughness = 0.055, Emissive = 0.0 },
+  { Name = 'BrushedSteel', Caption = 'BrushedSteel', LinearRgb = [ 0.66, 0.672, 0.7 ], Metallic = 1.0, Roughness = 0.26, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'CoolDaylightDiffuser' },
+  { Body = 'Extrude#4', Channel = 'AnodizedBlack' },
+  { Body = 'Revolve#6', Channel = 'PolishedChrome' },
+  { Body = 'Revolve#8', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#10', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#28', Channel = 'PolishedChrome' },
+  { Body = 'Revolve#30', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#32', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#50', Channel = 'PolishedChrome' },
+  { Body = 'Revolve#52', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#54', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#72', Channel = 'PolishedChrome' },
+  { Body = 'Revolve#74', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#76', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#94', Channel = 'PolishedChrome' },
+  { Body = 'Revolve#96', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#98', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#116', Channel = 'PolishedChrome' },
+  { Body = 'Revolve#118', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#120', Channel = 'BrushedSteel' },
+]
 
 [[Steps]]
 Kind = 0

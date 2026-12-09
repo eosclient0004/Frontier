@@ -756,5 +756,16 @@ class Part:
                 continue
             if Key is not None:
                 Leaders[Key] = BodyKey
-            Document.PaintBody(BodyKey, StudioFinishes[Record.Material]['Matcap'])
+            Finish = StudioFinishes[Record.Material]
+            Document.PaintBody(BodyKey, Finish['Matcap'])
+            EmissiveTuple = Finish.get('Emissive', (0.0, 0.0, 0.0))
+            EmissivePeak = max(EmissiveTuple) if isinstance(EmissiveTuple, (list, tuple)) else float(EmissiveTuple)
+            Document.EnsureColourChannel(
+                Record.Material,
+                Finish['BaseColour'],
+                Finish['Metallic'],
+                Finish['Roughness'],
+                EmissivePeak,
+                Record.Material)
+            Document.AssignBodyColourChannel(BodyKey, Record.Material)
         return Document

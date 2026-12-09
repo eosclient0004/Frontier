@@ -18,6 +18,19 @@ Bodies = [
   { Body = 'Revolve#14', Matcap = 'GlossBlackPlastic' },
   { Body = 'Extrude#16', Matcap = 'SatinAluminium' },
 ]
+ColourChannels = [
+  { Name = 'TrafficOrange', Caption = 'TrafficOrange', LinearRgb = [ 0.945, 0.268, 0.047 ], Metallic = 0.0, Roughness = 0.3, Emissive = 0.0 },
+  { Name = 'ReflectiveTape', Caption = 'ReflectiveTape', LinearRgb = [ 0.905, 0.912, 0.918 ], Metallic = 0.0, Roughness = 0.52, Emissive = 0.0 },
+  { Name = 'MattPlastic', Caption = 'MattPlastic', LinearRgb = [ 0.044, 0.045, 0.05 ], Metallic = 0.0, Roughness = 0.47, Emissive = 0.0 },
+  { Name = 'SatinAluminium', Caption = 'SatinAluminium', LinearRgb = [ 0.79, 0.805, 0.84 ], Metallic = 1.0, Roughness = 0.34, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Loft#4', Channel = 'TrafficOrange' },
+  { Body = 'Revolve#10', Channel = 'ReflectiveTape' },
+  { Body = 'Revolve#12', Channel = 'ReflectiveTape' },
+  { Body = 'Revolve#14', Channel = 'MattPlastic' },
+  { Body = 'Extrude#16', Channel = 'SatinAluminium' },
+]
 
 [[Steps]]
 Kind = 0

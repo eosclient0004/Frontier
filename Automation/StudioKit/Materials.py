@@ -138,6 +138,20 @@ StudioFinishes = {
     'EngineAlloy':     {'Matcap': 'CncAluminium',     'BaseColour': (0.438, 0.450, 0.472), 'Metallic': 1.00, 'Roughness': 0.44},
     'CockpitGreen':    {'Matcap': 'SatinPlastic',     'BaseColour': (0.258, 0.330, 0.198), 'Metallic': 0.00, 'Roughness': 0.72},
     'GunBlue':         {'Matcap': 'GunmetalAnodized', 'BaseColour': (0.088, 0.094, 0.104), 'Metallic': 1.00, 'Roughness': 0.30},
+    #-- Mecha Tactical Coatings & Multi-Optic Arrays (Reference 1 Digitigrade & Reference 2 Bevel Heavy) ---
+    'MechaOlive':        {'Matcap': 'SatinPlastic',     'BaseColour': (0.238, 0.252, 0.148), 'Metallic': 0.08, 'Roughness': 0.66},
+    'MechaOliveDark':    {'Matcap': 'SatinPlastic',     'BaseColour': (0.148, 0.158, 0.106), 'Metallic': 0.12, 'Roughness': 0.68},
+    'MechaShieldGrey':   {'Matcap': 'Gunmetal',         'BaseColour': (0.218, 0.228, 0.214), 'Metallic': 0.28, 'Roughness': 0.58},
+    'MechaHazardYellow': {'Matcap': 'SatinPlastic',     'BaseColour': (0.865, 0.725, 0.145), 'Metallic': 0.05, 'Roughness': 0.48},
+    'MechaStencilWhite': {'Matcap': 'Ceramic',          'BaseColour': (0.885, 0.892, 0.878), 'Metallic': 0.00, 'Roughness': 0.50},
+    'MechaAmmoBelt':     {'Matcap': 'Gunmetal',         'BaseColour': (0.292, 0.300, 0.308), 'Metallic': 0.78, 'Roughness': 0.48},
+    'MechaDesertTan':    {'Matcap': 'CadClay',          'BaseColour': (0.584, 0.492, 0.422), 'Metallic': 0.06, 'Roughness': 0.72},
+    'MechaDesertWarm':   {'Matcap': 'CadClay',          'BaseColour': (0.486, 0.402, 0.340), 'Metallic': 0.08, 'Roughness': 0.74},
+    'MechaDesertRecess': {'Matcap': 'GunmetalAnodized', 'BaseColour': (0.132, 0.124, 0.118), 'Metallic': 0.45, 'Roughness': 0.56},
+    'MechaOpticGreen':   {'Matcap': 'Ceramic',          'BaseColour': (0.340, 0.980, 0.360), 'Metallic': 0.00, 'Roughness': 0.18,
+                          'Emissive': (0.420, 1.000, 0.380)},
+    'MechaOpticRed':     {'Matcap': 'Ceramic',          'BaseColour': (0.980, 0.180, 0.160), 'Metallic': 0.00, 'Roughness': 0.18,
+                          'Emissive': (1.000, 0.160, 0.120)},
 }
 
 

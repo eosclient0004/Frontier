@@ -18,6 +18,18 @@ Bodies = [
   { Body = 'Extrude#10', Matcap = 'ClassAChrome' },
   { Body = 'Extrude#12', Matcap = 'ClassAChrome' },
 ]
+ColourChannels = [
+  { Name = 'PowderCoatBlack', Caption = 'PowderCoatBlack', LinearRgb = [ 0.055, 0.056, 0.06 ], Metallic = 0.0, Roughness = 0.68, Emissive = 0.0 },
+  { Name = 'CreamEnamel', Caption = 'CreamEnamel', LinearRgb = [ 0.948, 0.868, 0.752 ], Metallic = 0.0, Roughness = 0.3, Emissive = 0.34 },
+  { Name = 'PolishedChrome', Caption = 'PolishedChrome', LinearRgb = [ 0.952, 0.958, 0.972 ], Metallic = 1.0, Roughness = 0.055, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Revolve#2', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#4', Channel = 'CreamEnamel' },
+  { Body = 'Revolve#8', Channel = 'PowderCoatBlack' },
+  { Body = 'Extrude#10', Channel = 'PolishedChrome' },
+  { Body = 'Extrude#12', Channel = 'PolishedChrome' },
+]
 
 [[Steps]]
 Kind = 0

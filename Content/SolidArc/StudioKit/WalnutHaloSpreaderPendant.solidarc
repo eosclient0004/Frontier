@@ -23,6 +23,23 @@ Bodies = [
   { Body = 'Pipe#38', Matcap = 'BrushedSteel' },
   { Body = 'Pipe#44', Matcap = 'BrushedSteel' },
 ]
+ColourChannels = [
+  { Name = 'WalnutTimber', Caption = 'WalnutTimber', LinearRgb = [ 0.32, 0.195, 0.114 ], Metallic = 0.0, Roughness = 0.64, Emissive = 0.0 },
+  { Name = 'OpalDiffuser', Caption = 'OpalDiffuser', LinearRgb = [ 0.958, 0.952, 0.936 ], Metallic = 0.0, Roughness = 0.38, Emissive = 0.96 },
+  { Name = 'BrushedSteel', Caption = 'BrushedSteel', LinearRgb = [ 0.66, 0.672, 0.7 ], Metallic = 1.0, Roughness = 0.26, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'WalnutTimber' },
+  { Body = 'Extrude#4', Channel = 'OpalDiffuser' },
+  { Body = 'Extrude#6', Channel = 'WalnutTimber' },
+  { Body = 'Extrude#8', Channel = 'WalnutTimber' },
+  { Body = 'Pipe#14', Channel = 'BrushedSteel' },
+  { Body = 'Pipe#20', Channel = 'BrushedSteel' },
+  { Body = 'Pipe#26', Channel = 'BrushedSteel' },
+  { Body = 'Pipe#32', Channel = 'BrushedSteel' },
+  { Body = 'Pipe#38', Channel = 'BrushedSteel' },
+  { Body = 'Pipe#44', Channel = 'BrushedSteel' },
+]
 
 [[Steps]]
 Kind = 0

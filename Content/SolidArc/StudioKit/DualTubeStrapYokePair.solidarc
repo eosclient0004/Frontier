@@ -22,6 +22,22 @@ Bodies = [
   { Body = 'Extrude#56', Matcap = 'GunmetalAnodized' },
   { Body = 'Pipe#62', Matcap = 'BrushedSteel' },
 ]
+ColourChannels = [
+  { Name = 'AnodizedBlack', Caption = 'AnodizedBlack', LinearRgb = [ 0.082, 0.085, 0.092 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+  { Name = 'OpalDiffuser', Caption = 'OpalDiffuser', LinearRgb = [ 0.958, 0.952, 0.936 ], Metallic = 0.0, Roughness = 0.38, Emissive = 0.96 },
+  { Name = 'BrushedSteel', Caption = 'BrushedSteel', LinearRgb = [ 0.66, 0.672, 0.7 ], Metallic = 1.0, Roughness = 0.26, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#4', Channel = 'OpalDiffuser' },
+  { Body = 'Pipe#22', Channel = 'BrushedSteel' },
+  { Body = 'Pipe#30', Channel = 'BrushedSteel' },
+  { Body = 'Extrude#32', Channel = 'OpalDiffuser' },
+  { Body = 'Extrude#46', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#52', Channel = 'BrushedSteel' },
+  { Body = 'Extrude#56', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#62', Channel = 'BrushedSteel' },
+]
 
 [[Steps]]
 Kind = 0

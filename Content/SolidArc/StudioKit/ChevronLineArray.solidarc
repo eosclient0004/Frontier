@@ -25,6 +25,24 @@ Bodies = [
   { Body = 'Revolve#48', Matcap = 'BrushedSteel' },
   { Body = 'Revolve#50', Matcap = 'SatinPlastic' },
 ]
+ColourChannels = [
+  { Name = 'PowderCoatBlack', Caption = 'PowderCoatBlack', LinearRgb = [ 0.055, 0.056, 0.06 ], Metallic = 0.0, Roughness = 0.68, Emissive = 0.0 },
+  { Name = 'OpalDiffuser', Caption = 'OpalDiffuser', LinearRgb = [ 0.958, 0.952, 0.936 ], Metallic = 0.0, Roughness = 0.38, Emissive = 0.96 },
+  { Name = 'BrushedSteel', Caption = 'BrushedSteel', LinearRgb = [ 0.66, 0.672, 0.7 ], Metallic = 1.0, Roughness = 0.26, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Loft#5', Channel = 'PowderCoatBlack' },
+  { Body = 'Extrude#7', Channel = 'OpalDiffuser' },
+  { Body = 'Extrude#14', Channel = 'OpalDiffuser' },
+  { Body = 'Extrude#21', Channel = 'OpalDiffuser' },
+  { Body = 'Extrude#28', Channel = 'OpalDiffuser' },
+  { Body = 'Revolve#40', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#42', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#44', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#46', Channel = 'PowderCoatBlack' },
+  { Body = 'Revolve#48', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#50', Channel = 'PowderCoatBlack' },
+]
 
 [[Steps]]
 Kind = 0

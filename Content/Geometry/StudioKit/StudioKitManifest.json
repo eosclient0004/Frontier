@@ -1093,6 +1093,126 @@
       ],
       "Metallic": 1.0,
       "Roughness": 0.3
+    },
+    "MechaOlive": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.238,
+        0.252,
+        0.148
+      ],
+      "Metallic": 0.08,
+      "Roughness": 0.66
+    },
+    "MechaOliveDark": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.148,
+        0.158,
+        0.106
+      ],
+      "Metallic": 0.12,
+      "Roughness": 0.68
+    },
+    "MechaShieldGrey": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.218,
+        0.228,
+        0.214
+      ],
+      "Metallic": 0.28,
+      "Roughness": 0.58
+    },
+    "MechaHazardYellow": {
+      "Matcap": "SatinPlastic",
+      "BaseColour": [
+        0.865,
+        0.725,
+        0.145
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.48
+    },
+    "MechaStencilWhite": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.885,
+        0.892,
+        0.878
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.5
+    },
+    "MechaAmmoBelt": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.292,
+        0.3,
+        0.308
+      ],
+      "Metallic": 0.78,
+      "Roughness": 0.48
+    },
+    "MechaDesertTan": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.584,
+        0.492,
+        0.422
+      ],
+      "Metallic": 0.06,
+      "Roughness": 0.72
+    },
+    "MechaDesertWarm": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.486,
+        0.402,
+        0.34
+      ],
+      "Metallic": 0.08,
+      "Roughness": 0.74
+    },
+    "MechaDesertRecess": {
+      "Matcap": "GunmetalAnodized",
+      "BaseColour": [
+        0.132,
+        0.124,
+        0.118
+      ],
+      "Metallic": 0.45,
+      "Roughness": 0.56
+    },
+    "MechaOpticGreen": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.34,
+        0.98,
+        0.36
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.18,
+      "Emissive": [
+        0.42,
+        1.0,
+        0.38
+      ]
+    },
+    "MechaOpticRed": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.98,
+        0.18,
+        0.16
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.18,
+      "Emissive": [
+        1.0,
+        0.16,
+        0.12
+      ]
     }
   },
   "Parts": [
@@ -1107,7 +1227,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/MirrorlessHybridCamera.solidarc",
       "Mesh": "Content/Geometry/StudioKit/MirrorlessHybridCamera.glb",
-      "Wavefront": "Content/Geometry/StudioKit/MirrorlessHybridCamera.obj",
+      "Wavefront": "",
       "Bodies": 48,
       "Steps": 98,
       "Modifiers": 4,
@@ -1171,7 +1291,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CompactCinemaCamera.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CompactCinemaCamera.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CompactCinemaCamera.obj",
+      "Wavefront": "",
       "Bodies": 67,
       "Steps": 134,
       "Modifiers": 2,
@@ -1235,7 +1355,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/ProductionCinemaCamera.solidarc",
       "Mesh": "Content/Geometry/StudioKit/ProductionCinemaCamera.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ProductionCinemaCamera.obj",
+      "Wavefront": "",
       "Bodies": 80,
       "Steps": 163,
       "Modifiers": 5,
@@ -1299,7 +1419,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/MediumFormatStudioCamera.solidarc",
       "Mesh": "Content/Geometry/StudioKit/MediumFormatStudioCamera.glb",
-      "Wavefront": "Content/Geometry/StudioKit/MediumFormatStudioCamera.obj",
+      "Wavefront": "",
       "Bodies": 37,
       "Steps": 75,
       "Modifiers": 2,
@@ -1363,7 +1483,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CameraTripod.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CameraTripod.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CameraTripod.obj",
+      "Wavefront": "",
       "Bodies": 127,
       "Steps": 257,
       "Modifiers": 1,
@@ -1427,7 +1547,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CameraSliderTrack.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CameraSliderTrack.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CameraSliderTrack.obj",
+      "Wavefront": "",
       "Bodies": 100,
       "Steps": 202,
       "Modifiers": 1,
@@ -1491,7 +1611,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/BallHeadTravelTripod.solidarc",
       "Mesh": "Content/Geometry/StudioKit/BallHeadTravelTripod.glb",
-      "Wavefront": "Content/Geometry/StudioKit/BallHeadTravelTripod.obj",
+      "Wavefront": "",
       "Bodies": 92,
       "Steps": 184,
       "Modifiers": 0,
@@ -1548,7 +1668,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CameraSliderRail.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CameraSliderRail.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CameraSliderRail.obj",
+      "Wavefront": "",
       "Bodies": 79,
       "Steps": 161,
       "Modifiers": 0,
@@ -1605,7 +1725,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/PedestalSetFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/PedestalSetFan.glb",
-      "Wavefront": "Content/Geometry/StudioKit/PedestalSetFan.obj",
+      "Wavefront": "",
       "Bodies": 83,
       "Steps": 221,
       "Modifiers": 2,
@@ -1770,7 +1890,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/FloorTurboFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/FloorTurboFan.glb",
-      "Wavefront": "Content/Geometry/StudioKit/FloorTurboFan.obj",
+      "Wavefront": "",
       "Bodies": 77,
       "Steps": 209,
       "Modifiers": 2,
@@ -1935,7 +2055,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/LargeDrumSetFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/LargeDrumSetFan.glb",
-      "Wavefront": "Content/Geometry/StudioKit/LargeDrumSetFan.obj",
+      "Wavefront": "",
       "Bodies": 76,
       "Steps": 240,
       "Modifiers": 2,
@@ -2100,7 +2220,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/FresnelSpotLight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/FresnelSpotLight.glb",
-      "Wavefront": "Content/Geometry/StudioKit/FresnelSpotLight.obj",
+      "Wavefront": "",
       "Bodies": 214,
       "Steps": 428,
       "Modifiers": 1,
@@ -2164,7 +2284,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/ParabolicSoftbox.solidarc",
       "Mesh": "Content/Geometry/StudioKit/ParabolicSoftbox.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ParabolicSoftbox.obj",
+      "Wavefront": "",
       "Bodies": 178,
       "Steps": 356,
       "Modifiers": 2,
@@ -2235,7 +2355,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/LedPanelLight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/LedPanelLight.glb",
-      "Wavefront": "Content/Geometry/StudioKit/LedPanelLight.obj",
+      "Wavefront": "",
       "Bodies": 183,
       "Steps": 366,
       "Modifiers": 2,
@@ -2299,7 +2419,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/EllipsoidalProfileSpot.solidarc",
       "Mesh": "Content/Geometry/StudioKit/EllipsoidalProfileSpot.glb",
-      "Wavefront": "Content/Geometry/StudioKit/EllipsoidalProfileSpot.obj",
+      "Wavefront": "",
       "Bodies": 92,
       "Steps": 184,
       "Modifiers": 1,
@@ -2356,7 +2476,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/StripSoftbox.solidarc",
       "Mesh": "Content/Geometry/StudioKit/StripSoftbox.glb",
-      "Wavefront": "Content/Geometry/StudioKit/StripSoftbox.obj",
+      "Wavefront": "",
       "Bodies": 200,
       "Steps": 405,
       "Modifiers": 3,
@@ -2427,7 +2547,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CobMonolightFresnel.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CobMonolightFresnel.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CobMonolightFresnel.obj",
+      "Wavefront": "",
       "Bodies": 195,
       "Steps": 395,
       "Modifiers": 2,
@@ -2491,7 +2611,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/TwinHeadWorkLight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TwinHeadWorkLight.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TwinHeadWorkLight.obj",
+      "Wavefront": "",
       "Bodies": 114,
       "Steps": 234,
       "Modifiers": 0,
@@ -2541,7 +2661,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/RectangularSoftbox.solidarc",
       "Mesh": "Content/Geometry/StudioKit/RectangularSoftbox.glb",
-      "Wavefront": "Content/Geometry/StudioKit/RectangularSoftbox.obj",
+      "Wavefront": "",
       "Bodies": 250,
       "Steps": 508,
       "Modifiers": 2,
@@ -2612,7 +2732,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/SlimSoftbox.solidarc",
       "Mesh": "Content/Geometry/StudioKit/SlimSoftbox.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SlimSoftbox.obj",
+      "Wavefront": "",
       "Bodies": 189,
       "Steps": 385,
       "Modifiers": 1,
@@ -2681,7 +2801,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/GearedTwinWingPendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/GearedTwinWingPendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/GearedTwinWingPendant.obj",
+      "Wavefront": "",
       "Bodies": 48,
       "Steps": 96,
       "Modifiers": 0,
@@ -2736,7 +2856,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/FoldedFlareSquarePendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/FoldedFlareSquarePendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/FoldedFlareSquarePendant.obj",
+      "Wavefront": "",
       "Bodies": 13,
       "Steps": 26,
       "Modifiers": 0,
@@ -2791,7 +2911,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/InvertedTRawSteelSlot.solidarc",
       "Mesh": "Content/Geometry/StudioKit/InvertedTRawSteelSlot.glb",
-      "Wavefront": "Content/Geometry/StudioKit/InvertedTRawSteelSlot.obj",
+      "Wavefront": "",
       "Bodies": 13,
       "Steps": 26,
       "Modifiers": 0,
@@ -2846,7 +2966,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/ContinuousTubularRodBar.solidarc",
       "Mesh": "Content/Geometry/StudioKit/ContinuousTubularRodBar.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ContinuousTubularRodBar.obj",
+      "Wavefront": "",
       "Bodies": 15,
       "Steps": 30,
       "Modifiers": 0,
@@ -2901,7 +3021,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/AsymmetricBronzeHoodTube.solidarc",
       "Mesh": "Content/Geometry/StudioKit/AsymmetricBronzeHoodTube.glb",
-      "Wavefront": "Content/Geometry/StudioKit/AsymmetricBronzeHoodTube.obj",
+      "Wavefront": "",
       "Bodies": 11,
       "Steps": 22,
       "Modifiers": 0,
@@ -2956,7 +3076,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/DeltaTrussChandelier.solidarc",
       "Mesh": "Content/Geometry/StudioKit/DeltaTrussChandelier.glb",
-      "Wavefront": "Content/Geometry/StudioKit/DeltaTrussChandelier.obj",
+      "Wavefront": "",
       "Bodies": 32,
       "Steps": 64,
       "Modifiers": 0,
@@ -3011,7 +3131,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/DualTubeStrapYokePair.solidarc",
       "Mesh": "Content/Geometry/StudioKit/DualTubeStrapYokePair.glb",
-      "Wavefront": "Content/Geometry/StudioKit/DualTubeStrapYokePair.obj",
+      "Wavefront": "",
       "Bodies": 31,
       "Steps": 62,
       "Modifiers": 0,
@@ -3066,7 +3186,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/CoupledSleeveBraidedTubes.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CoupledSleeveBraidedTubes.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CoupledSleeveBraidedTubes.obj",
+      "Wavefront": "",
       "Bodies": 33,
       "Steps": 66,
       "Modifiers": 0,
@@ -3121,7 +3241,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/CobaltStrapTSpotlights.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CobaltStrapTSpotlights.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CobaltStrapTSpotlights.obj",
+      "Wavefront": "",
       "Bodies": 23,
       "Steps": 46,
       "Modifiers": 0,
@@ -3176,7 +3296,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/FlatBarStirrupSpotlight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/FlatBarStirrupSpotlight.glb",
-      "Wavefront": "Content/Geometry/StudioKit/FlatBarStirrupSpotlight.obj",
+      "Wavefront": "",
       "Bodies": 11,
       "Steps": 22,
       "Modifiers": 0,
@@ -3231,7 +3351,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/GeometricTriangleCeilingMatrix.solidarc",
       "Mesh": "Content/Geometry/StudioKit/GeometricTriangleCeilingMatrix.glb",
-      "Wavefront": "Content/Geometry/StudioKit/GeometricTriangleCeilingMatrix.obj",
+      "Wavefront": "",
       "Bodies": 185,
       "Steps": 370,
       "Modifiers": 0,
@@ -3286,7 +3406,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/HexagonalHoneycombLedGrid.solidarc",
       "Mesh": "Content/Geometry/StudioKit/HexagonalHoneycombLedGrid.glb",
-      "Wavefront": "Content/Geometry/StudioKit/HexagonalHoneycombLedGrid.obj",
+      "Wavefront": "",
       "Bodies": 122,
       "Steps": 244,
       "Modifiers": 0,
@@ -3341,7 +3461,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/TrackMountedCobSpotlight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TrackMountedCobSpotlight.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TrackMountedCobSpotlight.obj",
+      "Wavefront": "",
       "Bodies": 19,
       "Steps": 38,
       "Modifiers": 1,
@@ -3396,7 +3516,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/GalvanizedStirrupDownlight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/GalvanizedStirrupDownlight.glb",
-      "Wavefront": "Content/Geometry/StudioKit/GalvanizedStirrupDownlight.obj",
+      "Wavefront": "",
       "Bodies": 24,
       "Steps": 48,
       "Modifiers": 0,
@@ -3451,7 +3571,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/SpunRlmBarnDomePendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/SpunRlmBarnDomePendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SpunRlmBarnDomePendant.obj",
+      "Wavefront": "",
       "Bodies": 8,
       "Steps": 16,
       "Modifiers": 0,
@@ -3506,7 +3626,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/WalnutHaloSpreaderPendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/WalnutHaloSpreaderPendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/WalnutHaloSpreaderPendant.obj",
+      "Wavefront": "",
       "Bodies": 22,
       "Steps": 44,
       "Modifiers": 0,
@@ -3561,7 +3681,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/PrismaticBladeWingPendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/PrismaticBladeWingPendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/PrismaticBladeWingPendant.obj",
+      "Wavefront": "",
       "Bodies": 13,
       "Steps": 26,
       "Modifiers": 0,
@@ -3618,7 +3738,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/LinearTubePendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/LinearTubePendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/LinearTubePendant.obj",
+      "Wavefront": "",
       "Bodies": 18,
       "Steps": 36,
       "Modifiers": 0,
@@ -3682,7 +3802,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/TwinTubeYokePendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TwinTubeYokePendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TwinTubeYokePendant.obj",
+      "Wavefront": "",
       "Bodies": 44,
       "Steps": 97,
       "Modifiers": 0,
@@ -3746,7 +3866,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/TroughBattenPendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TroughBattenPendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TroughBattenPendant.obj",
+      "Wavefront": "",
       "Bodies": 26,
       "Steps": 52,
       "Modifiers": 2,
@@ -3810,7 +3930,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/FoldedPlatePendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/FoldedPlatePendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/FoldedPlatePendant.obj",
+      "Wavefront": "",
       "Bodies": 13,
       "Steps": 29,
       "Modifiers": 0,
@@ -3874,7 +3994,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/StrapSpotPendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/StrapSpotPendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/StrapSpotPendant.obj",
+      "Wavefront": "",
       "Bodies": 10,
       "Steps": 20,
       "Modifiers": 0,
@@ -3938,7 +4058,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/TrackSpotRun.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TrackSpotRun.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TrackSpotRun.obj",
+      "Wavefront": "",
       "Bodies": 41,
       "Steps": 100,
       "Modifiers": 4,
@@ -4002,7 +4122,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/DomeShadePendant.solidarc",
       "Mesh": "Content/Geometry/StudioKit/DomeShadePendant.glb",
-      "Wavefront": "Content/Geometry/StudioKit/DomeShadePendant.obj",
+      "Wavefront": "",
       "Bodies": 7,
       "Steps": 14,
       "Modifiers": 0,
@@ -4059,7 +4179,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/ChevronLineArray.solidarc",
       "Mesh": "Content/Geometry/StudioKit/ChevronLineArray.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ChevronLineArray.obj",
+      "Wavefront": "",
       "Bodies": 19,
       "Steps": 50,
       "Modifiers": 0,
@@ -4123,13 +4243,13 @@
       ],
       "Document": "Content/SolidArc/StudioKit/PortableCountdownSignal.solidarc",
       "Mesh": "Content/Geometry/StudioKit/PortableCountdownSignal.glb",
-      "Wavefront": "Content/Geometry/StudioKit/PortableCountdownSignal.obj",
+      "Wavefront": "",
       "Bodies": 117,
       "Steps": 234,
       "Modifiers": 0,
       "Parameters": [],
       "Triangles": 16576,
-      "Vertices": 14972,
+      "Vertices": 17044,
       "Hover": 0.0,
       "Links": [
         {
@@ -4957,13 +5077,13 @@
       ],
       "Document": "Content/SolidArc/StudioKit/StreetCountdownSignal.solidarc",
       "Mesh": "Content/Geometry/StudioKit/StreetCountdownSignal.glb",
-      "Wavefront": "Content/Geometry/StudioKit/StreetCountdownSignal.obj",
+      "Wavefront": "",
       "Bodies": 117,
       "Steps": 234,
       "Modifiers": 0,
       "Parameters": [],
       "Triangles": 16576,
-      "Vertices": 14972,
+      "Vertices": 17044,
       "Hover": 0.0,
       "Links": [
         {
@@ -5791,13 +5911,13 @@
       ],
       "Document": "Content/SolidArc/StudioKit/VisoredStreetSignal.solidarc",
       "Mesh": "Content/Geometry/StudioKit/VisoredStreetSignal.glb",
-      "Wavefront": "Content/Geometry/StudioKit/VisoredStreetSignal.obj",
+      "Wavefront": "",
       "Bodies": 136,
       "Steps": 272,
       "Modifiers": 0,
       "Parameters": [],
       "Triangles": 18864,
-      "Vertices": 17408,
+      "Vertices": 19480,
       "Hover": 0.0,
       "Links": [
         {
@@ -6835,13 +6955,13 @@
       ],
       "Document": "Content/SolidArc/StudioKit/MastArmCountdownSignal.solidarc",
       "Mesh": "Content/Geometry/StudioKit/MastArmCountdownSignal.glb",
-      "Wavefront": "Content/Geometry/StudioKit/MastArmCountdownSignal.obj",
+      "Wavefront": "",
       "Bodies": 137,
       "Steps": 274,
       "Modifiers": 0,
       "Parameters": [],
       "Triangles": 18960,
-      "Vertices": 17508,
+      "Vertices": 19580,
       "Hover": 0.0,
       "Links": [
         {
@@ -7879,13 +7999,13 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CrosswalkCountdownSignal.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CrosswalkCountdownSignal.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CrosswalkCountdownSignal.obj",
+      "Wavefront": "",
       "Bodies": 244,
       "Steps": 488,
       "Modifiers": 0,
       "Parameters": [],
       "Triangles": 33692,
-      "Vertices": 32668,
+      "Vertices": 34740,
       "Hover": 0.0,
       "Links": [
         {
@@ -9807,7 +9927,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/ConstructionCone.solidarc",
       "Mesh": "Content/Geometry/StudioKit/ConstructionCone.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ConstructionCone.obj",
+      "Wavefront": "",
       "Bodies": 6,
       "Steps": 14,
       "Modifiers": 0,
@@ -9864,7 +9984,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/WarningCone.solidarc",
       "Mesh": "Content/Geometry/StudioKit/WarningCone.glb",
-      "Wavefront": "Content/Geometry/StudioKit/WarningCone.obj",
+      "Wavefront": "",
       "Bodies": 9,
       "Steps": 20,
       "Modifiers": 0,
@@ -9921,7 +10041,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/RacingPylon.solidarc",
       "Mesh": "Content/Geometry/StudioKit/RacingPylon.glb",
-      "Wavefront": "Content/Geometry/StudioKit/RacingPylon.obj",
+      "Wavefront": "",
       "Bodies": 3,
       "Steps": 8,
       "Modifiers": 0,
@@ -9978,7 +10098,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/DrivingCone.solidarc",
       "Mesh": "Content/Geometry/StudioKit/DrivingCone.glb",
-      "Wavefront": "Content/Geometry/StudioKit/DrivingCone.obj",
+      "Wavefront": "",
       "Bodies": 5,
       "Steps": 12,
       "Modifiers": 0,
@@ -10035,7 +10155,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/Iso20Freight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso20Freight.glb",
-      "Wavefront": "Content/Geometry/StudioKit/Iso20Freight.obj",
+      "Wavefront": "",
       "Bodies": 297,
       "Steps": 594,
       "Modifiers": 3,
@@ -10179,7 +10299,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/Iso40HighCubeFreight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso40HighCubeFreight.glb",
-      "Wavefront": "Content/Geometry/StudioKit/Iso40HighCubeFreight.obj",
+      "Wavefront": "",
       "Bodies": 306,
       "Steps": 612,
       "Modifiers": 4,
@@ -10323,7 +10443,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/Iso20Refrigerated.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso20Refrigerated.glb",
-      "Wavefront": "Content/Geometry/StudioKit/Iso20Refrigerated.obj",
+      "Wavefront": "",
       "Bodies": 320,
       "Steps": 640,
       "Modifiers": 1,
@@ -10467,7 +10587,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/Iso10SecureStore.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso10SecureStore.glb",
-      "Wavefront": "Content/Geometry/StudioKit/Iso10SecureStore.obj",
+      "Wavefront": "",
       "Bodies": 286,
       "Steps": 572,
       "Modifiers": 5,
@@ -10611,7 +10731,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/StudioOfficeContainer.solidarc",
       "Mesh": "Content/Geometry/StudioKit/StudioOfficeContainer.glb",
-      "Wavefront": "Content/Geometry/StudioKit/StudioOfficeContainer.obj",
+      "Wavefront": "",
       "Bodies": 97,
       "Steps": 194,
       "Modifiers": 0,
@@ -10709,7 +10829,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/WorkshopServiceContainer.solidarc",
       "Mesh": "Content/Geometry/StudioKit/WorkshopServiceContainer.glb",
-      "Wavefront": "Content/Geometry/StudioKit/WorkshopServiceContainer.obj",
+      "Wavefront": "",
       "Bodies": 111,
       "Steps": 222,
       "Modifiers": 0,
@@ -10853,7 +10973,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/MarketKioskContainer.solidarc",
       "Mesh": "Content/Geometry/StudioKit/MarketKioskContainer.glb",
-      "Wavefront": "Content/Geometry/StudioKit/MarketKioskContainer.obj",
+      "Wavefront": "",
       "Bodies": 102,
       "Steps": 204,
       "Modifiers": 0,
@@ -10997,7 +11117,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CenturyStand.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CenturyStand.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CenturyStand.obj",
+      "Wavefront": "",
       "Bodies": 62,
       "Steps": 124,
       "Modifiers": 0,
@@ -11054,7 +11174,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CStandGripArm.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CStandGripArm.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CStandGripArm.obj",
+      "Wavefront": "",
       "Bodies": 61,
       "Steps": 122,
       "Modifiers": 1,
@@ -11111,7 +11231,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/RoundReflector.solidarc",
       "Mesh": "Content/Geometry/StudioKit/RoundReflector.glb",
-      "Wavefront": "Content/Geometry/StudioKit/RoundReflector.obj",
+      "Wavefront": "",
       "Bodies": 125,
       "Steps": 250,
       "Modifiers": 0,
@@ -11175,7 +11295,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/SolidFlag.solidarc",
       "Mesh": "Content/Geometry/StudioKit/SolidFlag.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SolidFlag.obj",
+      "Wavefront": "",
       "Bodies": 6,
       "Steps": 12,
       "Modifiers": 1,
@@ -11232,7 +11352,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/LightingTruss.solidarc",
       "Mesh": "Content/Geometry/StudioKit/LightingTruss.glb",
-      "Wavefront": "Content/Geometry/StudioKit/LightingTruss.obj",
+      "Wavefront": "",
       "Bodies": 24,
       "Steps": 48,
       "Modifiers": 4,
@@ -11296,7 +11416,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/MezzanineIndustrialStair.solidarc",
       "Mesh": "Content/Geometry/StudioKit/MezzanineIndustrialStair.glb",
-      "Wavefront": "Content/Geometry/StudioKit/MezzanineIndustrialStair.obj",
+      "Wavefront": "",
       "Bodies": 165,
       "Steps": 330,
       "Modifiers": 0,
@@ -11338,7 +11458,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/SwitchbackIndustrialStair.solidarc",
       "Mesh": "Content/Geometry/StudioKit/SwitchbackIndustrialStair.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SwitchbackIndustrialStair.obj",
+      "Wavefront": "",
       "Bodies": 271,
       "Steps": 542,
       "Modifiers": 0,
@@ -11380,7 +11500,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/IndustrialPipeCrossover.solidarc",
       "Mesh": "Content/Geometry/StudioKit/IndustrialPipeCrossover.glb",
-      "Wavefront": "Content/Geometry/StudioKit/IndustrialPipeCrossover.obj",
+      "Wavefront": "",
       "Bodies": 286,
       "Steps": 572,
       "Modifiers": 0,
@@ -11422,7 +11542,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/IndustrialPipeRack.solidarc",
       "Mesh": "Content/Geometry/StudioKit/IndustrialPipeRack.glb",
-      "Wavefront": "Content/Geometry/StudioKit/IndustrialPipeRack.obj",
+      "Wavefront": "",
       "Bodies": 119,
       "Steps": 238,
       "Modifiers": 0,
@@ -11464,7 +11584,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/IndustrialManifoldSkid.solidarc",
       "Mesh": "Content/Geometry/StudioKit/IndustrialManifoldSkid.glb",
-      "Wavefront": "Content/Geometry/StudioKit/IndustrialManifoldSkid.obj",
+      "Wavefront": "",
       "Bodies": 72,
       "Steps": 144,
       "Modifiers": 0,
@@ -11506,7 +11626,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/IndustrialFactoryBay.solidarc",
       "Mesh": "Content/Geometry/StudioKit/IndustrialFactoryBay.glb",
-      "Wavefront": "Content/Geometry/StudioKit/IndustrialFactoryBay.obj",
+      "Wavefront": "",
       "Bodies": 356,
       "Steps": 712,
       "Modifiers": 0,
@@ -11549,7 +11669,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CarWashGantry.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CarWashGantry.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CarWashGantry.obj",
+      "Wavefront": "",
       "Bodies": 120,
       "Steps": 240,
       "Modifiers": 28,
@@ -12002,7 +12122,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/WheelChangeRobot.solidarc",
       "Mesh": "Content/Geometry/StudioKit/WheelChangeRobot.glb",
-      "Wavefront": "Content/Geometry/StudioKit/WheelChangeRobot.obj",
+      "Wavefront": "",
       "Bodies": 114,
       "Steps": 231,
       "Modifiers": 3,
@@ -12030,7 +12150,7 @@
         }
       ],
       "Triangles": 19780,
-      "Vertices": 16300,
+      "Vertices": 16302,
       "Hover": 0.0,
       "Links": [
         {
@@ -12654,7 +12774,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/WheelCarryFitRobot.solidarc",
       "Mesh": "Content/Geometry/StudioKit/WheelCarryFitRobot.glb",
-      "Wavefront": "Content/Geometry/StudioKit/WheelCarryFitRobot.obj",
+      "Wavefront": "",
       "Bodies": 139,
       "Steps": 281,
       "Modifiers": 3,
@@ -12682,7 +12802,7 @@
         }
       ],
       "Triangles": 23292,
-      "Vertices": 19800,
+      "Vertices": 19802,
       "Hover": 0.0,
       "Links": [
         {
@@ -13577,7 +13697,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/PaintRobot.solidarc",
       "Mesh": "Content/Geometry/StudioKit/PaintRobot.glb",
-      "Wavefront": "Content/Geometry/StudioKit/PaintRobot.obj",
+      "Wavefront": "",
       "Bodies": 66,
       "Steps": 136,
       "Modifiers": 5,
@@ -14128,7 +14248,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/EngineTechnician.solidarc",
       "Mesh": "Content/Geometry/StudioKit/EngineTechnician.glb",
-      "Wavefront": "Content/Geometry/StudioKit/EngineTechnician.obj",
+      "Wavefront": "",
       "Bodies": 97,
       "Steps": 202,
       "Modifiers": 7,
@@ -15073,7 +15193,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/SpotWeldRobot.solidarc",
       "Mesh": "Content/Geometry/StudioKit/SpotWeldRobot.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SpotWeldRobot.obj",
+      "Wavefront": "",
       "Bodies": 60,
       "Steps": 127,
       "Modifiers": 5,
@@ -15615,7 +15735,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/AppleBox.solidarc",
       "Mesh": "Content/Geometry/StudioKit/AppleBox.glb",
-      "Wavefront": "Content/Geometry/StudioKit/AppleBox.obj",
+      "Wavefront": "",
       "Bodies": 7,
       "Steps": 14,
       "Modifiers": 1,
@@ -15679,7 +15799,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/SandBag.solidarc",
       "Mesh": "Content/Geometry/StudioKit/SandBag.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SandBag.obj",
+      "Wavefront": "",
       "Bodies": 7,
       "Steps": 14,
       "Modifiers": 0,
@@ -15736,7 +15856,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CableCoil.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CableCoil.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CableCoil.obj",
+      "Wavefront": "",
       "Bodies": 6,
       "Steps": 12,
       "Modifiers": 0,
@@ -15800,7 +15920,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/VideoVillageCart.solidarc",
       "Mesh": "Content/Geometry/StudioKit/VideoVillageCart.glb",
-      "Wavefront": "Content/Geometry/StudioKit/VideoVillageCart.obj",
+      "Wavefront": "",
       "Bodies": 62,
       "Steps": 124,
       "Modifiers": 1,
@@ -15866,7 +15986,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CarrierFighter.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CarrierFighter.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CarrierFighter.obj",
+      "Wavefront": "",
       "Bodies": 78,
       "Steps": 255,
       "Modifiers": 3,
@@ -15901,7 +16021,7 @@
         }
       ],
       "Triangles": 13020,
-      "Vertices": 11882,
+      "Vertices": 11939,
       "Hover": 0.0,
       "Links": [
         {
@@ -16677,7 +16797,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/InlineFighter.solidarc",
       "Mesh": "Content/Geometry/StudioKit/InlineFighter.glb",
-      "Wavefront": "Content/Geometry/StudioKit/InlineFighter.obj",
+      "Wavefront": "",
       "Bodies": 75,
       "Steps": 258,
       "Modifiers": 2,
@@ -17424,7 +17544,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/TwinBoomFighter.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TwinBoomFighter.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TwinBoomFighter.obj",
+      "Wavefront": "",
       "Bodies": 96,
       "Steps": 339,
       "Modifiers": 4,
@@ -18393,7 +18513,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/DeckCarrierAgv.solidarc",
       "Mesh": "Content/Geometry/StudioKit/DeckCarrierAgv.glb",
-      "Wavefront": "Content/Geometry/StudioKit/DeckCarrierAgv.obj",
+      "Wavefront": "",
       "Bodies": 90,
       "Steps": 180,
       "Modifiers": 8,
@@ -18666,7 +18786,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/TuggerAgv.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TuggerAgv.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TuggerAgv.obj",
+      "Wavefront": "",
       "Bodies": 156,
       "Steps": 312,
       "Modifiers": 2,
@@ -19008,7 +19128,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/ForkStackerAgv.solidarc",
       "Mesh": "Content/Geometry/StudioKit/ForkStackerAgv.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ForkStackerAgv.obj",
+      "Wavefront": "",
       "Bodies": 84,
       "Steps": 168,
       "Modifiers": 8,
@@ -19418,7 +19538,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/HeavyTransporterAgv.solidarc",
       "Mesh": "Content/Geometry/StudioKit/HeavyTransporterAgv.glb",
-      "Wavefront": "Content/Geometry/StudioKit/HeavyTransporterAgv.obj",
+      "Wavefront": "",
       "Bodies": 90,
       "Steps": 180,
       "Modifiers": 2,
@@ -19963,7 +20083,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/ContainerGantryCrane.solidarc",
       "Mesh": "Content/Geometry/StudioKit/ContainerGantryCrane.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ContainerGantryCrane.obj",
+      "Wavefront": "",
       "Bodies": 195,
       "Steps": 390,
       "Modifiers": 17,
@@ -19991,7 +20111,7 @@
         }
       ],
       "Triangles": 35832,
-      "Vertices": 37592,
+      "Vertices": 37696,
       "Hover": 0.0,
       "Links": [
         {
@@ -20339,7 +20459,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/CargoDeckGrabCrane.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CargoDeckGrabCrane.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CargoDeckGrabCrane.obj",
+      "Wavefront": "",
       "Bodies": 132,
       "Steps": 264,
       "Modifiers": 7,
@@ -20367,7 +20487,7 @@
         }
       ],
       "Triangles": 22760,
-      "Vertices": 23600,
+      "Vertices": 23616,
       "Hover": 0.0,
       "Links": [
         {
@@ -20637,7 +20757,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/PillarJibCrane.solidarc",
       "Mesh": "Content/Geometry/StudioKit/PillarJibCrane.glb",
-      "Wavefront": "Content/Geometry/StudioKit/PillarJibCrane.obj",
+      "Wavefront": "",
       "Bodies": 140,
       "Steps": 286,
       "Modifiers": 15,
@@ -20672,7 +20792,7 @@
         }
       ],
       "Triangles": 19028,
-      "Vertices": 19878,
+      "Vertices": 19950,
       "Hover": 0.0,
       "Links": [
         {
@@ -20937,7 +21057,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/TelescopicBoomCrane.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TelescopicBoomCrane.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TelescopicBoomCrane.obj",
+      "Wavefront": "",
       "Bodies": 141,
       "Steps": 282,
       "Modifiers": 1,
@@ -20972,7 +21092,7 @@
         }
       ],
       "Triangles": 18192,
-      "Vertices": 18166,
+      "Vertices": 18226,
       "Hover": 0.0,
       "Links": [
         {
@@ -21822,7 +21942,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/TrackUnit.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TrackUnit.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TrackUnit.obj",
+      "Wavefront": "",
       "Bodies": 62,
       "Steps": 128,
       "Modifiers": 27,
@@ -22370,7 +22490,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/MainBattleTank.solidarc",
       "Mesh": "Content/Geometry/StudioKit/MainBattleTank.glb",
-      "Wavefront": "Content/Geometry/StudioKit/MainBattleTank.obj",
+      "Wavefront": "",
       "Bodies": 184,
       "Steps": 381,
       "Modifiers": 63,
@@ -23796,7 +23916,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/TrackedIfv.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TrackedIfv.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TrackedIfv.obj",
+      "Wavefront": "",
       "Bodies": 211,
       "Steps": 435,
       "Modifiers": 68,
@@ -25496,7 +25616,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/ReconTank.solidarc",
       "Mesh": "Content/Geometry/StudioKit/ReconTank.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ReconTank.obj",
+      "Wavefront": "",
       "Bodies": 177,
       "Steps": 365,
       "Modifiers": 61,
@@ -26876,7 +26996,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/VikingLongship.solidarc",
       "Mesh": "Content/Geometry/StudioKit/VikingLongship.glb",
-      "Wavefront": "Content/Geometry/StudioKit/VikingLongship.obj",
+      "Wavefront": "",
       "Bodies": 232,
       "Steps": 518,
       "Modifiers": 4,
@@ -28406,7 +28526,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/GreekTrireme.solidarc",
       "Mesh": "Content/Geometry/StudioKit/GreekTrireme.glb",
-      "Wavefront": "Content/Geometry/StudioKit/GreekTrireme.obj",
+      "Wavefront": "",
       "Bodies": 438,
       "Steps": 994,
       "Modifiers": 3,
@@ -31648,7 +31768,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/CordlessDrill.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CordlessDrill.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CordlessDrill.obj",
+      "Wavefront": "",
       "Bodies": 28,
       "Steps": 64,
       "Modifiers": 1,
@@ -31696,7 +31816,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/HydraulicFloorJack.solidarc",
       "Mesh": "Content/Geometry/StudioKit/HydraulicFloorJack.glb",
-      "Wavefront": "Content/Geometry/StudioKit/HydraulicFloorJack.obj",
+      "Wavefront": "",
       "Bodies": 45,
       "Steps": 94,
       "Modifiers": 0,
@@ -31744,7 +31864,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/JackStandPair.solidarc",
       "Mesh": "Content/Geometry/StudioKit/JackStandPair.glb",
-      "Wavefront": "Content/Geometry/StudioKit/JackStandPair.obj",
+      "Wavefront": "",
       "Bodies": 50,
       "Steps": 100,
       "Modifiers": 0,
@@ -31792,7 +31912,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/GasCylinderTrolley.solidarc",
       "Mesh": "Content/Geometry/StudioKit/GasCylinderTrolley.glb",
-      "Wavefront": "Content/Geometry/StudioKit/GasCylinderTrolley.obj",
+      "Wavefront": "",
       "Bodies": 53,
       "Steps": 106,
       "Modifiers": 0,
@@ -31840,7 +31960,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/RollingToolCabinet.solidarc",
       "Mesh": "Content/Geometry/StudioKit/RollingToolCabinet.glb",
-      "Wavefront": "Content/Geometry/StudioKit/RollingToolCabinet.obj",
+      "Wavefront": "",
       "Bodies": 110,
       "Steps": 220,
       "Modifiers": 0,
@@ -31888,7 +32008,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/Workbench.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Workbench.glb",
-      "Wavefront": "Content/Geometry/StudioKit/Workbench.obj",
+      "Wavefront": "",
       "Bodies": 70,
       "Steps": 140,
       "Modifiers": 0,
@@ -31936,7 +32056,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/TyreCarouselRack.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TyreCarouselRack.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TyreCarouselRack.obj",
+      "Wavefront": "",
       "Bodies": 196,
       "Steps": 392,
       "Modifiers": 0,
@@ -32024,7 +32144,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/HighBayLight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/HighBayLight.glb",
-      "Wavefront": "Content/Geometry/StudioKit/HighBayLight.obj",
+      "Wavefront": "",
       "Bodies": 9,
       "Steps": 18,
       "Modifiers": 0,
@@ -32072,7 +32192,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/VerticalTyreCarousel.solidarc",
       "Mesh": "Content/Geometry/StudioKit/VerticalTyreCarousel.glb",
-      "Wavefront": "Content/Geometry/StudioKit/VerticalTyreCarousel.obj",
+      "Wavefront": "",
       "Bodies": 248,
       "Steps": 496,
       "Modifiers": 0,
@@ -33942,7 +34062,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/HorizontalAxleTyreCarousel.solidarc",
       "Mesh": "Content/Geometry/StudioKit/HorizontalAxleTyreCarousel.glb",
-      "Wavefront": "Content/Geometry/StudioKit/HorizontalAxleTyreCarousel.obj",
+      "Wavefront": "",
       "Bodies": 164,
       "Steps": 328,
       "Modifiers": 0,
@@ -34022,7 +34142,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/TwoPostVehicleLift.solidarc",
       "Mesh": "Content/Geometry/StudioKit/TwoPostVehicleLift.glb",
-      "Wavefront": "Content/Geometry/StudioKit/TwoPostVehicleLift.obj",
+      "Wavefront": "",
       "Bodies": 98,
       "Steps": 196,
       "Modifiers": 0,
@@ -34348,7 +34468,7 @@
       "Notes": [],
       "Document": "Content/SolidArc/StudioKit/CircularRotatorCrane.solidarc",
       "Mesh": "Content/Geometry/StudioKit/CircularRotatorCrane.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CircularRotatorCrane.obj",
+      "Wavefront": "",
       "Bodies": 167,
       "Steps": 334,
       "Modifiers": 0,
@@ -34580,7 +34700,7 @@
       ],
       "Document": "Content/SolidArc/StudioKit/RomanMerchantman.solidarc",
       "Mesh": "Content/Geometry/StudioKit/RomanMerchantman.glb",
-      "Wavefront": "Content/Geometry/StudioKit/RomanMerchantman.obj",
+      "Wavefront": "",
       "Bodies": 87,
       "Steps": 182,
       "Modifiers": 4,
@@ -34999,6 +35119,1736 @@
         22.22,
         3.9009,
         10.45
+      ]
+    },
+    {
+      "Name": "AutocannonShieldWalker",
+      "Title": "Olive-Drab Digitigrade Autocannon Shield Walker",
+      "Department": "Mecha",
+      "Description": "A reverse-jointed field walker with a hip-braced heavy autocannon, twin ballistic shields, a flexible ammunition feed, three-tube smoke banks plus a green optical head.",
+      "Summary": "Olive armor, hazard-yellow trim, raised 82 stencils, reactive plates, hydraulic legs plus multi-lens sensors.",
+      "Notes": [
+        "Multi-toe soles rest at z = 0. The digitigrade leg chain, recoil slide, optical sweep plus shield brace remain independently adjustable."
+      ],
+      "Document": "Content/SolidArc/StudioKit/AutocannonShieldWalker.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/AutocannonShieldWalker.glb",
+      "Wavefront": "",
+      "Bodies": 172,
+      "Steps": 464,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "TorsoRise",
+          "Value": 1.48,
+          "Low": 1.36,
+          "High": 1.62,
+          "Description": "Central armor height in metres."
+        },
+        {
+          "Name": "CannonReach",
+          "Value": 0.82,
+          "Low": 0.7,
+          "High": 0.98,
+          "Description": "Autocannon barrel reach in metres."
+        },
+        {
+          "Name": "ShieldSpan",
+          "Value": 0.62,
+          "Low": 0.54,
+          "High": 0.72,
+          "Description": "Ballistic shield width in metres."
+        }
+      ],
+      "Triangles": 18488,
+      "Vertices": 15918,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "HeadYaw",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            -0.015,
+            3.12
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -24.0,
+            24.0
+          ],
+          "Note": "Optical scan yaw."
+        },
+        {
+          "Name": "HeadPitch",
+          "Parent": "HeadYaw",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            -0.035,
+            3.26
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -10.0,
+            14.0
+          ],
+          "Note": "Optical scan pitch."
+        },
+        {
+          "Name": "HipL",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -0.73,
+            0.0,
+            2.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -12.0,
+            12.0
+          ],
+          "Note": "Digitigrade hip rotation."
+        },
+        {
+          "Name": "ThighL",
+          "Parent": "HipL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.73,
+            0.0,
+            2.0
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -18.0,
+            22.0
+          ],
+          "Note": "Upper leg rotation."
+        },
+        {
+          "Name": "ShinL",
+          "Parent": "ThighL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.73,
+            0.16,
+            1.32
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -34.0,
+            16.0
+          ],
+          "Note": "Reverse knee rotation."
+        },
+        {
+          "Name": "TarsusL",
+          "Parent": "ShinL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.73,
+            0.2,
+            0.5
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -24.0,
+            32.0
+          ],
+          "Note": "Digitigrade ankle linkage."
+        },
+        {
+          "Name": "FootL",
+          "Parent": "TarsusL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.73,
+            0.05,
+            0.18
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -20.0,
+            20.0
+          ],
+          "Note": "Multi-toe foot hinge."
+        },
+        {
+          "Name": "HipR",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.73,
+            0.0,
+            2.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -12.0,
+            12.0
+          ],
+          "Note": "Digitigrade hip rotation."
+        },
+        {
+          "Name": "ThighR",
+          "Parent": "HipR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.73,
+            0.0,
+            2.0
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -18.0,
+            22.0
+          ],
+          "Note": "Upper leg rotation."
+        },
+        {
+          "Name": "ShinR",
+          "Parent": "ThighR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.73,
+            0.16,
+            1.32
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -34.0,
+            16.0
+          ],
+          "Note": "Reverse knee rotation."
+        },
+        {
+          "Name": "TarsusR",
+          "Parent": "ShinR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.73,
+            0.2,
+            0.5
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -24.0,
+            32.0
+          ],
+          "Note": "Digitigrade ankle linkage."
+        },
+        {
+          "Name": "FootR",
+          "Parent": "TarsusR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.73,
+            0.05,
+            0.18
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -20.0,
+            20.0
+          ],
+          "Note": "Multi-toe foot hinge."
+        },
+        {
+          "Name": "ShoulderL",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -0.63,
+            -0.02,
+            2.83
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -14.0,
+            14.0
+          ],
+          "Note": "Arm sweep."
+        },
+        {
+          "Name": "ElbowL",
+          "Parent": "ShoulderL",
+          "Kind": "Revolute",
+          "Origin": [
+            -1.11,
+            -0.04,
+            2.3
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -28.0,
+            20.0
+          ],
+          "Note": "Forearm articulation."
+        },
+        {
+          "Name": "ShieldL",
+          "Parent": "ElbowL",
+          "Kind": "Revolute",
+          "Origin": [
+            -1.14,
+            -0.43,
+            2.18
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -22.0,
+            22.0
+          ],
+          "Note": "Ballistic shield sweep."
+        },
+        {
+          "Name": "ShoulderR",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.63,
+            -0.02,
+            2.83
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -14.0,
+            14.0
+          ],
+          "Note": "Arm sweep."
+        },
+        {
+          "Name": "ElbowR",
+          "Parent": "ShoulderR",
+          "Kind": "Revolute",
+          "Origin": [
+            1.11,
+            -0.04,
+            2.3
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -28.0,
+            20.0
+          ],
+          "Note": "Forearm articulation."
+        },
+        {
+          "Name": "ShieldR",
+          "Parent": "ElbowR",
+          "Kind": "Revolute",
+          "Origin": [
+            1.14,
+            -0.43,
+            2.18
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -22.0,
+            22.0
+          ],
+          "Note": "Ballistic shield sweep."
+        },
+        {
+          "Name": "CannonYaw",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.18,
+            -0.31,
+            1.98
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -15.0,
+            15.0
+          ],
+          "Note": "Hip-braced turret traverse."
+        },
+        {
+          "Name": "CannonPitch",
+          "Parent": "CannonYaw",
+          "Kind": "Revolute",
+          "Origin": [
+            0.18,
+            -0.42,
+            1.98
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -12.0,
+            10.0
+          ],
+          "Note": "Autocannon elevation."
+        },
+        {
+          "Name": "CannonRecoil",
+          "Parent": "CannonPitch",
+          "Kind": "Prismatic",
+          "Origin": [
+            0.18,
+            -0.48,
+            1.98
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            0.0,
+            0.13
+          ],
+          "Note": "Recoil travel in metres."
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Vigilant Combat Scan",
+          "Duration": 8.0,
+          "Loop": true,
+          "Note": "Head optics sweep a calm watch arc.",
+          "Tracks": {
+            "HeadYaw": [
+              [
+                0.0,
+                -13.0
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                4.0,
+                13.0
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                8.0,
+                -13.0
+              ]
+            ],
+            "HeadPitch": [
+              [
+                0.0,
+                1.0
+              ],
+              [
+                2.0,
+                -3.0
+              ],
+              [
+                4.0,
+                2.0
+              ],
+              [
+                6.0,
+                -2.0
+              ],
+              [
+                8.0,
+                1.0
+              ]
+            ]
+          }
+        },
+        {
+          "Name": "Autocannon Recoil \u00b7 Turret Sweep",
+          "Duration": 5.0,
+          "Loop": true,
+          "Note": "The cannon cycles recoil while the cradle traverses.",
+          "Tracks": {
+            "CannonYaw": [
+              [
+                0.0,
+                -7.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                2.5,
+                8.0
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                5.0,
+                -7.0
+              ]
+            ],
+            "CannonPitch": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                3.0
+              ],
+              [
+                2.5,
+                -2.0
+              ],
+              [
+                4.0,
+                3.0
+              ],
+              [
+                5.0,
+                0.0
+              ]
+            ],
+            "CannonRecoil": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.2,
+                0.0
+              ],
+              [
+                1.6,
+                0.12
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                3.2,
+                0.0
+              ],
+              [
+                3.6,
+                0.12
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                5.0,
+                0.0
+              ]
+            ]
+          }
+        },
+        {
+          "Name": "Defensive Shield Brace",
+          "Duration": 6.0,
+          "Loop": true,
+          "Note": "Both ballistic shields close over the chest.",
+          "Tracks": {
+            "ShoulderL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -4.0
+              ],
+              [
+                3.0,
+                -4.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "ElbowL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -10.0
+              ],
+              [
+                3.0,
+                -10.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "ShieldL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                12.0
+              ],
+              [
+                3.0,
+                12.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "ShoulderR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                4.0
+              ],
+              [
+                3.0,
+                4.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "ElbowR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -10.0
+              ],
+              [
+                3.0,
+                -10.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "ShieldR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -12.0
+              ],
+              [
+                3.0,
+                -12.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        3465.2,
+        1949.5,
+        3953.5
+      ],
+      "Rest": [
+        3260.0,
+        1940.0,
+        3951.6
+      ],
+      "Minimum": [
+        -1.7326,
+        -1.4695,
+        0.0
+      ],
+      "Maximum": [
+        1.7326,
+        0.48,
+        3.9535
+      ]
+    },
+    {
+      "Name": "DesertAssaultWalker",
+      "Title": "Desert-Tan Heavy Beveled Hard-Surface Assault Walker",
+      "Department": "Mecha",
+      "Description": "A beveled desert armor biped with a recessed red visor, green chest gimbal, layered shoulder pauldrons, dorsal booster pods, articulated palms plus heavy hydraulic legs.",
+      "Summary": "Chamfered tan plates, crisp dark seams, tie-down lugs, louvered vents plus multi-clip combat articulation.",
+      "Notes": [
+        "Multi-pad soles rest at z = 0. The head, chest gimbal, dorsal pods, elbows, wrists plus palms articulate independently."
+      ],
+      "Document": "Content/SolidArc/StudioKit/DesertAssaultWalker.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/DesertAssaultWalker.glb",
+      "Wavefront": "",
+      "Bodies": 138,
+      "Steps": 405,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "TorsoRise",
+          "Value": 1.48,
+          "Low": 1.48,
+          "High": 1.62,
+          "Description": "Central torso height in metres."
+        },
+        {
+          "Name": "ShoulderSpan",
+          "Value": 1.76,
+          "Low": 1.58,
+          "High": 1.94,
+          "Description": "Pauldron centre spacing in metres."
+        },
+        {
+          "Name": "PodReach",
+          "Value": 0.76,
+          "Low": 0.64,
+          "High": 0.88,
+          "Description": "Dorsal pod length in metres."
+        }
+      ],
+      "Triangles": 17968,
+      "Vertices": 14985,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "ChestGimbal",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            -0.62,
+            2.48
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -22.0,
+            22.0
+          ],
+          "Note": "Spherical sensor turret sweep."
+        },
+        {
+          "Name": "HeadYaw",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            -0.02,
+            3.16
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -28.0,
+            28.0
+          ],
+          "Note": "Helmet target sweep."
+        },
+        {
+          "Name": "HeadPitch",
+          "Parent": "HeadYaw",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            -0.015,
+            3.3
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -12.0,
+            16.0
+          ],
+          "Note": "Visor pitch."
+        },
+        {
+          "Name": "ShoulderL",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -0.505,
+            0.0,
+            2.78
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -18.0,
+            18.0
+          ],
+          "Note": "Pauldron swing."
+        },
+        {
+          "Name": "ElbowL",
+          "Parent": "ShoulderL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.79,
+            -0.02,
+            2.22
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -34.0,
+            20.0
+          ],
+          "Note": "Forearm articulation."
+        },
+        {
+          "Name": "WristL",
+          "Parent": "ElbowL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.82,
+            -0.21,
+            1.76
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -35.0,
+            35.0
+          ],
+          "Note": "Wrist rotation."
+        },
+        {
+          "Name": "PalmL",
+          "Parent": "WristL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.82,
+            -0.42,
+            1.56
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -24.0,
+            24.0
+          ],
+          "Note": "Palm tilt."
+        },
+        {
+          "Name": "ShoulderR",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.505,
+            0.0,
+            2.78
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -18.0,
+            18.0
+          ],
+          "Note": "Pauldron swing."
+        },
+        {
+          "Name": "ElbowR",
+          "Parent": "ShoulderR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.79,
+            -0.02,
+            2.22
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -34.0,
+            20.0
+          ],
+          "Note": "Forearm articulation."
+        },
+        {
+          "Name": "WristR",
+          "Parent": "ElbowR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.82,
+            -0.21,
+            1.76
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -35.0,
+            35.0
+          ],
+          "Note": "Wrist rotation."
+        },
+        {
+          "Name": "PalmR",
+          "Parent": "WristR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.82,
+            -0.42,
+            1.56
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -24.0,
+            24.0
+          ],
+          "Note": "Palm tilt."
+        },
+        {
+          "Name": "DorsalL",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -0.43,
+            0.505,
+            2.57
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -10.0,
+            10.0
+          ],
+          "Note": "Dorsal pod elevation."
+        },
+        {
+          "Name": "DorsalR",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.43,
+            0.505,
+            2.57
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -10.0,
+            10.0
+          ],
+          "Note": "Dorsal pod elevation."
+        },
+        {
+          "Name": "HipL",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -0.48,
+            0.02,
+            1.48
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -16.0,
+            16.0
+          ],
+          "Note": "Heavy hip rotation."
+        },
+        {
+          "Name": "ThighL",
+          "Parent": "HipL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.5,
+            0.02,
+            1.46
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -20.0,
+            24.0
+          ],
+          "Note": "Thigh articulation."
+        },
+        {
+          "Name": "ShinL",
+          "Parent": "ThighL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.52,
+            0.1,
+            0.88
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -34.0,
+            18.0
+          ],
+          "Note": "Knee articulation."
+        },
+        {
+          "Name": "AnkleL",
+          "Parent": "ShinL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.52,
+            0.02,
+            0.18
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -22.0,
+            28.0
+          ],
+          "Note": "Ankle articulation."
+        },
+        {
+          "Name": "FootL",
+          "Parent": "AnkleL",
+          "Kind": "Revolute",
+          "Origin": [
+            -0.52,
+            0.0,
+            0.16
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -16.0,
+            16.0
+          ],
+          "Note": "Foot tilt."
+        },
+        {
+          "Name": "HipR",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.48,
+            0.02,
+            1.48
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -16.0,
+            16.0
+          ],
+          "Note": "Heavy hip rotation."
+        },
+        {
+          "Name": "ThighR",
+          "Parent": "HipR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.5,
+            0.02,
+            1.46
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -20.0,
+            24.0
+          ],
+          "Note": "Thigh articulation."
+        },
+        {
+          "Name": "ShinR",
+          "Parent": "ThighR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.52,
+            0.1,
+            0.88
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -34.0,
+            18.0
+          ],
+          "Note": "Knee articulation."
+        },
+        {
+          "Name": "AnkleR",
+          "Parent": "ShinR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.52,
+            0.02,
+            0.18
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -22.0,
+            28.0
+          ],
+          "Note": "Ankle articulation."
+        },
+        {
+          "Name": "FootR",
+          "Parent": "AnkleR",
+          "Kind": "Revolute",
+          "Origin": [
+            0.52,
+            0.0,
+            0.16
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -16.0,
+            16.0
+          ],
+          "Note": "Foot tilt."
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Sensor Sweep \u00b7 Dorsal Tracking",
+          "Duration": 8.0,
+          "Loop": true,
+          "Note": "The helmet, chest optics plus dorsal pods scan in a coordinated arc.",
+          "Tracks": {
+            "HeadYaw": [
+              [
+                0.0,
+                -16.0
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                4.0,
+                16.0
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                8.0,
+                -16.0
+              ]
+            ],
+            "HeadPitch": [
+              [
+                0.0,
+                2.0
+              ],
+              [
+                2.0,
+                -3.0
+              ],
+              [
+                4.0,
+                2.0
+              ],
+              [
+                6.0,
+                -3.0
+              ],
+              [
+                8.0,
+                2.0
+              ]
+            ],
+            "ChestGimbal": [
+              [
+                0.0,
+                -16.0
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                4.0,
+                16.0
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                8.0,
+                -16.0
+              ]
+            ],
+            "DorsalL": [
+              [
+                0.0,
+                -5.0
+              ],
+              [
+                2.0,
+                5.0
+              ],
+              [
+                4.0,
+                -5.0
+              ],
+              [
+                6.0,
+                5.0
+              ],
+              [
+                8.0,
+                -5.0
+              ]
+            ],
+            "DorsalR": [
+              [
+                0.0,
+                5.0
+              ],
+              [
+                2.0,
+                -5.0
+              ],
+              [
+                4.0,
+                5.0
+              ],
+              [
+                6.0,
+                -5.0
+              ],
+              [
+                8.0,
+                5.0
+              ]
+            ]
+          }
+        },
+        {
+          "Name": "Weapon Ready \u00b7 Target Tracking",
+          "Duration": 7.0,
+          "Loop": true,
+          "Note": "Forearm pods aim while the helmet follows a measured target arc.",
+          "Tracks": {
+            "HeadYaw": [
+              [
+                0.0,
+                -18.0
+              ],
+              [
+                1.5,
+                0.0
+              ],
+              [
+                3.5,
+                18.0
+              ],
+              [
+                5.0,
+                0.0
+              ],
+              [
+                7.0,
+                -18.0
+              ]
+            ],
+            "ShoulderL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                -8.0
+              ],
+              [
+                4.0,
+                5.0
+              ],
+              [
+                7.0,
+                0.0
+              ]
+            ],
+            "ShoulderR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                8.0
+              ],
+              [
+                4.0,
+                -5.0
+              ],
+              [
+                7.0,
+                0.0
+              ]
+            ],
+            "ElbowL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                -12.0
+              ],
+              [
+                4.0,
+                -5.0
+              ],
+              [
+                7.0,
+                0.0
+              ]
+            ],
+            "ElbowR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                -12.0
+              ],
+              [
+                4.0,
+                -5.0
+              ],
+              [
+                7.0,
+                0.0
+              ]
+            ],
+            "WristL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                12.0
+              ],
+              [
+                4.0,
+                -10.0
+              ],
+              [
+                7.0,
+                0.0
+              ]
+            ],
+            "WristR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                -12.0
+              ],
+              [
+                4.0,
+                10.0
+              ],
+              [
+                7.0,
+                0.0
+              ]
+            ]
+          }
+        },
+        {
+          "Name": "Heavy Defensive Brace",
+          "Duration": 6.0,
+          "Loop": true,
+          "Note": "The heavy stance settles while both wrists lock into a guarded pose.",
+          "Tracks": {
+            "ShoulderL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -5.0
+              ],
+              [
+                3.0,
+                -5.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "ElbowL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -14.0
+              ],
+              [
+                3.0,
+                -14.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "WristL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -8.0
+              ],
+              [
+                3.0,
+                -8.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "PalmL": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -9.0
+              ],
+              [
+                3.0,
+                -9.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "ShoulderR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                5.0
+              ],
+              [
+                3.0,
+                5.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "ElbowR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -14.0
+              ],
+              [
+                3.0,
+                -14.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "WristR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                8.0
+              ],
+              [
+                3.0,
+                8.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ],
+            "PalmR": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.5,
+                -9.0
+              ],
+              [
+                3.0,
+                -9.0
+              ],
+              [
+                4.5,
+                0.0
+              ],
+              [
+                6.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        2648.7,
+        1516.0,
+        4126.9
+      ],
+      "Rest": [
+        2580.0,
+        1516.0,
+        4124.1
+      ],
+      "Minimum": [
+        -1.3243,
+        -0.825,
+        0.0
+      ],
+      "Maximum": [
+        1.3243,
+        0.691,
+        4.1269
       ]
     }
   ]

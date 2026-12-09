@@ -25,6 +25,24 @@ Bodies = [
   { Body = 'Extrude#36', Matcap = 'Ceramic' },
   { Body = 'Extrude#38', Matcap = 'Ceramic' },
 ]
+ColourChannels = [
+  { Name = 'AnodizedBlack', Caption = 'AnodizedBlack', LinearRgb = [ 0.082, 0.085, 0.092 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+  { Name = 'CopperElectrode', Caption = 'CopperElectrode', LinearRgb = [ 0.722, 0.398, 0.212 ], Metallic = 1.0, Roughness = 0.28, Emissive = 0.0 },
+  { Name = 'SatinAluminium', Caption = 'SatinAluminium', LinearRgb = [ 0.79, 0.805, 0.84 ], Metallic = 1.0, Roughness = 0.34, Emissive = 0.0 },
+  { Name = 'PolishedChrome', Caption = 'PolishedChrome', LinearRgb = [ 0.952, 0.958, 0.972 ], Metallic = 1.0, Roughness = 0.055, Emissive = 0.0 },
+  { Name = 'LampCeramic', Caption = 'LampCeramic', LinearRgb = [ 0.902, 0.886, 0.848 ], Metallic = 0.0, Roughness = 0.52, Emissive = 0.0 },
+  { Name = 'CobPhosphor', Caption = 'CobPhosphor', LinearRgb = [ 1.0, 0.82, 0.24 ], Metallic = 0.0, Roughness = 0.24, Emissive = 1.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#4', Channel = 'CopperElectrode' },
+  { Body = 'Extrude#6', Channel = 'CopperElectrode' },
+  { Body = 'Extrude#14', Channel = 'SatinAluminium' },
+  { Body = 'Revolve#20', Channel = 'SatinAluminium' },
+  { Body = 'Revolve#34', Channel = 'PolishedChrome' },
+  { Body = 'Extrude#36', Channel = 'LampCeramic' },
+  { Body = 'Extrude#38', Channel = 'CobPhosphor' },
+]
 
 [[Steps]]
 Kind = 0

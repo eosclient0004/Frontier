@@ -16,6 +16,15 @@ Bodies = [
   { Body = 'Extrude#140', Matcap = 'SatinPlastic' },
   { Body = 'Extrude#264', Matcap = 'SatinPlastic' },
 ]
+ColourChannels = [
+  { Name = 'PowderCoatGrey', Caption = 'PowderCoatGrey', LinearRgb = [ 0.368, 0.376, 0.39 ], Metallic = 0.0, Roughness = 0.66, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'PowderCoatGrey' },
+  { Body = 'Extrude#16', Channel = 'PowderCoatGrey' },
+  { Body = 'Extrude#140', Channel = 'PowderCoatGrey' },
+  { Body = 'Extrude#264', Channel = 'PowderCoatGrey' },
+]
 
 [[Steps]]
 Kind = 0

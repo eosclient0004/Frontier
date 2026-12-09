@@ -32,6 +32,30 @@ Bodies = [
   { Body = 'Extrude#84', Matcap = 'GunmetalAnodized' },
   { Body = 'Pipe#124', Matcap = 'VulcanRubber' },
 ]
+ColourChannels = [
+  { Name = 'BrushedSteel', Caption = 'BrushedSteel', LinearRgb = [ 0.66, 0.672, 0.7 ], Metallic = 1.0, Roughness = 0.26, Emissive = 0.0 },
+  { Name = 'GripRubber', Caption = 'GripRubber', LinearRgb = [ 0.052, 0.052, 0.056 ], Metallic = 0.0, Roughness = 0.86, Emissive = 0.0 },
+  { Name = 'TrussAluminium', Caption = 'TrussAluminium', LinearRgb = [ 0.7, 0.712, 0.735 ], Metallic = 1.0, Roughness = 0.4, Emissive = 0.0 },
+  { Name = 'Plywood', Caption = 'Plywood', LinearRgb = [ 0.576, 0.42, 0.238 ], Metallic = 0.0, Roughness = 0.72, Emissive = 0.0 },
+  { Name = 'AnodizedBlack', Caption = 'AnodizedBlack', LinearRgb = [ 0.082, 0.085, 0.092 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+  { Name = 'CableJacket', Caption = 'CableJacket', LinearRgb = [ 0.038, 0.038, 0.042 ], Metallic = 0.0, Roughness = 0.78, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#10', Channel = 'GripRubber' },
+  { Body = 'Extrude#16', Channel = 'TrussAluminium' },
+  { Body = 'Extrude#18', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#26', Channel = 'GripRubber' },
+  { Body = 'Extrude#34', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#42', Channel = 'GripRubber' },
+  { Body = 'Extrude#50', Channel = 'BrushedSteel' },
+  { Body = 'Revolve#58', Channel = 'GripRubber' },
+  { Body = 'Extrude#70', Channel = 'Plywood' },
+  { Body = 'Extrude#72', Channel = 'Plywood' },
+  { Body = 'Extrude#78', Channel = 'AnodizedBlack' },
+  { Body = 'Extrude#84', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#124', Channel = 'CableJacket' },
+]
 
 [[Steps]]
 Kind = 0

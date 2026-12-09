@@ -17,6 +17,17 @@ Bodies = [
   { Body = 'Revolve#12', Matcap = 'Ceramic' },
   { Body = 'Revolve#14', Matcap = 'Ceramic' },
 ]
+ColourChannels = [
+  { Name = 'ConeRubber', Caption = 'ConeRubber', LinearRgb = [ 0.048, 0.048, 0.052 ], Metallic = 0.0, Roughness = 0.92, Emissive = 0.0 },
+  { Name = 'TrafficOrange', Caption = 'TrafficOrange', LinearRgb = [ 0.945, 0.268, 0.047 ], Metallic = 0.0, Roughness = 0.3, Emissive = 0.0 },
+  { Name = 'ReflectiveTape', Caption = 'ReflectiveTape', LinearRgb = [ 0.905, 0.912, 0.918 ], Metallic = 0.0, Roughness = 0.52, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Loft#4', Channel = 'ConeRubber' },
+  { Body = 'Revolve#10', Channel = 'TrafficOrange' },
+  { Body = 'Revolve#12', Channel = 'ReflectiveTape' },
+  { Body = 'Revolve#14', Channel = 'ReflectiveTape' },
+]
 
 [[Steps]]
 Kind = 0

@@ -14,6 +14,12 @@ BodyMatcap = 'Studio'
 Bodies = [
   { Body = 'Revolve#2', Matcap = 'VelvetSuede' },
 ]
+ColourChannels = [
+  { Name = 'BlackFabric', Caption = 'BlackFabric', LinearRgb = [ 0.034, 0.034, 0.038 ], Metallic = 0.0, Roughness = 0.95, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Revolve#2', Channel = 'BlackFabric' },
+]
 
 [[Steps]]
 Kind = 0

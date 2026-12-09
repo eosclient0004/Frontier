@@ -14,6 +14,12 @@ BodyMatcap = 'Studio'
 Bodies = [
   { Body = 'Loft#4', Matcap = 'RedPlastic' },
 ]
+ColourChannels = [
+  { Name = 'TrafficOrange', Caption = 'TrafficOrange', LinearRgb = [ 0.945, 0.268, 0.047 ], Metallic = 0.0, Roughness = 0.3, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Loft#4', Channel = 'TrafficOrange' },
+]
 
 [[Steps]]
 Kind = 0

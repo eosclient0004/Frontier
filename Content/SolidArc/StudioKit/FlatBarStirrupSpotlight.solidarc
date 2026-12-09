@@ -19,6 +19,20 @@ Bodies = [
   { Body = 'Pipe#20', Matcap = 'VulcanRubber' },
   { Body = 'Pipe#22', Matcap = 'VulcanRubber' },
 ]
+ColourChannels = [
+  { Name = 'AnodizedBlack', Caption = 'AnodizedBlack', LinearRgb = [ 0.082, 0.085, 0.092 ], Metallic = 1.0, Roughness = 0.38, Emissive = 0.0 },
+  { Name = 'SatinAluminium', Caption = 'SatinAluminium', LinearRgb = [ 0.79, 0.805, 0.84 ], Metallic = 1.0, Roughness = 0.34, Emissive = 0.0 },
+  { Name = 'OpalDiffuser', Caption = 'OpalDiffuser', LinearRgb = [ 0.958, 0.952, 0.936 ], Metallic = 0.0, Roughness = 0.38, Emissive = 0.96 },
+  { Name = 'CableJacket', Caption = 'CableJacket', LinearRgb = [ 0.038, 0.038, 0.042 ], Metallic = 0.0, Roughness = 0.78, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'AnodizedBlack' },
+  { Body = 'Revolve#6', Channel = 'SatinAluminium' },
+  { Body = 'Revolve#8', Channel = 'OpalDiffuser' },
+  { Body = 'Revolve#18', Channel = 'AnodizedBlack' },
+  { Body = 'Pipe#20', Channel = 'CableJacket' },
+  { Body = 'Pipe#22', Channel = 'CableJacket' },
+]
 
 [[Steps]]
 Kind = 0

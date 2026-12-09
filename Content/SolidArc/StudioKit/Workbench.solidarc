@@ -13,6 +13,12 @@ BodyMatcap = 'Studio'
 Bodies = [
   { Body = 'Extrude#2', Matcap = 'CadClay' },
 ]
+ColourChannels = [
+  { Name = 'Plywood', Caption = 'Plywood', LinearRgb = [ 0.576, 0.42, 0.238 ], Metallic = 0.0, Roughness = 0.72, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'Plywood' },
+]
 
 [[Steps]]
 Kind = 0

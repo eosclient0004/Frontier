@@ -39,6 +39,41 @@ Bodies = [
   { Body = 'Extrude#126', Matcap = 'SteelBlue' },
   { Body = 'Extrude#130', Matcap = 'SteelBlue' },
 ]
+ColourChannels = [
+  { Name = 'MillScaleSteel', Caption = 'MillScaleSteel', LinearRgb = [ 0.188, 0.198, 0.216 ], Metallic = 0.88, Roughness = 0.56, Emissive = 0.0 },
+  { Name = 'AnodizedBlue', Caption = 'AnodizedBlue', LinearRgb = [ 0.086, 0.228, 0.42 ], Metallic = 1.0, Roughness = 0.3, Emissive = 0.0 },
+  { Name = 'ForgedSteel', Caption = 'ForgedSteel', LinearRgb = [ 0.486, 0.494, 0.508 ], Metallic = 0.95, Roughness = 0.38, Emissive = 0.0 },
+]
+BodyColourChannels = [
+  { Body = 'Extrude#2', Channel = 'MillScaleSteel' },
+  { Body = 'Extrude#20', Channel = 'AnodizedBlue' },
+  { Body = 'Revolve#22', Channel = 'AnodizedBlue' },
+  { Body = 'Extrude#24', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#26', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#28', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#30', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#32', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#34', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#36', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#38', Channel = 'ForgedSteel' },
+  { Body = 'Revolve#40', Channel = 'AnodizedBlue' },
+  { Body = 'Extrude#42', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#44', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#46', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#48', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#50', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#52', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#54', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#56', Channel = 'ForgedSteel' },
+  { Body = 'Extrude#66', Channel = 'AnodizedBlue' },
+  { Body = 'Extrude#70', Channel = 'AnodizedBlue' },
+  { Body = 'Extrude#86', Channel = 'AnodizedBlue' },
+  { Body = 'Extrude#90', Channel = 'AnodizedBlue' },
+  { Body = 'Extrude#106', Channel = 'AnodizedBlue' },
+  { Body = 'Extrude#110', Channel = 'AnodizedBlue' },
+  { Body = 'Extrude#126', Channel = 'AnodizedBlue' },
+  { Body = 'Extrude#130', Channel = 'AnodizedBlue' },
+]
 
 [[Steps]]
 Kind = 0

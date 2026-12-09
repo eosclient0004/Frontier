@@ -50,6 +50,7 @@ from Parts.SetFans import SetFanBuilders                                        
 from Parts.StreetTraffic import StreetTrafficBuilders                                          # noqa: E402
 from Parts.TrafficSignals import TrafficSignalBuilders                                      # noqa: E402
 from Parts.ArchitecturalLighting import ArchitecturalLightingBuilders                        # noqa: E402
+from Parts.Mechas import BuildAutocannonShieldWalker, BuildDesertAssaultWalker                # noqa: E402
 
 from Parts.Garage import (BuildCordlessDrill, BuildHydraulicFloorJack,
                             BuildGasCylinderTrolley, BuildJackStandPair, BuildRollingToolCabinet, BuildTyreCarouselRack, BuildWorkbench,
@@ -160,6 +161,8 @@ KitCatalogue = [
     ('Garage', BuildTwoPostVehicleLift),
     ('Garage', BuildCircularRotatorCrane),
     ('Ships', BuildRomanMerchantman),
+    ('Mecha', BuildAutocannonShieldWalker),
+    ('Mecha', BuildDesertAssaultWalker),
 ]
 
 
@@ -225,6 +228,7 @@ def Main():
     Parser = argparse.ArgumentParser(description='Build the Frontier studio asset kit.')
     Parser.add_argument('--only', default='', help='build a single part by name')
     Parser.add_argument('--skip-mesh', action='store_true', help='author the .solidarc documents only')
+    Parser.add_argument('--wavefront', action='store_true', help='also write optional OBJ and MTL text files')
     Parser.add_argument('--crease', type=float, default=42.0, help='smoothing crease angle in degrees')
     Options = Parser.parse_args()
 
@@ -291,12 +295,14 @@ def Main():
             if Leaks:
                 Faults.append('%d solid(s) are not closed: %s' % (len(Leaks), ', '.join(Leaks[:4])))
                 FaultCount += 1
-            MeshKit.WriteBinaryGltf(Mesh, StudioFinishes, MeshRoot / ('%s.glb' % Kit.Name), Kit.Name,
-                                    Options.crease, (Kit.Links, Kit.LinkMeshes()) if Kit.Links else None,
-                                    Clips=Kit.Clips if (Department == 'Cargo' or Builder in SetFanBuilders) else None)
-            Vertices, Triangles = MeshKit.WriteWavefront(
-                Mesh, StudioFinishes, MeshRoot / ('%s.obj' % Kit.Name), MeshRoot / ('%s.mtl' % Kit.Name),
-                Kit.Name, Options.crease)
+            Vertices, Triangles = MeshKit.WriteBinaryGltf(
+                Mesh, StudioFinishes, MeshRoot / ('%s.glb' % Kit.Name), Kit.Name,
+                Options.crease, (Kit.Links, Kit.LinkMeshes()) if Kit.Links else None,
+                Clips=Kit.Clips if (Department in ('Cargo', 'Mecha') or Builder in SetFanBuilders) else None)
+            if Options.wavefront:
+                MeshKit.WriteWavefront(
+                    Mesh, StudioFinishes, MeshRoot / ('%s.obj' % Kit.Name), MeshRoot / ('%s.mtl' % Kit.Name),
+                    Kit.Name, Options.crease)
 
         Verdict = 'ok' if not Faults else '%d FAULT(S)' % len(Faults)
         print('%-26s %-9s %7d %7d %9d %9d %-22s %s' %
@@ -318,7 +324,7 @@ def Main():
             'Notes': Kit.Notes,
             'Document': str(DocumentPath.relative_to(RepositoryRoot)).replace('\\', '/'),
             'Mesh': 'Content/Geometry/StudioKit/%s.glb' % Kit.Name,
-            'Wavefront': 'Content/Geometry/StudioKit/%s.obj' % Kit.Name,
+            'Wavefront': ('Content/Geometry/StudioKit/%s.obj' % Kit.Name) if Options.wavefront else '',
             'Bodies': Facts.get('Bodies', 0),
             'Steps': Facts.get('Steps', 0),
             'Modifiers': Facts.get('Modifiers', 0),

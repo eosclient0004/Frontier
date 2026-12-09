@@ -276,4 +276,58 @@ def ValidateDocument(Path):
         if Entry.get('Body') not in BodyKeys:
             Refuse(Faults, 'appearance paints missing body %s' % Entry.get('Body'))
 
+    ChannelNames = set()
+    Channels = Appearance.get('ColourChannels', [])
+    if not isinstance(Channels, list):
+        Refuse(Faults, 'appearance ColourChannels is not an array')
+        Channels = []
+    if len(Channels) > 255:
+        Refuse(Faults, 'appearance declares %d colour channels (limit 255)' % len(Channels))
+    for Index, Entry in enumerate(Channels):
+        if not isinstance(Entry, dict):
+            Refuse(Faults, 'colour channel %d is not a table' % Index)
+            continue
+        Name = Entry.get('Name', '')
+        if not isinstance(Name, str) or not Name.strip():
+            Refuse(Faults, 'colour channel has no Name')
+            Name = '(unnamed %d)' % Index
+        if Name in ChannelNames:
+            Refuse(Faults, 'colour channel %s is declared twice' % Name)
+        ChannelNames.add(Name)
+        LinearRgb = Entry.get('LinearRgb')
+        if LinearRgb is None:
+            Refuse(Faults, 'colour channel %s has no LinearRgb' % Name)
+        CheckVector(Faults, 'ColourChannels.%s.LinearRgb' % Name, LinearRgb)
+        if isinstance(LinearRgb, list) and len(LinearRgb) == 3:
+            for Channel, Component in enumerate(LinearRgb):
+                if isinstance(Component, float) and (not math.isfinite(Component) or not 0.0 <= Component <= 1.0):
+                    Refuse(Faults, 'colour channel %s LinearRgb[%d] is outside [0, 1]' % (Name, Channel))
+        for Key in ('Metallic', 'Roughness'):
+            Component = Entry.get(Key)
+            if not isinstance(Component, float) or not math.isfinite(Component) or not 0.0 <= Component <= 1.0:
+                Refuse(Faults, 'colour channel %s %s is not a double in [0, 1]' % (Name, Key))
+        Emissive = Entry.get('Emissive')
+        if not isinstance(Emissive, float) or not math.isfinite(Emissive) or Emissive < 0.0:
+            Refuse(Faults, 'colour channel %s Emissive is not a non-negative double' % Name)
+
+    BodyChannels = Appearance.get('BodyColourChannels', [])
+    if not isinstance(BodyChannels, list):
+        Refuse(Faults, 'appearance BodyColourChannels is not an array')
+        BodyChannels = []
+    AssignedBodies = set()
+    for Index, Entry in enumerate(BodyChannels):
+        if not isinstance(Entry, dict):
+            Refuse(Faults, 'body colour channel %d is not a table' % Index)
+            continue
+        Body = Entry.get('Body', '')
+        Channel = Entry.get('Channel', '')
+        if Body not in BodyKeys:
+            Refuse(Faults, 'colour channel targets missing body %s' % Body)
+        if Channel not in ChannelNames:
+            Refuse(Faults, 'body %s targets unknown colour channel %s' % (Body, Channel))
+        if Body in AssignedBodies:
+            Refuse(Faults, 'body %s has more than one colour channel' % Body)
+        AssignedBodies.add(Body)
+    Facts['ColourChannels'] = len(ChannelNames)
+
     return (Faults, Facts)
