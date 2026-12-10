@@ -19,6 +19,7 @@
 | **[Engine/Workspaces/README.md](Engine/Workspaces/README.md)** | Master index of all 9 registered host workspaces (`WorkspaceCapabilityRegister`), UI controls, hotkeys & C++ naming audit. |
 | **[Engine/Lifecycle/README.md](Engine/Lifecycle/README.md)** · **[Engine/Editor/README.md](Engine/Editor/README.md)** | Application lifecycles, 9 standalone desktop executables (`Frontier*Launch.cpp`), World Editor & `Explorer/`. |
 | **[Experimental/README.md](Experimental/README.md)** · **[RemovedSdfGi/README.md](Experimental/RemovedSdfGi/README.md)** | Staged HTML/JS reference studios and preserved SDF / GI / Emissive-GI / Shadow baseline queued for ground-up redo. |
+| **[README.os.md](README.os.md)** | **Frontier OS** — the new HTML tablet OS (Surface 3 replacement): system manual, apps and services. Run with `python3 tools/serve.py` → `http://localhost:8080`. |
 
 ---
 

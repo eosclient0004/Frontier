@@ -17,7 +17,7 @@ mimetypes.add_type("application/octet-stream", ".face")
 
 
 class WorkbenchRequestHandler(http.server.SimpleHTTPRequestHandler):
-    default_page = "index.html"
+    default_page = "workbench.html"
 
     def do_GET(self) -> None:
         if self.path == "/" or self.path.startswith("/?"):
