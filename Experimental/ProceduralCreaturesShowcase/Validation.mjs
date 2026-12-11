@@ -308,12 +308,14 @@ if (envNames.size !== 6) {
   let sumFront = 0;
   let sumIncoming = 0;
   let sumCrossing = 0;
+  let sumMiddle = 0;
   let sumAvgVelZ = 0;
   let totalLeftSplits = 0;
   let totalRightSplits = 0;
   let minClear = Infinity;
   let maxAbsX = 0;
   let finalZ = 0;
+  let sawDistinctTypes = false;
   for (let f = 0; f < 900; f++) {
     if (f === 180) swarmWorld.onTriggerAction();
     const out = swarmWorld.update(1 / 60, sp, null, null);
@@ -324,7 +326,14 @@ if (envNames.size !== 6) {
     sumFront += ds.frontBlockingCount;
     sumIncoming += ds.incomingCount;
     sumCrossing += ds.crossingCount;
+    sumMiddle += ds.middleCount;
     sumAvgVelZ += ds.avgVelZ;
+    if (ds.swarmCenters.length === 6 &&
+        ds.swarmCenters.some(c => c.type === 0) &&
+        ds.swarmCenters.some(c => c.type === 1) &&
+        ds.swarmCenters.some(c => c.type === 2)) {
+      sawDistinctTypes = true;
+    }
     minClear = Math.min(minClear, ds.minVehicleClearance);
     maxAbsX = Math.max(maxAbsX, Math.abs(ds.playerPos.x));
     finalZ = ds.playerPos.z;
@@ -334,6 +343,7 @@ if (envNames.size !== 6) {
   const avgFront = sumFront / 900;
   const avgIncoming = sumIncoming / 900;
   const avgCrossing = sumCrossing / 900;
+  const avgMiddle = sumMiddle / 900;
   const avgVelZ = sumAvgVelZ / 900;
   const pts = swarmWorld.getSamplePoints();
   const meanX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
@@ -342,11 +352,11 @@ if (envNames.size !== 6) {
   if (finalZ < 350 || maxAbsX > 16.0) {
     throw new Error(`Expected straight runner track along +Z: finalZ=${finalZ.toFixed(1)}m maxAbsX=${maxAbsX.toFixed(1)}m`);
   }
-  if (avgFront < 60) {
-    throw new Error(`Swarm did not stay in front of player blocking view: avgFront=${avgFront.toFixed(1)}`);
+  if (!sawDistinctTypes || avgIncoming < 80 || avgCrossing < 80 || avgMiddle < 80 || avgVelZ > 2.0) {
+    throw new Error(`Expected separate oncoming/crossing/middle swarms without car-following: inc=${avgIncoming.toFixed(0)} cross=${avgCrossing.toFixed(0)} mid=${avgMiddle.toFixed(0)} avgVz=${avgVelZ.toFixed(2)}`);
   }
-  if (avgIncoming < 40 || avgCrossing < 40 || avgVelZ > 5.0) {
-    throw new Error(`Swarm appears to follow cars instead of incoming/crossing independently: incoming=${avgIncoming.toFixed(0)} crossing=${avgCrossing.toFixed(0)} avgVelZ=${avgVelZ.toFixed(2)}`);
+  if (avgFront < 40) {
+    throw new Error(`Swarms did not appear in front of player: avgFront=${avgFront.toFixed(1)}`);
   }
   if (minClear < 2.2) {
     throw new Error(`Swarm touched vehicle! minVehicleClearance=${minClear.toFixed(2)}m`);
@@ -358,7 +368,7 @@ if (envNames.size !== 6) {
     throw new Error(`Swarm distribution not randomized enough: stdX=${stdX.toFixed(2)}m`);
   }
   console.log(
-    `[OK] Straight Runner Swarm | dist=${finalZ.toFixed(0)}m | avgFrontBlocking=${avgFront.toFixed(0)}/320 | incoming=${avgIncoming.toFixed(0)} crossing=${avgCrossing.toFixed(0)} avgVz=${avgVelZ.toFixed(1)}m/s | minCarClear=${minClear.toFixed(2)}m | splits L=${totalLeftSplits} R=${totalRightSplits}`
+    `[OK] Discrete Swarms (6) | dist=${finalZ.toFixed(0)}m | inc=${avgIncoming.toFixed(0)} cross=${avgCrossing.toFixed(0)} mid=${avgMiddle.toFixed(0)} avgVz=${avgVelZ.toFixed(1)}m/s | minCarClear=${minClear.toFixed(2)}m | splits L=${totalLeftSplits} R=${totalRightSplits}`
   );
 }
 console.log("ALL 6 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
