@@ -90,16 +90,35 @@
 <div id="viewport"></div>
 
 <div id="hud">
-  <h1>Modular Trench Fortification</h1>
-  <div class="sub">Reference-accurate sloped armored trench line with bisector-oriented corner bastions, gun emplacements, razor wire, and flanking sandbag gun-pit. Follows any custom polyline.</div>
+  <h1>Modular Fortification Builder</h1>
+  <div class="sub">Reference-accurate modular 3D fortification builder: switch between the Brutalist <b>Bastion Wall ("01")</b> with interlocking blast gates and the <b>Armored Trench</b>. Follows any custom polyline.</div>
+
+  <div class="sec">Architecture Kit</div>
+  <div class="btn-grid" id="kitBtns">
+    <button class="active" data-kit="bastion">Bastion Wall "01"</button>
+    <button data-kit="trench">Armored Trench</button>
+  </div>
+
+  <div id="bastionControls">
+    <div class="sec">Bastion Gatehouse Variant</div>
+    <div class="btn-grid" id="gateModeBtns">
+      <button class="active" data-gmode="arch">Arch Gantry "01"</button>
+      <button data-gmode="towers">Twin Towers "01"</button>
+      <button data-gmode="rampart">Sloped Rampart</button>
+      <button data-gmode="none">Wall Only (No Gate)</button>
+    </div>
+    <div class="row" style="margin-top:8px;"><span>Blast Gate Opening</span><b id="gateOpenVal">18%</b></div>
+    <input id="gateOpenSlider" type="range" min="0" max="100" step="2" value="18" />
+  </div>
 
   <div class="sec">Polyline Presets</div>
   <div class="btn-grid" id="presetBtns">
-    <button class="active" data-preset="reference">Photo Reference</button>
+    <button class="active" data-preset="bastion">Bastion Perimeter</button>
+    <button data-preset="reference">Photo Reference</button>
     <button data-preset="zigzag">5-Bend Zigzag</button>
     <button data-preset="sharp">Acute Hairpins</button>
     <button data-preset="star">Closed Star Loop</button>
-    <button class="span2" data-preset="arc">Curved Salient Arc</button>
+    <button data-preset="arc">Curved Salient Arc</button>
   </div>
 
   <div class="sec">Interactive Polyline Editor</div>
@@ -110,23 +129,29 @@
     <button id="closedLoopBtn">Closed Loop: OFF</button>
   </div>
 
-  <div class="sec">Corner Mesh Classification</div>
-  <div class="btn-grid-3" id="cornerModeBtns">
-    <button class="active" data-cmode="auto">Auto Angle</button>
-    <button data-cmode="gun">All Gun-Pit</button>
-    <button data-cmode="bend">All Bend</button>
+  <div id="trenchControls" style="display:none;">
+    <div class="sec">Corner Mesh Classification</div>
+    <div class="btn-grid-3" id="cornerModeBtns">
+      <button class="active" data-cmode="auto">Auto Angle</button>
+      <button data-cmode="gun">All Gun-Pit</button>
+      <button data-cmode="bend">All Bend</button>
+    </div>
+
+    <div class="sec">Diorama &amp; Trench Options</div>
+    <div class="btn-grid">
+      <button id="bunkerBtn" class="active">Sandbag Bunker: ON</button>
+      <button id="wireBtn" class="active">Razor Wire: ON</button>
+      <button id="strutsBtn" class="active">Top Girder Struts</button>
+    </div>
+
+    <div class="row" style="margin-top:8px;"><span>Corner Gun Threshold</span><b id="threshVal">62°</b></div>
+    <input id="threshSlider" type="range" min="20" max="135" step="5" value="62" />
   </div>
 
-  <div class="sec">Diorama &amp; Trench Options</div>
+  <div class="sec">Environment</div>
   <div class="btn-grid">
-    <button id="bunkerBtn" class="active">Sandbag Bunker: ON</button>
-    <button id="wireBtn" class="active">Razor Wire: ON</button>
-    <button id="strutsBtn" class="active">Top Girder Struts</button>
-    <button id="surfaceBtn">Ground: Tabletop</button>
+    <button id="surfaceBtn" class="span2">Ground: Tabletop</button>
   </div>
-
-  <div class="row" style="margin-top:8px;"><span>Corner Gun Threshold</span><b id="threshVal">62°</b></div>
-  <input id="threshSlider" type="range" min="20" max="135" step="5" value="62" />
 
   <div class="stats" id="statsGrid"></div>
 </div>
@@ -156,12 +181,12 @@ scene.background = new THREE.Color(0xd7d2be);
 scene.fog = new THREE.Fog(0xd7d2be, 110, 260);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.3, 600);
-camera.position.set(-16, 29, 34);
+camera.position.set(0, 26, 46);
 
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.08;
-orbit.target.set(0, 1.0, 0);
+orbit.target.set(0, 2.2, 0);
 orbit.maxPolarAngle = Math.PI * 0.48;
 
 scene.add(new THREE.HemisphereLight(0xf6f7fa, 0x6b675c, 1.45));
@@ -271,7 +296,95 @@ function makeNoiseTextures() {
   grateTex.repeat.set(3, 3);
   grateTex.colorSpace = THREE.SRGBColorSpace;
 
-  return { armorTex, eagleTex, bagTex, grateTex };
+  // Brutalist Bastion Perimeter Wall Panel Texture
+  const cBastion = document.createElement("canvas");
+  cBastion.width = cBastion.height = 256;
+  const ctxBw = cBastion.getContext("2d");
+  ctxBw.fillStyle = "#5c626b";
+  ctxBw.fillRect(0, 0, 256, 256);
+  // Subtle vertical ribs & horizontal armored panel seams
+  for (let x = 0; x < 256; x += 16) {
+    ctxBw.fillStyle = "rgba(255,255,255,0.06)";
+    ctxBw.fillRect(x, 0, 3, 256);
+    ctxBw.fillStyle = "rgba(15,18,22,0.22)";
+    ctxBw.fillRect(x + 13, 0, 3, 256);
+  }
+  for (let y = 0; y < 256; y += 64) {
+    ctxBw.fillStyle = "rgba(12,14,18,0.34)";
+    ctxBw.fillRect(0, y, 256, 4);
+    ctxBw.fillStyle = "rgba(210,220,235,0.08)";
+    ctxBw.fillRect(0, y + 4, 256, 2);
+  }
+  for (let i = 0; i < 2400; i++) {
+    const v = 60 + Math.floor(Math.random() * 48);
+    ctxBw.fillStyle = `rgba(${v},${v + 3},${v + 7},0.22)`;
+    ctxBw.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 4, 2 + Math.random() * 6);
+  }
+  const bastionWallTex = new THREE.CanvasTexture(cBastion);
+  bastionWallTex.wrapS = bastionWallTex.wrapT = THREE.RepeatWrapping;
+  bastionWallTex.colorSpace = THREE.SRGBColorSpace;
+
+  // Louver / Embrasured Armor Vent Texture
+  const cLouver = document.createElement("canvas");
+  cLouver.width = cLouver.height = 128;
+  const ctxL = cLouver.getContext("2d");
+  ctxL.fillStyle = "#262a30";
+  ctxL.fillRect(0, 0, 128, 128);
+  for (let y = 8; y < 120; y += 10) {
+    ctxL.fillStyle = "#484e57";
+    ctxL.fillRect(8, y, 112, 4);
+    ctxL.fillStyle = "#111317";
+    ctxL.fillRect(8, y + 4, 112, 5);
+  }
+  const louverTex = new THREE.CanvasTexture(cLouver);
+  louverTex.colorSpace = THREE.SRGBColorSpace;
+
+  // Blast Gate Door Leaves ("0" and "1")
+  const makeGateDoorTex = (digit) => {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 384;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#3c4148";
+    ctx.fillRect(0, 0, 256, 384);
+    // Vertical steel corrugation ribs
+    for (let x = 0; x < 256; x += 24) {
+      ctx.fillStyle = "#4c525b";
+      ctx.fillRect(x, 0, 10, 384);
+      ctx.fillStyle = "#272b30";
+      ctx.fillRect(x + 18, 0, 6, 384);
+    }
+    // Horizontal structural girder bands
+    for (const by of [28, 126, 258, 342]) {
+      ctx.fillStyle = "#2b3036";
+      ctx.fillRect(0, by, 256, 18);
+      ctx.fillStyle = "#626973";
+      ctx.fillRect(0, by + 2, 256, 3);
+      for (let bx = 14; bx < 250; bx += 28) {
+        ctx.fillStyle = "#8a929c";
+        ctx.fillRect(bx, by + 7, 5, 5);
+      }
+    }
+    // Caution curb along bottom
+    for (let x = 0; x < 256; x += 32) {
+      ctx.fillStyle = (x / 32) % 2 === 0 ? "#c8972c" : "#1e2024";
+      ctx.fillRect(x, 366, 32, 18);
+    }
+    // Bold industrial stencil digit "0" or "1" near inner seam
+    ctx.fillStyle = "rgba(232, 236, 240, 0.88)";
+    ctx.font = "900 132px 'Arial Narrow', Impact, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const xPos = digit === "0" ? 172 : 84;
+    ctx.fillText(digit, xPos, 198);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const gateDoor0Tex = makeGateDoorTex("0");
+  const gateDoor1Tex = makeGateDoorTex("1");
+
+  return { armorTex, eagleTex, bagTex, grateTex, bastionWallTex, louverTex, gateDoor0Tex, gateDoor1Tex };
 }
 const textures = makeNoiseTextures();
 
@@ -286,6 +399,46 @@ const armorDarkMat = new THREE.MeshStandardMaterial({
   color: 0x676f79,
   roughness: 0.78,
   metalness: 0.18
+});
+const bastionMat = new THREE.MeshStandardMaterial({
+  map: textures.bastionWallTex,
+  color: 0x7b828b,
+  roughness: 0.74,
+  metalness: 0.22
+});
+const bastionDarkMat = new THREE.MeshStandardMaterial({
+  map: textures.bastionWallTex,
+  color: 0x454b53,
+  roughness: 0.78,
+  metalness: 0.28
+});
+const bastionRecessMat = new THREE.MeshStandardMaterial({
+  color: 0x22262c,
+  roughness: 0.86,
+  metalness: 0.20
+});
+const louverMat = new THREE.MeshStandardMaterial({
+  map: textures.louverTex,
+  color: 0x808790,
+  roughness: 0.75,
+  metalness: 0.30
+});
+const gateDoor0Mat = new THREE.MeshStandardMaterial({
+  map: textures.gateDoor0Tex,
+  color: 0xd0d6de,
+  roughness: 0.56,
+  metalness: 0.42
+});
+const gateDoor1Mat = new THREE.MeshStandardMaterial({
+  map: textures.gateDoor1Tex,
+  color: 0xd0d6de,
+  roughness: 0.56,
+  metalness: 0.42
+});
+const hazardMat = new THREE.MeshStandardMaterial({
+  color: 0xd49a2a,
+  roughness: 0.65,
+  metalness: 0.20
 });
 const floorSteelMat = new THREE.MeshStandardMaterial({
   color: 0x5c636d,
@@ -446,8 +599,8 @@ function buildLoftedQuadStrip(ptsA, ptsB, mat, targetGroup) {
   return mesh;
 }
 
-function makeSectionPoints(origin, rightVec) {
-  return PROFILE.map(([px, py]) =>
+function makeSectionPoints(origin, rightVec, profile = PROFILE) {
+  return profile.map(([px, py]) =>
     new THREE.Vector3(
       origin.x + rightVec.x * px,
       py,
@@ -842,9 +995,494 @@ function buildSandbagBunker(x, z) {
 }
 
 // ============================================================================
+// BRUTALIST BASTION PERIMETER WALL & "01" BLAST GATE SYSTEM
+// Matches attached concept sheet (Stepped Plinth, Buttress Piers + Triple Pipes,
+// Recessed Louver Bays, Cantilevered Cornice, Corner Watchtowers & 3 Gate Variants)
+// ============================================================================
+const H_BASTION = 5.42;
+const BASTION_OUTER = 1.65;
+const BASTION_BAY_LEN = 5.4;
+
+const BASTION_PROFILE = [
+  [-1.65, 0.00],
+  [-1.28, 1.35],
+  [-1.14, 1.35],
+  [-1.14, 4.55],
+  [-1.56, 4.78],
+  [-1.56, H_BASTION],
+  [ 1.56, H_BASTION],
+  [ 1.56, 4.78],
+  [ 1.14, 4.55],
+  [ 1.14, 1.35],
+  [ 1.28, 1.35],
+  [ 1.65, 0.00]
+];
+
+function buildTriplePipeCluster(parent, x, y, z, h, rotY = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = rotY;
+  for (const off of [-0.22, 0, 0.22]) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, h, 8), bastionDarkMat);
+    pipe.position.set(0, h * 0.5, off);
+    pipe.castShadow = true;
+    g.add(pipe);
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.22), gunMetalMat);
+    collar.position.set(0, h * 0.88, off);
+    g.add(collar);
+  }
+  parent.add(g);
+}
+
+function buildRooftopComms(parent, x, y, z, withFlag = false) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 2.5, 6), gunMetalMat);
+  mast.position.y = 1.25;
+  g.add(mast);
+  for (const barY of [1.75, 2.25]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.07, 0.07), gunMetalMat);
+    bar.position.y = barY;
+    g.add(bar);
+  }
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.12, 0.25, 10), bastionMat);
+  dish.rotation.x = Math.PI * 0.35;
+  dish.position.set(0.32, 0.72, 0.15);
+  g.add(dish);
+  if (withFlag) {
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.95), bastionDarkMat);
+    flag.position.set(0, 2.18, 0.50);
+    g.add(flag);
+  }
+  parent.add(g);
+}
+
+function buildBastionBayDetails(p0, p1, fwd, right, group, bayOffset = 0) {
+  const len = p0.distanceTo(p1);
+  if (len < 1.2) return;
+  const bayCount = Math.max(1, Math.round(len / BASTION_BAY_LEN));
+  const stepLen = len / bayCount;
+  const yaw = Math.atan2(fwd.x, fwd.z);
+
+  for (let b = 0; b < bayCount; b++) {
+    const cx = p0.x + fwd.x * (b + 0.5) * stepLen;
+    const cz = p0.z + fwd.z * (b + 0.5) * stepLen;
+
+    // 1. Projecting Stepped Vertical Buttress Pier at bay boundary
+    const pierZ = p0.z + fwd.z * b * stepLen;
+    const pierX = p0.x + fwd.x * b * stepLen;
+    if (b > 0) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(3.06, 5.15, 0.92), bastionDarkMat);
+      pier.position.set(pierX, 2.575, pierZ);
+      pier.rotation.y = yaw;
+      pier.castShadow = true;
+      pier.receiveShadow = true;
+      group.add(pier);
+
+      const pierFoot = new THREE.Mesh(new THREE.BoxGeometry(3.55, 1.42, 1.22), bastionDarkMat);
+      pierFoot.position.set(pierX, 0.71, pierZ);
+      pierFoot.rotation.y = yaw;
+      pierFoot.castShadow = true;
+      group.add(pierFoot);
+
+      const pierCap = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.58, 1.18), bastionMat);
+      pierCap.position.set(pierX, 5.12, pierZ);
+      pierCap.rotation.y = yaw;
+      pierCap.castShadow = true;
+      group.add(pierCap);
+
+      // Triple industrial conduit pipes on both outer faces of pier base
+      for (const s of [-1, 1]) {
+        buildTriplePipeCluster(
+          group,
+          pierX + right.x * s * 1.82,
+          0,
+          pierZ + right.z * s * 1.82,
+          2.05,
+          yaw
+        );
+      }
+    }
+
+    // 2. Recessed Alcove Niche, Industrial Louver Panel & Cornice Corbels on both sides
+    const bayGrp = new THREE.Group();
+    bayGrp.position.set(cx, 0, cz);
+    bayGrp.rotation.y = yaw;
+
+    for (const s of [-1, 1]) {
+      // Recessed vertical alcove frame
+      const recess = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.85, stepLen * 0.62), bastionRecessMat);
+      recess.position.set(s * 1.13, 2.82, 0);
+      bayGrp.add(recess);
+
+      // Vertical ribbed access door / armor panel inside bay
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 1.45), bastionDarkMat);
+      door.position.set(s * 1.16, 2.55, 0);
+      bayGrp.add(door);
+
+      // Upper horizontal ventilation louver grille
+      const louver = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.52, stepLen * 0.44), louverMat);
+      louver.position.set(s * 1.17, 4.10, 0);
+      bayGrp.add(louver);
+
+      // Cantilevered cornice support corbel gussets
+      for (const k of [-0.30, 0.30]) {
+        const corbel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.22), bastionDarkMat);
+        corbel.position.set(s * 1.32, 4.58, k * stepLen);
+        bayGrp.add(corbel);
+      }
+
+      // Top parapet merlon crenellation teeth
+      for (const m of [-0.32, 0, 0.32]) {
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, stepLen * 0.20), bastionDarkMat);
+        tooth.position.set(s * 1.38, H_BASTION + 0.17, m * stepLen);
+        tooth.castShadow = true;
+        bayGrp.add(tooth);
+      }
+    }
+
+    // Occasional rooftop ventilation unit / antenna mast
+    if ((b + bayOffset) % 3 === 1) {
+      const ventBox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 1.3), bastionDarkMat);
+      ventBox.position.set(0, H_BASTION + 0.275, 0);
+      bayGrp.add(ventBox);
+    }
+
+    group.add(bayGrp);
+  }
+}
+
+function addSlidingBlastDoors(gateGrp, gateOpenFrac, doorH = 4.45, halfDoorW = 3.25) {
+  const slideDist = gateOpenFrac * (halfDoorW - 0.15);
+
+  // Caution curb threshold on ground
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, halfDoorW * 2.15), bastionDarkMat);
+  sill.position.set(0, 0.06, 0);
+  sill.receiveShadow = true;
+  gateGrp.add(sill);
+
+  for (const s of [-1, 1]) {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, halfDoorW * 2.08), hazardMat);
+    stripe.position.set(s * 1.52, 0.07, 0);
+    gateGrp.add(stripe);
+  }
+
+  for (const leafSign of [-1, 1]) {
+    const leafGrp = new THREE.Group();
+    const baseZ = leafSign * halfDoorW * 0.5;
+    leafGrp.position.set(0, doorH * 0.5 + 0.12, baseZ + leafSign * slideDist);
+
+    const leafBody = new THREE.Mesh(new THREE.BoxGeometry(0.56, doorH, halfDoorW), bastionDarkMat);
+    leafBody.castShadow = true;
+    leafBody.receiveShadow = true;
+    leafGrp.add(leafBody);
+
+    // Front (+X) and Back (-X) textured "0" | "1" door plates so "01" reads left-to-right from BOTH sides!
+    const matPlusX = leafSign > 0 ? gateDoor0Mat : gateDoor1Mat;
+    const matMinusX = leafSign < 0 ? gateDoor0Mat : gateDoor1Mat;
+
+    const plateFront = new THREE.Mesh(new THREE.PlaneGeometry(halfDoorW * 0.96, doorH * 0.96), matPlusX);
+    plateFront.position.set(0.29, 0, 0);
+    plateFront.rotation.y = Math.PI / 2;
+    leafGrp.add(plateFront);
+
+    const plateBack = new THREE.Mesh(new THREE.PlaneGeometry(halfDoorW * 0.96, doorH * 0.96), matMinusX);
+    plateBack.position.set(-0.29, 0, 0);
+    plateBack.rotation.y = -Math.PI / 2;
+    leafGrp.add(plateBack);
+
+    // Interlocking jagged saw-tooth blast lock teeth along inner split edge (z = 0 edge)
+    const innerEdgeZ = -leafSign * (halfDoorW * 0.5);
+    for (let t = 0; t < 5; t++) {
+      const yTooth = -doorH * 0.40 + t * (doorH * 0.19) + (leafSign > 0 ? 0.0 : doorH * 0.095);
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.38), gunMetalMat);
+      tooth.position.set(0, yTooth, innerEdgeZ - leafSign * 0.12);
+      tooth.castShadow = true;
+      leafGrp.add(tooth);
+    }
+
+    gateGrp.add(leafGrp);
+  }
+}
+
+function buildBastionGatehouse(center, fwd, gateVariant, gateOpenFrac, group) {
+  const yaw = Math.atan2(fwd.x, fwd.z);
+  const g = new THREE.Group();
+  g.position.set(center.x, 0, center.z);
+  g.rotation.y = yaw;
+
+  const doorHalfW = 3.25;
+
+  if (gateVariant === "arch") {
+    // ========================================================================
+    // VARIANT 1: OVERHEAD ARCH GANTRY GATE ("01" Bottom / Lower-Left Sheet)
+    // ========================================================================
+    addSlidingBlastDoors(g, gateOpenFrac, 4.45, doorHalfW);
+
+    // Flanking heavy stepped gate pylons (door housings)
+    for (const s of [-1, 1]) {
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(3.45, 5.95, 3.2), bastionMat);
+      pylon.position.set(0, 2.975, s * (doorHalfW + 1.60));
+      pylon.castShadow = true;
+      pylon.receiveShadow = true;
+      g.add(pylon);
+
+      const pylonBase = new THREE.Mesh(new THREE.BoxGeometry(4.15, 1.65, 3.65), bastionDarkMat);
+      pylonBase.position.set(0, 0.825, s * (doorHalfW + 1.60));
+      pylonBase.castShadow = true;
+      g.add(pylonBase);
+
+      const recess = new THREE.Mesh(new THREE.BoxGeometry(3.55, 2.75, 1.55), louverMat);
+      recess.position.set(0, 3.15, s * (doorHalfW + 1.60));
+      g.add(recess);
+
+      for (const sideX of [-1, 1]) {
+        buildTriplePipeCluster(g, sideX * 2.15, 0, s * (doorHalfW + 2.55), 2.35, 0);
+      }
+    }
+
+    // Deep projecting cantilevered Gate Lintel Cornice Brow above blast doors
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.35, 1.35, 11.4), bastionDarkMat);
+    lintel.position.set(0, 5.25, 0);
+    lintel.castShadow = true;
+    lintel.receiveShadow = true;
+    g.add(lintel);
+
+    const browTrim = new THREE.Mesh(new THREE.BoxGeometry(4.65, 0.38, 11.8), bastionMat);
+    browTrim.position.set(0, 5.92, 0);
+    browTrim.castShadow = true;
+    g.add(browTrim);
+
+    // Signature Overhead Chamfered Steel Arch Gantry Truss (/¯¯¯\)
+    const gantryTop = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.88, 6.2), bastionDarkMat);
+    gantryTop.position.set(0, 7.65, 0);
+    gantryTop.castShadow = true;
+    g.add(gantryTop);
+
+    const gantryPlaque = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.66, 3.85), bastionRecessMat);
+    gantryPlaque.position.set(0, 7.65, 0);
+    g.add(gantryPlaque);
+
+    for (const s of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(2.25, 2.25, 0.88), bastionMat);
+      leg.position.set(0, 6.82, s * 3.55);
+      leg.rotation.x = s * 0.56;
+      leg.castShadow = true;
+      g.add(leg);
+
+      const elbow = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.72, 0.95), gunMetalMat);
+      elbow.position.set(0, 7.55, s * 2.95);
+      g.add(elbow);
+    }
+
+    buildRooftopComms(g, 0, 6.10, -4.55, false);
+
+  } else if (gateVariant === "towers") {
+    // ========================================================================
+    // VARIANT 2: TWIN STEPPED GUARD TOWERS ("01" Top / Middle-Right Sheet)
+    // ========================================================================
+    addSlidingBlastDoors(g, gateOpenFrac, 4.55, doorHalfW);
+
+    for (const s of [-1, 1]) {
+      const tz = s * (doorHalfW + 1.85);
+      // Lower massive tower shaft
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.85, 7.25, 3.6), bastionMat);
+      shaft.position.set(0, 3.625, tz);
+      shaft.castShadow = true;
+      shaft.receiveShadow = true;
+      g.add(shaft);
+
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.45, 1.55, 4.05), bastionDarkMat);
+      plinth.position.set(0, 0.775, tz);
+      plinth.castShadow = true;
+      g.add(plinth);
+
+      // Projecting Mid-Level Observation Deck Balcony
+      const balcony = new THREE.Mesh(new THREE.BoxGeometry(4.75, 0.62, 4.35), bastionDarkMat);
+      balcony.position.set(0, 6.25, tz);
+      balcony.castShadow = true;
+      g.add(balcony);
+
+      // Recessed Dark Observation Visor Slits
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.52, 3.75), bastionRecessMat);
+      visor.position.set(0, 7.35, tz);
+      g.add(visor);
+
+      // Upper Stepped Tower Cap & Overhanging Roof Deck
+      const turret = new THREE.Mesh(new THREE.BoxGeometry(3.35, 1.35, 3.15), bastionMat);
+      turret.position.set(0, 8.20, tz);
+      turret.castShadow = true;
+      g.add(turret);
+
+      const roofCap = new THREE.Mesh(new THREE.BoxGeometry(4.15, 0.48, 3.85), bastionDarkMat);
+      roofCap.position.set(0, 8.95, tz);
+      roofCap.castShadow = true;
+      g.add(roofCap);
+
+      buildRooftopComms(g, 0, 9.18, tz, s > 0);
+    }
+
+    // Overhead Armored Gantry Bridge spanning between Twin Towers
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.35, 1.15, doorHalfW * 2.05), bastionDarkMat);
+    bridge.position.set(0, 5.25, 0);
+    bridge.castShadow = true;
+    g.add(bridge);
+
+    const upperRail = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.65, doorHalfW * 2.0), bastionMat);
+    upperRail.position.set(0, 6.10, 0);
+    upperRail.castShadow = true;
+    g.add(upperRail);
+
+  } else if (gateVariant === "rampart") {
+    // ========================================================================
+    // VARIANT 3: SYMMETRICAL SLOPED RAMPART GATE (Middle-Left Sheet)
+    // ========================================================================
+    addSlidingBlastDoors(g, gateOpenFrac, 4.35, doorHalfW);
+
+    for (const s of [-1, 1]) {
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(3.65, 6.35, 2.45), bastionMat);
+      pylon.position.set(0, 3.175, s * (doorHalfW + 1.25));
+      pylon.castShadow = true;
+      g.add(pylon);
+
+      const topBlock = new THREE.Mesh(new THREE.BoxGeometry(3.25, 1.15, 2.05), bastionDarkMat);
+      topBlock.position.set(0, 6.90, s * (doorHalfW + 1.25));
+      topBlock.castShadow = true;
+      g.add(topBlock);
+
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.16, 0.32, 12), gunMetalMat);
+      dish.rotation.x = Math.PI * 0.35;
+      dish.position.set(0, 7.65, s * (doorHalfW + 0.85));
+      g.add(dish);
+
+      // Sloped angled wing rampart wall stepping down symmetrically
+      const wingSlope = new THREE.Mesh(new THREE.BoxGeometry(2.85, 2.25, 5.65), bastionMat);
+      wingSlope.position.set(0, 3.45, s * (doorHalfW + 5.10));
+      wingSlope.rotation.x = s * 0.32;
+      wingSlope.castShadow = true;
+      g.add(wingSlope);
+
+      const wingBase = new THREE.Mesh(new THREE.BoxGeometry(3.25, 2.85, 5.45), bastionDarkMat);
+      wingBase.position.set(0, 1.425, s * (doorHalfW + 5.10));
+      wingBase.castShadow = true;
+      g.add(wingBase);
+    }
+
+    const header = new THREE.Mesh(new THREE.BoxGeometry(4.25, 1.45, doorHalfW * 2.2), bastionDarkMat);
+    header.position.set(0, 5.25, 0);
+    header.castShadow = true;
+    g.add(header);
+  }
+
+  group.add(g);
+}
+
+function buildBastionCorner({ cornerPt, inEnd, outStart, tIn, tOut, turnAngle, group }) {
+  const rIn = new THREE.Vector3(-tIn.z, 0, tIn.x);
+  const rOut = new THREE.Vector3(-tOut.z, 0, tOut.x);
+
+  const bisect = new THREE.Vector3().subVectors(tIn, tOut);
+  if (bisect.lengthSq() < 1e-6) bisect.copy(rIn);
+  bisect.normalize();
+
+  const convexSign = rIn.dot(bisect) >= 0 ? 1 : -1;
+  const secA = makeSectionPoints(inEnd, rIn, BASTION_PROFILE);
+  const secB = makeSectionPoints(outStart, rOut, BASTION_PROFILE);
+
+  const cosHalf = Math.max(0.42, Math.cos(turnAngle * 0.5));
+  const midRight = bisect.clone().multiplyScalar(convexSign);
+
+  const secMid = BASTION_PROFILE.map(([px, py]) => {
+    const radialReach = Math.abs(px) / cosHalf;
+    const sideDir = px >= 0 ? 1 : -1;
+    return new THREE.Vector3(
+      cornerPt.x + midRight.x * sideDir * radialReach,
+      py,
+      cornerPt.z + midRight.z * sideDir * radialReach
+    );
+  });
+
+  buildLoftedQuadStrip(secA, secMid, bastionMat, group);
+  buildLoftedQuadStrip(secMid, secB, bastionMat, group);
+
+  // Corner Stepped Watchtower rising cleanly at the mitered corner!
+  const bisectYaw = Math.atan2(bisect.x, bisect.z);
+  const tower = new THREE.Group();
+  tower.position.set(cornerPt.x, 0, cornerPt.z);
+  tower.rotation.y = bisectYaw;
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(4.15, 1.65, 4.15), bastionDarkMat);
+  base.position.y = 0.825;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  tower.add(base);
+
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.55, 5.25, 3.55), bastionMat);
+  shaft.position.y = 2.625;
+  shaft.castShadow = true;
+  shaft.receiveShadow = true;
+  tower.add(shaft);
+
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(3.72, 0.55, 3.72), bastionRecessMat);
+  visor.position.y = 5.45;
+  tower.add(visor);
+
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(4.25, 0.65, 4.25), bastionDarkMat);
+  cap.position.y = 6.15;
+  cap.castShadow = true;
+  tower.add(cap);
+
+  const upper = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.85, 2.85), bastionMat);
+  upper.position.y = 6.85;
+  upper.castShadow = true;
+  tower.add(upper);
+
+  buildRooftopComms(tower, 0, 7.28, 0, false);
+  group.add(tower);
+}
+
+function buildBastionEndTower(pt, tangent, isStart, group) {
+  const dir = isStart ? tangent.clone().negate() : tangent.clone();
+  const yaw = Math.atan2(dir.x, dir.z);
+  const tower = new THREE.Group();
+  tower.position.set(pt.x, 0, pt.z);
+  tower.rotation.y = yaw;
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(3.85, 1.55, 3.85), bastionDarkMat);
+  plinth.position.y = 0.775;
+  plinth.castShadow = true;
+  tower.add(plinth);
+
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.35, 5.35, 3.35), bastionMat);
+  shaft.position.y = 2.675;
+  shaft.castShadow = true;
+  shaft.receiveShadow = true;
+  tower.add(shaft);
+
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(3.95, 0.62, 3.95), bastionDarkMat);
+  cap.position.y = 5.65;
+  cap.castShadow = true;
+  tower.add(cap);
+
+  const turret = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.75, 2.55), bastionMat);
+  turret.position.y = 6.32;
+  turret.castShadow = true;
+  tower.add(turret);
+
+  buildRooftopComms(tower, 0, 6.70, 0, true);
+  group.add(tower);
+}
+
+// ============================================================================
 // POLYLINE FORTIFICATION SYSTEM & PRESETS
 // ============================================================================
 const PRESETS = {
+  bastion: [
+    new THREE.Vector3(-28, 0, -8),
+    new THREE.Vector3(-15, 0, 4),
+    new THREE.Vector3(15, 0, 4),
+    new THREE.Vector3(28, 0, -8)
+  ],
   reference: [
     new THREE.Vector3(-19, 0, -17),
     new THREE.Vector3(2, 0, -14),
@@ -877,7 +1515,10 @@ const PRESETS = {
   })
 };
 
-let polyline = PRESETS.reference.map(v => v.clone());
+let wallKit = "bastion";
+let gateVariant = "arch";
+let gateOpenFrac = 0.18;
+let polyline = PRESETS.bastion.map(v => v.clone());
 let closedLoop = false;
 let cornerMode = "auto";
 let cornerGunThreshDeg = 62;
@@ -912,7 +1553,7 @@ function rebuildFortification() {
 
   for (let i = 0; i < polyline.length; i++) {
     const h = new THREE.Mesh(handleGeo, handleMat);
-    h.position.set(polyline[i].x, 2.55, polyline[i].z);
+    h.position.set(polyline[i].x, wallKit === "bastion" ? 8.4 : 2.55, polyline[i].z);
     h.userData.idx = i;
     handleGroup.add(h);
     handles.push(h);
@@ -951,29 +1592,31 @@ function rebuildFortification() {
   let bendCorners = 0;
   const corners = [];
 
+  const outerW = wallKit === "bastion" ? BASTION_OUTER : W_OUTER;
+
   if (segs.length >= 2) {
     const cornerStart = closedLoop ? 0 : 1;
     const cornerEnd = segs.length;
     for (let k = cornerStart; k < cornerEnd; k++) {
       const sIn = segs[(k - 1 + segs.length) % segs.length];
       const sOut = segs[k];
-    const dot = THREE.MathUtils.clamp(sIn.fwd.dot(sOut.fwd), -1, 1);
-    const turnAngle = Math.acos(dot);
-    if (turnAngle < 0.04) continue;
+      const dot = THREE.MathUtils.clamp(sIn.fwd.dot(sOut.fwd), -1, 1);
+      const turnAngle = Math.acos(dot);
+      if (turnAngle < 0.04) continue;
 
-    const rawSetback = W_OUTER * Math.tan(turnAngle * 0.5) + 0.55;
-    const setback = THREE.MathUtils.clamp(rawSetback, 1.8, Math.min(sIn.len * 0.44, sOut.len * 0.44));
-    sIn.cutEnd = Math.max(sIn.cutEnd, setback);
-    sOut.cutStart = Math.max(sOut.cutStart, setback);
+      const rawSetback = outerW * Math.tan(turnAngle * 0.5) + (wallKit === "bastion" ? 1.45 : 0.55);
+      const setback = THREE.MathUtils.clamp(rawSetback, 1.8, Math.min(sIn.len * 0.44, sOut.len * 0.44));
+      sIn.cutEnd = Math.max(sIn.cutEnd, setback);
+      sOut.cutStart = Math.max(sOut.cutStart, setback);
 
-    const turnDeg = THREE.MathUtils.radToDeg(turnAngle);
-    const cType =
-      cornerMode === "gun" ? "gun" :
-      cornerMode === "bend" ? "bend" :
-      (turnDeg >= cornerGunThreshDeg ? "gun" : "bend");
+      const turnDeg = THREE.MathUtils.radToDeg(turnAngle);
+      const cType =
+        cornerMode === "gun" ? "gun" :
+        cornerMode === "bend" ? "bend" :
+        (turnDeg >= cornerGunThreshDeg ? "gun" : "bend");
 
-    if (cType === "gun") gunCorners++;
-    else bendCorners++;
+      if (cType === "gun") gunCorners++;
+      else bendCorners++;
 
       corners.push({ cornerPt: sOut.a, sIn, sOut, turnAngle, cType });
     }
@@ -990,51 +1633,130 @@ function rebuildFortification() {
   }
 
   let totalLen = 0;
+  let gatesPlaced = 0;
+
+  // Pick longest eligible segment for centerpiece "01" Blast Gate when using Bastion kit
+  let gateSegIdx = -1;
+  const gateHalfW = gateVariant === "rampart" ? 10.6 : 5.6;
+  if (wallKit === "bastion" && gateVariant !== "none") {
+    let bestAvail = 0;
+    for (let i = 0; i < segs.length; i++) {
+      const avail = segs[i].len - segs[i].cutStart - segs[i].cutEnd;
+      if (avail >= gateHalfW * 2 + 1.0 && avail > bestAvail) {
+        bestAvail = avail;
+        gateSegIdx = i;
+      }
+    }
+  }
+
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
     totalLen += s.len;
     const p0 = s.a.clone().addScaledVector(s.fwd, s.cutStart);
     const p1 = s.b.clone().addScaledVector(s.fwd, -s.cutEnd);
-    if (p0.distanceTo(p1) > 0.4) {
+    const spanLen = p0.distanceTo(p1);
+    if (spanLen <= 0.4) continue;
+
+    if (wallKit === "trench") {
       buildLoftedQuadStrip(
-        makeSectionPoints(p0, s.right),
-        makeSectionPoints(p1, s.right),
+        makeSectionPoints(p0, s.right, PROFILE),
+        makeSectionPoints(p1, s.right, PROFILE),
         armorMat,
         fortGroup
       );
       buildStraightBayDetails(p0, p1, s.fwd, s.right, fortGroup, { showStruts, showWire }, i * 3);
+    } else if (i === gateSegIdx) {
+      // Split straight wall cleanly around the "01" Blast Gatehouse!
+      const gateCenter = p0.clone().lerp(p1, 0.5);
+      const gateStart = gateCenter.clone().addScaledVector(s.fwd, -gateHalfW);
+      const gateEnd = gateCenter.clone().addScaledVector(s.fwd, gateHalfW);
+
+      if (p0.distanceTo(gateStart) > 0.5) {
+        buildLoftedQuadStrip(
+          makeSectionPoints(p0, s.right, BASTION_PROFILE),
+          makeSectionPoints(gateStart, s.right, BASTION_PROFILE),
+          bastionMat,
+          fortGroup
+        );
+        buildBastionBayDetails(p0, gateStart, s.fwd, s.right, fortGroup, i * 2);
+      }
+      buildBastionGatehouse(gateCenter, s.fwd, gateVariant, gateOpenFrac, fortGroup);
+      gatesPlaced = 1;
+      if (gateEnd.distanceTo(p1) > 0.5) {
+        buildLoftedQuadStrip(
+          makeSectionPoints(gateEnd, s.right, BASTION_PROFILE),
+          makeSectionPoints(p1, s.right, BASTION_PROFILE),
+          bastionMat,
+          fortGroup
+        );
+        buildBastionBayDetails(gateEnd, p1, s.fwd, s.right, fortGroup, i * 2 + 1);
+      }
+    } else {
+      buildLoftedQuadStrip(
+        makeSectionPoints(p0, s.right, BASTION_PROFILE),
+        makeSectionPoints(p1, s.right, BASTION_PROFILE),
+        bastionMat,
+        fortGroup
+      );
+      buildBastionBayDetails(p0, p1, s.fwd, s.right, fortGroup, i * 2);
     }
   }
 
   for (const c of corners) {
     const inEnd = c.sIn.b.clone().addScaledVector(c.sIn.fwd, -c.sIn.cutEnd);
     const outStart = c.sOut.a.clone().addScaledVector(c.sOut.fwd, c.sOut.cutStart);
-    buildCornerMesh({
-      cornerPt: c.cornerPt,
-      inEnd,
-      outStart,
-      tIn: c.sIn.fwd,
-      tOut: c.sOut.fwd,
-      turnAngle: c.turnAngle,
-      cornerType: c.cType,
-      group: fortGroup
-    });
+    if (wallKit === "trench") {
+      buildCornerMesh({
+        cornerPt: c.cornerPt,
+        inEnd,
+        outStart,
+        tIn: c.sIn.fwd,
+        tOut: c.sOut.fwd,
+        turnAngle: c.turnAngle,
+        cornerType: c.cType,
+        group: fortGroup
+      });
+    } else {
+      buildBastionCorner({
+        cornerPt: c.cornerPt,
+        inEnd,
+        outStart,
+        tIn: c.sIn.fwd,
+        tOut: c.sOut.fwd,
+        turnAngle: c.turnAngle,
+        group: fortGroup
+      });
+    }
   }
 
   if (!closedLoop && segs.length > 0) {
-    buildEndCap(segs[0].a, segs[0].fwd, true, fortGroup);
     const last = segs[segs.length - 1];
-    buildEndCap(last.b, last.fwd, false, fortGroup);
+    if (wallKit === "trench") {
+      buildEndCap(segs[0].a, segs[0].fwd, true, fortGroup);
+      buildEndCap(last.b, last.fwd, false, fortGroup);
+    } else {
+      buildBastionEndTower(segs[0].a, segs[0].fwd, true, fortGroup);
+      buildBastionEndTower(last.b, last.fwd, false, fortGroup);
+    }
   }
 
-  bunkerMesh.visible = showBunker;
+  bunkerMesh.visible = (wallKit === "trench") && showBunker;
 
-  statsGrid.innerHTML = `
-    <div>Line Length: <b>${totalLen.toFixed(1)} m</b></div>
-    <div>Straight Bays: <b>${segs.length}</b></div>
-    <div>Gun Corners: <b>${gunCorners}</b></div>
-    <div>Bend Corners: <b>${bendCorners}</b></div>
-  `;
+  if (wallKit === "bastion") {
+    statsGrid.innerHTML = `
+      <div>Wall Length: <b>${totalLen.toFixed(1)} m</b></div>
+      <div>Straight Spans: <b>${segs.length}</b></div>
+      <div>Corner Towers: <b>${corners.length}</b></div>
+      <div>"01" Gatehouse: <b>${gatesPlaced ? gateVariant : "none"}</b></div>
+    `;
+  } else {
+    statsGrid.innerHTML = `
+      <div>Line Length: <b>${totalLen.toFixed(1)} m</b></div>
+      <div>Straight Bays: <b>${segs.length}</b></div>
+      <div>Gun Corners: <b>${gunCorners}</b></div>
+      <div>Bend Corners: <b>${bendCorners}</b></div>
+    `;
+  }
 }
 
 // ============================================================================
@@ -1097,6 +1819,35 @@ window.addEventListener("pointerup", (e) => {
       rebuildFortification();
     }
   }
+});
+
+document.getElementById("kitBtns").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-kit]");
+  if (!btn) return;
+  for (const b of document.querySelectorAll("#kitBtns button")) b.classList.remove("active");
+  btn.classList.add("active");
+  wallKit = btn.dataset.kit;
+  document.getElementById("bastionControls").style.display = wallKit === "bastion" ? "block" : "none";
+  document.getElementById("trenchControls").style.display = wallKit === "trench" ? "block" : "none";
+  rebuildFortification();
+});
+
+document.getElementById("gateModeBtns").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-gmode]");
+  if (!btn) return;
+  for (const b of document.querySelectorAll("#gateModeBtns button")) b.classList.remove("active");
+  btn.classList.add("active");
+  gateVariant = btn.dataset.gmode;
+  rebuildFortification();
+});
+
+const gateOpenSlider = document.getElementById("gateOpenSlider");
+const gateOpenVal = document.getElementById("gateOpenVal");
+gateOpenSlider.addEventListener("input", () => {
+  const pct = Number(gateOpenSlider.value);
+  gateOpenFrac = pct / 100;
+  gateOpenVal.textContent = `${pct}%`;
+  rebuildFortification();
 });
 
 document.getElementById("presetBtns").addEventListener("click", (e) => {
