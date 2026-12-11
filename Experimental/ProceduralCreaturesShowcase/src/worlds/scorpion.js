@@ -68,25 +68,31 @@ export function createScorpionWorld(seed = 1) {
   });
   scene.add(terrain);
 
+  const ARENA_WALL_R = 65.5;
+  const worldObstacles = [];
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x6b5442, roughness: 0.88, metalness: 0.08, flatShading: true });
   const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff7b22 });
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2 + 0.2;
-    const r = 44 + (i % 3) * 24;
+    const r = (i % 3 === 1) ? 84 : (32 + (i % 2) * 14);
     const rx = Math.cos(a) * r, rz = Math.sin(a) * r, ry = heightAt(rx, rz);
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(3.0 + (i % 3) * 1.3, 1), rockMat);
-    rock.scale.set(1.2, 0.8 + (i % 2) * 0.45, 1.1);
-    rock.position.set(rx, ry + 1.6, rz);
+    const rockRad = 2.8 + (i % 3) * 1.1;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rockRad, 1), rockMat);
+    rock.scale.set(1.15, 0.8 + (i % 2) * 0.45, 1.1);
+    rock.position.set(rx, ry + 1.5, rz);
     rock.rotation.set(rng(), rng() * Math.PI, rng());
     rock.castShadow = rock.receiveShadow = true;
     scene.add(rock);
+    worldObstacles.push({ x: rx, z: rz, radius: rockRad * 1.15 });
     if (i % 2 === 0) {
+      const px = rx * 1.14, pz = rz * 1.14;
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 4.2, 8), rockMat);
-      post.position.set(rx * 1.18, heightAt(rx * 1.18, rz * 1.18) + 2.0, rz * 1.18);
+      post.position.set(px, heightAt(px, pz) + 2.0, pz);
       const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.6, 0), beaconMat);
       lamp.position.y = 2.4;
       post.add(lamp);
       scene.add(post);
+      worldObstacles.push({ x: px, z: pz, radius: 1.4 });
     }
   }
 
@@ -102,9 +108,9 @@ export function createScorpionWorld(seed = 1) {
     accentColor: 0xff7b22
   });
 
-  // Shared Shockwave Rings for Pincer Ground Slams
+  // Shared Shockwave Rings for Pincer Slams & Underground Eruptions
   const waves = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const mat = new THREE.MeshBasicMaterial({ color: 0xff7b22, transparent: true, opacity: 0, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(new THREE.RingGeometry(1.0, 2.2, 28), mat);
     mesh.rotation.x = -Math.PI * 0.5;
@@ -123,8 +129,8 @@ export function createScorpionWorld(seed = 1) {
     w.maxR = maxR;
   }
 
-  // Shared Footstep, Drag & Impact Dust Pool
-  const DUST_MAX = 72;
+  // Shared Footstep, Drag, Burrow & Impact Dust Pool
+  const DUST_MAX = 96;
   const dustInst = new THREE.InstancedMesh(
     new THREE.DodecahedronGeometry(0.45, 0),
     new THREE.MeshBasicMaterial({ color: 0xc9aa84, transparent: true, opacity: 0.42 }),
@@ -159,13 +165,17 @@ export function createScorpionWorld(seed = 1) {
   const hookBarbGeo = new THREE.ConeGeometry(0.13, 0.62, 5);
   const pulseGeo = new THREE.TorusGeometry(0.35, 0.075, 6, 10);
   const lockRingGeo = new THREE.RingGeometry(3.2, 3.85, 28);
+  const moundGeo = new THREE.DodecahedronGeometry(2.4, 1);
+  const moundMat = new THREE.MeshStandardMaterial({ color: 0x8a6d4f, roughness: 0.96, metalness: 0.02, flatShading: true });
+  const tremorRingGeo = new THREE.RingGeometry(2.5, 3.3, 24);
 
   let simTime = 0;
 
   // ============================================================================
-  // PACK OF 4 MECHANICAL EMPEROR SCORPIONS (PINCERS + TAIL WINCH + OMNI-GAIT)
+  // PACK OF 4 MECHANICAL EMPEROR SCORPIONS (UNDERGROUND BURROW + COLLISION FREE)
   // ============================================================================
   function createScorpionUnit(unitIdx, startX, startZ, startYaw, scale, sectorX, sectorZ) {
+    const bodyRadius = 8.6 * (scale / 3.8);
     const rig = createMechanicalScorpion();
     rig.root.scale.setScalar(scale);
     scene.add(rig.root);
@@ -203,6 +213,21 @@ export function createScorpionWorld(seed = 1) {
     targetLockRing.visible = false;
     scene.add(targetLockRing);
 
+    // Underground tunneling mound & magma tremor ring
+    const burrowGrp = new THREE.Group();
+    const burrowMound = new THREE.Mesh(moundGeo, moundMat);
+    burrowMound.scale.set(1.25 * (scale / 3.8), 0.52, 1.35 * (scale / 3.8));
+    burrowMound.position.y = 0.25;
+    burrowGrp.add(burrowMound);
+    const tremorMat = new THREE.MeshBasicMaterial({ color: 0xff7b22, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+    const tremorRing = new THREE.Mesh(tremorRingGeo, tremorMat);
+    tremorRing.rotation.x = -Math.PI * 0.5;
+    tremorRing.position.y = 0.22;
+    tremorRing.scale.setScalar(scale / 3.8);
+    burrowGrp.add(tremorRing);
+    burrowGrp.visible = false;
+    scene.add(burrowGrp);
+
     const pos = new THREE.Vector3(startX, heightAt(startX, startZ), startZ);
     let yaw = startYaw;
     let yawRate = 0;
@@ -236,6 +261,14 @@ export function createScorpionWorld(seed = 1) {
     let drumAngle = 0;
     let winchSurgeTimer = 0;
 
+    // Underground Burrowing State Machine: "surface" | "diving" | "underground" | "emerging"
+    let burrowState = "surface";
+    let burrowTimer = 0;
+    let burrowDuration = 0.85;
+    let burrowCooldown = [6.8, 2.2, 4.6, 8.2][unitIdx] ?? 5.0;
+    let burrowDepth = 0;
+    let burrowDustClock = 0;
+
     const tailAimSmoothLocal = new THREE.Vector3(0, 2.80, -0.65);
     let tailAimInit = false;
     let tailYawSmoothed = 0;
@@ -248,7 +281,7 @@ export function createScorpionWorld(seed = 1) {
     const _fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const _right = new THREE.Vector3(_fwd.z, 0, -_fwd.x);
     const _desiredVel = new THREE.Vector3();
-    const _sep = new THREE.Vector3();
+    const _avoidVec = new THREE.Vector3();
     const _cur = new THREE.Vector3();
     const _prevCable = new THREE.Vector3();
     const _fairleadWorld = new THREE.Vector3();
@@ -269,6 +302,16 @@ export function createScorpionWorld(seed = 1) {
       dartProgress = 0;
       attachTime = 0;
       hookGrp.visible = false;
+    }
+
+    function startBurrow() {
+      if (burrowState !== "surface" || clampedCar || winchState === "attached" || winchState === "firing") return;
+      if (winchState === "windup") winchState = "ready";
+      burrowState = "diving";
+      burrowDuration = 0.80;
+      burrowTimer = burrowDuration;
+      spawnShockwave(pos.x, heightAt(pos.x, pos.z), pos.z, 10 * (scale / 3.8), 0xd49a56);
+      for (let k = 0; k < 5; k++) spawnDust(pos.x, pos.y + 0.5, pos.z, 1.35, 1.5);
     }
 
     function pickSingleQuarry(driveInput, allUnits) {
@@ -297,19 +340,76 @@ export function createScorpionWorld(seed = 1) {
       return best || convoy.cars[unitIdx % convoy.cars.length];
     }
 
-    function updateUnit(dt, params, targetOverride, driveInput, allUnits) {
+    // PASS 1: Burrow transitions + steering & predictive avoidance (packs + rocks + arena walls)
+    function stepMovement(dt, params, targetOverride, driveInput, allUnits) {
       const speedMult = params.speed ?? 1.0;
-      const winchReach = params.winchReach ?? 1.0;
-      const tailReach = params.tailReach ?? 1.0;
 
       if (clampCooldown > 0) clampCooldown = Math.max(0, clampCooldown - dt);
       if (slamRecoverTimer > 0) slamRecoverTimer = Math.max(0, slamRecoverTimer - dt);
       if (winchSurgeTimer > 0) winchSurgeTimer = Math.max(0, winchSurgeTimer - dt);
+      if (burrowCooldown > 0 && burrowState === "surface") burrowCooldown = Math.max(0, burrowCooldown - dt);
 
-      // 1. Focus on ONE vehicle at a time (spread across pack)
+      // 1. Focus on ONE vehicle at a time
       focusedCar = pickSingleQuarry(driveInput, allUnits);
       const quarry = focusedCar;
       const bestD = quarry ? pos.distanceTo(quarry.pos) : 999;
+
+      // 2. Burrowing state machine
+      if (burrowState === "surface") {
+        const canDive = !clampedCar && winchState !== "attached" && winchState !== "firing" && winchState !== "windup";
+        const shouldAmbushDive = burrowCooldown <= 0 && canDive && (bestD > 30.0 || (unitIdx > 0 && bestD > 19.0));
+        if (shouldAmbushDive) {
+          startBurrow();
+        }
+      } else if (burrowState === "diving") {
+        burrowTimer -= dt;
+        const u = 1.0 - clampRange(burrowTimer / burrowDuration, 0, 1);
+        const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+        burrowDepth = ease * 4.4 * scale;
+        burrowDustClock += dt;
+        if (burrowDustClock >= 0.08) {
+          burrowDustClock = 0;
+          spawnDust(pos.x, heightAt(pos.x, pos.z) + 0.3, pos.z, 1.25, 1.3);
+        }
+        if (burrowTimer <= 0) {
+          burrowState = "underground";
+          burrowDuration = 2.2 + (unitIdx % 2) * 0.7;
+          burrowTimer = burrowDuration;
+          burrowDepth = 4.4 * scale;
+        }
+      } else if (burrowState === "underground") {
+        burrowTimer -= dt;
+        burrowDepth = 4.4 * scale;
+        burrowDustClock += dt;
+        if (burrowDustClock >= 0.07) {
+          burrowDustClock = 0;
+          spawnDust(pos.x, heightAt(pos.x, pos.z) + 0.35, pos.z, 1.05 * (scale / 3.8), 1.1);
+        }
+        // Emerge when timer finishes OR we reached ambush intercept near quarry without crowding
+        const distToAmbush = quarry ? pos.distanceTo(quarry.pos) : 999;
+        const crowded = allUnits.some(o => o !== unit && Math.hypot(pos.x - o.pos.x, pos.z - o.pos.z) < (bodyRadius + o.bodyRadius + 4.5));
+        const inWall = worldObstacles.some(w => Math.hypot(pos.x - w.x, pos.z - w.z) < (bodyRadius + w.radius + 1.5));
+        if (!crowded && !inWall && (burrowTimer <= 0 || (burrowTimer < burrowDuration - 1.1 && distToAmbush < 24.0))) {
+          burrowState = "emerging";
+          burrowDuration = 0.72;
+          burrowTimer = burrowDuration;
+          gait.reset(pos, yaw);
+          bodyHeightSmooth = heightAt(pos.x, pos.z) + 0.055 * scale;
+          spawnShockwave(pos.x, heightAt(pos.x, pos.z), pos.z, 13 * (scale / 3.8), 0xff8c2a);
+          for (let k = 0; k < 6; k++) spawnDust(pos.x, heightAt(pos.x, pos.z) + 0.4, pos.z, 1.45, 1.7);
+        }
+      } else if (burrowState === "emerging") {
+        burrowTimer -= dt;
+        const u = 1.0 - clampRange(burrowTimer / burrowDuration, 0, 1);
+        const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+        burrowDepth = (1.0 - ease) * 4.4 * scale;
+        if (burrowTimer <= 0) {
+          burrowState = "surface";
+          burrowDepth = 0;
+          burrowCooldown = 9.5 + unitIdx * 2.2;
+          gait.reset(pos, yaw);
+        }
+      }
 
       if (quarry && quarry.phase !== "wrecked") {
         targetLockRing.visible = true;
@@ -323,7 +423,7 @@ export function createScorpionWorld(seed = 1) {
         targetLockRing.visible = false;
       }
 
-      // 2. Facing Yaw (always faces the locked quarry or waypoint)
+      // 3. Facing Yaw
       const attachedActive = (winchState === "attached" && quarry && quarry.phase === "racing");
       let lookX, lookZ;
       if (clampedCar) {
@@ -346,7 +446,7 @@ export function createScorpionWorld(seed = 1) {
       while (dyaw > Math.PI) dyaw -= Math.PI * 2;
       while (dyaw < -Math.PI) dyaw += Math.PI * 2;
 
-      const maxTurnRate = (clampedCar ? 0.95 : 2.05) * (0.7 + 0.3 * speedMult);
+      const maxTurnRate = (clampedCar ? 0.95 : 2.15) * (0.7 + 0.3 * speedMult);
       const targetYawRate = THREE.MathUtils.clamp(dyaw * 3.0, -maxTurnRate, maxTurnRate);
       yawRate += (targetYawRate - yawRate) * Math.min(1, dt * 7.5);
       yaw += yawRate * dt;
@@ -354,11 +454,25 @@ export function createScorpionWorld(seed = 1) {
       _fwd.set(Math.sin(yaw), 0, Math.cos(yaw)).normalize();
       _right.set(_fwd.z, 0, -_fwd.x);
 
-      // 3. Omni-Directional Locomotion: Pursue, Pincer-Lunge, OR Walk Backwards & Sideways to Pull Vehicles Back!
+      // 4. Omni-Directional Locomotion (Underground Tunneling, Forward Intercept, Pincer Lunge, Back/Side Pull-Back)
       _desiredVel.set(0, 0, 0);
       lastLocomotionLabel = "Pursuing";
 
-      if (clampedCar) {
+      if (burrowState === "underground") {
+        const aimX = quarry ? quarry.pos.x + quarry.forward.x * 20 : sectorX;
+        const aimZ = quarry ? quarry.pos.z + quarry.forward.z * 20 : sectorZ;
+        const tx = aimX - pos.x;
+        const tz = aimZ - pos.z;
+        const td = Math.hypot(tx, tz) || 1;
+        _desiredVel.set((tx / td) * 24.5 * speedMult, 0, (tz / td) * 24.5 * speedMult);
+        lastLocomotionLabel = "Tunneling Underground";
+      } else if (burrowState === "diving") {
+        _desiredVel.copy(_fwd).multiplyScalar(6.5 * speedMult);
+        lastLocomotionLabel = "Burrowing Underground";
+      } else if (burrowState === "emerging") {
+        _desiredVel.copy(_fwd).multiplyScalar(7.5 * speedMult);
+        lastLocomotionLabel = "Erupting from Sand!";
+      } else if (clampedCar) {
         _desiredVel.copy(_fwd).multiplyScalar(-1.2);
         lastLocomotionLabel = "Crushing in Pincers";
       } else if (targetOverride && unitIdx === 0) {
@@ -371,7 +485,6 @@ export function createScorpionWorld(seed = 1) {
         }
         lastLocomotionLabel = attachedActive ? "Towing to Waypoint" : "Moving to Waypoint";
       } else if (attachedActive) {
-        // Attached to tail winch: walk BACKWARDS & SIDEWAYS to pull vehicle back!
         const strafeOsc = Math.sin(simTime * 0.85 + unitIdx * 1.3);
         const backWeight = bestD < 25.0 ? 1.0 : 0.78;
         const sideWeight = strafeOsc * 0.76;
@@ -382,7 +495,6 @@ export function createScorpionWorld(seed = 1) {
         _desiredVel.multiplyScalar(haulSpd);
         lastLocomotionLabel = Math.abs(strafeOsc) > 0.42 ? "Back-Strafing & Hauling" : "Walking Backwards (Pulling)";
       } else if (quarry && quarry.phase === "racing") {
-        // Only rush for a pincer grab when tail is NOT pulling and vehicle is close; otherwise backpedal/strafe!
         const wantsPincerGrab = winchState !== "attached" && winchState !== "firing" && clampCooldown <= 0 && bestD < 16.5 * (scale / 3.8);
         if (wantsPincerGrab) {
           _desiredVel.copy(_fwd).multiplyScalar(17.5 * speedMult);
@@ -406,54 +518,124 @@ export function createScorpionWorld(seed = 1) {
         }
       }
 
-      // Pack separation so scorpions spread out and never stack onto each other
+      // 5. Predictive Collision Avoidance: NEVER bump into other scorpions, rocks, posts, or arena walls!
       if (!clampedCar) {
-        _sep.set(0, 0, 0);
+        _avoidVec.set(0, 0, 0);
+
+        // A) Fellow Scorpions avoidance (radial + tangential sidestep)
         for (const other of allUnits) {
           if (other === unit) continue;
           const dx = pos.x - other.pos.x;
           const dz = pos.z - other.pos.z;
           const d = Math.hypot(dx, dz);
-          if (d < 22.0 && d > 0.01) {
-            const w = (22.0 - d) / 22.0;
-            _sep.x += (dx / d) * w * 14.0;
-            _sep.z += (dz / d) * w * 14.0;
+          const safeDist = bodyRadius + other.bodyRadius + 10.0;
+          if (d < safeDist && d > 0.01) {
+            const w = (safeDist - d) / safeDist;
+            const nx = dx / d, nz = dz / d;
+            // Radial push + slight right-hand tangential sidestep so approaching scorpions pass cleanly
+            _avoidVec.x += (nx - nz * 0.35) * w * 26.0;
+            _avoidVec.z += (nz + nx * 0.35) * w * 26.0;
           }
         }
-        _desiredVel.add(_sep);
+
+        // B) Rocks & Beacon Posts avoidance
+        for (let wi = 0; wi < worldObstacles.length; wi++) {
+          const wObj = worldObstacles[wi];
+          const dx = pos.x - wObj.x;
+          const dz = pos.z - wObj.z;
+          const d = Math.hypot(dx, dz);
+          const safeDist = bodyRadius + wObj.radius + 6.5;
+          if (d < safeDist && d > 0.01) {
+            const w = (safeDist - d) / safeDist;
+            const nx = dx / d, nz = dz / d;
+            _avoidVec.x += (nx - nz * 0.45) * w * 24.0;
+            _avoidVec.z += (nz + nx * 0.45) * w * 24.0;
+          }
+        }
+
+        // C) Arena Perimeter Wall avoidance (soft curve inward before hitting ARENA_WALL_R)
+        const rCur = Math.hypot(pos.x, pos.z);
+        const softWallR = ARENA_WALL_R - bodyRadius - 5.0;
+        if (rCur > softWallR && rCur > 0.01) {
+          const w = clampRange((rCur - softWallR) / 10.0, 0, 1.5);
+          _avoidVec.x -= (pos.x / rCur) * w * 24.0;
+          _avoidVec.z -= (pos.z / rCur) * w * 24.0;
+        }
+
+        _desiredVel.add(_avoidVec);
+        const maxSpd = (burrowState === "underground" ? 26.0 : 20.5) * speedMult;
+        if (_desiredVel.length() > maxSpd) _desiredVel.setLength(maxSpd);
       }
 
-      moveVel.lerp(_desiredVel, Math.min(1, dt * 5.0));
+      moveVel.lerp(_desiredVel, Math.min(1, dt * 5.5));
       pos.x += moveVel.x * dt;
       pos.z += moveVel.z * dt;
-      const rLimit = 68;
-      const rNow = Math.hypot(pos.x, pos.z);
-      if (rNow > rLimit) {
-        pos.x *= rLimit / rNow;
-        pos.z *= rLimit / rNow;
-      }
+    }
 
+    // PASS 3: Gait, Rig, Pincers, Tail Winch & Burrow Visuals (after collision resolution!)
+    function stepRigAndCombat(dt, params, driveInput, allUnits) {
+      const winchReach = params.winchReach ?? 1.0;
+      const tailReach = params.tailReach ?? 1.0;
+      const quarry = focusedCar;
+      const bestD = quarry ? pos.distanceTo(quarry.pos) : 999;
+      const attachedActive = (burrowState === "surface" && winchState === "attached" && quarry && quarry.phase === "racing");
       const isTautPull = attachedActive && bestD > cableLen * 0.92;
       const braceMode = isTautPull || clampedCar !== null || winchState === "windup";
 
-      // 4. World-space Omni-Directional Tetrapod Gait
+      // Burrow mound visual when diving, underground, or emerging
+      const groundH = heightAt(pos.x, pos.z);
+      if (burrowState !== "surface") {
+        burrowGrp.visible = true;
+        burrowGrp.position.set(pos.x, groundH + 0.05, pos.z);
+        burrowMound.rotation.y += dt * 4.5;
+        const pulse = 0.95 + 0.16 * Math.sin(simTime * 16 + unitIdx);
+        tremorRing.scale.setScalar((scale / 3.8) * pulse);
+        tremorMat.opacity = burrowState === "underground" ? 0.58 : 0.72;
+      } else {
+        burrowGrp.visible = false;
+      }
+
+      if (burrowState === "underground") {
+        rig.root.visible = false;
+        pos.y = groundH - burrowDepth;
+        // Release/hide winch while underground
+        if (winchState !== "ready") releaseWinch(0.6);
+        hookGrp.visible = false;
+        dummy.position.set(0, -300, 0);
+        dummy.scale.setScalar(0.001);
+        dummy.updateMatrix();
+        for (let si = 0; si < CABLE_SEGS; si++) cableInst.setMatrixAt(si, dummy.matrix);
+        for (let pi = 0; pi < 6; pi++) pulseInst.setMatrixAt(pi, dummy.matrix);
+        cableInst.instanceMatrix.needsUpdate = true;
+        pulseInst.instanceMatrix.needsUpdate = true;
+        lastFwdVel = moveVel.dot(_fwd);
+        lastRightVel = moveVel.dot(_right);
+        return;
+      }
+
+      rig.root.visible = true;
+
+      // World-space Omni-Directional Tetrapod Gait
       const gaitOut = gait.update(dt, pos, yaw, moveVel, yawRate, { braceMode });
-      for (const td of gaitOut.touchdowns) {
-        spawnDust(td.x, td.y, td.z, 0.80 * (scale / 3.8), 0.85);
-        stepImpulse = Math.max(stepImpulse, 0.022 * scale);
+      if (burrowState === "surface") {
+        for (const td of gaitOut.touchdowns) {
+          spawnDust(td.x, td.y, td.z, 0.80 * (scale / 3.8), 0.85);
+          stepImpulse = Math.max(stepImpulse, 0.022 * scale);
+        }
       }
       stepImpulse *= Math.exp(-dt * 14.0);
 
-      // 5. Terrain-fitted Chassis Suspension, Pitch & Roll
+      // Terrain-fitted Chassis Suspension, Pitch & Roll + Burrow Dive/Emerge Pitch
       const braceCrouch = braceMode ? -0.068 * scale : 0;
       const breath = Math.sin(simTime * 2.5 + unitIdx) * 0.013 * scale;
       const targetBodyY = gaitOut.avgFootY + braceCrouch + breath - stepImpulse;
       bodyHeightSmooth += (targetBodyY - bodyHeightSmooth) * Math.min(1, dt * 10.0);
-      pos.y = bodyHeightSmooth;
+      pos.y = bodyHeightSmooth - burrowDepth;
 
       lastFwdVel = moveVel.dot(_fwd);
       lastRightVel = moveVel.dot(_right);
-      const leanPitch = THREE.MathUtils.clamp(-lastFwdVel * 0.004, -0.07, 0.07) + (isTautPull ? -0.05 : (clampedCar ? 0.07 : 0));
+      const burrowPitch = burrowState === "diving" ? 0.44 : (burrowState === "emerging" ? -0.40 : 0);
+      const leanPitch = THREE.MathUtils.clamp(-lastFwdVel * 0.004, -0.07, 0.07) + (isTautPull ? -0.05 : (clampedCar ? 0.07 : 0)) + burrowPitch;
       const targetPitch = gaitOut.terrainPitch + leanPitch;
       const targetRoll = gaitOut.terrainRoll - yawRate * 0.04 + THREE.MathUtils.clamp(lastRightVel * 0.003, -0.06, 0.06);
       bodyPitchSmooth += (targetPitch - bodyPitchSmooth) * Math.min(1, dt * 7.5);
@@ -464,7 +646,7 @@ export function createScorpionWorld(seed = 1) {
       rig.body.position.set(0, 0, 0);
       rig.body.rotation.set(bodyPitchSmooth, 0, bodyRollSmooth, "YXZ");
 
-      // 6. Mesosoma & Chelicerae Articulation
+      // Mesosoma & Chelicerae Articulation
       const segCount = rig.mesosoma.segments.length;
       const spineYawGain = -yawRate * 0.062;
       const spinePitchGain = winchState === "windup" ? 0.032 : (isTautPull ? -0.022 : Math.sin(simTime * 2.5 + unitIdx) * 0.007);
@@ -485,7 +667,7 @@ export function createScorpionWorld(seed = 1) {
 
       gait.applyLegsToRig();
 
-      // 7. Crusher Pincer Grab, Hoist, Crush & Slam State Machine
+      // Crusher Pincer Grab, Hoist, Crush & Slam State Machine (only on surface!)
       if (clampedCar) {
         const playerStruggling = (clampedCar.id === 0 && driveInput && (driveInput.throttle !== 0 || driveInput.steer !== 0));
         clampTimer -= dt * (playerStruggling ? 1.45 : 1.0);
@@ -529,7 +711,7 @@ export function createScorpionWorld(seed = 1) {
             winchCooldown = 1.0;
           }
         }
-      } else if (winchState !== "attached" && winchState !== "firing" && clampCooldown <= 0 && quarry && quarry.phase === "racing") {
+      } else if (burrowState === "surface" && winchState !== "attached" && winchState !== "firing" && clampCooldown <= 0 && quarry && quarry.phase === "racing") {
         rig.root.updateMatrixWorld(true);
         rig.pedipalps[0].muzzle.getWorldPosition(_clawTipL);
         rig.pedipalps[1].muzzle.getWorldPosition(_clawTipR);
@@ -539,7 +721,6 @@ export function createScorpionWorld(seed = 1) {
         const dist = toCar.length();
         const fwdDot = toCar.dot(_fwd) / Math.max(0.01, dist);
         const unitScaleRatio = scale / 3.8;
-        // Never grab while tail is pulling or vehicle is far — only when physically right between the claws!
         if (Math.min(dL, dR) < 3.6 * unitScaleRatio && dist < 13.0 * unitScaleRatio && fwdDot > 0.50) {
           clampedCar = quarry;
           clampedCar.phase = "grabbed";
@@ -549,7 +730,7 @@ export function createScorpionWorld(seed = 1) {
         }
       }
 
-      // 8. Articulated Crusher Pincers (Pedipalps)
+      // Articulated Crusher Pincers (Pedipalps)
       for (let pi = 0; pi < rig.pedipalps.length; pi++) {
         const p = rig.pedipalps[pi];
         const cs = claws[pi];
@@ -577,7 +758,7 @@ export function createScorpionWorld(seed = 1) {
           desiredPitch = 0.35;
           desiredRoll = p.side * 0.60;
           desiredJaw = -0.52;
-        } else if (winchState !== "attached" && winchState !== "firing" && quarry && quarry.phase === "racing" && bestD < 15.5 * (scale / 3.8)) {
+        } else if (burrowState === "surface" && winchState !== "attached" && winchState !== "firing" && quarry && quarry.phase === "racing" && bestD < 15.5 * (scale / 3.8)) {
           const flankTarget = quarry.pos.clone()
             .addScaledVector(_right, p.side * 1.55)
             .add(new THREE.Vector3(0, 1.12, 0));
@@ -636,12 +817,14 @@ export function createScorpionWorld(seed = 1) {
         }, new THREE.Vector3(0, 0, 1.48));
       }
 
-      // 9. Tail-Tip Cable Winch State Machine
+      // Tail-Tip Cable Winch State Machine (only on surface!)
       winchCooldown = Math.max(0, winchCooldown - dt);
       winchTimer = Math.max(0, winchTimer - dt);
       const maxWinchDist = 54.0 * winchReach;
 
-      if (winchState === "ready") {
+      if (burrowState !== "surface") {
+        if (winchState !== "ready" && winchState !== "retracting") releaseWinch(0.6);
+      } else if (winchState === "ready") {
         const effectiveCd = bestD < 24.0 ? Math.min(winchCooldown, 0.18) : winchCooldown;
         if (!clampedCar && effectiveCd <= 0 && quarry && quarry.phase === "racing" && bestD < maxWinchDist) {
           winchState = "windup";
@@ -684,7 +867,7 @@ export function createScorpionWorld(seed = 1) {
         if (winchTimer <= 0) winchState = "ready";
       }
 
-      // 10. Smooth Natural Tail IK in Body-Local Space (Never stretches or forms '<' kink!)
+      // Smooth Natural Tail IK in Body-Local Space
       const quarryDir = quarry ? quarry.pos.clone().sub(pos) : _fwd.clone();
       const qYaw = Math.atan2(quarryDir.x, quarryDir.z);
       let relTailYaw = qYaw - yaw;
@@ -699,75 +882,86 @@ export function createScorpionWorld(seed = 1) {
       let desiredTelsonAngle = 0.36;
       let tailLerpSpeed = 5.2;
 
-      if (winchState === "windup") {
-        const u = 1.0 - clampRange(winchTimer / Math.max(0.01, winchDuration), 0, 1);
-        const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
-        arcDist = THREE.MathUtils.lerp(1.48 * tailReach, 1.05, ease);
-        arcHeight = THREE.MathUtils.lerp(2.15, 2.30, ease);
-        desiredTelsonAngle = THREE.MathUtils.lerp(0.36, 0.08, ease);
-        tailLerpSpeed = 6.5;
-      } else if (winchState === "firing") {
-        const u = clampRange(dartProgress, 0, 1);
-        const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
-        arcDist = THREE.MathUtils.lerp(1.05, 2.16 * tailReach, ease);
-        arcHeight = THREE.MathUtils.lerp(2.30, 1.98, ease);
-        desiredTelsonAngle = THREE.MathUtils.lerp(0.08, 0.26, ease);
-        tailLerpSpeed = 7.8;
-      } else if (winchState === "attached" && quarry) {
-        const pullNod = isTautPull ? -0.10 + Math.sin(simTime * 5.2) * 0.035 : 0;
-        arcDist = 1.92 * tailReach;
-        arcHeight = 2.05 + pullNod;
-        desiredTelsonAngle = 0.28;
-        tailLerpSpeed = 5.8;
-      } else {
-        swayLocalX = Math.sin(simTime * 1.8 + unitIdx) * 0.14;
-        const bob = Math.cos(simTime * 3.1 + unitIdx) * 0.05;
-        arcDist = 1.48 * tailReach;
-        arcHeight = 2.15 + bob;
-        desiredTelsonAngle = 0.36;
-        tailLerpSpeed = 4.8;
-      }
-
-      // Compute goal relative to socket in body-local space so walking speed NEVER stretches the tail!
-      _tailGoal.set(
-        Math.sin(tailYawSmoothed) * arcDist + swayLocalX,
-        0.655 + arcHeight,
-        -2.13 + Math.cos(tailYawSmoothed) * arcDist
-      );
-
-      telsonAngleSmooth += (desiredTelsonAngle - telsonAngleSmooth) * Math.min(1, dt * 5.5);
-
-      if (!tailAimInit) {
-        tailAimSmoothLocal.copy(_tailGoal);
+      if (burrowState === "diving" || burrowState === "emerging") {
+        // Tuck tail into clean natural TAIL_REST C-arc while diving/emerging through sand
+        const tuckRate = Math.min(1, dt * 6.5);
+        for (let i = 0; i < 6; i++) {
+          tailRotSmooth[i] += (TAIL_REST[i] - tailRotSmooth[i]) * tuckRate;
+        }
+        tailBaseYawSmooth += (0 - tailBaseYawSmooth) * tuckRate;
+        tailAimSmoothLocal.set(0, 2.80, -0.65);
         tailAimInit = true;
-      } else {
-        tailAimSmoothLocal.lerp(_tailGoal, Math.min(1, dt * tailLerpSpeed));
-      }
-
-      rig.root.updateMatrixWorld(true);
-      const tailTargetWorld = rig.body.localToWorld(tailAimSmoothLocal.clone());
-      const warmPref = tailRotSmooth.map((r, i) => r * 0.80 + TAIL_REST[i] * 0.20);
-      const tailFrame = solveTailWorld(rig, tailTargetWorld, telsonAngleSmooth, warmPref);
-
-      if (!tailSmoothedInit) {
-        for (let i = 0; i < 6; i++) tailRotSmooth[i] = tailFrame.rotations[i];
-        tailBaseYawSmooth = tailFrame.yaw;
         tailSmoothedInit = true;
       } else {
-        const maxJointRate = 3.1 * dt;
-        const blend = Math.min(1, dt * 9.5);
-        for (let i = 0; i < 6; i++) {
-          const delta = THREE.MathUtils.clamp((tailFrame.rotations[i] - tailRotSmooth[i]) * blend, -maxJointRate, maxJointRate);
-          tailRotSmooth[i] += delta;
+        if (winchState === "windup") {
+          const u = 1.0 - clampRange(winchTimer / Math.max(0.01, winchDuration), 0, 1);
+          const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+          arcDist = THREE.MathUtils.lerp(1.48 * tailReach, 1.05, ease);
+          arcHeight = THREE.MathUtils.lerp(2.15, 2.30, ease);
+          desiredTelsonAngle = THREE.MathUtils.lerp(0.36, 0.08, ease);
+          tailLerpSpeed = 6.5;
+        } else if (winchState === "firing") {
+          const u = clampRange(dartProgress, 0, 1);
+          const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+          arcDist = THREE.MathUtils.lerp(1.05, 2.16 * tailReach, ease);
+          arcHeight = THREE.MathUtils.lerp(2.30, 1.98, ease);
+          desiredTelsonAngle = THREE.MathUtils.lerp(0.08, 0.26, ease);
+          tailLerpSpeed = 7.8;
+        } else if (winchState === "attached" && quarry) {
+          const pullNod = isTautPull ? -0.10 + Math.sin(simTime * 5.2) * 0.035 : 0;
+          arcDist = 1.92 * tailReach;
+          arcHeight = 2.05 + pullNod;
+          desiredTelsonAngle = 0.28;
+          tailLerpSpeed = 5.8;
+        } else {
+          swayLocalX = Math.sin(simTime * 1.8 + unitIdx) * 0.14;
+          const bob = Math.cos(simTime * 3.1 + unitIdx) * 0.05;
+          arcDist = 1.48 * tailReach;
+          arcHeight = 2.15 + bob;
+          desiredTelsonAngle = 0.36;
+          tailLerpSpeed = 4.8;
         }
-        const yawDelta = THREE.MathUtils.clamp((tailFrame.yaw - tailBaseYawSmooth) * blend, -maxJointRate * 0.85, maxJointRate * 0.85);
-        tailBaseYawSmooth += yawDelta;
+
+        _tailGoal.set(
+          Math.sin(tailYawSmoothed) * arcDist + swayLocalX,
+          0.655 + arcHeight,
+          -2.13 + Math.cos(tailYawSmoothed) * arcDist
+        );
+
+        telsonAngleSmooth += ((desiredTelsonAngle + bodyPitchSmooth * 0.7) - telsonAngleSmooth) * Math.min(1, dt * 5.5);
+
+        if (!tailAimInit) {
+          tailAimSmoothLocal.copy(_tailGoal);
+          tailAimInit = true;
+        } else {
+          tailAimSmoothLocal.lerp(_tailGoal, Math.min(1, dt * tailLerpSpeed));
+        }
+
+        rig.root.updateMatrixWorld(true);
+        const tailTargetWorld = rig.body.localToWorld(tailAimSmoothLocal.clone());
+        const warmPref = tailRotSmooth.map((r, i) => r * 0.80 + TAIL_REST[i] * 0.20);
+        const tailFrame = solveTailWorld(rig, tailTargetWorld, telsonAngleSmooth, warmPref);
+
+        if (!tailSmoothedInit) {
+          for (let i = 0; i < 6; i++) tailRotSmooth[i] = tailFrame.rotations[i];
+          tailBaseYawSmooth = tailFrame.yaw;
+          tailSmoothedInit = true;
+        } else {
+          const maxJointRate = 3.1 * dt;
+          const blend = Math.min(1, dt * 9.5);
+          for (let i = 0; i < 6; i++) {
+            const delta = THREE.MathUtils.clamp((tailFrame.rotations[i] - tailRotSmooth[i]) * blend, -maxJointRate, maxJointRate);
+            tailRotSmooth[i] += delta;
+          }
+          const yawDelta = THREE.MathUtils.clamp((tailFrame.yaw - tailBaseYawSmooth) * blend, -maxJointRate * 0.85, maxJointRate * 0.85);
+          tailBaseYawSmooth += yawDelta;
+        }
       }
 
       applyTailFrame(rig, { rotations: tailRotSmooth, yaw: tailBaseYawSmooth });
       if (rig.winchDrum) rig.winchDrum.rotation.x = drumAngle;
 
-      // 11. Render Winch Cable + Pull-Back Physics
+      // Render Winch Cable + Pull-Back Physics
       rig.root.updateMatrixWorld(true);
       rig.stingTip.getWorldPosition(_fairleadWorld);
       let pulseIdx = 0;
@@ -850,14 +1044,18 @@ export function createScorpionWorld(seed = 1) {
     const unit = {
       unitIdx,
       scale,
+      bodyRadius,
       pos,
+      moveVel,
       rig,
       gait,
+      getBurrowState: () => burrowState,
       getFocusedCar: () => focusedCar,
       getClampedCar: () => clampedCar,
       getStatus: () => {
         const q = focusedCar;
         const qPct = q ? Math.round((q.currentSpeed / q.baseSpeed) * 100) : 100;
+        if (burrowState !== "surface") return `${lastLocomotionLabel} -> Ambush Car #${q?.id + 1 ?? 1}`;
         if (clampedCar) return `CRUSHING Car #${clampedCar.id + 1} in Pincers!`;
         if (winchState === "windup") return `Coiling Tail Winch -> Car #${q?.id + 1 ?? 1}`;
         if (winchState === "firing") return `Launching Winch Hook -> Car #${q?.id + 1 ?? 1}`;
@@ -866,6 +1064,8 @@ export function createScorpionWorld(seed = 1) {
       },
       getDebugState: () => ({
         pos: pos.clone(),
+        bodyRadius,
+        burrowState,
         gait,
         pedipalps: rig.pedipalps.length,
         winch: { state: winchState, focusedCarId: focusedCar ? focusedCar.id : -1, cableLen },
@@ -873,8 +1073,13 @@ export function createScorpionWorld(seed = 1) {
         clamped: !!clampedCar
       }),
       getForward: () => _fwd,
+      resetGait: () => {
+        gait.reset(pos, yaw);
+        bodyHeightSmooth = heightAt(pos.x, pos.z) + 0.055 * scale;
+        pos.y = bodyHeightSmooth;
+      },
       onAction: () => {
-        if (winchState === "ready") {
+        if (burrowState === "surface" && !clampedCar && winchState === "ready") {
           winchState = "windup";
           winchDuration = 0.28;
           winchTimer = winchDuration;
@@ -883,34 +1088,130 @@ export function createScorpionWorld(seed = 1) {
           winchSurgeTimer = 1.25;
         }
       },
-      update: updateUnit
+      stepMovement,
+      stepRigAndCombat
     };
     return unit;
   }
 
-  // Spawn 4 Scorpions distributed across the Proving Ground
+  // Spawn 4 Scorpions well-separated inside the Proving Ground clear of rocks
   const scorpions = [
     createScorpionUnit(0, 0, 0, 0.0, 3.8, 0, 0),
-    createScorpionUnit(1, -38, -26, 0.8, 3.35, -38, -26),
-    createScorpionUnit(2, 40, -24, -1.1, 3.25, 40, -24),
-    createScorpionUnit(3, 10, 42, 2.7, 3.45, 10, 42)
+    createScorpionUnit(1, -20, -15, 0.8, 3.35, -20, -15),
+    createScorpionUnit(2, 22, -14, -1.1, 3.25, 22, -14),
+    createScorpionUnit(3, 4, 22, 2.7, 3.45, 4, 22)
   ];
 
+  // Hard Non-Overlapping Clearance Solver (Pass 2: Scorpion-Scorpion + Scorpion-Wall/Rock)
+  function resolvePackAndWallCollisions() {
+    for (let iter = 0; iter < 3; iter++) {
+      // 1. Scorpion-to-Scorpion separation
+      for (let i = 0; i < scorpions.length; i++) {
+        const a = scorpions[i];
+        for (let j = i + 1; j < scorpions.length; j++) {
+          const b = scorpions[j];
+          // Underground scorpions can pass beneath surface scorpions, only separate same-layer or both non-underground
+          const bothBelow = a.getBurrowState() === "underground" && b.getBurrowState() === "underground";
+          const bothAbove = a.getBurrowState() !== "underground" && b.getBurrowState() !== "underground";
+          if (!bothAbove && !bothBelow) continue;
+
+          const minPair = a.bodyRadius + b.bodyRadius + 1.8;
+          const dx = b.pos.x - a.pos.x;
+          const dz = b.pos.z - a.pos.z;
+          const d = Math.hypot(dx, dz);
+          if (d < minPair) {
+            const nx = d > 1e-4 ? dx / d : 1;
+            const nz = d > 1e-4 ? dz / d : 0;
+            const overlap = minPair - d;
+            const aPinned = a.getClampedCar() !== null;
+            const bPinned = b.getClampedCar() !== null;
+            const wA = aPinned ? 0 : (bPinned ? 1.0 : 0.5);
+            const wB = bPinned ? 0 : (aPinned ? 1.0 : 0.5);
+            a.pos.x -= nx * overlap * wA;
+            a.pos.z -= nz * overlap * wA;
+            b.pos.x += nx * overlap * wB;
+            b.pos.z += nz * overlap * wB;
+            // Cancel inward velocity component so they glide cleanly instead of bumping
+            const relV = (b.moveVel.x - a.moveVel.x) * nx + (b.moveVel.z - a.moveVel.z) * nz;
+            if (relV < 0) {
+              a.moveVel.x += nx * relV * wA;
+              a.moveVel.z += nz * relV * wA;
+              b.moveVel.x -= nx * relV * wB;
+              b.moveVel.z -= nz * relV * wB;
+            }
+          }
+        }
+      }
+
+      // 2. Scorpion-to-Rock / Post / Arena Wall clearance
+      for (let i = 0; i < scorpions.length; i++) {
+        const s = scorpions[i];
+        for (let wi = 0; wi < worldObstacles.length; wi++) {
+          const wObj = worldObstacles[wi];
+          const minClear = s.bodyRadius + wObj.radius + 0.8;
+          const dx = s.pos.x - wObj.x;
+          const dz = s.pos.z - wObj.z;
+          const d = Math.hypot(dx, dz);
+          if (d < minClear) {
+            const nx = d > 1e-4 ? dx / d : 1;
+            const nz = d > 1e-4 ? dz / d : 0;
+            s.pos.x = wObj.x + nx * minClear;
+            s.pos.z = wObj.z + nz * minClear;
+            const vn = s.moveVel.x * nx + s.moveVel.z * nz;
+            if (vn < 0) {
+              s.moveVel.x -= nx * vn;
+              s.moveVel.z -= nz * vn;
+            }
+          }
+        }
+        const maxR = ARENA_WALL_R - s.bodyRadius;
+        const rNow = Math.hypot(s.pos.x, s.pos.z);
+        if (rNow > maxR && rNow > 1e-4) {
+          const nx = s.pos.x / rNow, nz = s.pos.z / rNow;
+          s.pos.x = nx * maxR;
+          s.pos.z = nz * maxR;
+          const vn = s.moveVel.x * nx + s.moveVel.z * nz;
+          if (vn > 0) {
+            s.moveVel.x -= nx * vn;
+            s.moveVel.z -= nz * vn;
+          }
+        }
+      }
+    }
+  }
+
   const obstacleList = scorpions.map(s => ({ pos: s.pos, radius: 8.2 * (s.scale / 3.8) }));
+  // Ensure initial spawns are 100% clear of all rocks/posts/walls and feet start planted
+  resolvePackAndWallCollisions();
+  for (const s of scorpions) s.resetGait();
   const dummyGlobal = new THREE.Object3D();
 
   function update(dt, params, targetOverride, driveInput = null, cameraPos = null) {
     simTime += dt;
 
-    // 1. Update Cars WITH Scorpion Obstacle Avoidance so cars don't blindly ram scorpions!
-    convoy.update(dt, driveInput, cameraPos, obstacleList);
-
-    // 2. Update All 4 Mechanical Scorpions
+    // Update obstacle radii so AI cars dodge surface/emerging scorpions (not invisible deep tunnelers)
     for (let i = 0; i < scorpions.length; i++) {
-      scorpions[i].update(dt, params, targetOverride, driveInput, scorpions);
+      const s = scorpions[i];
+      obstacleList[i].radius = s.getBurrowState() === "underground" ? 0.0 : 8.2 * (s.scale / 3.8);
     }
 
-    // 3. Update Shockwaves & Dust Particles
+    // 1. Update Cars WITH Scorpion Obstacle Avoidance
+    convoy.update(dt, driveInput, cameraPos, obstacleList);
+
+    // 2. Pass 1: Scorpion steering & velocity integration
+    for (let i = 0; i < scorpions.length; i++) {
+      scorpions[i].stepMovement(dt, params, targetOverride, driveInput, scorpions);
+    }
+
+    // 3. Pass 2: Enforce zero scorpion-scorpion & scorpion-wall overlaps
+    resolvePackAndWallCollisions();
+
+    // 4. Pass 3: Gait, Legs, Pincers, Tail Winch & Burrow visuals at resolved coordinates
+    for (let i = 0; i < scorpions.length; i++) {
+      scorpions[i].stepRigAndCombat(dt, params, driveInput, scorpions);
+    }
+
+    // 5. Update Shockwaves & Dust Particles
     for (const w of waves) {
       if (w.t > 0) {
         w.t -= dt;
@@ -947,25 +1248,30 @@ export function createScorpionWorld(seed = 1) {
     const alphaPct = alphaQ ? Math.round((alphaQ.currentSpeed / alphaQ.baseSpeed) * 100) : 100;
     const clampedCount = scorpions.filter(s => s.getClampedCar() !== null).length;
     const winchedCount = scorpions.filter(s => s.getDebugState().winch.state === "attached").length;
+    const burrowCount = scorpions.filter(s => s.getBurrowState() !== "surface").length;
     const alphaFwd = alpha.getForward();
+
+    const focusY = alpha.getBurrowState() === "surface" ? alpha.pos.y : heightAt(alpha.pos.x, alpha.pos.z);
 
     return {
       status: alpha.getStatus(),
       metrics: [
-        ["Active Pack", `${scorpions.length} Scorpions (${clampedCount} grabbing, ${winchedCount} winching)`],
+        ["Active Pack", `${scorpions.length} Scorpions (${burrowCount} burrowing, ${clampedCount} grabbing, ${winchedCount} winching)`],
         ["Alpha Target", alphaQ ? `Car #${alphaQ.id + 1} (${alphaPct}%)` : "None"],
         ["Slowed/Stopped", `${stats.slowedNow} (${stats.totalSlowHits} hits)`],
         ["Stopped Dead", `${stats.stoppedNow} Immobilized`],
         ["Cars Wrecked", `${stats.totalWrecks}`]
       ],
       carSummaries: convoy.getCarSummaries(),
-      focus: alpha.pos.clone().add(new THREE.Vector3(0, 3.2, 0)),
+      focus: new THREE.Vector3(alpha.pos.x, focusY + 3.2, alpha.pos.z),
       leadCar: convoy.cars[0],
       anchor: alpha.pos.clone().add(new THREE.Vector3(-alphaFwd.z * 28, 14, alphaFwd.x * 28)),
       debugGait: alpha.gait,
       debugWinch: alpha.getDebugState().winch,
       debugMotion: alpha.getDebugState().motion,
-      debugScorpions: scorpions.map(s => s.getDebugState())
+      debugScorpions: scorpions.map(s => s.getDebugState()),
+      debugWalls: worldObstacles,
+      debugArenaWallR: ARENA_WALL_R
     };
   }
 
@@ -973,9 +1279,9 @@ export function createScorpionWorld(seed = 1) {
     meta: {
       id: "scorpion",
       name: "6 · Mecha Emperor Scorpion Pack",
-      subtitle: "4 Armored Scorpions · Crusher Pincers · Smooth Tail-Tip Winches · Evasive Convoy",
+      subtitle: "4 Scorpions · Underground Burrowing · Crusher Pincers · Smooth Tail Winches",
       environmentName: "Industrial Basalt Proving Ground",
-      howItWorks: "A pack of 4 Mecha Emperor Scorpions stalks the proving ground with omni-directional tetrapod gaits, crusher pincers that physically grab/hoist/slam vehicles, smooth IK tail-tip winches that pull targets backwards/sideways, and AI cars that actively swerve to avoid running into them.",
+      howItWorks: "A pack of 4 Mecha Emperor Scorpions stalks the proving ground, dives underground to ambush targets, steers clear of rocks, walls, and packmates, grabs close cars with crusher pincers, and hauls distant vehicles backwards/sideways with smooth IK tail winches.",
       actionLabel: "Pack Surge Tail Winches (Space)",
       controls: [
         { key: "speed", label: "Walk Speed", min: 0.3, max: 2.0, step: 0.05, default: 1.0, unit: "x" },

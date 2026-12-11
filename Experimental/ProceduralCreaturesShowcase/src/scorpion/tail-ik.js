@@ -90,7 +90,7 @@ export function solveTailTarget(targetY, targetZ, telsonAngle, preferred, cleara
       const smoothJac = Array(6).fill(0);
       smoothJac[i] = 1;
       smoothJac[i + 1] = -1;
-      add(smoothJac, q[i + 1] - q[i], 0.018);
+      add(smoothJac, q[i + 1] - q[i], 0.035);
     }
     let maxPenetration = 0;
     if (clearance) {

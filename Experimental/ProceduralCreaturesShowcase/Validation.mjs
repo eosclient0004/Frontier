@@ -161,39 +161,77 @@ if (envNames.size !== 6) {
   let movedWhileAttached = 0;
   let backwardFrames = 0;
   let sidewaysFrames = 0;
+  let undergroundFrames = 0;
+  let emergingFrames = 0;
   let maxTailJointStep = 0;
   let scorpionCount = 0;
   let prevScorpPos = null;
   let prevTailRots = null;
   let prevFeet = null;
+  let prevBurrowStates = null;
   const tipPos = new THREE.Vector3();
   for (let f = 0; f < 1200; f++) {
     if (f === 180 || f === 520) scorpWorld.onTriggerAction();
     const playerDrive = (f >= 240 && f < 600) ? { throttle: 1, steer: 0 } : null;
     const out = scorpWorld.update(1 / 60, p, null, playerDrive);
     scorpionCount = out.debugScorpions.length;
+
+    // Verify scorpions NEVER bump into each other or rocks/posts/arena walls
+    for (let i = 0; i < scorpionCount; i++) {
+      const a = out.debugScorpions[i];
+      for (let j = i + 1; j < scorpionCount; j++) {
+        const b = out.debugScorpions[j];
+        const bothAbove = a.burrowState !== "underground" && b.burrowState !== "underground";
+        const bothBelow = a.burrowState === "underground" && b.burrowState === "underground";
+        if (bothAbove || bothBelow) {
+          const dPair = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
+          if (dPair < a.bodyRadius + b.bodyRadius + 1.5) {
+            throw new Error(`Scorpions ${i} & ${j} bumped at frame ${f}: d=${dPair.toFixed(2)}m`);
+          }
+        }
+      }
+      for (const wObj of out.debugWalls) {
+        const dw = Math.hypot(a.pos.x - wObj.x, a.pos.z - wObj.z);
+        if (dw < a.bodyRadius + wObj.radius + 0.5) {
+          throw new Error(`Scorpion ${i} bumped wall/rock at frame ${f}: d=${dw.toFixed(2)}m`);
+        }
+      }
+      const rArena = Math.hypot(a.pos.x, a.pos.z);
+      if (rArena > out.debugArenaWallR - a.bodyRadius + 0.25) {
+        throw new Error(`Scorpion ${i} hit arena perimeter wall at frame ${f}: r=${rArena.toFixed(2)}m`);
+      }
+    }
+
     const curFeet = [];
     const curTailRots = [];
+    const curBurrow = [];
     for (let si = 0; si < out.debugScorpions.length; si++) {
       const sc = out.debugScorpions[si];
+      curBurrow.push(sc.burrowState);
+      if (sc.burrowState === "underground") undergroundFrames++;
+      if (sc.burrowState === "emerging") emergingFrames++;
+
       const g = sc.gait;
       let planted = 0;
       const scFeet = [];
+      const wasSurface = prevBurrowStates && prevBurrowStates[si] === "surface";
       for (let i = 0; i < g.legStates.length; i++) {
         const st = g.legStates[i];
         st.leg.tip.getWorldPosition(tipPos);
-        if (f > 5) maxTipErr = Math.max(maxTipErr, tipPos.distanceTo(st.current));
+        if (f > 5 && sc.burrowState === "surface" && wasSurface) {
+          maxTipErr = Math.max(maxTipErr, tipPos.distanceTo(st.current));
+        }
         if (!st.stepping) {
           planted++;
-          if (prevFeet && !prevFeet[si][i].stepping) {
+          if (sc.burrowState === "surface" && wasSurface && prevFeet && !prevFeet[si][i].stepping) {
             maxSlide = Math.max(maxSlide, Math.hypot(st.current.x - prevFeet[si][i].x, st.current.z - prevFeet[si][i].z));
           }
         }
         scFeet.push({ x: st.current.x, z: st.current.z, stepping: st.stepping });
       }
       curFeet.push(scFeet);
-      minPlanted = Math.min(minPlanted, planted);
-      if (prevTailRots) {
+      if (sc.burrowState === "surface") minPlanted = Math.min(minPlanted, planted);
+      if (prevTailRots && sc.burrowState !== "underground" && prevBurrowStates[si] !== "underground") {
         for (let j = 0; j < 6; j++) {
           maxTailJointStep = Math.max(maxTailJointStep, Math.abs(sc.motion.tailRot[j] - prevTailRots[si][j]));
         }
@@ -215,6 +253,7 @@ if (envNames.size !== 6) {
     }
     prevFeet = curFeet;
     prevTailRots = curTailRots;
+    prevBurrowStates = curBurrow;
     if (out.carSummaries.some(c => c.state === "STOPPED" || c.state === "CLAMPED")) stoppedFrames++;
     if (out.carSummaries.some(c => c.state === "CLAMPED")) grabbedFrames++;
     if (out.debugWinch?.state === "attached" && prevScorpPos && out.focus.distanceTo(prevScorpPos) > 0.05) {
@@ -224,6 +263,9 @@ if (envNames.size !== 6) {
   }
   scorpWorld.dispose();
   if (scorpionCount < 4) throw new Error(`Expected many scorpions (>=4) in scene, got ${scorpionCount}`);
+  if (undergroundFrames < 30 || emergingFrames < 10) {
+    throw new Error(`Expected scorpions to burrow underground (${undergroundFrames}f) and emerge (${emergingFrames}f)`);
+  }
   if (maxSlide > 0.01) throw new Error(`Scorpion stance foot slide too large: ${maxSlide.toFixed(3)}m`);
   if (maxTipErr > 0.5) throw new Error(`Scorpion leg IK tip error too large: ${maxTipErr.toFixed(3)}m`);
   if (minPlanted < 4) throw new Error(`Scorpion gait stability violated: minPlanted=${minPlanted}`);
@@ -238,7 +280,7 @@ if (envNames.size !== 6) {
     throw new Error(`Tail joint step snapped too fast: maxTailJointStep=${maxTailJointStep.toFixed(3)} rad/frame`);
   }
   console.log(
-    `[OK] Scorpion Pack (${scorpionCount}) + Pincers + Smooth Tail-Winch | stanceSlide=${maxSlide.toFixed(3)}m | maxTipErr=${maxTipErr.toFixed(3)}m | maxTailStep=${maxTailJointStep.toFixed(3)}rad | grabbed=${grabbedFrames}f back=${backwardFrames}f side=${sidewaysFrames}f | stopped=${stoppedFrames}f`
+    `[OK] Scorpion Pack (${scorpionCount}) + Burrowing + Collision-Free | stanceSlide=${maxSlide.toFixed(3)}m | maxTipErr=${maxTipErr.toFixed(3)}m | underground=${undergroundFrames}f emerge=${emergingFrames}f | grabbed=${grabbedFrames}f back=${backwardFrames}f side=${sidewaysFrames}f | stopped=${stoppedFrames}f`
   );
 }
 console.log("ALL 6 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");

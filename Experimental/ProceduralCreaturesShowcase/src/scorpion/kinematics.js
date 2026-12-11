@@ -325,9 +325,27 @@ export function createTetrapodGait(rig, scale, heightAt, startPos, startYaw) {
     }
   }
 
+  function reset(bodyPos, bodyYaw) {
+    const cosY = Math.cos(bodyYaw), sinY = Math.sin(bodyYaw);
+    for (const st of legStates) {
+      const rest = st.rest;
+      const wx = bodyPos.x + (rest.x * cosY + rest.z * sinY) * scale;
+      const wz = bodyPos.z + (-rest.x * sinY + rest.z * cosY) * scale;
+      const wy = heightAt(wx, wz) + 0.055 * scale;
+      st.planted.set(wx, wy, wz);
+      st.current.copy(st.planted);
+      st.stepStart.copy(st.planted);
+      st.stepTarget.copy(st.planted);
+      st.ideal.copy(st.planted);
+      st.stepping = false;
+      st.stepT = 0;
+    }
+  }
+
   return {
     update,
     applyLegsToRig,
+    reset,
     legStates
   };
 }
