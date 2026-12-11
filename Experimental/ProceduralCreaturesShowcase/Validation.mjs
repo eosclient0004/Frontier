@@ -23,6 +23,7 @@ const { createKrakenWorld } = await import("./src/worlds/kraken.js");
 const { createSwarmWorld } = await import("./src/worlds/swarm.js");
 const { createScorpionWorld } = await import("./src/worlds/scorpion.js");
 const { createStingrayWorld } = await import("./src/worlds/stingray.js");
+const { createBuffaloWorld } = await import("./src/worlds/buffalo.js");
 const { createMechanicalScorpion } = await import("./src/scorpion/mechaScorpion.js");
 const { posePalpFrame } = await import("./src/scorpion/kinematics.js");
 const { createCarConvoy } = await import("./src/shared/carConvoy.js");
@@ -34,7 +35,8 @@ const FACTORIES = [
   createKrakenWorld,
   createSwarmWorld,
   createScorpionWorld,
-  createStingrayWorld
+  createStingrayWorld,
+  createBuffaloWorld
 ];
 
 const envNames = new Set();
@@ -131,8 +133,8 @@ for (const createFn of FACTORIES) {
   );
 }
 
-if (envNames.size !== 7) {
-  throw new Error(`Expected 7 unique environment names, got ${envNames.size}`);
+if (envNames.size !== 8) {
+  throw new Error(`Expected 8 unique environment names, got ${envNames.size}`);
 }
 
 // Detailed Mecha Emperor Scorpion Pack, Pincers, Smooth Tail-Winch & Evasive Convoy validation
@@ -454,4 +456,35 @@ if (envNames.size !== 7) {
     `[OK] Jet-Squadron Stingrays (4) | avgSpeed=${avgJetSpeed.toFixed(1)}m/s | payloadsDropped=${totalDropped} | maxStopped=${maxStoppedSeen} maxSlowed=${maxSlowedSeen}`
   );
 }
-console.log("ALL 7 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
+
+// Detailed Savanna Buffalo Stampede (Cubefield incoming charging herd + straight +Z runner)
+{
+  const bufWorld = createBuffaloWorld(1);
+  const bp = { speed: 1.0, herdSize: 58, stampedeSpeed: 1.0 };
+  let sumAhead = 0;
+  let sumVelZ = 0;
+  let finalZ = 0;
+  let hornHits = 0;
+  for (let f = 0; f < 900; f++) {
+    if (f === 240) bufWorld.onTriggerAction();
+    const out = bufWorld.update(1 / 60, bp, null, null);
+    const db = out.debugBuffalo;
+    sumAhead += db.aheadCount;
+    sumVelZ += db.avgVelZ;
+    finalZ = db.playerZ;
+    hornHits = db.totalHornHits;
+  }
+  const avgAhead = sumAhead / 900;
+  const avgVelZ = sumVelZ / 900;
+  const pts = bufWorld.getSamplePoints();
+  const meanX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+  const stdX = Math.sqrt(pts.reduce((s, p) => s + (p.x - meanX) ** 2, 0) / pts.length);
+  bufWorld.dispose();
+  if (finalZ < 180 || avgVelZ > -14.0 || avgAhead < 20 || stdX < 8.0 || hornHits < 1) {
+    throw new Error(`Buffalo stampede check failed: finalZ=${finalZ.toFixed(1)} avgVelZ=${avgVelZ.toFixed(1)} avgAhead=${avgAhead.toFixed(1)} stdX=${stdX.toFixed(1)} hits=${hornHits}`);
+  }
+  console.log(
+    `[OK] Savanna Buffalo Stampede | dist=${finalZ.toFixed(0)}m | avgAhead=${avgAhead.toFixed(0)}/58 | chargeVz=${avgVelZ.toFixed(1)}m/s | spreadStdX=${stdX.toFixed(1)}m | hornRams=${hornHits}`
+  );
+}
+console.log("ALL 8 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");

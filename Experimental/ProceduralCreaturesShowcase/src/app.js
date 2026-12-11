@@ -7,6 +7,7 @@ import { createKrakenWorld } from "./worlds/kraken.js";
 import { createSwarmWorld } from "./worlds/swarm.js";
 import { createScorpionWorld } from "./worlds/scorpion.js";
 import { createStingrayWorld } from "./worlds/stingray.js";
+import { createBuffaloWorld } from "./worlds/buffalo.js";
 
 const WORLD_FACTORIES = [
   { key: "centipede", label: "1 · Rail-Centipede", create: createCentipedeWorld },
@@ -15,7 +16,8 @@ const WORLD_FACTORIES = [
   { key: "kraken", label: "4 · Plasma Kraken", create: createKrakenWorld },
   { key: "swarm", label: "5 · Clockwork Swarm", create: createSwarmWorld },
   { key: "scorpion", label: "6 · Emperor Scorpion", create: createScorpionWorld },
-  { key: "stingray", label: "7 · Venom Stingray", create: createStingrayWorld }
+  { key: "stingray", label: "7 · Venom Stingray", create: createStingrayWorld },
+  { key: "buffalo", label: "8 · Buffalo Stampede", create: createBuffaloWorld }
 ];
 
 const viewport = document.getElementById("viewport");
