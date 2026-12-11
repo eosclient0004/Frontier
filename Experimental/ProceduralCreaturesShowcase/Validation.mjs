@@ -512,7 +512,7 @@ if (envNames.size !== 13) {
 
 // Detailed validation for Worlds 9–13 (Antlion, Pistol Shrimp, Stag Beetle, Mechanical Heron-Pelican, Funnel-Web & Spider)
 {
-  // 9 · Sand-Funnel Antlion
+  // 9 · Sand-Funnel Antlion (Spiralling Cliff + Rock-Throwing)
   const ant = createAntlionWorld(1);
   const ap = { speed: 1.0, vortexPull: 1.2, snapRate: 1.0 };
   let antOut = null;
@@ -522,10 +522,10 @@ if (envNames.size !== 13) {
   }
   const da = antOut.debugAntlion;
   ant.dispose();
-  if (da.pitCount !== 3 || da.legCount !== 6 || da.totalSnaps < 1) {
+  if (da.spiralTurns < 2 || da.cliffHeightDrop < 30 || da.cliffRockCount < 50 || da.legCount !== 6 || da.totalRocksThrown < 6 || da.totalSnaps < 1) {
     throw new Error(`Antlion check failed: ${JSON.stringify(da)}`);
   }
-  console.log(`[OK] Sand-Funnel Antlion | pits=${da.pitCount} legs=${da.legCount} | mandibleSnaps=${da.totalSnaps}`);
+  console.log(`[OK] Sand-Funnel Antlion | spiral=${da.spiralTurns}turns drop=${da.cliffHeightDrop}m rocks=${da.cliffRockCount} | thrown=${da.totalRocksThrown} snaps=${da.totalSnaps}`);
 
   // 10 · Abyssal Pistol Shrimp
   const shr = createShrimpWorld(1);

@@ -11,7 +11,7 @@ import { createCarConvoy } from "../shared/carConvoy.js";
 export function createAntlionWorld(seed = 1) {
   const rng = mulberry32(seed + 909);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xd69d5c, 0.0024);
+  scene.fog = new THREE.FogExp2(0xd69d5c, 0.0020);
 
   const sunDir = new THREE.Vector3(0.58, 0.56, -0.58).normalize();
   const sky = createSkyDome({
@@ -26,70 +26,161 @@ export function createAntlionWorld(seed = 1) {
 
   scene.add(new THREE.HemisphereLight(0xffe7bd, 0x70461e, 1.45));
   const sun = new THREE.DirectionalLight(0xffe7b8, 3.0);
-  sun.position.copy(sunDir).multiplyScalar(230);
+  sun.position.copy(sunDir).multiplyScalar(240);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.near = 20;
-  sun.shadow.camera.far = 420;
-  sun.shadow.camera.left = -120;
-  sun.shadow.camera.right = 120;
-  sun.shadow.camera.top = 120;
-  sun.shadow.camera.bottom = -120;
+  sun.shadow.camera.far = 450;
+  sun.shadow.camera.left = -130;
+  sun.shadow.camera.right = 130;
+  sun.shadow.camera.top = 130;
+  sun.shadow.camera.bottom = -130;
   scene.add(sun);
 
-  // 3 Funnel-Trap Pits along the desert rally circuit (main pit at center + 2 rim traps)
-  const pits = [
-    { x: 0, z: 0, r: 28, depth: 11.5 },
-    { x: 52, z: -26, r: 20, depth: 7.5 },
-    { x: -50, z: 28, r: 20, depth: 7.5 }
-  ];
+  // ============================================================================
+  // SPIRALLING CLIFF AMPHITHEATER & GIANT CENTRAL ANTLION FUNNEL PIT
+  // 2.2-turn spiral sandstone ledge descending +22m -> -10.5m into a -18.5m pit!
+  // ============================================================================
+  const SPIRAL_TURNS = 2.2;
+  const MAX_PHI = SPIRAL_TURNS * Math.PI * 2;
+  const R_START = 88;
+  const R_END = 22;
+  const Y_START = 22.0;
+  const Y_END = -10.5;
+
+  function spiralStateAtPhi(phi) {
+    const t = THREE.MathUtils.clamp(phi / MAX_PHI, 0, 1);
+    return {
+      r: THREE.MathUtils.lerp(R_START, R_END, t),
+      y: THREE.MathUtils.lerp(Y_START, Y_END, t),
+      t
+    };
+  }
+
+  function spiralSampleXZ(u, out) {
+    const phi = THREE.MathUtils.clamp(u, 0, 1) * MAX_PHI;
+    const { r } = spiralStateAtPhi(phi);
+    out.x = Math.cos(phi) * r;
+    out.z = Math.sin(phi) * r;
+  }
 
   function heightAt(x, z) {
-    const dunes = Math.sin(x * 0.042) * 2.2 + Math.cos(z * 0.038) * 2.0 + Math.sin((x + z) * 0.09) * 0.4;
-    const rim = Math.max(0, (Math.hypot(x, z) - 94) * 0.36);
-    let pitCarve = 0;
-    for (const p of pits) {
-      const d = Math.hypot(x - p.x, z - p.z);
-      if (d < p.r) {
-        const u = 1.0 - d / p.r;
-        pitCarve = Math.max(pitCarve, Math.pow(u, 1.35) * p.depth);
+    const r = Math.hypot(x, z);
+    const dunes = Math.sin(x * 0.045) * 1.4 + Math.cos(z * 0.04) * 1.3;
+    let h;
+    if (r <= 18.0) {
+      // Deep central conical sand-funnel pit floor
+      const u = r / 18.0;
+      h = -18.5 + Math.pow(u, 1.45) * 8.0;
+    } else if (r <= 94.0) {
+      const u = (r - 18.0) / 76.0;
+      const wall = -10.5 + Math.pow(u, 0.82) * 34.5;
+      // Stratified horizontal sandstone cliff bands
+      const strata = Math.sin(wall * 0.72) * 0.55;
+      h = wall + strata;
+    } else {
+      const outer = (r - 94.0) * 0.32;
+      h = 24.0 + outer + dunes;
+    }
+
+    // Carve the continuous 2.2-turn spiralling cliff road ledge into the crater wall
+    let ang = Math.atan2(z, x);
+    if (ang < 0) ang += Math.PI * 2;
+
+    let bestWeight = 0;
+    let bestRoadY = h;
+    for (let k = 0; k < 3; k++) {
+      const phi = ang + k * Math.PI * 2;
+      if (phi > MAX_PHI + 0.25) continue;
+      const { r: rRoad, y: yRoad } = spiralStateAtPhi(phi);
+      const endFade = phi > MAX_PHI ? Math.max(0, 1 - (phi - MAX_PHI) / 0.25) : 1.0;
+      const dist = Math.abs(r - rRoad);
+      if (dist < 11.8) {
+        const t = THREE.MathUtils.clamp((dist - 5.4) / 6.4, 0, 1);
+        const w = (1 - t * t * (3 - 2 * t)) * endFade;
+        if (w > bestWeight) {
+          bestWeight = w;
+          bestRoadY = yRoad;
+        }
       }
     }
-    return dunes + rim - pitCarve;
+    return THREE.MathUtils.lerp(h, bestRoadY, bestWeight);
   }
 
   const terrain = buildTerrainMesh({
     size: 460,
-    segments: 130,
+    segments: 150,
     heightFn: heightAt,
     roughness: 0.94,
     metalness: 0.03,
     colorFn: (x, y, z, out) => {
-      let inPit = 0;
-      for (const p of pits) {
-        const d = Math.hypot(x - p.x, z - p.z);
-        if (d < p.r) inPit = Math.max(inPit, 1 - d / p.r);
-      }
-      const ripple = 0.5 + 0.5 * Math.sin(x * 0.28 + z * 0.22);
+      const r = Math.hypot(x, z);
+      const strata = 0.5 + 0.5 * Math.sin(y * 0.85 + Math.sin(x * 0.08) * 0.6);
+      const pitGlow = THREE.MathUtils.clamp(1 - r / 24, 0, 1);
+      // Warm sandstone cliff striations + darker compacted central sand pit
       out.setRGB(
-        THREE.MathUtils.lerp(0.76 + ripple * 0.08, 0.48, inPit),
-        THREE.MathUtils.lerp(0.58 + ripple * 0.06, 0.34, inPit),
-        THREE.MathUtils.lerp(0.32 + ripple * 0.04, 0.19, inPit)
+        THREE.MathUtils.lerp(0.68 + strata * 0.14, 0.44, pitGlow),
+        THREE.MathUtils.lerp(0.46 + strata * 0.11, 0.30, pitGlow),
+        THREE.MathUtils.lerp(0.25 + strata * 0.06, 0.17, pitGlow)
       );
     }
   });
   scene.add(terrain);
 
-  // Subtle swirling sand-ripple rings inside the main funnel pit
+  // Spiralling Cliff Boulders, Sandstone Spires & Rock Outcrops lining the cliff edges!
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7c5333, roughness: 0.92, flatShading: true });
+  const darkRockMat = new THREE.MeshStandardMaterial({ color: 0x573822, roughness: 0.90, flatShading: true });
+  const cliffRocks = [];
+  for (let i = 0; i < 68; i++) {
+    const phi = (i / 68) * (MAX_PHI + 0.6);
+    const { r } = spiralStateAtPhi(Math.min(phi, MAX_PHI));
+    const side = i % 2 === 0 ? 1 : -1;
+    // Place boulders just outside/inside the cliff road shoulder so they frame the spiral cliff dramatically
+    const rr = i < 52 ? r + side * (7.2 + rng() * 5.2) : 94 + rng() * 24;
+    const rx = Math.cos(phi + rng() * 0.08) * rr;
+    const rz = Math.sin(phi + rng() * 0.08) * rr;
+    const ry = heightAt(rx, rz);
+    const rad = 2.0 + rng() * 3.6;
+    const boulder = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(rad, 1),
+      i % 3 === 0 ? darkRockMat : rockMat
+    );
+    boulder.position.set(rx, ry + rad * 0.42, rz);
+    boulder.scale.set(1.0 + rng() * 0.5, 0.75 + rng() * 0.9, 1.0 + rng() * 0.5);
+    boulder.rotation.set(rng() * 3, rng() * 3, rng() * 3);
+    boulder.castShadow = true;
+    boulder.receiveShadow = true;
+    scene.add(boulder);
+    cliffRocks.push(boulder);
+  }
+
+  // Cave Tunnel Arches at the Top Rim Entrance & Bottom Pit Exit
+  const tunnelDarkMat = new THREE.MeshBasicMaterial({ color: 0x100a06 });
+  for (const phiEnd of [0.02, MAX_PHI - 0.02]) {
+    const { r, y } = spiralStateAtPhi(phiEnd);
+    const px = Math.cos(phiEnd) * r;
+    const pz = Math.sin(phiEnd) * r;
+    const archGrp = new THREE.Group();
+    archGrp.position.set(px, y, pz);
+    archGrp.rotation.y = -phiEnd;
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(6.2, 2.2, 8, 16, Math.PI), darkRockMat);
+    arch.position.y = 0.6;
+    const portal = new THREE.Mesh(new THREE.CircleGeometry(5.6, 14, 0, Math.PI), tunnelDarkMat);
+    portal.position.y = 0.6;
+    archGrp.add(arch, portal);
+    scene.add(archGrp);
+  }
+
+  // Subtle swirling sand-ripple rings inside the central pit floor
   const funnelRings = [];
   for (let i = 0; i < 6; i++) {
-    const r = 6 + i * 3.8;
+    const r = 4.5 + i * 2.5;
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(r, r + 0.45, 32),
-      new THREE.MeshBasicMaterial({ color: 0xe6b97a, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: 0xe6b97a, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(0, heightAt(r, 0) + 0.22, 0);
+    ring.position.set(0, heightAt(r, 0) + 0.25, 0);
     scene.add(ring);
     funnelRings.push({ mesh: ring, r });
   }
@@ -106,7 +197,7 @@ export function createAntlionWorld(seed = 1) {
   const antlionRoot = new THREE.Group();
   scene.add(antlionRoot);
 
-  // Plump ribbed 6-ring oval abdomen (Lathe profile + dorsal bristle tufts)
+  // Plump ribbed 6-ring oval abdomen
   const abdPts = [
     new THREE.Vector2(0.01, -4.6),
     new THREE.Vector2(1.4, -4.1),
@@ -162,7 +253,7 @@ export function createAntlionWorld(seed = 1) {
     antlionRoot.add(eyeTubercle, eye);
   }
 
-  // Giant Curved Serrated Sickle-Shaped Mandibles (built from smooth multi-segment TubeGeometry + inner teeth!)
+  // Giant Curved Serrated Sickle-Shaped Mandibles
   const mandibles = [];
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group();
@@ -175,7 +266,6 @@ export function createAntlionWorld(seed = 1) {
       new THREE.Vector3(-side * 0.55, 0.48, 6.25)
     ]);
     const fangGeo = new THREE.TubeGeometry(curve, 18, 0.34, 8, false);
-    // Taper fang tip smoothly along curve
     const fPos = fangGeo.attributes.position;
     for (let vi = 0; vi < fPos.count; vi++) {
       const z = fPos.getZ(vi);
@@ -194,7 +284,6 @@ export function createAntlionWorld(seed = 1) {
     fangMesh.castShadow = true;
     pivot.add(fangMesh);
 
-    // 3 inward-pointing serrated teeth along the mandible arc
     for (const u of [0.35, 0.54, 0.72]) {
       const pt = curve.getPoint(u);
       const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.82, 5), mandibleMat);
@@ -239,10 +328,31 @@ export function createAntlionWorld(seed = 1) {
     });
   }
 
-  // Kicking Sand Volley Particles blasted from the funnel bottom
-  const SAND_COUNT = 110;
+  // ============================================================================
+  // THROWN BOULDER PROJECTILES (Antlion hurls spinning desert rocks up onto the spiralling cliff!)
+  // ============================================================================
+  const THROWN_ROCK_COUNT = 16;
+  const thrownRockGeo = new THREE.DodecahedronGeometry(1.55, 1);
+  const thrownRockInst = new THREE.InstancedMesh(thrownRockGeo, rockMat, THROWN_ROCK_COUNT);
+  thrownRockInst.castShadow = true;
+  thrownRockInst.frustumCulled = false;
+  scene.add(thrownRockInst);
+  const thrownRocks = Array.from({ length: THROWN_ROCK_COUNT }, () => ({
+    active: false,
+    pos: new THREE.Vector3(0, -200, 0),
+    vel: new THREE.Vector3(),
+    spin: new THREE.Vector3(),
+    rot: new THREE.Vector3(),
+    scale: 1.0,
+    life: 0
+  }));
+  let rockCursor = 0;
+  let totalRocksThrown = 0;
+
+  // Kicking Sand & Shattered Rock Dust Particles
+  const SAND_COUNT = 120;
   const sandParts = [];
-  const sandGeo = new THREE.DodecahedronGeometry(0.95, 0);
+  const sandGeo = new THREE.DodecahedronGeometry(0.9, 0);
   const sandMat = new THREE.MeshBasicMaterial({ color: 0xe3ba7c, transparent: true, opacity: 0.56 });
   const sandInst = new THREE.InstancedMesh(sandGeo, sandMat, SAND_COUNT);
   sandInst.frustumCulled = false;
@@ -256,26 +366,50 @@ export function createAntlionWorld(seed = 1) {
       const p = sandParts[sandCursor];
       sandCursor = (sandCursor + 1) % SAND_COUNT;
       p.pos.set(x + (rng() - 0.5) * 3.0, y + 0.8, z + (rng() - 0.5) * 3.0);
-      p.vel.set(vx + (rng() - 0.5) * 12, vy + rng() * 10, vz + (rng() - 0.5) * 12);
+      p.vel.set(vx + (rng() - 0.5) * 14, vy + rng() * 12, vz + (rng() - 0.5) * 14);
       p.life = 0.85 + rng() * 0.45;
     }
   }
 
+  function throwRockAt(targetPos, speedBoost = 1.0) {
+    const rk = thrownRocks[rockCursor];
+    rockCursor = (rockCursor + 1) % THROWN_ROCK_COUNT;
+    const startX = antPos.x + (rng() - 0.5) * 2.4;
+    const startY = antPos.y + 3.0;
+    const startZ = antPos.z + (rng() - 0.5) * 2.4;
+    const distXZ = Math.hypot(targetPos.x - startX, targetPos.z - startZ);
+    const flightTime = THREE.MathUtils.clamp(distXZ / (38.0 * speedBoost), 0.55, 2.1);
+    const grav = 28.0;
+    rk.active = true;
+    rk.pos.set(startX, startY, startZ);
+    rk.vel.set(
+      (targetPos.x - startX) / flightTime,
+      (targetPos.y + 1.2 - startY + 0.5 * grav * flightTime * flightTime) / flightTime,
+      (targetPos.z - startZ) / flightTime
+    );
+    rk.spin.set((rng() - 0.5) * 9, (rng() - 0.5) * 9, (rng() - 0.5) * 9);
+    rk.rot.set(0, 0, 0);
+    rk.scale = 0.85 + rng() * 0.65;
+    rk.life = flightTime + 0.8;
+    totalRocksThrown++;
+    spawnSandBurst(startX, startY, startZ, rk.vel.x * 0.25, 10, rk.vel.z * 0.25, 6);
+  }
+
   const convoy = createCarConvoy(scene, {
     carCount: 6,
-    trackRadiusX: 46,
-    trackRadiusZ: 42,
-    wobbleAmp: 12,
-    wobbleFreq: 3,
+    customSampleXZ: spiralSampleXZ,
+    openTrack: true,
+    laneWidth: 2.2,
+    kerbWidth: 5.5,
     heightFn: heightAt,
-    baseSpeed: 29,
+    baseSpeed: 28,
     accentColor: 0xffaa44
   });
 
   let simTime = 0;
   let yaw = 0;
   let snapAnim = 0;
-  let volleyCooldown = 0;
+  let rockCooldown = 0.4;
   let totalSnaps = 0;
   const antPos = new THREE.Vector3(0, heightAt(0, 0), 0);
 
@@ -288,18 +422,19 @@ export function createAntlionWorld(seed = 1) {
   const _pole = new THREE.Vector3();
   const _joint = new THREE.Vector3();
   const _end = new THREE.Vector3();
+  const _leadTarget = new THREE.Vector3();
 
   function update(dt, params, targetOverride, driveInput = null) {
     const speedMult = params.speed ?? 1.0;
     const vortexPull = params.vortexPull ?? 1.0;
     const snapRate = params.snapRate ?? 1.0;
     simTime += dt;
-    if (volleyCooldown > 0) volleyCooldown -= dt;
+    if (rockCooldown > 0) rockCooldown -= dt;
     if (snapAnim > 0) snapAnim = Math.max(0, snapAnim - dt * 2.2 * snapRate);
 
     convoy.update(dt, driveInput);
 
-    // Orient Antlion from pit floor toward nearest slipping car
+    // Orient Antlion from pit floor toward nearest car on the spiralling cliff!
     const quarry = convoy.pickClosestCar(antPos);
     let aimX = Math.cos(simTime * 0.5) * 20;
     let aimZ = Math.sin(simTime * 0.5) * 20;
@@ -315,20 +450,22 @@ export function createAntlionWorld(seed = 1) {
     let dyaw = desiredYaw - yaw;
     while (dyaw > Math.PI) dyaw -= Math.PI * 2;
     while (dyaw < -Math.PI) dyaw += Math.PI * 2;
-    yaw += THREE.MathUtils.clamp(dyaw, -2.4 * speedMult * dt, 2.4 * speedMult * dt);
+    yaw += THREE.MathUtils.clamp(dyaw, -2.8 * speedMult * dt, 2.8 * speedMult * dt);
 
     _fwd.set(Math.sin(yaw), 0, Math.cos(yaw)).normalize();
     _right.set(_fwd.z, 0, -_fwd.x);
 
-    // Subtle lunging inside the pit center toward prey
-    const homeGoalX = THREE.MathUtils.clamp(aimX * 0.24, -7.5, 7.5);
-    const homeGoalZ = THREE.MathUtils.clamp(aimZ * 0.24, -7.5, 7.5);
-    antPos.x += (homeGoalX - antPos.x) * Math.min(1, dt * 1.8 * speedMult);
-    antPos.z += (homeGoalZ - antPos.z) * Math.min(1, dt * 1.8 * speedMult);
+    // Lunge inside the central sand-funnel pit toward prey
+    const homeGoalX = THREE.MathUtils.clamp(aimX * 0.25, -9.5, 9.5);
+    const homeGoalZ = THREE.MathUtils.clamp(aimZ * 0.25, -9.5, 9.5);
+    antPos.x += (homeGoalX - antPos.x) * Math.min(1, dt * 2.0 * speedMult);
+    antPos.z += (homeGoalZ - antPos.z) * Math.min(1, dt * 2.0 * speedMult);
     antPos.y = heightAt(antPos.x, antPos.z);
 
+    // Pitch upward slightly when hurling rocks up at the spiralling cliff!
+    const rockPitch = rockCooldown > 0.55 ? -0.32 : 0.16;
     antlionRoot.position.copy(antPos);
-    antlionRoot.rotation.set(0.18 + Math.sin(simTime * 3.0) * 0.04, yaw, 0);
+    antlionRoot.rotation.set(rockPitch + Math.sin(simTime * 3.0) * 0.04, yaw, 0);
 
     // Open & snap serrated sickle mandibles
     const jawOpen = snapAnim > 0.45 ? 0.58 : 0.34 * (1 - snapAnim * 2.0);
@@ -336,7 +473,7 @@ export function createAntlionWorld(seed = 1) {
     mandibles[0].pivot.rotation.y = -jawAngle;
     mandibles[1].pivot.rotation.y = jawAngle;
 
-    // 6 IK legs anchored to sand slope
+    // 6 IK legs anchored to pit sand
     for (let li = 0; li < LEG_COUNT; li++) {
       const leg = legs[li];
       const partner = legs[li ^ 1];
@@ -380,36 +517,91 @@ export function createAntlionWorld(seed = 1) {
     lowerInst.instanceMatrix.needsUpdate = true;
     jointInst.instanceMatrix.needsUpdate = true;
 
-    // Sand-Funnel Vortex Pull + Kicking Sand Volleys + Mandible Snap Hits!
-    for (const c of convoy.cars) {
-      if (c.phase !== "racing") continue;
-      for (const p of pits) {
-        const dPit = Math.hypot(c.pos.x - p.x, c.pos.z - p.z);
-        if (dPit < p.r * 1.05) {
-          const pull = (1 - dPit / (p.r * 1.05)) * 22.0 * vortexPull;
-          convoy.applyTetherPull(c, new THREE.Vector3(p.x, c.pos.y, p.z), pull, dt);
-          convoy.applySlow(c, 0.42, 0.8, 4 * dt, null, "SAND FUNNEL");
+    // Antlion Hurls Parabolic Rocks Up Onto the Spiralling Cliff at Leading Cars!
+    if (quarry && rockCooldown <= 0) {
+      rockCooldown = 0.75 / snapRate;
+      snapAnim = Math.max(snapAnim, 0.75);
+      const distQ = antPos.distanceTo(quarry.pos);
+      const leadT = THREE.MathUtils.clamp(distQ / 40.0, 0.4, 1.4);
+      _leadTarget.copy(quarry.pos).addScaledVector(quarry.vel, leadT * 0.85);
+      _leadTarget.y = heightAt(_leadTarget.x, _leadTarget.z);
+      throwRockAt(_leadTarget, speedMult);
+    }
+
+    // Update Thrown Boulder Projectiles & Rock-Impact Shockwaves
+    for (let i = 0; i < THROWN_ROCK_COUNT; i++) {
+      const rk = thrownRocks[i];
+      if (!rk.active) {
+        dummy.position.set(0, -250, 0);
+        dummy.scale.setScalar(0.001);
+        dummy.updateMatrix();
+        thrownRockInst.setMatrixAt(i, dummy.matrix);
+        continue;
+      }
+      rk.life -= dt;
+      rk.vel.y -= 28.0 * dt;
+      rk.pos.addScaledVector(rk.vel, dt);
+      rk.rot.addScaledVector(rk.spin, dt);
+
+      // Direct aerial / cliff impact check against rally cars
+      let hitCar = false;
+      for (const c of convoy.cars) {
+        if (c.phase !== "racing") continue;
+        if (rk.pos.distanceTo(c.pos) < 5.6) {
+          convoy.applySlow(c, 0.16, 2.1, 18, rk.vel.clone().multiplyScalar(0.45), "BOULDER IMPACT");
+          spawnSandBurst(rk.pos.x, rk.pos.y, rk.pos.z, 0, 14, 0, 12);
+          rk.active = false;
+          hitCar = true;
+          break;
         }
       }
 
+      if (rk.active) {
+        const gy = heightAt(rk.pos.x, rk.pos.z);
+        if (rk.pos.y <= gy + 0.85 || rk.life <= 0) {
+          // Splash shockwave near landing point on the spiralling cliff!
+          spawnSandBurst(rk.pos.x, gy + 0.5, rk.pos.z, 0, 12, 0, 10);
+          for (const c of convoy.cars) {
+            if (c.phase !== "racing") continue;
+            if (c.pos.distanceTo(rk.pos) < 9.5) {
+              convoy.applySlow(c, 0.28, 1.8, 10, null, "ROCK THROW");
+            }
+          }
+          rk.active = false;
+        }
+      }
+
+      dummy.position.copy(rk.pos);
+      dummy.rotation.set(rk.rot.x, rk.rot.y, rk.rot.z);
+      dummy.scale.setScalar(rk.active && !hitCar ? rk.scale : 0.001);
+      dummy.updateMatrix();
+      thrownRockInst.setMatrixAt(i, dummy.matrix);
+    }
+    thrownRockInst.instanceMatrix.needsUpdate = true;
+
+    // Sand-Funnel Vortex Pull on cars descending the lower spiral + Close Mandible Snaps!
+    for (const c of convoy.cars) {
+      if (c.phase !== "racing") continue;
+      const dPit = Math.hypot(c.pos.x, c.pos.z);
+      if (dPit < 42.0) {
+        const pull = (1 - dPit / 42.0) * 20.0 * vortexPull;
+        convoy.applyTetherPull(c, new THREE.Vector3(0, c.pos.y, 0), pull, dt);
+        convoy.applySlow(c, 0.45, 0.8, 3 * dt, null, "SAND FUNNEL");
+      }
+
       const dAnt = c.pos.distanceTo(antPos);
-      if (dAnt < 12.5) {
+      if (dAnt < 16.5) {
         if (snapAnim <= 0.05) {
           snapAnim = 1.0;
           totalSnaps++;
           spawnSandBurst(antPos.x, antPos.y + 1.0, antPos.z, _fwd.x * 16, 12, _fwd.z * 16, 12);
         }
-        convoy.applySlow(c, 0.12, 2.1, 48 * dt, _fwd.clone().multiplyScalar(14), "MANDIBLE SNAP");
-      } else if (dAnt < 34.0 && volleyCooldown <= 0) {
-        volleyCooldown = 1.25 / snapRate;
-        const dir = new THREE.Vector3().subVectors(c.pos, antPos).normalize();
-        spawnSandBurst(antPos.x, antPos.y + 1.5, antPos.z, dir.x * 24, 15, dir.z * 24, 14);
-        convoy.applySlow(c, 0.32, 1.8, 12, null, "SAND VOLLEY");
+        convoy.applySlow(c, 0.12, 2.1, 45 * dt, _fwd.clone().multiplyScalar(14), "MANDIBLE SNAP");
       }
     }
 
     for (let i = 0; i < funnelRings.length; i++) {
-      funnelRings[i].mesh.rotation.z = simTime * (0.25 + i * 0.05);
+      funnelRings[i].mesh.rotation.z = simTime * (0.28 + i * 0.05);
     }
 
     for (let i = 0; i < SAND_COUNT; i++) {
@@ -419,6 +611,7 @@ export function createAntlionWorld(seed = 1) {
         p.vel.y -= 24 * dt;
         p.pos.addScaledVector(p.vel, dt);
         dummy.position.copy(p.pos);
+        dummy.rotation.set(0, 0, 0);
         dummy.scale.setScalar(Math.max(0.1, (1.2 - p.life * 0.4) * 1.4));
       } else {
         dummy.position.set(0, -150, 0);
@@ -432,20 +625,23 @@ export function createAntlionWorld(seed = 1) {
 
     const stats = convoy.getStats();
     return {
-      status: snapAnim > 0.1 ? "Serrated Sickle Mandibles Snapping!" : "Funnel Vortex Pulling Rally Cars Downward",
+      status: snapAnim > 0.1 ? "Antlion Hurling Boulders Up the Spiralling Cliff!" : "Spiral Cliff Funnel Vortex Active",
       metrics: [
-        ["Funnel Pits", `${pits.length} Active Vortices`],
+        ["Spiral Cliff", `${SPIRAL_TURNS} Turns · 32.5m Drop`],
         ["Slowed Cars", `${stats.slowedNow} (${stats.totalSlowHits} hits)`],
-        ["Cars Wrecked", `${stats.totalWrecks}`],
+        ["Rocks Thrown", `${totalRocksThrown}`],
         ["Mandible Snaps", `${totalSnaps}`]
       ],
       carSummaries: convoy.getCarSummaries(),
-      focus: antPos.clone().add(new THREE.Vector3(0, 2.2, 0)),
+      focus: antPos.clone().add(new THREE.Vector3(0, 3.0, 0)),
       leadCar: convoy.cars[0],
-      anchor: antPos.clone().add(new THREE.Vector3(24, 16, 24)),
+      anchor: antPos.clone().add(new THREE.Vector3(42, 34, 42)),
       debugAntlion: {
-        pitCount: pits.length,
+        spiralTurns: SPIRAL_TURNS,
+        cliffHeightDrop: Y_START - Y_END,
+        cliffRockCount: cliffRocks.length,
         legCount: LEG_COUNT,
+        totalRocksThrown,
         totalSnaps
       }
     };
@@ -455,16 +651,16 @@ export function createAntlionWorld(seed = 1) {
     meta: {
       id: "antlion",
       name: "9 · Sand-Funnel Antlion",
-      subtitle: "Serrated Sickle Mandibles, 6 IK Digging Legs & Funnel Vortex Pit",
-      environmentName: "Shifting Sahara Sand-Funnel Basin",
-      howItWorks: "Lurks at the bottom of conical sand-funnel traps that pull cars inward down sloped dunes, blasts sand volleys upward, and snaps giant serrated sickle-mandibles on trapped vehicles.",
-      actionLabel: "Trigger Sand Eruption & Snap",
+      subtitle: "Spiralling Sandstone Cliff Crater, Rock-Throwing Antlion & 6 IK Legs",
+      environmentName: "Spiralling Sandstone Cliff & Sand-Funnel Crater",
+      howItWorks: "Rally cars descend a 2.2-turn spiralling sandstone cliff toward a deep central sand-funnel pit while the giant Antlion hurls parabolic boulders up at the cliffside cars and snaps trapped vehicles.",
+      actionLabel: "Hurl Boulder Barrage (Space)",
       controls: [
         { key: "speed", label: "Simulation Speed", min: 0.3, max: 2.0, step: 0.05, default: 1.0, unit: "x" },
         { key: "vortexPull", label: "Funnel Vortex Pull", min: 0.3, max: 2.2, step: 0.1, default: 1.0, unit: "x" },
-        { key: "snapRate", label: "Mandible Snap Rate", min: 0.4, max: 2.2, step: 0.1, default: 1.0, unit: "x" }
+        { key: "snapRate", label: "Rock Throw Rate", min: 0.4, max: 2.5, step: 0.1, default: 1.0, unit: "x" }
       ],
-      defaultCamera: { offset: new THREE.Vector3(30, 18, 30), lookOffset: new THREE.Vector3(0, 2, 0) }
+      defaultCamera: { offset: new THREE.Vector3(46, 36, 46), lookOffset: new THREE.Vector3(0, 2, 0) }
     },
     scene,
     heightAt,
@@ -472,6 +668,9 @@ export function createAntlionWorld(seed = 1) {
     onTriggerAction: () => {
       snapAnim = 1.0;
       totalSnaps++;
+      for (const c of convoy.cars.slice(0, 4)) {
+        throwRockAt(c.pos, 1.1);
+      }
       spawnSandBurst(antPos.x, antPos.y + 1.5, antPos.z, 0, 20, 0, 20);
     },
     getSamplePoints: () => [antPos],

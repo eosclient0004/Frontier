@@ -13,16 +13,24 @@ export function createCarConvoy(scene, {
   heightFn,
   baseSpeed = 30,
   accentColor = 0xff7b29,
-  hoverMode = false
+  hoverMode = false,
+  customSampleXZ = null,
+  laneWidth = 4.5,
+  kerbWidth = 9.5,
+  openTrack = false
 }) {
   const cars = [];
   const carGroup = new THREE.Group();
   scene.add(carGroup);
 
   const trackPts = [];
-  const TRACK_SAMPLES = 240;
+  const TRACK_SAMPLES = customSampleXZ ? 360 : 240;
 
   function sampleRawXZ(u, out) {
+    if (customSampleXZ) {
+      customSampleXZ(u, out);
+      return;
+    }
     const a = u * Math.PI * 2;
     const rMod = 1.0 + (wobbleAmp / Math.max(20, trackRadiusX)) * Math.sin(a * wobbleFreq);
     out.x = Math.cos(a) * trackRadiusX * rMod;
@@ -35,6 +43,11 @@ export function createCarConvoy(scene, {
     sampleRawXZ(u, p);
     trackPts.push(new THREE.Vector3(p.x, heightFn(p.x, p.z), p.z));
   }
+  let actualTrackLength = 0;
+  const edgeLimit = openTrack ? TRACK_SAMPLES - 1 : TRACK_SAMPLES;
+  for (let i = 0; i < edgeLimit; i++) {
+    actualTrackLength += trackPts[i].distanceTo(trackPts[(i + 1) % TRACK_SAMPLES]);
+  }
 
   // Crisp track corridor kerbs so the race line reads clearly from every angle
   const markerGeo = new THREE.BoxGeometry(1.1, 0.35, 3.8);
@@ -43,15 +56,18 @@ export function createCarConvoy(scene, {
   const mDummy = new THREE.Object3D();
   for (let i = 0; i < TRACK_SAMPLES; i++) {
     const p = trackPts[i];
-    const pNext = trackPts[(i + 1) % TRACK_SAMPLES];
+    const pNext = openTrack
+      ? trackPts[Math.min(TRACK_SAMPLES - 1, i + 1)]
+      : trackPts[(i + 1) % TRACK_SAMPLES];
+    const pPrev = openTrack && i === TRACK_SAMPLES - 1 ? trackPts[i - 1] : p;
     const sideSign = (i % 2 === 0) ? -1 : 1;
-    const dx = pNext.x - p.x;
-    const dz = pNext.z - p.z;
+    const dx = (openTrack && i === TRACK_SAMPLES - 1 ? p.x - pPrev.x : pNext.x - p.x);
+    const dz = (openTrack && i === TRACK_SAMPLES - 1 ? p.z - pPrev.z : pNext.z - p.z);
     const len = Math.hypot(dx, dz) || 1;
     const rx = -dz / len;
     const rz = dx / len;
-    const mx = p.x + rx * sideSign * 9.5;
-    const mz = p.z + rz * sideSign * 9.5;
+    const mx = p.x + rx * sideSign * kerbWidth;
+    const mz = p.z + rz * sideSign * kerbWidth;
     mDummy.position.set(mx, heightFn(mx, mz) + 0.22, mz);
     mDummy.lookAt(mx + dx, mDummy.position.y, mz + dz);
     mDummy.updateMatrix();
@@ -87,10 +103,10 @@ export function createCarConvoy(scene, {
   }
 
   function getTrackStateAtU(u, outPos, outTan, outRight) {
-    const wrapped = ((u % 1) + 1) % 1;
-    const fIdx = wrapped * TRACK_SAMPLES;
+    const wrapped = openTrack ? THREE.MathUtils.clamp(u, 0, 0.999) : ((u % 1) + 1) % 1;
+    const fIdx = wrapped * (openTrack ? TRACK_SAMPLES - 1 : TRACK_SAMPLES);
     const i0 = Math.floor(fIdx) % TRACK_SAMPLES;
-    const i1 = (i0 + 1) % TRACK_SAMPLES;
+    const i1 = openTrack ? Math.min(TRACK_SAMPLES - 1, i0 + 1) : (i0 + 1) % TRACK_SAMPLES;
     const frac = fIdx - Math.floor(fIdx);
     outPos.lerpVectors(trackPts[i0], trackPts[i1], frac);
     outPos.y = heightFn(outPos.x, outPos.z);
@@ -239,8 +255,8 @@ export function createCarConvoy(scene, {
       paintMat,
       tailGlowMat,
       trackU: u0,
-      laneOffset: ((i % 3) - 1) * 4.5,
-      pos: p0.clone().addScaledVector(r0, ((i % 3) - 1) * 4.5),
+      laneOffset: ((i % 3) - 1) * laneWidth,
+      pos: p0.clone().addScaledVector(r0, ((i % 3) - 1) * laneWidth),
       vel: t0.clone().multiplyScalar(baseSpeed),
       forward: t0.clone(),
       baseSpeed: baseSpeed * (0.94 + (i % 3) * 0.06),
@@ -490,9 +506,22 @@ export function createCarConvoy(scene, {
         c.currentSpeed += (effectiveTargetSpd - c.currentSpeed) * Math.min(1, dt * accelRate);
         if (effectiveTargetSpd === 0 && c.currentSpeed < 0.35) c.currentSpeed = 0;
 
-        const estCirc = Math.PI * (trackRadiusX + trackRadiusZ);
-        c.trackU = (c.trackU + (c.currentSpeed * dt) / estCirc) % 1;
-        getTrackStateAtU((c.trackU + 0.035) % 1, _p, _t, _r);
+        const estCirc = customSampleXZ ? actualTrackLength : Math.PI * (trackRadiusX + trackRadiusZ);
+        if (openTrack) {
+          c.trackU += (c.currentSpeed * dt) / estCirc;
+          if (c.trackU >= 0.985) {
+            c.trackU = 0.015;
+            getTrackStateAtU(c.trackU, _p, _t, _r);
+            c.pos.copy(_p).addScaledVector(_r, c.laneOffset);
+            c.forward.copy(_t);
+            c.tetherVel.set(0, 0, 0);
+          } else {
+            getTrackStateAtU(Math.min(0.998, c.trackU + 0.025), _p, _t, _r);
+          }
+        } else {
+          c.trackU = (c.trackU + (c.currentSpeed * dt) / estCirc) % 1;
+          getTrackStateAtU((c.trackU + 0.035) % 1, _p, _t, _r);
+        }
         _aim.copy(_p).addScaledVector(_r, c.laneOffset);
         _dir.subVectors(_aim, c.pos);
         _dir.y = 0;
