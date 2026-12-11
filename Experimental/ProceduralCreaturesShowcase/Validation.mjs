@@ -22,6 +22,7 @@ const { createArmadilloWorld } = await import("./src/worlds/armadillo.js");
 const { createKrakenWorld } = await import("./src/worlds/kraken.js");
 const { createSwarmWorld } = await import("./src/worlds/swarm.js");
 const { createScorpionWorld } = await import("./src/worlds/scorpion.js");
+const { createStingrayWorld } = await import("./src/worlds/stingray.js");
 const { createMechanicalScorpion } = await import("./src/scorpion/mechaScorpion.js");
 const { posePalpFrame } = await import("./src/scorpion/kinematics.js");
 const { createCarConvoy } = await import("./src/shared/carConvoy.js");
@@ -32,7 +33,8 @@ const FACTORIES = [
   createArmadilloWorld,
   createKrakenWorld,
   createSwarmWorld,
-  createScorpionWorld
+  createScorpionWorld,
+  createStingrayWorld
 ];
 
 const envNames = new Set();
@@ -81,6 +83,23 @@ for (const createFn of FACTORIES) {
     }
     prevFocus = out.focus.clone();
   }
+  if (world.meta.id === "manta") {
+    const hostilityMetric = lastOut.metrics.find(([k]) => k.toLowerCase().includes("hostility"));
+    if (!hostilityMetric || !hostilityMetric[1].startsWith("0")) {
+      throw new Error(`Expected peaceful non-attacking manta squadron, got ${JSON.stringify(lastOut.metrics)}`);
+    }
+    if (lastOut.carSummaries.some(c => c.state !== "RACING" || c.pct < 99)) {
+      throw new Error(`Manta must NOT attack or slow rovers, got ${JSON.stringify(lastOut.carSummaries)}`);
+    }
+    world.dispose();
+    if (maxMove > 1.5) {
+      throw new Error(`Motion snap detected in ${world.meta.id}: maxFocusStep=${maxMove.toFixed(2)}m`);
+    }
+    console.log(
+      `[OK] ${world.meta.name.padEnd(32)} | env="${world.meta.environmentName}" | maxStep=${maxMove.toFixed(2)}m | ${hostilityMetric[0]}=${hostilityMetric[1]} | All Rovers 100%`
+    );
+    continue;
+  }
   if (world.meta.id === "swarm") {
     const visMetric = lastOut.metrics.find(([k]) => k.toLowerCase().includes("visibility"));
     if (!visMetric) {
@@ -112,8 +131,8 @@ for (const createFn of FACTORIES) {
   );
 }
 
-if (envNames.size !== 6) {
-  throw new Error(`Expected 6 unique environment names, got ${envNames.size}`);
+if (envNames.size !== 7) {
+  throw new Error(`Expected 7 unique environment names, got ${envNames.size}`);
 }
 
 // Detailed Mecha Emperor Scorpion Pack, Pincers, Smooth Tail-Winch & Evasive Convoy validation
@@ -406,4 +425,28 @@ if (envNames.size !== 6) {
     `[OK] Armadilladon Reference Rig | legs=${sawLegs} bands=${sawBands} | maxCurl=${(maxCurl * 100).toFixed(0)}% | roll=${maxRollAngle.toFixed(1)}rad | clean upright uncurl=true`
   );
 }
-console.log("ALL 6 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
+
+// Detailed Coastal Venom-Stingray (benthic floor-hugging, sand burrowing & barbed tail strikes)
+{
+  const stingWorld = createStingrayWorld(1);
+  const sp = { speed: 1.0, rippleFreq: 3.4, rippleAmp: 0.95 };
+  let minAlt = Infinity;
+  let maxBurrows = 0;
+  let maxStrikes = 0;
+  for (let f = 0; f < 900; f++) {
+    if (f === 240) stingWorld.onTriggerAction();
+    const out = stingWorld.update(1 / 60, sp, null, null);
+    const ds = out.debugStingray;
+    minAlt = Math.min(minAlt, ds.altitudeAboveFloor);
+    maxBurrows = Math.max(maxBurrows, ds.totalBurrows);
+    maxStrikes = Math.max(maxStrikes, ds.totalStrikes);
+  }
+  stingWorld.dispose();
+  if (minAlt > 2.2 || maxBurrows < 1 || maxStrikes < 1) {
+    throw new Error(`Stingray benthic/burrow/strike check failed: minAlt=${minAlt.toFixed(2)}m burrows=${maxBurrows} strikes=${maxStrikes}`);
+  }
+  console.log(
+    `[OK] Coastal Venom-Stingray | benthicMinAlt=${minAlt.toFixed(2)}m | burrows=${maxBurrows} | tailWhipStrikes=${maxStrikes}`
+  );
+}
+console.log("ALL 7 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");

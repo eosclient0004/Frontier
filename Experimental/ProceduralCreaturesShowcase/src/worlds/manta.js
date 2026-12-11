@@ -2,7 +2,6 @@ import * as THREE from "three";
 import {
   mulberry32,
   setChainSegmentMatrix,
-  buildForgedArmorTextures,
   createSkyDome,
   buildTerrainMesh
 } from "../shared/envUtils.js";
@@ -11,7 +10,7 @@ import { createCarConvoy } from "../shared/carConvoy.js";
 export function createMantaWorld(seed = 1) {
   const rng = mulberry32(seed + 202);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x052432, 0.0038);
+  scene.fog = new THREE.FogExp2(0x052432, 0.0036);
 
   const sunDir = new THREE.Vector3(0.25, 0.90, -0.35).normalize();
   const sky = createSkyDome({
@@ -25,8 +24,8 @@ export function createMantaWorld(seed = 1) {
   });
   scene.add(sky);
 
-  scene.add(new THREE.HemisphereLight(0x4be6ff, 0x04121b, 1.45));
-  const sun = new THREE.DirectionalLight(0x7ff5ff, 2.4);
+  scene.add(new THREE.HemisphereLight(0x63ecff, 0x051824, 1.55));
+  const sun = new THREE.DirectionalLight(0x9ff8ff, 2.5);
   sun.position.copy(sunDir).multiplyScalar(220);
   scene.add(sun);
 
@@ -85,7 +84,7 @@ export function createMantaWorld(seed = 1) {
     scene.add(ray);
   }
 
-  const SNOW_COUNT = 340;
+  const SNOW_COUNT = 360;
   const snowPos = new Float32Array(SNOW_COUNT * 3);
   for (let i = 0; i < SNOW_COUNT; i++) {
     snowPos[i * 3] = (rng() - 0.5) * 240;
@@ -94,42 +93,60 @@ export function createMantaWorld(seed = 1) {
   }
   const snowGeo = new THREE.BufferGeometry();
   snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
-  scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0x8ef5ff, size: 0.65, transparent: true, opacity: 0.68 })));
+  scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xaef8ff, size: 0.65, transparent: true, opacity: 0.68 })));
 
   // ============================================================================
-  // ABYSSAL BIO-MECHA MANTA SQUADRON (TRAVELING WAVE WINGS + CONTINUOUS TAIL)
+  // PEACEFUL OCEANIC MANTA SQUADRON (Organic Crescent Wings, Cephalic Lobes & Barrel Rolls)
   // ============================================================================
   const MANTA_COUNT = 4;
-  const NX = 30;
-  const NZ = 16;
-  const TAIL_SEGS = 14;
-  const wingArmorTex = buildForgedArmorTextures("#1b4c61", "#081c26");
+  const NX = 34;
+  const NZ = 18;
+  const TAIL_SEGS = 12;
 
   function buildMantaRig(scale, isAlpha) {
     const group = new THREE.Group();
 
-    const geo = new THREE.PlaneGeometry(28 * scale, 15 * scale, NX, NZ);
+    // Sculpt organic crescent-winged manta body (smooth leading edge, scalloped trailing edge, pointed tips)
+    const geo = new THREE.PlaneGeometry(24 * scale, 13 * scale, NX, NZ);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     const baseXZ = new Float32Array(pos.count * 2);
+    const baseY = new Float32Array(pos.count);
     const colors = new Float32Array(pos.count * 3);
     const col = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      let z = pos.getZ(i);
-      const ax = Math.abs(x) / (14 * scale);
-      const chordScale = Math.max(0.18, 1.0 - Math.pow(ax, 1.12) * 0.84);
-      z = z * chordScale - Math.pow(ax, 1.35) * 8.4 * scale;
-      pos.setX(i, x);
-      pos.setZ(i, z);
-      baseXZ[i * 2] = x;
-      baseXZ[i * 2 + 1] = z;
+      const u = pos.getX(i) / (12 * scale); // -1 .. +1 span
+      const v = pos.getZ(i) / (6.5 * scale); // -1 (tail) .. +1 (snout)
+      const ax = Math.abs(u);
 
-      const edgeGlow = Math.pow(ax, 1.85);
-      const ribBand = 0.5 + 0.5 * Math.sin(ax * Math.PI * 8);
-      if (isAlpha) col.setRGB(0.08 + edgeGlow * 0.16, 0.22 + edgeGlow * 0.72 + ribBand * 0.06, 0.36 + edgeGlow * 0.64);
-      else col.setRGB(0.06 + edgeGlow * 0.22, 0.18 + edgeGlow * 0.56 + ribBand * 0.05, 0.30 + edgeGlow * 0.64);
+      // Swept crescent wing outline: broad muscular central disc, sharply swept trailing tips
+      const wingSpanX = u * 12.2 * scale;
+      const leadZ = (5.4 * (1 - Math.pow(ax, 1.35)) - Math.pow(ax, 1.6) * 5.2) * scale;
+      const trailZ = (-5.6 * (1 - Math.pow(ax, 1.05)) - Math.pow(ax, 1.45) * 6.4 - Math.sin(ax * Math.PI * 1.4) * 0.7) * scale;
+      const t = (v + 1) * 0.5; // 0 trailing -> 1 leading
+      const z = THREE.MathUtils.lerp(trailZ, leadZ, t);
+
+      // Smooth streamlined manta thickness arch across central body (thin graceful wingtips)
+      const centerBody = Math.exp(-ax * ax * 8.5) * Math.sin(t * Math.PI);
+      const yThick = centerBody * 0.95 * scale;
+
+      pos.setXYZ(i, wingSpanX, yThick, z);
+      baseXZ[i * 2] = wingSpanX;
+      baseXZ[i * 2 + 1] = z;
+      baseY[i] = yThick;
+
+      // Signature Giant Oceanic Manta dorsal markings: deep navy/slate + pale shoulder chevrons!
+      const shoulderPatch = Math.exp(-Math.pow((ax - 0.16) * 7.5, 2) - Math.pow((t - 0.68) * 5.2, 2));
+      const tipRim = Math.pow(ax, 2.2) * 0.35;
+      const baseR = isAlpha ? 0.07 : 0.08;
+      const baseG = isAlpha ? 0.16 : 0.19;
+      const baseB = isAlpha ? 0.27 : 0.30;
+      col.setRGB(
+        THREE.MathUtils.clamp(baseR + shoulderPatch * 0.56 + tipRim * 0.18, 0, 1),
+        THREE.MathUtils.clamp(baseG + shoulderPatch * 0.62 + tipRim * 0.32, 0, 1),
+        THREE.MathUtils.clamp(baseB + shoulderPatch * 0.64 + tipRim * 0.42, 0, 1)
+      );
       colors[i * 3] = col.r;
       colors[i * 3 + 1] = col.g;
       colors[i * 3 + 2] = col.b;
@@ -137,78 +154,92 @@ export function createMantaWorld(seed = 1) {
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     geo.computeVertexNormals();
 
-    const wingMat = new THREE.MeshStandardMaterial({
+    const dorsalMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      map: wingArmorTex.colorTex,
-      bumpMap: wingArmorTex.bumpTex,
-      bumpScale: 0.08,
-      roughness: 0.28,
-      metalness: 0.64,
-      emissive: isAlpha ? 0x093b4f : 0x062838,
-      emissiveIntensity: 0.65,
-      side: THREE.DoubleSide
+      roughness: 0.34,
+      metalness: 0.14,
+      side: THREE.FrontSide
     });
-    group.add(new THREE.Mesh(geo, wingMat));
-
-    // Articulated Dorsal Armored Spine Plates + Hydro-Turbines
-    const spineMat = new THREE.MeshStandardMaterial({
-      color: 0x243b4a,
-      map: wingArmorTex.colorTex,
-      roughness: 0.30,
-      metalness: 0.85
-    });
-    const glowMat = new THREE.MeshBasicMaterial({ color: isAlpha ? 0x3ef7ff : 0x52c8ff });
-    for (let k = 0; k < 5; k++) {
-      const cowl = new THREE.Mesh(new THREE.CylinderGeometry(1.15 * scale, 1.35 * scale, 2.2 * scale, 6), spineMat);
-      cowl.rotation.x = Math.PI / 2;
-      cowl.scale.set(1.25, 1.0, 0.65);
-      cowl.position.set(0, 0.35 * scale, (3.6 - k * 2.0) * scale);
-      group.add(cowl);
+    const ventralGeo = geo.clone();
+    const vCol = ventralGeo.attributes.color;
+    for (let i = 0; i < vCol.count; i++) {
+      // Pale ivory-white underbelly with subtle slate wing margins
+      const ax = Math.min(1, Math.abs(baseXZ[i * 2]) / (12.2 * scale));
+      const edge = Math.pow(ax, 2.4);
+      vCol.setXYZ(i, 0.82 - edge * 0.48, 0.88 - edge * 0.38, 0.92 - edge * 0.28);
     }
+    const ventralMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.40,
+      metalness: 0.08,
+      side: THREE.BackSide
+    });
+    const dorsalMesh = new THREE.Mesh(geo, dorsalMat);
+    const ventralMesh = new THREE.Mesh(ventralGeo, ventralMat);
+    ventralMesh.position.y = -0.05 * scale;
+    group.add(dorsalMesh, ventralMesh);
+
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x132b40, roughness: 0.36, metalness: 0.14 });
+    const paleMat = new THREE.MeshStandardMaterial({ color: 0xcbe4f0, roughness: 0.42, metalness: 0.06 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0b1218, roughness: 0.18, metalness: 0.3 });
+
+    // Smooth streamlined head & rounded snout + curved cephalic feeding lobes
+    const headBulge = new THREE.Mesh(new THREE.SphereGeometry(1.55 * scale, 12, 10), bodyMat);
+    headBulge.scale.set(1.45, 0.44, 1.85);
+    headBulge.position.set(0, 0.25 * scale, 2.2 * scale);
+    group.add(headBulge);
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(1.65 * scale, 12, 10), paleMat);
+    belly.scale.set(1.38, 0.36, 1.95);
+    belly.position.set(0, -0.22 * scale, 0.6 * scale);
+    group.add(belly);
 
     for (const s of [-1, 1]) {
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.55 * scale, 4.2 * scale, 6), spineMat);
-      horn.rotation.x = Math.PI / 2;
-      horn.position.set(s * 1.65 * scale, 0.0, 6.8 * scale);
-      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * scale, 0.58 * scale, 2.4 * scale, 8), spineMat);
-      pod.rotation.x = Math.PI / 2;
-      pod.position.set(s * 2.2 * scale, 0.2 * scale, 1.2 * scale);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.38 * scale, 8, 8), glowMat);
-      eye.position.set(s * 1.45 * scale, 0.45 * scale, 5.2 * scale);
-      group.add(horn, pod, eye);
+      // Rolled cephalic horn-lobes curving gracefully forward & slightly inward
+      const lobe = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.42 * scale, 2.6 * scale, 8), bodyMat);
+      lobe.rotation.x = Math.PI * 0.48;
+      lobe.rotation.z = s * 0.18;
+      lobe.position.set(s * 1.48 * scale, -0.05 * scale, 5.4 * scale);
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 8, 8), eyeMat);
+      eye.position.set(s * 1.65 * scale, 0.18 * scale, 4.35 * scale);
+      group.add(lobe, eye);
     }
 
-    // Continuous Articulated Armored Whip-Tail Segments (zero floating gaps!)
-    const tailPts = Array.from({ length: TAIL_SEGS }, (_, k) => new THREE.Vector3(0, 0, -k * 1.5 * scale));
-    const tailGeo = new THREE.CylinderGeometry(0.32 * scale, 0.50 * scale, 1.0, 8);
-    const tailSegs = new THREE.InstancedMesh(tailGeo, spineMat, TAIL_SEGS - 1);
-    const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.48 * scale, 2.2 * scale, 6), glowMat);
-    scene.add(tailSegs, tailTip);
+    // Slender whip-like manta tail (peaceful, NO stinger/barb!)
+    const tailPts = Array.from({ length: TAIL_SEGS }, (_, k) => new THREE.Vector3(0, 0, -k * 0.95 * scale));
+    const tailGeo = new THREE.CylinderGeometry(0.12 * scale, 0.22 * scale, 1.0, 7);
+    const tailSegs = new THREE.InstancedMesh(tailGeo, bodyMat, TAIL_SEGS - 1);
+    tailSegs.frustumCulled = false;
+    scene.add(tailSegs);
 
     scene.add(group);
     return {
       group,
       geo,
+      ventralGeo,
       baseXZ,
+      baseY,
       scale,
       isAlpha,
       pos: new THREE.Vector3(0, 10, 0),
-      vel: new THREE.Vector3(0, 0, 18),
+      vel: new THREE.Vector3(0, 0, 16),
       phase: rng() * Math.PI * 2,
       bank: 0,
+      barrelRoll: 0,
       tailPts,
-      tailSegs,
-      tailTip
+      tailSegs
     };
   }
 
   const mantas = [];
   for (let i = 0; i < MANTA_COUNT; i++) {
-    const m = buildMantaRig(i === 0 ? 1.3 : 0.86, i === 0);
-    m.pos.set(Math.cos(i * 1.5) * 28, -4 + i * 3, Math.sin(i * 1.5) * 28);
+    const m = buildMantaRig(i === 0 ? 1.25 : 0.88, i === 0);
+    m.pos.set(Math.cos(i * 1.6) * 28, 2 + i * 3.5, Math.sin(i * 1.6) * 28);
     mantas.push(m);
   }
 
+  // Peaceful seabed Sub-Rovers cruising at 100% (Mantas NEVER attack players or rovers!)
   const convoy = createCarConvoy(scene, {
     carCount: 6,
     trackRadiusX: 72,
@@ -220,37 +251,27 @@ export function createMantaWorld(seed = 1) {
     accentColor: 0x3ef7ff
   });
 
-  // Visible Hydro-Vortex Cavitation Beams connecting Manta Wingtips to Slowed Rovers!
-  const vortexBeamMat = new THREE.MeshBasicMaterial({ color: 0x4df5ff, transparent: true, opacity: 0.78 });
-  const vortexBeamGeo = new THREE.CylinderGeometry(0.18, 0.34, 1.0, 6);
-  const vortexBeams = new THREE.InstancedMesh(vortexBeamGeo, vortexBeamMat, 8);
-  scene.add(vortexBeams);
-
-  const RING_MAX = 12;
-  const shockRings = [];
-  const ringGeo = new THREE.RingGeometry(1.5, 2.4, 24);
-  ringGeo.rotateX(-Math.PI / 2);
-  for (let i = 0; i < RING_MAX; i++) {
-    const mat = new THREE.MeshBasicMaterial({ color: 0x4df5ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(ringGeo, mat);
-    mesh.visible = false;
-    scene.add(mesh);
-    shockRings.push({ mesh, mat, life: 0 });
+  // Gentle bioluminescent plankton bubble trail behind wingtips
+  const BUBBLE_COUNT = 120;
+  const bubbles = [];
+  const bubbleGeo = new THREE.SphereGeometry(0.28, 6, 6);
+  const bubbleMat = new THREE.MeshBasicMaterial({ color: 0x9ef8ff, transparent: true, opacity: 0.52 });
+  const bubbleInst = new THREE.InstancedMesh(bubbleGeo, bubbleMat, BUBBLE_COUNT);
+  bubbleInst.frustumCulled = false;
+  scene.add(bubbleInst);
+  for (let i = 0; i < BUBBLE_COUNT; i++) {
+    bubbles.push({ pos: new THREE.Vector3(0, -100, 0), life: 0 });
   }
-  let ringCursor = 0;
-  let ringCooldown = 0;
-
-  function spawnShockRing(x, y, z) {
-    const r = shockRings[ringCursor];
-    ringCursor = (ringCursor + 1) % RING_MAX;
-    r.mesh.position.set(x, y + 0.8, z);
-    r.mesh.scale.setScalar(1.0);
-    r.mesh.visible = true;
-    r.life = 0.75;
+  let bubbleCursor = 0;
+  function spawnBubble(p) {
+    const b = bubbles[bubbleCursor];
+    bubbleCursor = (bubbleCursor + 1) % BUBBLE_COUNT;
+    b.pos.copy(p).add(new THREE.Vector3((rng() - 0.5) * 0.8, (rng() - 0.5) * 0.8, (rng() - 0.5) * 0.8));
+    b.life = 1.2 + rng() * 0.8;
   }
 
   let simTime = 0;
-  let swoopTimer = 0;
+  let rollTimer = 0;
   const dummy = new THREE.Object3D();
   const _goal = new THREE.Vector3();
   const _desired = new THREE.Vector3();
@@ -261,133 +282,136 @@ export function createMantaWorld(seed = 1) {
   const _wingTipR = new THREE.Vector3();
 
   function update(dt, params, targetOverride, driveInput = null) {
-    const flapFreq = params.flapFreq ?? 2.3;
-    const waveAmp = params.waveAmp ?? 2.8;
+    const flapFreq = params.flapFreq ?? 1.8;
+    const waveAmp = params.waveAmp ?? 2.4;
     const speedMult = params.speed ?? 1.0;
-    if (swoopTimer > 0) swoopTimer = Math.max(0, swoopTimer - dt);
-    if (ringCooldown > 0) ringCooldown = Math.max(0, ringCooldown - dt);
+    if (rollTimer > 0) rollTimer = Math.max(0, rollTimer - dt);
     simTime += dt;
 
     convoy.update(dt, driveInput);
-    let beamIdx = 0;
+
+    // Periodic graceful feeding barrel-roll every ~8s or on Space trigger
+    const autoRollPhase = simTime % 9.0;
+    const rollingNow = rollTimer > 0 || (autoRollPhase > 6.4 && autoRollPhase < 8.4);
 
     for (let mi = 0; mi < mantas.length; mi++) {
       const m = mantas[mi];
-      const prey = convoy.pickClosestCar(m.pos);
       if (mi === 0) {
-        if (targetOverride) _goal.set(targetOverride.x, Math.max(-18, targetOverride.y + 8), targetOverride.z);
-        else if (prey) {
-          const diveY = swoopTimer > 0 ? 4.2 : (6.5 + Math.sin(simTime * 2.2) * 3.8);
-          _goal.set(prey.pos.x + prey.vel.x * 0.65, prey.pos.y + diveY, prey.pos.z + prey.vel.z * 0.65);
+        if (targetOverride) {
+          _goal.set(targetOverride.x, Math.max(-10, targetOverride.y + 12), targetOverride.z);
         } else {
-          _goal.set(Math.cos(simTime * 0.34) * 68, -6, Math.sin(simTime * 0.34) * 68);
+          // Graceful wide pelagic figure-8 gliding well above the seabed rovers
+          const t = simTime * 0.30;
+          _goal.set(
+            Math.sin(t) * 68,
+            2.0 + Math.sin(simTime * 0.55) * 7.5,
+            Math.sin(t * 2.0) * 44
+          );
         }
       } else {
         const alpha = mantas[0];
         const aFwd = alpha.vel.clone().normalize();
         const aRight = new THREE.Vector3(-aFwd.z, 0, aFwd.x).normalize();
         const wingSide = mi === 1 ? -1 : mi === 2 ? 1 : 0;
-        const backDist = mi === 3 ? -30 : -16;
-        _goal.copy(alpha.pos).addScaledVector(aFwd, backDist).addScaledVector(aRight, wingSide * 20);
-        _goal.y += (mi - 1.5) * 2.5;
+        const backDist = mi === 3 ? -28 : -15;
+        _goal.copy(alpha.pos).addScaledVector(aFwd, backDist).addScaledVector(aRight, wingSide * 19);
+        _goal.y += (mi - 1.5) * 2.2;
       }
 
       _desired.subVectors(_goal, m.pos);
       const dist = _desired.length();
       if (dist > 0.1) _desired.divideScalar(dist);
-      const cruiseSpeed = (mi === 0 ? 31 : 33) * speedMult * (swoopTimer > 0 ? 1.45 : 1.0);
+      const cruiseSpeed = (mi === 0 ? 22 : 23) * speedMult;
       _desired.multiplyScalar(cruiseSpeed);
 
       const prevFwd = m.vel.clone().normalize();
-      m.vel.lerp(_desired, Math.min(1, dt * 2.8));
+      m.vel.lerp(_desired, Math.min(1, dt * 2.4));
       const curFwd = m.vel.clone().normalize();
       const turnCross = prevFwd.x * curFwd.z - prevFwd.z * curFwd.x;
-      const targetBank = THREE.MathUtils.clamp(turnCross * 18.0, -0.78, 0.78);
-      m.bank += (targetBank - m.bank) * Math.min(1, dt * 5.0);
+      const targetBank = THREE.MathUtils.clamp(turnCross * 16.0, -0.68, 0.68);
+      m.bank += (targetBank - m.bank) * Math.min(1, dt * 4.2);
+
+      if (rollingNow) {
+        m.barrelRoll += dt * 3.1;
+      } else {
+        // Settle cleanly back upright mod 2*PI
+        const mod = ((m.barrelRoll % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const signed = mod > Math.PI ? mod - Math.PI * 2 : mod;
+        m.barrelRoll = signed * Math.max(0, 1 - dt * 3.5);
+      }
 
       m.pos.addScaledVector(m.vel, dt);
-      const floorSafe = heightAt(m.pos.x, m.pos.z) + 4.2;
+      const floorSafe = heightAt(m.pos.x, m.pos.z) + 12.0;
       if (m.pos.y < floorSafe) m.pos.y = floorSafe;
 
       m.group.position.copy(m.pos);
       _look.copy(m.pos).add(curFwd);
       m.group.lookAt(_look);
-      m.group.rotateZ(m.bank);
+      m.group.rotateZ(m.bank + m.barrelRoll);
 
-      m.phase += dt * flapFreq * (swoopTimer > 0 ? 1.5 : 1.0);
+      // Traveling graceful wing-beat wave
+      m.phase += dt * flapFreq;
       const posAttr = m.geo.attributes.position;
-      const maxSpan = 14 * m.scale;
+      const vAttr = m.ventralGeo.attributes.position;
+      const maxSpan = 12.2 * m.scale;
       for (let vi = 0; vi < posAttr.count; vi++) {
         const bx = m.baseXZ[vi * 2];
         const bz = m.baseXZ[vi * 2 + 1];
-        const radial = Math.abs(bx) / maxSpan;
-        const spineBend = Math.sin(m.phase - bz * 0.14) * 0.35 * (1 - radial);
-        const wingWave = Math.sin(m.phase - radial * 2.5 - bz * 0.08) * waveAmp * m.scale * Math.pow(radial, 1.25);
-        posAttr.setY(vi, spineBend + wingWave);
+        const radial = Math.min(1, Math.abs(bx) / maxSpan);
+        const spineUndulate = Math.sin(m.phase - bz * 0.12) * 0.22 * (1 - radial);
+        const wingWave = Math.sin(m.phase - radial * 2.1 - bz * 0.08) * waveAmp * m.scale * Math.pow(radial, 1.25);
+        const dy = spineUndulate + wingWave;
+        posAttr.setY(vi, m.baseY[vi] + dy);
+        vAttr.setY(vi, m.baseY[vi] + dy);
       }
       posAttr.needsUpdate = true;
+      vAttr.needsUpdate = true;
       m.geo.computeVertexNormals();
+      m.ventralGeo.computeVertexNormals();
 
-      // Continuous Articulated Whip-Tail
-      _tailAnchor.set(0, 0.2 * m.scale, -5.0 * m.scale).applyMatrix4(m.group.matrixWorld);
+      // Slender trailing manta tail
+      _tailAnchor.set(0, 0.1 * m.scale, -5.2 * m.scale).applyMatrix4(m.group.matrixWorld);
       m.tailPts[0].copy(_tailAnchor);
-      const segLen = 1.5 * m.scale;
+      const segLen = 0.95 * m.scale;
       for (let ti = 1; ti < TAIL_SEGS; ti++) {
         const p = m.tailPts[ti], prev = m.tailPts[ti - 1];
-        p.y += Math.sin(simTime * 4.5 + ti * 0.6 + mi) * 0.05;
+        p.y += Math.sin(simTime * 3.0 + ti * 0.45 + mi) * 0.025;
         _delta.subVectors(p, prev);
         if (_delta.lengthSq() < 1e-4) _delta.set(0, 0, -1);
         _delta.normalize().multiplyScalar(segLen);
         p.copy(prev).add(_delta);
-        const taper = 1.0 - (ti / TAIL_SEGS) * 0.65;
+        const taper = 1.0 - (ti / TAIL_SEGS) * 0.72;
         setChainSegmentMatrix(m.tailSegs, ti - 1, prev, p, taper);
       }
       m.tailSegs.instanceMatrix.needsUpdate = true;
-      m.tailTip.position.copy(m.tailPts[TAIL_SEGS - 1]);
-      m.tailTip.lookAt(m.tailPts[TAIL_SEGS - 2]);
-      m.tailTip.rotateX(-Math.PI / 2);
 
-      // Wingtip Cavitation Beams & Tail-Whip Stun/Wreck on Sub-Rovers
-      _wingTipL.set(-12.5 * m.scale, 0, -7 * m.scale).applyMatrix4(m.group.matrixWorld);
-      _wingTipR.set(12.5 * m.scale, 0, -7 * m.scale).applyMatrix4(m.group.matrixWorld);
-      const tailTipPos = m.tailPts[TAIL_SEGS - 1];
-      for (const c of convoy.cars) {
-        if (c.phase !== "racing") continue;
-        const dTail = tailTipPos.distanceTo(c.pos);
-        const dWing = m.pos.distanceTo(c.pos);
-        if (dTail < 9.5) {
-          c.stunTimer = Math.max(c.stunTimer, 0.9);
-          convoy.applySlow(c, 0.16, 2.0, 38, m.vel.clone().normalize().multiplyScalar(18), "TAIL STUN");
-          if (ringCooldown <= 0) { spawnShockRing(c.pos.x, c.pos.y, c.pos.z); ringCooldown = 0.25; }
-        } else if (dWing < 19.5) {
-          convoy.applySlow(c, 0.28, 1.5, 14 * dt, null, "VORTEX WAKE");
-          if (beamIdx < 8) setChainSegmentMatrix(vortexBeams, beamIdx++, _wingTipL, c.pos, 1.0, 1.0);
-          if (beamIdx < 8) setChainSegmentMatrix(vortexBeams, beamIdx++, _wingTipR, c.pos, 1.0, 1.0);
-          if (ringCooldown <= 0) { spawnShockRing(c.pos.x, c.pos.y, c.pos.z); ringCooldown = 0.35; }
-        }
+      if (rng() < 0.65) {
+        _wingTipL.set(-11.4 * m.scale, 0, -5.8 * m.scale).applyMatrix4(m.group.matrixWorld);
+        _wingTipR.set(11.4 * m.scale, 0, -5.8 * m.scale).applyMatrix4(m.group.matrixWorld);
+        spawnBubble(_wingTipL);
+        spawnBubble(_wingTipR);
       }
     }
-    while (beamIdx < 8) {
-      dummy.position.set(0, -300, 0);
-      dummy.scale.setScalar(0.001);
+
+    for (let i = 0; i < BUBBLE_COUNT; i++) {
+      const b = bubbles[i];
+      if (b.life > 0) {
+        b.life -= dt;
+        b.pos.y += dt * 1.4;
+        dummy.position.copy(b.pos);
+        dummy.scale.setScalar(Math.max(0.1, b.life * 0.8));
+      } else {
+        dummy.position.set(0, -120, 0);
+        dummy.scale.setScalar(0.01);
+      }
       dummy.updateMatrix();
-      vortexBeams.setMatrixAt(beamIdx++, dummy.matrix);
+      bubbleInst.setMatrixAt(i, dummy.matrix);
     }
-    vortexBeams.instanceMatrix.needsUpdate = true;
-
-    for (const r of shockRings) {
-      if (r.life > 0) {
-        r.life -= dt;
-        const p = 1 - r.life / 0.75;
-        r.mesh.scale.setScalar(1.0 + p * 8.5);
-        r.mat.opacity = Math.max(0, (1 - p) * 0.85);
-        if (r.life <= 0) r.mesh.visible = false;
-      }
-    }
+    bubbleInst.instanceMatrix.needsUpdate = true;
 
     const sAttr = snowGeo.attributes.position;
     for (let i = 0; i < SNOW_COUNT; i++) {
-      let y = sAttr.getY(i) + dt * (i % 4 === 0 ? 3.2 : -0.6);
+      let y = sAttr.getY(i) + dt * (i % 4 === 0 ? 3.0 : -0.5);
       if (y > 60) y = -30;
       if (y < -32) y = 58;
       sAttr.setY(i, y);
@@ -396,19 +420,24 @@ export function createMantaWorld(seed = 1) {
     sky.material.uniforms.uTime.value = simTime;
 
     const alpha = mantas[0];
-    const stats = convoy.getStats();
     return {
-      status: swoopTimer > 0 ? "Vortex Cavitation Swoop!" : "Wingtip Vortex Braking Rovers",
+      status: rollingNow ? "Pelagic Filter-Feeding Barrel Roll!" : "Peaceful Manta Squadron Gliding Overhead",
       metrics: [
-        ["Squadron", `${MANTA_COUNT} Bio-Mecha Mantas`],
-        ["Slowed Rovers", `${stats.slowedNow} (${stats.totalSlowHits} hits)`],
-        ["Rovers Wrecked", `${stats.totalWrecks}`],
-        ["Tail Links", `${MANTA_COUNT * (TAIL_SEGS - 1)} Articulated`]
+        ["Squadron", `${MANTA_COUNT} Oceanic Mantas`],
+        ["Behavior", rollingNow ? "Barrel-Rolling" : "Open-Water Glide"],
+        ["Rover Hostility", "0 (Peaceful Filter Feeders)"],
+        ["All Rovers", "100% Cruising"]
       ],
       carSummaries: convoy.getCarSummaries(),
       focus: alpha.pos.clone(),
       leadCar: convoy.cars[0],
-      anchor: alpha.pos.clone().add(new THREE.Vector3(-alpha.vel.z * 1.4, 14, alpha.vel.x * 1.4))
+      anchor: alpha.pos.clone().add(new THREE.Vector3(-alpha.vel.z * 1.4, 14, alpha.vel.x * 1.4)),
+      debugManta: {
+        isPeaceful: true,
+        rollingNow,
+        barrelRoll: alpha.barrelRoll,
+        altitudeAboveFloor: alpha.pos.y - heightAt(alpha.pos.x, alpha.pos.z)
+      }
     };
   }
 
@@ -416,21 +445,21 @@ export function createMantaWorld(seed = 1) {
     meta: {
       id: "manta",
       name: "2 · Abyssal Void-Manta Squadron",
-      subtitle: "Traveling-Wave Armored Wings + Continuous Articulated Tail",
+      subtitle: "Peaceful Pelagic Gliders · Crescent Wings, Cephalic Lobes & Barrel Rolls",
       environmentName: "Bioluminescent Deep-Sea Hydrothermal Trench",
-      howItWorks: "Squadron swoops over seabed Sub-Rovers, beaming wingtip cavitation vortex arcs (28% speed) and lashing continuous whip-tails to stun & wreck rovers.",
-      actionLabel: "Squadron Thermal Swoop",
+      howItWorks: "Peaceful open-water manta rays glide in V-formation high above the seabed rovers, flexing crescent pectoral wings and performing filter-feeding barrel rolls without attacking anyone.",
+      actionLabel: "Trigger Feeding Barrel Roll",
       controls: [
         { key: "speed", label: "Swim Speed", min: 0.3, max: 2.0, step: 0.05, default: 1.0, unit: "x" },
-        { key: "flapFreq", label: "Flap Frequency", min: 1.0, max: 4.5, step: 0.1, default: 2.3, unit: "Hz" },
-        { key: "waveAmp", label: "Wing Wave Amplitude", min: 0.8, max: 5.0, step: 0.1, default: 2.8, unit: "m" }
+        { key: "flapFreq", label: "Wingbeat Frequency", min: 0.8, max: 3.5, step: 0.1, default: 1.8, unit: "Hz" },
+        { key: "waveAmp", label: "Wing Flex Amplitude", min: 0.8, max: 4.5, step: 0.1, default: 2.4, unit: "m" }
       ],
-      defaultCamera: { offset: new THREE.Vector3(44, 18, 44), lookOffset: new THREE.Vector3(0, 0, 0) }
+      defaultCamera: { offset: new THREE.Vector3(38, 14, 38), lookOffset: new THREE.Vector3(0, 0, 0) }
     },
     scene,
     heightAt,
     update,
-    onTriggerAction: () => { swoopTimer = 2.8; },
+    onTriggerAction: () => { rollTimer = 2.6; },
     getSamplePoints: () => mantas.map(m => m.pos),
     dispose: () => {
       seabed.geometry.dispose();
