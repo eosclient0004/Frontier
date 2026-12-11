@@ -371,4 +371,39 @@ if (envNames.size !== 6) {
     `[OK] Discrete Swarms (6) | dist=${finalZ.toFixed(0)}m | inc=${avgIncoming.toFixed(0)} cross=${avgCrossing.toFixed(0)} mid=${avgMiddle.toFixed(0)} avgVz=${avgVelZ.toFixed(1)}m/s | minCarClear=${minClear.toFixed(2)}m | splits L=${totalLeftSplits} R=${totalRightSplits}`
   );
 }
+
+// Detailed Armadilladon Rock-Scaled Rig & Proper Ball-Roll / Upright Uncurl validation
+{
+  const armaWorld = createArmadilloWorld(1);
+  const ap = { speed: 1.0, curlRate: 1.0, chargeMult: 1.0 };
+  let maxCurl = 0;
+  let maxRollAngle = 0;
+  let uncurledNearZero = false;
+  let sawLegs = 0;
+  let sawBands = 0;
+  for (let f = 0; f < 780; f++) {
+    const out = armaWorld.update(1 / 60, ap, null, null);
+    const da = out.debugArmadillo;
+    sawLegs = da.legCount;
+    sawBands = da.bandCount;
+    maxCurl = Math.max(maxCurl, da.curlFactor);
+    if (da.curlFactor > 0.7) maxRollAngle = Math.max(maxRollAngle, da.rollAngle);
+    if (f > 560 && da.state === "stalk" && Math.abs(da.rollAngle) < 0.25 && da.curlFactor < 0.2) {
+      uncurledNearZero = true;
+    }
+  }
+  armaWorld.dispose();
+  if (sawLegs !== 4 || sawBands !== 7) {
+    throw new Error(`Expected 4 clawed quadruped legs & 7 carapace bands, got legs=${sawLegs} bands=${sawBands}`);
+  }
+  if (maxCurl < 0.85 || maxRollAngle < 4.0) {
+    throw new Error(`Armadilladon did not properly curl & roll: maxCurl=${maxCurl.toFixed(2)} maxRoll=${maxRollAngle.toFixed(2)}`);
+  }
+  if (!uncurledNearZero) {
+    throw new Error(`Armadilladon did not cleanly uncurl upright onto its 4 legs`);
+  }
+  console.log(
+    `[OK] Armadilladon Reference Rig | legs=${sawLegs} bands=${sawBands} | maxCurl=${(maxCurl * 100).toFixed(0)}% | roll=${maxRollAngle.toFixed(1)}rad | clean upright uncurl=true`
+  );
+}
 console.log("ALL 6 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
