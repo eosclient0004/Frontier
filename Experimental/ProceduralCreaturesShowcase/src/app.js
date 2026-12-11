@@ -219,12 +219,19 @@ function selectWorld(key) {
   }
 
   lastFrameOut = activeWorld.update(0.016, params, null, null);
-  const focus = lastFrameOut.focus || new THREE.Vector3();
-  camera.position.copy(focus).add(meta.defaultCamera.offset);
-  camera.lookAt(focus);
+  const camTarget = (meta.defaultCamMode === "drive" && lastFrameOut.leadCar)
+    ? lastFrameOut.leadCar.pos
+    : (lastFrameOut.focus || new THREE.Vector3());
+  camera.position.copy(camTarget).add(meta.defaultCamera.offset);
+  camera.lookAt(camTarget);
   syncEulerFromCamera();
-  orbit.target.copy(focus);
+  orbit.target.copy(camTarget);
   orbit.update();
+  if (meta.defaultCamMode) {
+    setCamMode(meta.defaultCamMode);
+  } else if (camMode === "drive") {
+    setCamMode("freelook");
+  }
 
   try {
     history.replaceState(null, "", `?world=${activeKey}`);
