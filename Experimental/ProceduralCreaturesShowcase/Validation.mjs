@@ -306,6 +306,9 @@ if (envNames.size !== 6) {
   const swarmWorld = createSwarmWorld(1);
   const sp = { speed: 1.0, swarmSize: 320, cohesion: 1.0 };
   let sumFront = 0;
+  let sumIncoming = 0;
+  let sumCrossing = 0;
+  let sumAvgVelZ = 0;
   let totalLeftSplits = 0;
   let totalRightSplits = 0;
   let minClear = Infinity;
@@ -319,6 +322,9 @@ if (envNames.size !== 6) {
     }
     const ds = out.debugSwarm;
     sumFront += ds.frontBlockingCount;
+    sumIncoming += ds.incomingCount;
+    sumCrossing += ds.crossingCount;
+    sumAvgVelZ += ds.avgVelZ;
     minClear = Math.min(minClear, ds.minVehicleClearance);
     maxAbsX = Math.max(maxAbsX, Math.abs(ds.playerPos.x));
     finalZ = ds.playerPos.z;
@@ -326,6 +332,9 @@ if (envNames.size !== 6) {
     for (let i = 0; i < ds.rightSplits.length; i++) totalRightSplits += ds.rightSplits[i];
   }
   const avgFront = sumFront / 900;
+  const avgIncoming = sumIncoming / 900;
+  const avgCrossing = sumCrossing / 900;
+  const avgVelZ = sumAvgVelZ / 900;
   const pts = swarmWorld.getSamplePoints();
   const meanX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
   const stdX = Math.sqrt(pts.reduce((s, p) => s + (p.x - meanX) ** 2, 0) / pts.length);
@@ -335,6 +344,9 @@ if (envNames.size !== 6) {
   }
   if (avgFront < 60) {
     throw new Error(`Swarm did not stay in front of player blocking view: avgFront=${avgFront.toFixed(1)}`);
+  }
+  if (avgIncoming < 40 || avgCrossing < 40 || avgVelZ > 5.0) {
+    throw new Error(`Swarm appears to follow cars instead of incoming/crossing independently: incoming=${avgIncoming.toFixed(0)} crossing=${avgCrossing.toFixed(0)} avgVelZ=${avgVelZ.toFixed(2)}`);
   }
   if (minClear < 2.2) {
     throw new Error(`Swarm touched vehicle! minVehicleClearance=${minClear.toFixed(2)}m`);
@@ -346,7 +358,7 @@ if (envNames.size !== 6) {
     throw new Error(`Swarm distribution not randomized enough: stdX=${stdX.toFixed(2)}m`);
   }
   console.log(
-    `[OK] Straight Runner Swarm | dist=${finalZ.toFixed(0)}m | avgFrontBlocking=${avgFront.toFixed(0)}/320 | minCarClear=${minClear.toFixed(2)}m (no-touch) | splits L=${totalLeftSplits} R=${totalRightSplits} | randStdX=${stdX.toFixed(2)}m`
+    `[OK] Straight Runner Swarm | dist=${finalZ.toFixed(0)}m | avgFrontBlocking=${avgFront.toFixed(0)}/320 | incoming=${avgIncoming.toFixed(0)} crossing=${avgCrossing.toFixed(0)} avgVz=${avgVelZ.toFixed(1)}m/s | minCarClear=${minClear.toFixed(2)}m | splits L=${totalLeftSplits} R=${totalRightSplits}`
   );
 }
 console.log("ALL 6 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");

@@ -290,6 +290,10 @@ export function createSwarmWorld(seed = 1) {
 
   // ============================================================================
   // RANDOM VIEW-BLOCKING & NON-TOUCHING SPLITTING CLOCKWORK RAZOR-SWARM
+  // Independent world-space behaviors (NO car-following!):
+  //   0: Incoming swarms flying toward the player (-Z)
+  //   1: Road-crossing flocks sweeping back & forth across the highway (±X)
+  //   2: Hovering / in-and-out swarms bobbing ahead at fixed world stations
   // ============================================================================
   const MAX_UNITS = 420;
   const brassBodyMat = new THREE.MeshStandardMaterial({ color: 0xc28a36, roughness: 0.34, metalness: 0.85 });
@@ -324,21 +328,54 @@ export function createSwarmWorld(seed = 1) {
 
   const playerCar = cars[0];
   const boids = [];
+
+  function assignSwarmUnit(b, spawnMinZ, spawnMaxZ) {
+    const roll = rng();
+    // 0: incoming (-Z), 1: road-crossing (±X), 2: ahead hovering / back-and-forth in-and-out
+    const mode = roll < 0.38 ? 0 : roll < 0.72 ? 1 : 2;
+    const rx = mode === 1
+      ? ((rng() < 0.5 ? -1 : 1) * (4.0 + rng() * 14.0))
+      : (rng() - 0.5) * 28.0;
+    const ry = 1.8 + rng() * 7.6;
+    const rz = spawnMinZ + rng() * (spawnMaxZ - spawnMinZ);
+
+    b.mode = mode;
+    b.crossDir = rx >= 0 ? -1 : 1;
+    b.anchorX = mode === 2 ? (rng() - 0.5) * 24.0 : rx;
+    b.anchorY = ry;
+    b.anchorZ = rz;
+    b.phase = rng() * Math.PI * 2;
+    b.freq = 1.5 + rng() * 2.6;
+    b.spdScale = 0.8 + rng() * 0.45;
+
+    b.pos.set(rx, heightAt(rx, rz) + ry, rz);
+    if (mode === 0) {
+      // Incoming swarm flying straight toward oncoming vehicles
+      b.vel.set((rng() - 0.5) * 10, (rng() - 0.5) * 4, -(14 + rng() * 14));
+    } else if (mode === 1) {
+      // Crossing the road back & forth
+      b.vel.set(b.crossDir * (16 + rng() * 14), (rng() - 0.5) * 4, (rng() - 0.5) * 8);
+    } else {
+      // Hovering / oscillating in-and-out around world anchorZ (NOT following cars)
+      b.vel.set((rng() - 0.5) * 14, (rng() - 0.5) * 5, (rng() - 0.5) * 12);
+    }
+  }
+
   for (let i = 0; i < MAX_UNITS; i++) {
-    // Spawn randomized swarm wall directly in front of player down the +Z highway!
-    const rx = (rng() - 0.5) * 26.0;
-    const ry = 2.0 + rng() * 7.8;
-    const rz = 9.0 + rng() * 44.0;
-    boids.push({
-      pos: new THREE.Vector3(rx, heightAt(rx, rz) + ry, rz),
-      vel: new THREE.Vector3((rng() - 0.5) * 14, (rng() - 0.5) * 4, 24 + rng() * 14),
-      randX: (rng() - 0.5) * 26.0,
-      randY: 1.8 + rng() * 7.6,
-      randZ: 7.0 + rng() * 40.0,
-      phase: rng() * Math.PI * 2,
-      freq: 1.4 + rng() * 2.4,
-      spdScale: 0.78 + rng() * 0.46
-    });
+    const b = {
+      pos: new THREE.Vector3(),
+      vel: new THREE.Vector3(),
+      mode: 0,
+      crossDir: 1,
+      anchorX: 0,
+      anchorY: 4,
+      anchorZ: 30,
+      phase: 0,
+      freq: 2,
+      spdScale: 1
+    };
+    assignSwarmUnit(b, 8.0, 92.0);
+    boids.push(b);
   }
 
   let simTime = 0;
@@ -473,14 +510,16 @@ export function createSwarmWorld(seed = 1) {
     }
     pollenGeo.attributes.position.needsUpdate = true;
 
-    // 3. Random, View-Blocking Swarm directly IN FRONT of Player — SPLITS Around Vehicles Without Touching!
-    const lateralBias = (targetOverride && Math.abs(targetOverride.z - pZ) < 120)
-      ? THREE.MathUtils.clamp(targetOverride.x, -12, 12) * 0.45
-      : 0;
-    const frontWindowMinZ = surgeTimer > 0 ? 7.0 : 8.0;
-    const frontWindowSpanZ = surgeTimer > 0 ? 22.0 : 40.0;
+    // 3. Independent Non-Following Swarms Ahead of Player:
+    //    Incoming (-Z), Road-Crossing (±X), and Back-and-Forth In/Out Hovering!
+    //    Vehicles drive straight through while the swarm splits around them without touching.
+    const spawnAheadMin = surgeTimer > 0 ? pZ + 22.0 : pZ + 44.0;
+    const spawnAheadMax = surgeTimer > 0 ? pZ + 68.0 : pZ + 110.0;
 
     let frontBlockingCount = 0;
+    let incomingCount = 0;
+    let crossingCount = 0;
+    let sumVelZ = 0;
     const leftSplitCounts = new Int32Array(cars.length);
     const rightSplitCounts = new Int32Array(cars.length);
     _swarmFrontCenter.set(0, 0, 0);
@@ -489,17 +528,9 @@ export function createSwarmWorld(seed = 1) {
     for (let i = 0; i < activeCount; i++) {
       const b = boids[i];
 
-      // Periodically drift individual random anchor + recycle stragglers ahead of player windshield
-      if (b.pos.z < pZ - 14.0 || b.pos.z > pZ + 96.0) {
-        b.randX = (rng() - 0.5) * 26.0;
-        b.randY = 1.8 + rng() * 7.4;
-        b.randZ = frontWindowMinZ + rng() * frontWindowSpanZ;
-        b.pos.set(
-          THREE.MathUtils.clamp(playerCar.pos.x + b.randX, -ROAD_HALF_W + 0.5, ROAD_HALF_W - 0.5),
-          heightAt(playerCar.pos.x + b.randX, pZ + b.randZ) + b.randY,
-          pZ + b.randZ + 26.0 + rng() * 18.0
-        );
-        b.vel.set((rng() - 0.5) * 14, (rng() - 0.5) * 4, playerCar.currentSpeed * 0.8);
+      // Recycle once a swarm passes behind the player (or drifts too far down the road)
+      if (b.pos.z < pZ - 14.0 || b.pos.z > pZ + 128.0) {
+        assignSwarmUnit(b, spawnAheadMin, spawnAheadMax);
       }
 
       _sep.set(0, 0, 0);
@@ -514,14 +545,14 @@ export function createSwarmWorld(seed = 1) {
         const dy = b.pos.y - o.pos.y;
         const dz = b.pos.z - o.pos.z;
         const d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 < 28.0 && d2 > 0.001) {
+        if (d2 < 24.0 && d2 > 0.001) {
           const inv = 1.0 / d2;
           _sep.x += dx * inv;
           _sep.y += dy * inv;
           _sep.z += dz * inv;
           sCnt++;
         }
-        if (d2 < 360.0) {
+        if (o.mode === b.mode && d2 < 260.0) {
           _ali.add(o.vel);
           _coh.add(o.pos);
           nCnt++;
@@ -533,52 +564,69 @@ export function createSwarmWorld(seed = 1) {
       if (nCnt > 0) {
         _ali.divideScalar(nCnt).sub(b.vel);
         _coh.divideScalar(nCnt).sub(b.pos);
-        _acc.addScaledVector(_ali, 0.72);
-        _acc.addScaledVector(_coh, 0.34 * cohesionW);
+        _acc.addScaledVector(_ali, 0.55);
+        _acc.addScaledVector(_coh, 0.25 * cohesionW);
       }
 
-      // Random turbulent swirl in front of the player (blocking view down the highway!)
-      const turbX = Math.sin(simTime * b.freq + b.phase) * 16.0 + Math.cos(simTime * 2.7 + i * 0.37) * 9.0;
-      const turbY = Math.cos(simTime * (b.freq * 1.15) + b.phase * 1.3) * 7.5;
-      const turbZ = Math.sin(simTime * 1.3 + b.phase * 0.8) * 10.0;
+      // Behavior-specific world-space steering (NEVER following cars!)
+      const turbX = Math.sin(simTime * b.freq + b.phase) * 14.0;
+      const turbY = Math.cos(simTime * (b.freq * 1.2) + b.phase * 1.3) * 8.5;
+      const turbZ = Math.sin(simTime * 1.6 + b.phase * 0.9) * 12.0;
 
-      const goalX = THREE.MathUtils.clamp(playerCar.pos.x + lateralBias + b.randX + Math.sin(simTime * 0.9 + b.phase) * 3.5, -14.5, 14.5);
-      const goalZ = pZ + b.randZ;
-      const goalY = heightAt(goalX, goalZ) + b.randY;
+      if (b.mode === 0) {
+        // Incoming swarm: flies toward the player (-Z) while weaving across lanes & bobbing in/out
+        const targetVx = Math.sin(simTime * 1.4 + b.phase) * 11.0;
+        const targetVz = -(16.0 + 10.0 * b.spdScale) * speedMult;
+        const goalY = heightAt(b.pos.x, b.pos.z) + b.anchorY + Math.sin(simTime * 2.2 + b.phase) * 2.4;
+        _acc.x += (targetVx - b.vel.x) * 2.4 + turbX;
+        _acc.y += (goalY - b.pos.y) * 3.5 + turbY;
+        _acc.z += (targetVz - b.vel.z) * 3.0;
+      } else if (b.mode === 1) {
+        // Road-crossing swarm: sweeps back & forth across the highway (-X <-> +X)
+        if (b.pos.x > ROAD_HALF_W + 4.0) b.crossDir = -1;
+        else if (b.pos.x < -(ROAD_HALF_W + 4.0)) b.crossDir = 1;
+        const targetVx = b.crossDir * (18.0 + 10.0 * b.spdScale) * speedMult;
+        const targetVz = Math.sin(simTime * 1.8 + b.phase) * 8.0;
+        const goalY = heightAt(b.pos.x, b.pos.z) + b.anchorY + Math.cos(simTime * 2.0 + b.phase) * 2.6;
+        _acc.x += (targetVx - b.vel.x) * 3.2;
+        _acc.y += (goalY - b.pos.y) * 3.2 + turbY;
+        _acc.z += (targetVz - b.vel.z) * 2.2 + turbZ * 0.5;
+      } else {
+        // Ahead hovering / back-and-forth in-and-out swarm anchored in world space (cars drive through them)
+        const targetX = b.anchorX + Math.sin(simTime * 1.5 + b.phase) * 9.5;
+        const targetZ = b.anchorZ + Math.sin(simTime * 1.9 + b.phase * 1.4) * 9.0;
+        const targetY = heightAt(b.pos.x, b.pos.z) + b.anchorY + Math.cos(simTime * 2.4 + b.phase) * 2.8;
+        _acc.x += (targetX - b.pos.x) * 2.8 + turbX;
+        _acc.y += (targetY - b.pos.y) * 3.4 + turbY;
+        _acc.z += (targetZ - b.pos.z) * 2.6 + turbZ;
+      }
 
-      _goal.set(goalX - b.pos.x, goalY - b.pos.y, goalZ - b.pos.z);
-      _acc.x += _goal.x * 2.2 + turbX;
-      _acc.y += _goal.y * 2.6 + turbY;
-      _acc.z += _goal.z * 3.1 + turbZ;
-
-      // NON-TOUCHING SWARM SPLIT: Each car parts the swarm laterally & upward without touching!
-      const SPLIT_RAD_X = 4.5;
+      // NON-TOUCHING SWARM SPLIT: Each car parts incoming, crossing & hovering wasps without touching!
+      const SPLIT_RAD_X = 4.6;
       const SPLIT_RAD_Y = 3.4;
-      const SPLIT_RAD_Z = 6.2;
+      const SPLIT_RAD_Z = 6.3;
       for (let ci = 0; ci < cars.length; ci++) {
         const c = cars[ci];
         const dx = b.pos.x - c.pos.x;
         const dy = b.pos.y - (c.pos.y + 1.1);
         const dz = b.pos.z - c.pos.z;
 
-        // Anticipatory split cone ahead of moving cars so swarm parts smoothly as vehicles drive through!
-        if (dz > -6.5 && dz < 16.0 && Math.abs(dx) < 6.8 && dy > -2.5 && dy < 5.5) {
+        // Extended anticipatory split cone (accounts for fast closing speed vs incoming/crossing swarms)
+        if (dz > -6.5 && dz < 22.0 && Math.abs(dx) < 7.2 && dy > -2.5 && dy < 5.8) {
           const latSign = Math.abs(dx) > 0.25 ? Math.sign(dx) : ((i % 2 === 0) ? 1 : -1);
-          const fwdProx = 1.0 - THREE.MathUtils.clamp(Math.max(0, dz) / 16.0, 0, 1);
-          const latProx = 1.0 - Math.abs(dx) / 6.8;
+          const fwdProx = 1.0 - THREE.MathUtils.clamp(Math.max(0, dz) / 22.0, 0, 1);
+          const latProx = 1.0 - Math.abs(dx) / 7.2;
           const splitStrength = (0.35 + 0.65 * fwdProx) * (0.4 + 0.6 * latProx);
-          _acc.x += latSign * 145.0 * splitStrength;
-          _acc.y += (dy >= 0 ? 52.0 : 28.0) * splitStrength;
+          _acc.x += latSign * 175.0 * splitStrength;
+          _acc.y += (dy >= 0 ? 64.0 : 32.0) * splitStrength;
           if (latSign < 0) leftSplitCounts[ci]++;
           else rightSplitCounts[ci]++;
         }
       }
 
       b.vel.addScaledVector(_acc, dt);
-      // Keep swarm moving forward smoothly with the runner highway + random speed variation
-      const baseCruiseZ = playerCar.currentSpeed * b.spdScale;
-      const minSpd = Math.max(14, baseCruiseZ * 0.72) * speedMult;
-      const maxSpd = Math.max(54, baseCruiseZ * 1.65) * speedMult;
+      const minSpd = 8.0 * speedMult;
+      const maxSpd = 38.0 * speedMult;
       const spd = b.vel.length();
       if (spd > maxSpd) b.vel.multiplyScalar(maxSpd / spd);
       else if (spd < minSpd) b.vel.multiplyScalar(minSpd / (spd || 1));
@@ -616,7 +664,7 @@ export function createSwarmWorld(seed = 1) {
       }
 
       // Clamp inside valley walls & above terrain
-      b.pos.x = THREE.MathUtils.clamp(b.pos.x, -(ROAD_HALF_W + 4.0), ROAD_HALF_W + 4.0);
+      b.pos.x = THREE.MathUtils.clamp(b.pos.x, -(ROAD_HALF_W + 6.0), ROAD_HALF_W + 6.0);
       const gMin = heightAt(b.pos.x, b.pos.z) + 1.5;
       if (b.pos.y < gMin) {
         b.pos.y = gMin;
@@ -627,9 +675,12 @@ export function createSwarmWorld(seed = 1) {
       const dzPlayer = b.pos.z - pZ;
       const dxPlayer = Math.abs(b.pos.x - playerCar.pos.x);
       const dyPlayer = b.pos.y - playerCar.pos.y;
-      if (dzPlayer > 5.0 && dzPlayer < 48.0 && dxPlayer < 13.5 && dyPlayer > 1.2 && dyPlayer < 9.5) {
+      if (dzPlayer > 5.0 && dzPlayer < 64.0 && dxPlayer < 15.0 && dyPlayer > 1.2 && dyPlayer < 10.5) {
         frontBlockingCount++;
       }
+      if (b.vel.z < -4.0) incomingCount++;
+      if (Math.abs(b.vel.x) > 8.0) crossingCount++;
+      sumVelZ += b.vel.z;
 
       _swarmFrontCenter.add(b.pos);
 
@@ -706,6 +757,9 @@ export function createSwarmWorld(seed = 1) {
       debugSwarm: {
         activeCount,
         frontBlockingCount,
+        incomingCount,
+        crossingCount,
+        avgVelZ: sumVelZ / activeCount,
         minVehicleClearance: minVehicleClearanceObserved,
         playerPos: playerCar.pos.clone(),
         cars: cars.map(c => ({ pos: c.pos.clone() })),
@@ -719,9 +773,9 @@ export function createSwarmWorld(seed = 1) {
     meta: {
       id: "swarm",
       name: "5 · Clockwork Razor-Swarm",
-      subtitle: "Straight Runner Track · Random View-Blocking Swarm · Splits Without Touching",
+      subtitle: "Straight Runner Track · Incoming, Crossing & Hovering Swarms · Splits Without Touching",
       environmentName: "Overgrown Sunlit Monolith Valley",
-      howItWorks: "Endless straight runner highway: a random swarm of 320+ mechanical wasps fills your forward view, then dynamically parts and splits left/right/up as vehicles drive straight through without touching them.",
+      howItWorks: "Endless straight runner highway: independent mechanical wasp swarms fly toward you, cross back-and-forth across the road, and bob in and out ahead—reducing visibility without following or attacking vehicles as they split cleanly around cars.",
       actionLabel: "Swarm Curtain Surge (Space)",
       defaultCamMode: "drive",
       controls: [
