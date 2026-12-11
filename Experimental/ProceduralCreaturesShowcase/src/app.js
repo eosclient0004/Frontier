@@ -8,6 +8,11 @@ import { createSwarmWorld } from "./worlds/swarm.js";
 import { createScorpionWorld } from "./worlds/scorpion.js";
 import { createStingrayWorld } from "./worlds/stingray.js";
 import { createBuffaloWorld } from "./worlds/buffalo.js";
+import { createAntlionWorld } from "./worlds/antlion.js";
+import { createShrimpWorld } from "./worlds/shrimp.js";
+import { createStagBeetleWorld } from "./worlds/stagbeetle.js";
+import { createHeronWorld } from "./worlds/heron.js";
+import { createSpiderWorld } from "./worlds/spider.js";
 
 const WORLD_FACTORIES = [
   { key: "centipede", label: "1 · Rail-Centipede", create: createCentipedeWorld },
@@ -17,7 +22,12 @@ const WORLD_FACTORIES = [
   { key: "swarm", label: "5 · Clockwork Swarm", create: createSwarmWorld },
   { key: "scorpion", label: "6 · Emperor Scorpion", create: createScorpionWorld },
   { key: "stingray", label: "7 · Venom Stingray", create: createStingrayWorld },
-  { key: "buffalo", label: "8 · Buffalo Stampede", create: createBuffaloWorld }
+  { key: "buffalo", label: "8 · Buffalo Stampede", create: createBuffaloWorld },
+  { key: "antlion", label: "9 · Sand-Funnel Antlion", create: createAntlionWorld },
+  { key: "shrimp", label: "10 · Pistol Shrimp", create: createShrimpWorld },
+  { key: "stagbeetle", label: "11 · Stag Beetle", create: createStagBeetleWorld },
+  { key: "heron", label: "12 · Mechanical Heron-Pelican", create: createHeronWorld },
+  { key: "spider", label: "13 · Funnel-Web & Spider", create: createSpiderWorld }
 ];
 
 const viewport = document.getElementById("viewport");
@@ -323,8 +333,14 @@ renderer.domElement.addEventListener("wheel", (e) => {
 
 window.addEventListener("keydown", (e) => {
   keysDown.add(e.code);
-  if (e.key >= "1" && e.key <= String(WORLD_FACTORIES.length)) {
+  if (e.key >= "1" && e.key <= "9" && Number(e.key) <= WORLD_FACTORIES.length) {
     selectWorld(WORLD_FACTORIES[Number(e.key) - 1].key);
+  } else if (e.key === "0" && WORLD_FACTORIES.length >= 10) {
+    selectWorld(WORLD_FACTORIES[9].key);
+  } else if (e.key === "[" || e.key === "]") {
+    const idx = WORLD_FACTORIES.findIndex((w) => w.key === activeKey);
+    const nextIdx = (idx + (e.key === "]" ? 1 : -1) + WORLD_FACTORIES.length) % WORLD_FACTORIES.length;
+    selectWorld(WORLD_FACTORIES[nextIdx].key);
   } else if (e.key === "h" || e.key === "H") {
     toggleHudBtn.click();
   } else if (e.key === "f" || e.key === "F") {

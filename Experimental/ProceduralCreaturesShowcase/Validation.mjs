@@ -24,6 +24,11 @@ const { createSwarmWorld } = await import("./src/worlds/swarm.js");
 const { createScorpionWorld } = await import("./src/worlds/scorpion.js");
 const { createStingrayWorld } = await import("./src/worlds/stingray.js");
 const { createBuffaloWorld } = await import("./src/worlds/buffalo.js");
+const { createAntlionWorld } = await import("./src/worlds/antlion.js");
+const { createShrimpWorld } = await import("./src/worlds/shrimp.js");
+const { createStagBeetleWorld } = await import("./src/worlds/stagbeetle.js");
+const { createHeronWorld } = await import("./src/worlds/heron.js");
+const { createSpiderWorld } = await import("./src/worlds/spider.js");
 const { createMechanicalScorpion } = await import("./src/scorpion/mechaScorpion.js");
 const { posePalpFrame } = await import("./src/scorpion/kinematics.js");
 const { createCarConvoy } = await import("./src/shared/carConvoy.js");
@@ -36,7 +41,12 @@ const FACTORIES = [
   createSwarmWorld,
   createScorpionWorld,
   createStingrayWorld,
-  createBuffaloWorld
+  createBuffaloWorld,
+  createAntlionWorld,
+  createShrimpWorld,
+  createStagBeetleWorld,
+  createHeronWorld,
+  createSpiderWorld
 ];
 
 const envNames = new Set();
@@ -134,8 +144,8 @@ for (const createFn of FACTORIES) {
   );
 }
 
-if (envNames.size !== 8) {
-  throw new Error(`Expected 8 unique environment names, got ${envNames.size}`);
+if (envNames.size !== 13) {
+  throw new Error(`Expected 13 unique environment names, got ${envNames.size}`);
 }
 
 // Detailed Mecha Emperor Scorpion Pack, Pincers, Smooth Tail-Winch & Evasive Convoy validation
@@ -499,4 +509,86 @@ if (envNames.size !== 8) {
     `[OK] Savanna Buffalo Stampede | dist=${finalZ.toFixed(0)}m | avgAhead=${avgAhead.toFixed(0)}/38 | chargers=${chargerCount} steerEv=${chargerSteerTotal} | rocks=${rockCount} bullClear=${minBullRockClear.toFixed(2)}m | leftSteerX=+${maxSteerLeftX.toFixed(1)}m`
   );
 }
-console.log("ALL 8 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
+
+// Detailed validation for Worlds 9–13 (Antlion, Pistol Shrimp, Stag Beetle, Mechanical Heron-Pelican, Funnel-Web & Spider)
+{
+  // 9 · Sand-Funnel Antlion
+  const ant = createAntlionWorld(1);
+  const ap = { speed: 1.0, vortexPull: 1.2, snapRate: 1.0 };
+  let antOut = null;
+  for (let f = 0; f < 600; f++) {
+    if (f === 180) ant.onTriggerAction();
+    antOut = ant.update(1 / 60, ap, null, null);
+  }
+  const da = antOut.debugAntlion;
+  ant.dispose();
+  if (da.pitCount !== 3 || da.legCount !== 6 || da.totalSnaps < 1) {
+    throw new Error(`Antlion check failed: ${JSON.stringify(da)}`);
+  }
+  console.log(`[OK] Sand-Funnel Antlion | pits=${da.pitCount} legs=${da.legCount} | mandibleSnaps=${da.totalSnaps}`);
+
+  // 10 · Abyssal Pistol Shrimp
+  const shr = createShrimpWorld(1);
+  const sp = { speed: 1.0, fireRate: 1.2, snapPower: 1.0 };
+  let shrOut = null;
+  for (let f = 0; f < 600; f++) {
+    if (f === 180) shr.onTriggerAction();
+    shrOut = shr.update(1 / 60, sp, null, null);
+  }
+  const ds = shrOut.debugShrimp;
+  shr.dispose();
+  if (ds.abdSegs !== 6 || ds.totalCavitationShots < 2) {
+    throw new Error(`Shrimp check failed: ${JSON.stringify(ds)}`);
+  }
+  console.log(`[OK] Abyssal Pistol Shrimp | plates=${ds.abdSegs} | cavitationShots=${ds.totalCavitationShots}`);
+
+  // 11 · Goliath Stag Beetle
+  const stg = createStagBeetleWorld(1);
+  const sgp = { speed: 1.0, antlerPower: 1.2, wingBuzz: 1.0 };
+  let stgOut = null;
+  let maxWingOpen = 0;
+  for (let f = 0; f < 900; f++) {
+    if (f === 180) stg.onTriggerAction();
+    stgOut = stg.update(1 / 60, sgp, null, null);
+    maxWingOpen = Math.max(maxWingOpen, stgOut.debugStag.wingOpen);
+  }
+  const dst = stgOut.debugStag;
+  stg.dispose();
+  if (dst.legCount !== 6 || maxWingOpen < 0.7 || dst.totalTosses < 1) {
+    throw new Error(`Stag Beetle check failed: legCount=${dst.legCount} maxWingOpen=${maxWingOpen.toFixed(2)} tosses=${dst.totalTosses}`);
+  }
+  console.log(`[OK] Goliath Stag Beetle | legs=${dst.legCount} | maxWingOpen=${maxWingOpen.toFixed(2)} | tosses=${dst.totalTosses}`);
+
+  // 12 · Mechanical Heron-Pelican (Strict non-blocky sculpted rig check!)
+  const her = createHeronWorld(1);
+  const hp = { speed: 1.0, wingSpread: 1.1, strikeReach: 1.1 };
+  let herOut = null;
+  let maxPouch = 0;
+  for (let f = 0; f < 900; f++) {
+    if (f === 180) her.onTriggerAction();
+    herOut = her.update(1 / 60, hp, null, null);
+    maxPouch = Math.max(maxPouch, herOut.debugHeron.pouchFill);
+  }
+  const dh = herOut.debugHeron;
+  her.dispose();
+  if (dh.boxMeshCount !== 0 || dh.featherCount < 24 || dh.neckSegs < 8 || maxPouch < 0.6 || dh.totalScoops < 1) {
+    throw new Error(`Mechanical Heron-Pelican check failed: ${JSON.stringify({ ...dh, maxPouch })}`);
+  }
+  console.log(`[OK] Mechanical Heron-Pelican | blockMeshes=${dh.boxMeshCount} feathers=${dh.featherCount} neckJoints=${dh.neckSegs} | maxPouch=${(maxPouch * 100).toFixed(0)}% scoops=${dh.totalScoops}`);
+
+  // 13 · Funnel-Web & Giant Spider
+  const spi = createSpiderWorld(1);
+  const spp = { speed: 1.0, silkDrag: 1.2, strikeRate: 1.0 };
+  let spiOut = null;
+  for (let f = 0; f < 900; f++) {
+    if (f === 180) spi.onTriggerAction();
+    spiOut = spi.update(1 / 60, spp, null, null);
+  }
+  const dsp = spiOut.debugSpider;
+  spi.dispose();
+  if (dsp.legCount !== 8 || dsp.funnelCount < 3 || dsp.totalBites < 1 || dsp.totalSilkSnares < 1) {
+    throw new Error(`Funnel-Web Spider check failed: ${JSON.stringify(dsp)}`);
+  }
+  console.log(`[OK] Funnel-Web & Giant Spider | legs=${dsp.legCount} funnels=${dsp.funnelCount} | snares=${dsp.totalSilkSnares} bites=${dsp.totalBites}`);
+}
+console.log("ALL 13 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
