@@ -15,12 +15,15 @@ registerHooks({
   }
 });
 
+const THREE = await import("three");
 const { createCentipedeWorld } = await import("./src/worlds/centipede.js");
 const { createMantaWorld } = await import("./src/worlds/manta.js");
 const { createArmadilloWorld } = await import("./src/worlds/armadillo.js");
 const { createKrakenWorld } = await import("./src/worlds/kraken.js");
 const { createSwarmWorld } = await import("./src/worlds/swarm.js");
 const { createScorpionWorld } = await import("./src/worlds/scorpion.js");
+const { createMechanicalScorpion } = await import("./src/scorpion/mechaScorpion.js");
+const { posePalpFrame } = await import("./src/scorpion/kinematics.js");
 
 const FACTORIES = [
   createCentipedeWorld,
@@ -93,5 +96,67 @@ for (const createFn of FACTORIES) {
 
 if (envNames.size !== 6) {
   throw new Error(`Expected 6 unique environment names, got ${envNames.size}`);
+}
+
+// Detailed Mecha Emperor Scorpion biomechanical & anti-vehicle validation
+{
+  const testRig = createMechanicalScorpion();
+  testRig.root.scale.setScalar(3.8);
+  testRig.root.rotation.set(0, 1.15, 0);
+  testRig.root.updateMatrixWorld(true);
+  const fwd = new THREE.Vector3(Math.sin(1.15), 0, Math.cos(1.15));
+  const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
+  for (const p of testRig.pedipalps) {
+    const contact = new THREE.Vector3()
+      .addScaledVector(fwd, 2.6 * 3.8)
+      .addScaledVector(right, p.side * 1.3 * 3.8)
+      .add(new THREE.Vector3(0, 0.85 * 3.8, 0));
+    posePalpFrame(p, testRig, { contact, yaw: 1.15 - p.side * 0.25, pitch: 0.04, roll: 0, jawAngle: -0.25 });
+  }
+  testRig.root.updateMatrixWorld(true);
+  const mL = testRig.body.worldToLocal(testRig.pedipalps[0].muzzle.getWorldPosition(new THREE.Vector3()));
+  const mR = testRig.body.worldToLocal(testRig.pedipalps[1].muzzle.getWorldPosition(new THREE.Vector3()));
+  if (Math.abs(mL.x + mR.x) > 0.02 || Math.abs(mL.y - mR.y) > 0.02 || Math.abs(mL.z - mR.z) > 0.02) {
+    throw new Error(`Pedipalp mirror asymmetry detected at rotated yaw: L=${mL.toArray()} R=${mR.toArray()}`);
+  }
+
+  const scorpWorld = createScorpionWorld(1);
+  const p = { speed: 1.0, winchReach: 1.0, tailReach: 1.0 };
+  let maxSlide = 0;
+  let maxTipErr = 0;
+  let minPlanted = 8;
+  let stoppedFrames = 0;
+  let prev = null;
+  const tipPos = new THREE.Vector3();
+  for (let f = 0; f < 1200; f++) {
+    if (f === 180 || f === 520) scorpWorld.onTriggerAction();
+    const out = scorpWorld.update(1 / 60, p, null, null);
+    const g = out.debugGait;
+    let planted = 0;
+    const cur = [];
+    for (let i = 0; i < g.legStates.length; i++) {
+      const st = g.legStates[i];
+      st.leg.tip.getWorldPosition(tipPos);
+      if (f > 5) maxTipErr = Math.max(maxTipErr, tipPos.distanceTo(st.current));
+      if (!st.stepping) {
+        planted++;
+        if (prev && !prev[i].stepping) {
+          maxSlide = Math.max(maxSlide, Math.hypot(st.current.x - prev[i].x, st.current.z - prev[i].z));
+        }
+      }
+      cur.push({ x: st.current.x, z: st.current.z, stepping: st.stepping });
+    }
+    prev = cur;
+    minPlanted = Math.min(minPlanted, planted);
+    if (out.carSummaries.some(c => c.state === "STOPPED" || c.state === "CLAMPED")) stoppedFrames++;
+  }
+  scorpWorld.dispose();
+  if (maxSlide > 0.01) throw new Error(`Scorpion stance foot slide too large: ${maxSlide.toFixed(3)}m`);
+  if (maxTipErr > 0.5) throw new Error(`Scorpion leg IK tip error too large: ${maxTipErr.toFixed(3)}m`);
+  if (minPlanted < 4) throw new Error(`Scorpion gait stability violated: minPlanted=${minPlanted}`);
+  if (stoppedFrames < 60) throw new Error(`Scorpion did not stop vehicles enough: stoppedFrames=${stoppedFrames}`);
+  console.log(
+    `[OK] Scorpion Biomechanics & Stop | stanceSlide=${maxSlide.toFixed(3)}m | maxTipErr=${maxTipErr.toFixed(3)}m | minPlanted=${minPlanted}/8 | stoppedFrames=${stoppedFrames}/1200`
+  );
 }
 console.log("ALL 6 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");

@@ -13,7 +13,7 @@ const WORLD_FACTORIES = [
   { key: "armadillo", label: "3 · Siege Armadillo", create: createArmadilloWorld },
   { key: "kraken", label: "4 · Plasma Kraken", create: createKrakenWorld },
   { key: "swarm", label: "5 · Clockwork Swarm", create: createSwarmWorld },
-  { key: "scorpion", label: "6 · Twin-Tail Scorpion", create: createScorpionWorld }
+  { key: "scorpion", label: "6 · Emperor Scorpion", create: createScorpionWorld }
 ];
 
 const viewport = document.getElementById("viewport");
@@ -398,7 +398,7 @@ function animate(nowMs) {
   }
 
   if (activeWorld && !paused) {
-    lastFrameOut = activeWorld.update(rawDt, params, targetOverride, getDriveInput());
+    lastFrameOut = activeWorld.update(rawDt, params, targetOverride, getDriveInput(), camera.position);
   }
 
   if (camMode === "freelook") {
@@ -429,8 +429,10 @@ function animate(nowMs) {
         .join("");
       if (convoyBars && lastFrameOut.carSummaries) {
         convoyBars.innerHTML = lastFrameOut.carSummaries.map((c) => {
-          const col = c.state === "WRECKED" ? "#ff4e42" : c.state === "RACING" ? "#4de88c" : "#38e8ff";
-          return `<div class="cbar-row"><span>#${c.id}</span><div class="cbar-track"><div class="cbar-fill" style="width:${c.pct}%;background:${col};"></div></div><b style="color:${col};min-width:34px;text-align:right;">${c.state === "WRECKED" ? "KO" : c.pct + "%"}</b></div>`;
+          const isStop = c.state === "STOPPED" || c.state === "CLAMPED";
+          const col = c.state === "WRECKED" ? "#ff4e42" : isStop ? "#ff9c38" : c.state === "RACING" ? "#4de88c" : "#38e8ff";
+          const txt = c.state === "WRECKED" ? "KO" : isStop ? "STOP" : `${c.pct}%`;
+          return `<div class="cbar-row"><span>#${c.id}</span><div class="cbar-track"><div class="cbar-fill" style="width:${c.pct}%;background:${col};"></div></div><b style="color:${col};min-width:34px;text-align:right;">${txt}</b></div>`;
         }).join("");
       }
     }
