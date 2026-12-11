@@ -227,38 +227,22 @@ export function createSpiderWorld(seed = 1) {
       x: wx,
       z: wz,
       radius: 8.2,
-      buildProgress: 1.0, // 0..1 while spider is weaving it!
+      // First web starts mid-weave ahead of player; subsequent ones wait on their posts to be spun!
+      buildProgress: i === 0 ? 0.12 : (i % 3 === 1 ? 0.08 : 1.0),
       snagCar: null,
       snagTimer: 0
     });
   }
 
-  // Active Silk Weaver Beam from Spider Spinnerets -> Web Being Built!
-  const weaverGeo = new THREE.BufferGeometry();
-  weaverGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
-  const weaverLine = new THREE.LineSegments(
-    weaverGeo,
-    new THREE.LineBasicMaterial({ color: 0xf2f7ff, transparent: true, opacity: 0.9 })
+  // Short Physical Dragline Silk connecting ONLY from Spinneret Tip -> Last Touched Anchor Thread (no shooting!)
+  const draglineGeo = new THREE.BufferGeometry();
+  draglineGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+  const draglineMesh = new THREE.Line(
+    draglineGeo,
+    new THREE.LineBasicMaterial({ color: 0xf0f6ff, transparent: true, opacity: 0.92 })
   );
-  weaverLine.frustumCulled = false;
-  scene.add(weaverLine);
-
-  // Cast Sticky Silk Web-Nets launched by the spider onto the road ahead of prey!
-  const WEB_BOLT_COUNT = 8;
-  const webBolts = Array.from({ length: WEB_BOLT_COUNT }, () => {
-    const mesh = new THREE.LineSegments(orbWebGeo.clone(), silkLineMat.clone());
-    mesh.scale.setScalar(0.35);
-    mesh.visible = false;
-    scene.add(mesh);
-    return {
-      mesh,
-      active: false,
-      pos: new THREE.Vector3(),
-      vel: new THREE.Vector3(),
-      life: 0
-    };
-  });
-  let boltCursor = 0;
+  draglineMesh.frustumCulled = false;
+  scene.add(draglineMesh);
 
   // ============================================================================
   // EERIE GIANT SPIDER (NO Attack Pincers! Natural Radial 3-Segment 8-Legged IK
@@ -471,17 +455,17 @@ export function createSpiderWorld(seed = 1) {
 
   let simTime = 0;
   let yaw = 0;
-  let spiderState = "weaving"; // "weavestep" | "weaving" | "chasing"
-  let stateTimer = 1.8;
+  let spiderState = "weaving"; // "prowl" | "weaving" | "chasing"
+  let stateTimer = 2.4;
   let activeBuildWeb = webs[0];
-  let castCooldown = 1.0;
-  let weaveCooldown = 2.6;
+  let weavePhase = 0;
+  let lastSilkAnchor = new THREE.Vector3(webs[0].x, heightAt(webs[0].x, webs[0].z) + 1.5, webs[0].z);
   let totalWebsWoven = 1;
   let totalWebTraps = 0;
   let totalWebSlowHits = 0;
   let totalChases = 0;
 
-  const spiderPos = new THREE.Vector3(0, heightAt(0, 48), 48);
+  const spiderPos = new THREE.Vector3(webs[0].x - 5.0, heightAt(webs[0].x - 5.0, webs[0].z), webs[0].z);
   // Seed initial leg world positions cleanly around spiderPos
   for (const leg of legs) {
     leg.footPos.set(
@@ -506,45 +490,34 @@ export function createSpiderWorld(seed = 1) {
   const _ankle = new THREE.Vector3();
   const _spinneretWorld = new THREE.Vector3();
 
-  function castWebBolt(fromPos, targetPos, speedMult) {
-    const b = webBolts[boltCursor];
-    boltCursor = (boltCursor + 1) % WEB_BOLT_COUNT;
-    b.active = true;
-    b.pos.copy(fromPos);
-    const dist = fromPos.distanceTo(targetPos);
-    const tFlight = THREE.MathUtils.clamp(dist / (38 * speedMult), 0.35, 1.3);
-    const grav = 20;
-    b.vel.set(
-      (targetPos.x - fromPos.x) / tFlight,
-      (targetPos.y + 0.8 - fromPos.y + 0.5 * grav * tFlight * tFlight) / tFlight,
-      (targetPos.z - fromPos.z) / tFlight
-    );
-    b.life = tFlight + 0.5;
-    b.mesh.visible = true;
-    b.mesh.position.copy(b.pos);
-    b.mesh.scale.setScalar(0.32);
-  }
-
-  function startBuildingWebAhead(playerZ) {
-    // Pick the web closest behind or furthest ahead to weave a brand new trap right in front of the convoy!
-    let chosen = webs[0];
+  function pickNextUnspunWebAhead(playerZ) {
+    // Never spawn a web out of thin air! Pick the closest unspun/partial web frame already ahead on its posts.
+    let best = null;
+    let bestDist = Infinity;
     for (const w of webs) {
-      if (w.z < playerZ - 20) { chosen = w; break; }
-      if (w.z > chosen.z) chosen = w;
+      if (w.z > playerZ + 18 && w.z < playerZ + 150 && w.buildProgress < 0.95) {
+        const d = Math.abs(w.z - (playerZ + 55));
+        if (d < bestDist) { bestDist = d; best = w; }
+      }
     }
-    const newZ = playerZ + 52 + rng() * 34;
-    const newX = (rng() - 0.5) * 32;
-    chosen.x = newX;
-    chosen.z = newZ;
-    chosen.buildProgress = 0.05;
-    chosen.snagCar = null;
-    chosen.snagTimer = 0;
-    chosen.grp.position.set(newX, heightAt(newX, newZ), newZ);
-    chosen.grp.rotation.y = (rng() - 0.5) * 0.4;
-    activeBuildWeb = chosen;
-    spiderState = "weaving";
-    stateTimer = 1.65;
-    totalWebsWoven++;
+    if (!best) {
+      // Or walk up to the next roadside web ahead to reinforce/re-spin its capture spiral
+      for (const w of webs) {
+        if (w.z > playerZ + 28 && w.z < playerZ + 140) {
+          const d = Math.abs(w.z - (playerZ + 60));
+          if (d < bestDist) { bestDist = d; best = w; }
+        }
+      }
+    }
+    if (best) {
+      if (best.buildProgress >= 0.95) best.buildProgress = 0.20;
+      activeBuildWeb = best;
+      spiderState = "weaving";
+      weavePhase = 0;
+      stateTimer = 2.8;
+      lastSilkAnchor.set(best.x, heightAt(best.x, best.z) + 1.4, best.z);
+      totalWebsWoven++;
+    }
   }
 
   function update(dt, params, targetOverride, driveInput = null) {
@@ -552,8 +525,6 @@ export function createSpiderWorld(seed = 1) {
     const webDensity = params.webDensity ?? 1.0;
     const silkDrag = params.silkDrag ?? 1.0;
     simTime += dt;
-    if (castCooldown > 0) castCooldown -= dt;
-    if (weaveCooldown > 0) weaveCooldown -= dt;
     stateTimer -= dt;
 
     const playerCar = cars[0];
@@ -647,21 +618,23 @@ export function createSpiderWorld(seed = 1) {
     }
     sporeInst.instanceMatrix.needsUpdate = true;
 
-    // 2. Update Realistic Orb-Web Traps & Recycle Behind Player
+    // 2. Update Realistic Orb-Web Traps & Recycle Far Ahead in Dark Fog
     let trappedCar = null;
     for (let wi = 0; wi < WEB_COUNT; wi++) {
       const w = webs[wi];
-      if (w.z < pZ - 36 && w !== activeBuildWeb) {
-        w.z = pZ + 220 + rng() * 90;
+      if (w.z < pZ - 42 && w !== activeBuildWeb) {
+        w.z = pZ + 225 + rng() * 90;
         w.x = ((wi % 3) - 1) * 11.5 + (rng() - 0.5) * 6.0;
-        w.buildProgress = 1.0;
+        // Alternate completed vs unspun frames far ahead in the dark fog so the spider walks up to spin them!
+        w.buildProgress = (wi % 2 === 0) ? 0.10 : 1.0;
         w.snagCar = null;
         w.snagTimer = 0;
         w.grp.position.set(w.x, heightAt(w.x, w.z), w.z);
       }
 
-      if (w.buildProgress < 1.0) {
-        w.buildProgress = Math.min(1.0, w.buildProgress + dt * 1.1 * speedMult);
+      // Web ONLY grows while the spider is physically walking on it weaving!
+      if (spiderState === "weaving" && w === activeBuildWeb && spiderPos.distanceTo(w.grp.position) < 13.5) {
+        w.buildProgress = Math.min(1.0, w.buildProgress + dt * 0.42 * speedMult * Math.max(0.6, webDensity));
       }
       const drawCount = Math.max(2, Math.floor(totalWebVerts * w.buildProgress));
       w.webLine.geometry.setDrawRange(0, drawCount);
@@ -672,7 +645,7 @@ export function createSpiderWorld(seed = 1) {
         if (w.snagTimer <= 0) w.snagCar = null;
       }
 
-      // Any car driving into a woven orb-web gets snared & wrapped in sticky silk!
+      // Any car driving into a spun orb-web gets snared & wrapped in sticky silk!
       if (w.buildProgress > 0.45) {
         for (const c of cars) {
           if (Math.hypot(c.pos.x - w.x, c.pos.z - w.z) < 7.2) {
@@ -698,7 +671,7 @@ export function createSpiderWorld(seed = 1) {
       }
     }
 
-    // Find any currently web-trapped car so the spider can chase & cocoon it!
+    // Find any currently web-trapped car so the spider senses the web vibration & runs to wrap it!
     for (const c of cars) {
       if (c.webTrapTimer > 0.2) {
         trappedCar = c;
@@ -706,28 +679,29 @@ export function createSpiderWorld(seed = 1) {
       }
     }
 
-    // 3. Spider Behavior State Machine: Weave Orb-Webs -> Cast Web-Nets -> Chase Web-Trapped Prey!
-    if (weaveCooldown <= 0 && spiderState !== "weaving") {
-      weaveCooldown = 3.2 / Math.max(0.5, webDensity);
-      startBuildingWebAhead(pZ);
-    } else if (trappedCar && spiderState !== "chasing" && spiderState !== "weaving") {
+    // 3. Physically Grounded Spider Behavior:
+    //    Walk Web Frames & Spirals to Build Webs -> Feel Vibration & Chase Trapped Prey -> Circle & Cocoon!
+    if (trappedCar && spiderState !== "chasing" && stateTimer <= 1.2) {
       spiderState = "chasing";
-      stateTimer = 2.0;
+      stateTimer = 2.2;
       totalChases++;
-    } else if (stateTimer <= 0) {
-      if (spiderState === "weavestep") {
-        weaveCooldown = 3.2 / Math.max(0.5, webDensity);
-        startBuildingWebAhead(pZ);
+    } else if (stateTimer <= 0 || (spiderState === "weaving" && activeBuildWeb && activeBuildWeb.buildProgress >= 0.99)) {
+      if (trappedCar && spiderState !== "chasing") {
+        spiderState = "chasing";
+        stateTimer = 2.0;
+        totalChases++;
       } else {
-        spiderState = trappedCar ? "chasing" : "weavestep";
-        if (spiderState === "chasing") totalChases++;
-        stateTimer = 1.6 / Math.max(0.5, webDensity);
+        pickNextUnspunWebAhead(pZ);
+        if (!activeBuildWeb || spiderState !== "weaving") {
+          spiderState = "prowl";
+          stateTimer = 1.4;
+        }
       }
     }
 
-    let goalX = Math.sin(simTime * 0.9) * 15.0;
+    let goalX = Math.sin(simTime * 0.7) * 14.0;
     let goalZ = pZ + 52.0;
-    let chaseSpd = 24.0 * speedMult;
+    let chaseSpd = 26.0 * speedMult;
     let aimFaceX = goalX;
     let aimFaceZ = goalZ;
 
@@ -737,54 +711,57 @@ export function createSpiderWorld(seed = 1) {
       aimFaceX = goalX;
       aimFaceZ = goalZ;
     } else if (spiderState === "chasing" && trappedCar) {
-      // Sprint directly after the web-trapped car and spin extra cocoon silk around it (NO pincers!)
-      goalX = trappedCar.pos.x;
-      goalZ = trappedCar.pos.z + 5.5;
-      aimFaceX = trappedCar.pos.x;
-      aimFaceZ = trappedCar.pos.z;
-      chaseSpd = 34.0 * speedMult;
-      if (spiderPos.distanceTo(trappedCar.pos) < 12.0) {
+      // Run straight to the web-trapped car and walk tight circles around it wrapping silk directly from spinnerets!
+      const distTrapped = spiderPos.distanceTo(trappedCar.pos);
+      if (distTrapped > 7.5) {
+        goalX = trappedCar.pos.x;
+        goalZ = trappedCar.pos.z + 4.5;
+        aimFaceX = trappedCar.pos.x;
+        aimFaceZ = trappedCar.pos.z;
+      } else {
+        const orbitAng = simTime * 4.2;
+        goalX = trappedCar.pos.x + Math.cos(orbitAng) * 5.2;
+        goalZ = trappedCar.pos.z + Math.sin(orbitAng) * 5.2;
+        aimFaceX = goalX - Math.sin(orbitAng) * 4.0;
+        aimFaceZ = goalZ + Math.cos(orbitAng) * 4.0;
         trappedCar.cocoonLevel = Math.min(2.5, trappedCar.cocoonLevel + dt * 1.8);
         trappedCar.webTrapTimer = Math.max(trappedCar.webTrapTimer, 1.8 * silkDrag);
         trappedCar.trapLabel = "COCOONED";
+        lastSilkAnchor.copy(trappedCar.pos).add(new THREE.Vector3(0, 1.2, 0));
       }
+      chaseSpd = 35.0 * speedMult;
     } else if (spiderState === "weaving" && activeBuildWeb) {
-      // Skitter across the web frame while turning spinnerets toward the web being spun!
-      goalX = activeBuildWeb.x + Math.sin(simTime * 5.2) * 8.5;
-      goalZ = activeBuildWeb.z + 4.5;
-      // Face away from the web so rear spinnerets visibly shoot silk into the web!
-      aimFaceX = spiderPos.x + (spiderPos.x - activeBuildWeb.x);
-      aimFaceZ = spiderPos.z + 10.0;
-      chaseSpd = 26.0 * speedMult;
+      // Spider physically walks back-and-forth across the anchor posts AND in a tight web spiral laying silk behind it!
+      weavePhase += dt * 3.8 * speedMult;
+      const spiralR = 2.0 + 5.8 * (0.5 + 0.5 * Math.sin(weavePhase * 0.35));
+      goalX = activeBuildWeb.x + Math.cos(weavePhase) * spiralR;
+      goalZ = activeBuildWeb.z + Math.sin(weavePhase) * 3.2;
+      // Face in walking direction so rear spinnerets naturally trail silk along the path!
+      aimFaceX = goalX - Math.sin(weavePhase) * 5.0;
+      aimFaceZ = goalZ + Math.cos(weavePhase) * 3.0;
+      chaseSpd = 32.0 * speedMult;
+      lastSilkAnchor.set(
+        activeBuildWeb.x + Math.cos(weavePhase - 0.35) * spiralR * 0.85,
+        heightAt(activeBuildWeb.x, activeBuildWeb.z) + 1.8 + Math.abs(Math.sin(weavePhase)) * 2.2,
+        activeBuildWeb.z
+      );
     } else {
-      // Prowl ahead of the convoy along the straight dark lane and cast sticky web-nets!
-      const aheadZ = pZ + 54.0 + Math.sin(simTime * 0.7) * 14.0;
-      goalX = Math.sin(simTime * 1.1) * 14.0;
-      goalZ = aheadZ;
-      aimFaceX = goalX;
-      aimFaceZ = pZ; // Glance back toward incoming convoy while weaving!
-      if (castCooldown <= 0) {
-        castCooldown = 1.35 / Math.max(0.5, webDensity);
-        const targetCar = cars[Math.floor(rng() * cars.length)];
-        const aimPt = new THREE.Vector3(
-          targetCar.pos.x,
-          heightAt(targetCar.pos.x, targetCar.pos.z + 24),
-          targetCar.pos.z + 24
-        );
-        _spinneretWorld.set(0, 2.7, -6.9).applyMatrix4(spiderRoot.matrixWorld);
-        castWebBolt(_spinneretWorld, aimPt, speedMult);
-      }
+      // Walk along the dark lane between anchor trees searching for the next web frame
+      goalX = Math.sin(simTime * 0.9) * 14.0;
+      goalZ = pZ + 58.0;
+      aimFaceX = goalX + Math.cos(simTime * 0.9) * 6.0;
+      aimFaceZ = goalZ + 6.0;
     }
 
-    // Keep spider smoothly ahead of playerZ if player drives past fast
-    if (spiderPos.z < pZ + 10 && spiderState !== "chasing") {
-      spiderPos.z += 38 * speedMult * dt;
+    // Keep spider smoothly ahead of playerZ if player drives past fast while not chasing
+    if (spiderPos.z < pZ + 12 && spiderState !== "chasing") {
+      spiderPos.z += 42 * speedMult * dt;
     }
 
     const dxGoal = goalX - spiderPos.x;
     const dzGoal = goalZ - spiderPos.z;
     const dGoal = Math.hypot(dxGoal, dzGoal);
-    if (dGoal > 0.5) {
+    if (dGoal > 0.35) {
       const step = Math.min(dGoal, chaseSpd * dt);
       spiderPos.x += (dxGoal / dGoal) * step;
       spiderPos.z += (dzGoal / dGoal) * step;
@@ -796,7 +773,7 @@ export function createSpiderWorld(seed = 1) {
     let dyaw = desiredYaw - yaw;
     while (dyaw > Math.PI) dyaw -= Math.PI * 2;
     while (dyaw < -Math.PI) dyaw += Math.PI * 2;
-    yaw += THREE.MathUtils.clamp(dyaw, -4.2 * speedMult * dt, 4.2 * speedMult * dt);
+    yaw += THREE.MathUtils.clamp(dyaw, -4.8 * speedMult * dt, 4.8 * speedMult * dt);
 
     spiderRoot.position.copy(spiderPos);
     spiderRoot.rotation.set(0, yaw, 0);
@@ -805,56 +782,17 @@ export function createSpiderWorld(seed = 1) {
     _fwd.set(Math.sin(yaw), 0, Math.cos(yaw)).normalize();
     _right.set(_fwd.z, 0, -_fwd.x);
 
-    // Draw gleaming silk strand from spider's rear spinnerets to active web / cocooned car!
+    // Draw ONLY a short physical dragline from spinneret tip to the last web/car anchor point touched (no shooting!)
     _spinneretWorld.set(0, 2.7, -6.95).applyMatrix4(spiderRoot.matrixWorld);
-    const wPos = weaverGeo.attributes.position.array;
-    if (spiderState === "weaving" && activeBuildWeb) {
-      weaverLine.visible = true;
-      wPos[0] = _spinneretWorld.x; wPos[1] = _spinneretWorld.y; wPos[2] = _spinneretWorld.z;
-      wPos[3] = activeBuildWeb.x;  wPos[4] = activeBuildWeb.grp.position.y + 4.2; wPos[5] = activeBuildWeb.z;
-      wPos[6] = _spinneretWorld.x; wPos[7] = _spinneretWorld.y; wPos[8] = _spinneretWorld.z;
-      wPos[9] = activeBuildWeb.x - 5.5; wPos[10] = activeBuildWeb.grp.position.y + 2.0; wPos[11] = activeBuildWeb.z;
-    } else if (spiderState === "chasing" && trappedCar) {
-      weaverLine.visible = true;
-      wPos[0] = _spinneretWorld.x; wPos[1] = _spinneretWorld.y; wPos[2] = _spinneretWorld.z;
-      wPos[3] = trappedCar.pos.x;  wPos[4] = trappedCar.pos.y + 1.2; wPos[5] = trappedCar.pos.z;
-      wPos[6] = _spinneretWorld.x; wPos[7] = _spinneretWorld.y; wPos[8] = _spinneretWorld.z;
-      wPos[9] = trappedCar.pos.x + 1.4; wPos[10] = trappedCar.pos.y + 0.9; wPos[11] = trappedCar.pos.z - 1.5;
+    const dragDist = _spinneretWorld.distanceTo(lastSilkAnchor);
+    if ((spiderState === "weaving" || (spiderState === "chasing" && trappedCar)) && dragDist < 12.0) {
+      draglineMesh.visible = true;
+      const dPos = draglineGeo.attributes.position.array;
+      dPos[0] = _spinneretWorld.x; dPos[1] = _spinneretWorld.y; dPos[2] = _spinneretWorld.z;
+      dPos[3] = lastSilkAnchor.x;  dPos[4] = lastSilkAnchor.y;  dPos[5] = lastSilkAnchor.z;
+      draglineGeo.attributes.position.needsUpdate = true;
     } else {
-      weaverLine.visible = false;
-    }
-    weaverGeo.attributes.position.needsUpdate = true;
-
-    // Update Cast Sticky Silk Web-Nets (Bolts) flying onto the road!
-    for (const b of webBolts) {
-      if (!b.active) continue;
-      b.life -= dt;
-      b.vel.y -= 20 * dt;
-      b.pos.addScaledVector(b.vel, dt);
-      b.mesh.position.copy(b.pos);
-      b.mesh.rotation.y += dt * 4.5;
-      b.mesh.rotation.x += dt * 2.5;
-      const expand = Math.min(0.85, 0.32 + (1.4 - b.life) * 0.45);
-      b.mesh.scale.setScalar(expand);
-
-      for (const c of cars) {
-        if (b.pos.distanceTo(c.pos) < 6.4) {
-          if (c.webTrapTimer <= 0.05) {
-            totalWebTraps++;
-            totalWebSlowHits++;
-          }
-          c.webTrapTimer = Math.max(c.webTrapTimer, 2.2 * silkDrag);
-          c.cocoonLevel = Math.min(2, c.cocoonLevel + 0.7);
-          c.trapLabel = "WEB SNARED";
-          b.active = false;
-          b.mesh.visible = false;
-          break;
-        }
-      }
-      if (b.active && (b.pos.y < heightAt(b.pos.x, b.pos.z) + 0.25 || b.life <= 0)) {
-        b.active = false;
-        b.mesh.visible = false;
-      }
+      draglineMesh.visible = false;
     }
 
     // 4. Anatomical 8-Legged 3-Segment Spider IK Rig (Zero Odd Bowing!)
@@ -939,14 +877,14 @@ export function createSpiderWorld(seed = 1) {
     const slowedNow = cars.filter(c => c.webTrapTimer > 0).length;
     return {
       status: spiderState === "chasing"
-        ? "Chasing Web-Trapped Prey — Wrapping Silk Cocoon!"
+        ? "Web Vibration Felt — Chasing & Cocooning Trapped Prey!"
         : spiderState === "weaving"
-        ? "Spider Weaving Realistic Orb-Web Across Dark Lane!"
-        : "Casting Sticky Silk Nets in Dark Deadwood Corridor",
+        ? "Crawling Web Frame — Spinning Silk Spiral Thread-by-Thread"
+        : "Patrolling Dark Deadwood Lane Between Web Anchors",
       metrics: [
-        ["Spider Mode", spiderState === "chasing" ? "CHASING PREY" : spiderState === "weaving" ? "WEAVING WEB" : "CASTING SILK"],
+        ["Spider Mode", spiderState === "chasing" ? "CHASING PREY" : spiderState === "weaving" ? "WEAVING WEB" : "PATROLLING"],
         ["Web-Slowed Cars", `${slowedNow} (${totalWebSlowHits} hits)`],
-        ["Webs Built / Traps", `${totalWebsWoven} / ${totalWebTraps}`],
+        ["Webs Spun / Traps", `${totalWebsWoven} / ${totalWebTraps}`],
         ["Runner Dist", `${Math.round(pZ)} m`]
       ],
       carSummaries: cars.map(c => ({
@@ -961,6 +899,7 @@ export function createSpiderWorld(seed = 1) {
         legCount: LEG_COUNT,
         legSegmentsPerLeg: 4,
         pincerAttacks: 0,
+        webBoltsShot: 0,
         webCount: WEB_COUNT,
         totalWebsWoven,
         totalWebTraps,
@@ -974,10 +913,10 @@ export function createSpiderWorld(seed = 1) {
     meta: {
       id: "spider",
       name: "13 · Funnel-Web & Giant Spider",
-      subtitle: "Eerie Dark Straight Lane · Web-Weaving Spider Trapping & Chasing Prey",
+      subtitle: "Eerie Dark Straight Lane · Physical Web-Weaving Spider & Silk Traps",
       environmentName: "Eerie Midnight Deadwood Corridor & Silk Webs",
-      howItWorks: "Drive down a dark fog-shrouded straight lane while a giant 8-legged spider weaves realistic orb-webs across the road, casts sticky silk nets, and chases web-trapped prey to wrap them in silk—no pincers!",
-      actionLabel: "Weave & Cast Web-Trap (Space)",
+      howItWorks: "Drive down a dark fog-shrouded straight lane while a giant 8-legged spider physically crawls across deadwood anchor stakes to spin orb-webs thread-by-thread, senses web vibrations, and runs down snared cars to wrap them in silk—no pincers, no web-shooting!",
+      actionLabel: "Spin Next Web Frame (Space)",
       defaultCamMode: "drive",
       controls: [
         { key: "speed", label: "Runner Speed", min: 0.3, max: 2.0, step: 0.05, default: 1.0, unit: "x" },
@@ -990,7 +929,7 @@ export function createSpiderWorld(seed = 1) {
     heightAt,
     update,
     onTriggerAction: () => {
-      startBuildingWebAhead(cars[0].pos.z);
+      pickNextUnspunWebAhead(cars[0].pos.z);
     },
     getSamplePoints: () => [spiderPos],
     dispose: () => {
