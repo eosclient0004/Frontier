@@ -236,7 +236,7 @@ export function createScorpionWorld(seed = 1) {
     let drumAngle = 0;
     let winchSurgeTimer = 0;
 
-    const tailAimSmooth = new THREE.Vector3(0, 8, 5);
+    const tailAimSmoothLocal = new THREE.Vector3(0, 2.80, -0.65);
     let tailAimInit = false;
     let tailYawSmoothed = 0;
     let telsonAngleSmooth = 0.36;
@@ -684,76 +684,70 @@ export function createScorpionWorld(seed = 1) {
         if (winchTimer <= 0) winchState = "ready";
       }
 
-      // 10. Smooth Natural Tail IK (Zero snapping!)
+      // 10. Smooth Natural Tail IK in Body-Local Space (Never stretches or forms '<' kink!)
       const quarryDir = quarry ? quarry.pos.clone().sub(pos) : _fwd.clone();
       const qYaw = Math.atan2(quarryDir.x, quarryDir.z);
       let relTailYaw = qYaw - yaw;
       while (relTailYaw > Math.PI) relTailYaw -= Math.PI * 2;
       while (relTailYaw < -Math.PI) relTailYaw += Math.PI * 2;
-      const desiredTailYaw = clampRange(relTailYaw, -0.68, 0.68);
-      tailYawSmoothed += (desiredTailYaw - tailYawSmoothed) * Math.min(1, dt * 4.2);
-      const tailFwdX = Math.sin(yaw + tailYawSmoothed);
-      const tailFwdZ = Math.cos(yaw + tailYawSmoothed);
+      const desiredTailYaw = clampRange(relTailYaw, -0.55, 0.55);
+      tailYawSmoothed += (desiredTailYaw - tailYawSmoothed) * Math.min(1, dt * 4.0);
 
+      let arcDist = 1.48 * tailReach;
+      let arcHeight = 2.15;
+      let swayLocalX = 0;
       let desiredTelsonAngle = 0.36;
       let tailLerpSpeed = 5.2;
 
       if (winchState === "windup") {
         const u = 1.0 - clampRange(winchTimer / Math.max(0.01, winchDuration), 0, 1);
         const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
-        _tailGoal.set(
-          pos.x + tailFwdX * THREE.MathUtils.lerp(1.38, -0.15, ease) * scale,
-          pos.y + THREE.MathUtils.lerp(2.22, 2.78, ease) * scale,
-          pos.z + tailFwdZ * THREE.MathUtils.lerp(1.38, -0.15, ease) * scale
-        );
-        desiredTelsonAngle = THREE.MathUtils.lerp(0.36, -0.18, ease);
+        arcDist = THREE.MathUtils.lerp(1.48 * tailReach, 1.05, ease);
+        arcHeight = THREE.MathUtils.lerp(2.15, 2.30, ease);
+        desiredTelsonAngle = THREE.MathUtils.lerp(0.36, 0.08, ease);
         tailLerpSpeed = 6.5;
       } else if (winchState === "firing") {
         const u = clampRange(dartProgress, 0, 1);
         const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
-        _tailGoal.set(
-          pos.x + tailFwdX * THREE.MathUtils.lerp(-0.15, 1.85, ease) * scale * tailReach,
-          pos.y + THREE.MathUtils.lerp(2.78, 1.98, ease) * scale,
-          pos.z + tailFwdZ * THREE.MathUtils.lerp(-0.15, 1.85, ease) * scale * tailReach
-        );
-        desiredTelsonAngle = THREE.MathUtils.lerp(-0.18, 0.14, ease);
-        tailLerpSpeed = 8.5;
+        arcDist = THREE.MathUtils.lerp(1.05, 2.16 * tailReach, ease);
+        arcHeight = THREE.MathUtils.lerp(2.30, 1.98, ease);
+        desiredTelsonAngle = THREE.MathUtils.lerp(0.08, 0.26, ease);
+        tailLerpSpeed = 7.8;
       } else if (winchState === "attached" && quarry) {
-        const toCar = quarry.pos.clone().sub(pos).setY(0);
-        const len = toCar.length() || 1;
-        toCar.divideScalar(len);
-        const pullNod = isTautPull ? -0.16 * scale + Math.sin(simTime * 5.2) * 0.04 * scale : 0;
-        _tailGoal.set(
-          pos.x + toCar.x * 1.62 * scale * tailReach,
-          pos.y + 2.06 * scale + pullNod,
-          pos.z + toCar.z * 1.62 * scale * tailReach
-        );
-        desiredTelsonAngle = 0.22;
+        const pullNod = isTautPull ? -0.10 + Math.sin(simTime * 5.2) * 0.035 : 0;
+        arcDist = 1.92 * tailReach;
+        arcHeight = 2.05 + pullNod;
+        desiredTelsonAngle = 0.28;
         tailLerpSpeed = 5.8;
       } else {
-        const sway = Math.sin(simTime * 1.8 + unitIdx) * 0.20 * scale;
-        const bob = Math.cos(simTime * 3.1 + unitIdx) * 0.065 * scale;
-        _tailGoal.set(
-          pos.x + tailFwdX * 1.38 * scale * tailReach + _right.x * sway,
-          pos.y + (2.22 + bob) * scale,
-          pos.z + tailFwdZ * 1.38 * scale * tailReach + _right.z * sway
-        );
-        desiredTelsonAngle = 0.38;
+        swayLocalX = Math.sin(simTime * 1.8 + unitIdx) * 0.14;
+        const bob = Math.cos(simTime * 3.1 + unitIdx) * 0.05;
+        arcDist = 1.48 * tailReach;
+        arcHeight = 2.15 + bob;
+        desiredTelsonAngle = 0.36;
         tailLerpSpeed = 4.8;
       }
+
+      // Compute goal relative to socket in body-local space so walking speed NEVER stretches the tail!
+      _tailGoal.set(
+        Math.sin(tailYawSmoothed) * arcDist + swayLocalX,
+        0.655 + arcHeight,
+        -2.13 + Math.cos(tailYawSmoothed) * arcDist
+      );
 
       telsonAngleSmooth += (desiredTelsonAngle - telsonAngleSmooth) * Math.min(1, dt * 5.5);
 
       if (!tailAimInit) {
-        tailAimSmooth.copy(_tailGoal);
+        tailAimSmoothLocal.copy(_tailGoal);
         tailAimInit = true;
       } else {
-        tailAimSmooth.lerp(_tailGoal, Math.min(1, dt * tailLerpSpeed));
+        tailAimSmoothLocal.lerp(_tailGoal, Math.min(1, dt * tailLerpSpeed));
       }
 
       rig.root.updateMatrixWorld(true);
+      const tailTargetWorld = rig.body.localToWorld(tailAimSmoothLocal.clone());
       const warmPref = tailRotSmooth.map((r, i) => r * 0.80 + TAIL_REST[i] * 0.20);
-      const tailFrame = solveTailWorld(rig, tailAimSmooth, telsonAngleSmooth, warmPref);
+      const tailFrame = solveTailWorld(rig, tailTargetWorld, telsonAngleSmooth, warmPref);
 
       if (!tailSmoothedInit) {
         for (let i = 0; i < 6; i++) tailRotSmooth[i] = tailFrame.rotations[i];

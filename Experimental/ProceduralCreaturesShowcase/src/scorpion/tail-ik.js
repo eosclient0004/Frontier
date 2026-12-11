@@ -85,6 +85,13 @@ export function solveTailTarget(targetY, targetZ, telsonAngle, preferred, cleara
     add(endJac.jy, ey, 1);
     add(endJac.jz, ez, 1);
     add(Array(6).fill(1), desiredAngle - state.angles[5], 0.17);
+    // Distribute bend smoothly across metasoma arc segments 2..5 so tail never forms a sharp '<' kink
+    for (let i = 1; i <= 3; i++) {
+      const smoothJac = Array(6).fill(0);
+      smoothJac[i] = 1;
+      smoothJac[i + 1] = -1;
+      add(smoothJac, q[i + 1] - q[i], 0.018);
+    }
     let maxPenetration = 0;
     if (clearance) {
       for (let part = 1; part <= 4; part++) {

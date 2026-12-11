@@ -198,6 +198,11 @@ if (envNames.size !== 6) {
           maxTailJointStep = Math.max(maxTailJointStep, Math.abs(sc.motion.tailRot[j] - prevTailRots[si][j]));
         }
       }
+      const arcSegs = sc.motion.tailRot.slice(1, 5);
+      const arcSpread = Math.max(...arcSegs) - Math.min(...arcSegs);
+      if (Math.min(...arcSegs) < 0.12 || arcSpread > 0.65) {
+        throw new Error(`Tail arc kinked into '<' angle at frame ${f}: segs=${arcSegs.map(v => v.toFixed(2))}`);
+      }
       curTailRots.push(sc.motion.tailRot);
       if (sc.clamped && (sc.winch?.state === "attached" || sc.winch?.state === "firing")) {
         throw new Error(`Scorpion ${si} pincer grabbed while tail winch was ${sc.winch.state}`);
