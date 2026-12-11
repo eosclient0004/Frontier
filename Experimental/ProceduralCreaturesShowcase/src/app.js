@@ -323,7 +323,7 @@ renderer.domElement.addEventListener("wheel", (e) => {
 
 window.addEventListener("keydown", (e) => {
   keysDown.add(e.code);
-  if (e.key >= "1" && e.key <= "6") {
+  if (e.key >= "1" && e.key <= String(WORLD_FACTORIES.length)) {
     selectWorld(WORLD_FACTORIES[Number(e.key) - 1].key);
   } else if (e.key === "h" || e.key === "H") {
     toggleHudBtn.click();
@@ -358,13 +358,15 @@ const _delta = new THREE.Vector3();
 
 function getDriveInput() {
   const hasArrow = keysDown.has("ArrowUp") || keysDown.has("ArrowDown") || keysDown.has("ArrowLeft") || keysDown.has("ArrowRight");
+  const hasWasd = camMode === "drive" && (keysDown.has("KeyW") || keysDown.has("KeyS") || keysDown.has("KeyA") || keysDown.has("KeyD"));
   if (camMode !== "drive" && !hasArrow) return null;
+  if (camMode === "drive" && !hasArrow && !hasWasd) return null;
   let throttle = 0;
   let steer = 0;
-  if (keysDown.has("ArrowUp")) throttle += 1;
-  if (keysDown.has("ArrowDown")) throttle -= 1;
-  if (keysDown.has("ArrowLeft")) steer -= 1;
-  if (keysDown.has("ArrowRight")) steer += 1;
+  if (keysDown.has("ArrowUp") || (camMode === "drive" && keysDown.has("KeyW"))) throttle += 1;
+  if (keysDown.has("ArrowDown") || (camMode === "drive" && keysDown.has("KeyS"))) throttle -= 1;
+  if (keysDown.has("ArrowLeft") || (camMode === "drive" && keysDown.has("KeyA"))) steer -= 1;
+  if (keysDown.has("ArrowRight") || (camMode === "drive" && keysDown.has("KeyD"))) steer += 1;
   return { throttle, steer };
 }
 

@@ -36,7 +36,7 @@ export function createBuffaloWorld(seed = 1) {
   // ============================================================================
   // ENDLESS STRAIGHT SAVANNA RUNNER CORRIDOR (+Z) — CUBEFIELD-STYLE STAMPEDE
   // ============================================================================
-  const CORRIDOR_HALF_W = 30.0;
+  const CORRIDOR_HALF_W = 42.0;
 
   function heightAt(x, z) {
     const ax = Math.abs(x);
@@ -49,7 +49,7 @@ export function createBuffaloWorld(seed = 1) {
   const TERRAIN_LEN = 380;
   const TERRAIN_SEG_Z = 84;
   const TERRAIN_SEG_X = 48;
-  const terrainGeo = new THREE.PlaneGeometry(140, TERRAIN_LEN, TERRAIN_SEG_X, TERRAIN_SEG_Z);
+  const terrainGeo = new THREE.PlaneGeometry(170, TERRAIN_LEN, TERRAIN_SEG_X, TERRAIN_SEG_Z);
   terrainGeo.rotateX(-Math.PI / 2);
   const tPos = terrainGeo.attributes.position;
   const tCol = new Float32Array(tPos.count * 3);
@@ -121,8 +121,8 @@ export function createBuffaloWorld(seed = 1) {
   const carGroup = new THREE.Group();
   scene.add(carGroup);
   const cars = [];
-  const CAR_COUNT = 5;
-  const carColors = [0xff7a1a, 0x3ec8ff, 0xf2cf44, 0x5de67a, 0xe85a68];
+  const CAR_COUNT = 3;
+  const carColors = [0xff7a1a, 0x3ec8ff, 0xf2cf44];
   const darkMetal = new THREE.MeshStandardMaterial({ color: 0x20252d, roughness: 0.45, metalness: 0.72 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd4dce4, roughness: 0.22, metalness: 0.92 });
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.85 });
@@ -174,9 +174,9 @@ export function createBuffaloWorld(seed = 1) {
     g.add(barBg);
 
     carGroup.add(g);
-    const startX = (i - 2) * 8.0;
-    const startZ = i === 0 ? 0 : -12 - i * 8;
-    const baseSpd = i === 0 ? 31 : 29 + (i % 3) * 2.0;
+    const startX = i === 0 ? 0 : (i === 1 ? -18.0 : 18.0);
+    const startZ = i === 0 ? 0 : -10 - i * 6;
+    const baseSpd = i === 0 ? 31 : 29 + i * 1.5;
     cars.push({
       id: i,
       group: g,
@@ -192,10 +192,11 @@ export function createBuffaloWorld(seed = 1) {
       baseSpeed: baseSpd,
       currentSpeed: baseSpd,
       laneHomeX: startX,
+      steerVel: 0,
+      avoidLockX: startX,
       slowTimer: 0,
       slowFactor: 1.0,
       hitCooldown: 0,
-      knockVelX: 0,
       rollBias: 0,
       pitchBias: 0
     });
@@ -235,19 +236,18 @@ export function createBuffaloWorld(seed = 1) {
 
   const buffalos = [];
   function spawnBuffalo(b, minZ, maxZ) {
-    // Cubefield-style random X scatter across corridor, with occasional tight clusters
-    b.x = (rng() - 0.5) * (CORRIDOR_HALF_W * 1.9);
+    // Cubefield-style random X scatter across wide 84m corridor, leaving generous drivable gaps
+    b.x = (rng() - 0.5) * (CORRIDOR_HALF_W * 1.88);
     b.z = minZ + rng() * (maxZ - minZ);
-    b.scale = 0.88 + rng() * 0.34;
-    b.speed = 16.0 + rng() * 10.0;
-    b.latDrift = (rng() - 0.5) * 3.5;
+    b.scale = 0.88 + rng() * 0.28;
+    b.speed = 15.0 + rng() * 9.0;
     b.phase = rng() * Math.PI * 2;
     b.freq = 9.5 + rng() * 3.5;
   }
 
   for (let i = 0; i < MAX_BUFFALO; i++) {
-    const b = { x: 0, z: 0, scale: 1, speed: 20, latDrift: 0, phase: 0, freq: 10 };
-    spawnBuffalo(b, 28.0, 250.0);
+    const b = { x: 0, z: 0, scale: 1, speed: 19, phase: 0, freq: 10 };
+    spawnBuffalo(b, 48.0, 300.0);
     buffalos.push(b);
   }
 
@@ -281,7 +281,7 @@ export function createBuffaloWorld(seed = 1) {
   const _look = new THREE.Vector3();
 
   function update(dt, params, targetOverride, driveInput = null) {
-    const activeCount = Math.min(MAX_BUFFALO, Math.max(24, Math.round(params.herdSize ?? 58)));
+    const activeCount = Math.min(MAX_BUFFALO, Math.max(16, Math.round(params.herdSize ?? 38)));
     const stampedeSpeed = params.stampedeSpeed ?? 1.0;
     const speedMult = params.speed ?? 1.0;
     if (surgeTimer > 0) surgeTimer = Math.max(0, surgeTimer - dt);
@@ -289,25 +289,23 @@ export function createBuffaloWorld(seed = 1) {
 
     const pZ = playerCar.pos.z;
 
-    // 1. Update Charging Buffalo Herd (-Z straight at the player, Cubefield-style!)
+    // 1. Update Charging Buffalo Herd (-Z straight at the player along predictable lanes!)
     let aheadCount = 0;
     let sumVelZ = 0;
-    const spawnMin = surgeTimer > 0 ? pZ + 95.0 : pZ + 165.0;
-    const spawnMax = surgeTimer > 0 ? pZ + 205.0 : pZ + 285.0;
+    const spawnMin = surgeTimer > 0 ? pZ + 120.0 : pZ + 180.0;
+    const spawnMax = surgeTimer > 0 ? pZ + 250.0 : pZ + 320.0;
 
     for (let i = 0; i < activeCount; i++) {
       const b = buffalos[i];
-      const chargeV = b.speed * stampedeSpeed * speedMult * (surgeTimer > 0 ? 1.38 : 1.0);
+      const chargeV = b.speed * stampedeSpeed * speedMult * (surgeTimer > 0 ? 1.32 : 1.0);
       b.z -= chargeV * dt;
-      b.x += Math.sin(simTime * 1.4 + b.phase) * b.latDrift * dt;
-      b.x = THREE.MathUtils.clamp(b.x, -(CORRIDOR_HALF_W - 1.5), CORRIDOR_HALF_W - 1.5);
 
       if (b.z < pZ - 22.0) {
         spawnBuffalo(b, spawnMin, spawnMax);
       }
 
       const dz = b.z - pZ;
-      if (dz > 4.0 && dz < 140.0) aheadCount++;
+      if (dz > 4.0 && dz < 160.0) aheadCount++;
       sumVelZ -= chargeV;
 
       const gy = heightAt(b.x, b.z);
@@ -315,7 +313,7 @@ export function createBuffaloWorld(seed = 1) {
       const gallopCycle = simTime * b.freq * speedMult + b.phase;
       const bounce = Math.abs(Math.sin(gallopCycle)) * 0.48 * s;
       const pitch = Math.cos(gallopCycle) * 0.14;
-      const yaw = Math.PI + Math.sin(simTime * 1.4 + b.phase) * 0.08; // Facing -Z (straight at player!)
+      const yaw = Math.PI; // Facing -Z straight toward player!
 
       // Torso
       dummy.position.set(b.x, gy + 1.65 * s + bounce, b.z);
@@ -410,63 +408,70 @@ export function createBuffaloWorld(seed = 1) {
 
       const targetSpd = c.baseSpeed * c.slowFactor * speedMult;
       if (ci === 0 && driveInput && (driveInput.throttle !== 0 || driveInput.steer !== 0)) {
+        // Player manual driving: in +Z forward view, +X is screen-LEFT and -X is screen-RIGHT!
         const goalSpd = driveInput.throttle >= 0
-          ? targetSpd * (0.6 + 0.55 * driveInput.throttle)
-          : 14.0;
+          ? targetSpd * (0.75 + 0.45 * driveInput.throttle)
+          : 15.0;
         c.currentSpeed += (goalSpd - c.currentSpeed) * Math.min(1, dt * 5.0);
-        const steerX = driveInput.steer * 22.0;
-        c.pos.x = THREE.MathUtils.clamp(c.pos.x + steerX * dt, -(CORRIDOR_HALF_W - 2.0), CORRIDOR_HALF_W - 2.0);
+        const targetSteerV = -driveInput.steer * 26.0;
+        c.steerVel += (targetSteerV - c.steerVel) * Math.min(1, dt * 11.0);
+        c.pos.x = THREE.MathUtils.clamp(c.pos.x + c.steerVel * dt, -(CORRIDOR_HALF_W - 2.2), CORRIDOR_HALF_W - 2.2);
         c.pos.z += c.currentSpeed * dt;
-        c.forward.set(THREE.MathUtils.clamp(steerX * 0.02, -0.36, 0.36), 0, 1).normalize();
-        c.rollBias += (THREE.MathUtils.clamp(-driveInput.steer * 0.11, -0.12, 0.12) - c.rollBias) * Math.min(1, dt * 8);
+        c.forward.set(THREE.MathUtils.clamp(c.steerVel * 0.015, -0.35, 0.35), 0, 1).normalize();
+        c.rollBias += (THREE.MathUtils.clamp(driveInput.steer * 0.10, -0.12, 0.12) - c.rollBias) * Math.min(1, dt * 8);
       } else {
-        // Runner AI weaves left/right between incoming buffalos (Player Car #1 dodges better; escorts clip occasionally!)
+        // Smooth gap-seeking AI (samples candidate lanes around car so there is ZERO sign-flip vibration!)
         c.currentSpeed += (targetSpd - c.currentSpeed) * Math.min(1, dt * 4.0);
-        let avoidX = 0;
-        const lookAhead = ci === 0 ? 44.0 : 28.0;
-        for (let bi = 0; bi < activeCount; bi++) {
-          const b = buffalos[bi];
-          const dz = b.z - c.pos.z;
-          const dx = c.pos.x - b.x;
-          if (dz > -1.0 && dz < lookAhead && Math.abs(dx) < 5.5) {
-            const urgency = 1.0 - Math.max(0, dz) / lookAhead;
-            const pushDir = Math.abs(dx) > 0.2 ? Math.sign(dx) : (ci % 2 === 0 ? 1 : -1);
-            avoidX += pushDir * urgency * (ci === 0 ? 16.0 : 9.0);
+        const lookAhead = ci === 0 ? 52.0 : 38.0;
+        let bestX = c.avoidLockX;
+        let bestScore = -1e9;
+        for (let cand = -34; cand <= 34; cand += 4.25) {
+          let clearance = 999;
+          for (let bi = 0; bi < activeCount; bi++) {
+            const b = buffalos[bi];
+            const dz = b.z - c.pos.z;
+            if (dz > -1.5 && dz < lookAhead) {
+              const dx = Math.abs(cand - b.x);
+              const scoreDist = dx + dz * 0.14;
+              if (scoreDist < clearance) clearance = scoreDist;
+            }
+          }
+          // Slightly prefer staying near current X & lane home to prevent jittery lane hopping
+          const travelCost = Math.abs(cand - c.pos.x) * 0.18 + Math.abs(cand - c.laneHomeX) * 0.04;
+          const totalScore = Math.min(clearance, 14.0) - travelCost;
+          if (totalScore > bestScore) {
+            bestScore = totalScore;
+            bestX = cand;
           }
         }
-        const driftGoal = (ci === 0 ? Math.sin(simTime * 0.4) * 8.0 : c.laneHomeX) + avoidX;
-        const clampedGoal = THREE.MathUtils.clamp(driftGoal, -(CORRIDOR_HALF_W - 2.4), CORRIDOR_HALF_W - 2.4);
-        const steerVel = THREE.MathUtils.clamp((clampedGoal - c.pos.x) * 3.0, -18.0, 18.0);
-        c.pos.x = THREE.MathUtils.clamp(c.pos.x + steerVel * dt, -(CORRIDOR_HALF_W - 2.0), CORRIDOR_HALF_W - 2.0);
+        c.avoidLockX += (bestX - c.avoidLockX) * Math.min(1, dt * 5.0);
+        const desiredSteer = THREE.MathUtils.clamp((c.avoidLockX - c.pos.x) * 2.4, -20.0, 20.0);
+        c.steerVel += (desiredSteer - c.steerVel) * Math.min(1, dt * 8.0);
+        c.pos.x = THREE.MathUtils.clamp(c.pos.x + c.steerVel * dt, -(CORRIDOR_HALF_W - 2.2), CORRIDOR_HALF_W - 2.2);
         c.pos.z += c.currentSpeed * dt;
-        c.forward.set(steerVel / Math.max(14, c.currentSpeed), 0, 1).normalize();
-        c.rollBias += (THREE.MathUtils.clamp(-steerVel * 0.006, -0.10, 0.10) - c.rollBias) * Math.min(1, dt * 7);
+        c.forward.set(THREE.MathUtils.clamp(c.steerVel / Math.max(16, c.currentSpeed), -0.32, 0.32), 0, 1).normalize();
+        c.rollBias += (THREE.MathUtils.clamp(-c.steerVel * 0.005, -0.09, 0.09) - c.rollBias) * Math.min(1, dt * 7);
 
         if (ci > 0) {
           const dzRel = c.pos.z - pZ;
-          if (dzRel < -40) c.pos.z = pZ + 80 + (ci % 3) * 14;
-          else if (dzRel > 110) c.pos.z = pZ - 24;
+          if (dzRel < -36) c.pos.z = pZ + 95 + ci * 12;
+          else if (dzRel > 125) c.pos.z = pZ - 22;
         }
       }
 
-      // Check Horn-Ram Collisions with Charging Buffalos!
-      if (Math.abs(c.knockVelX) > 0.05) {
-        c.pos.x = THREE.MathUtils.clamp(c.pos.x + c.knockVelX * dt, -(CORRIDOR_HALF_W - 2.0), CORRIDOR_HALF_W - 2.0);
-        c.knockVelX *= Math.exp(-dt * 8.0);
-      }
+      // Clean non-vibrating Horn-Ram Collision (tight visual hitbox, smooth slowdown, zero bounce-lock!)
       for (let bi = 0; bi < activeCount; bi++) {
         const b = buffalos[bi];
         const dx = c.pos.x - b.x;
         const dz = c.pos.z - b.z;
-        if (Math.abs(dx) < 2.35 * b.scale && Math.abs(dz) < 3.4 * b.scale && c.hitCooldown <= 0) {
+        if (Math.abs(dx) < 1.55 * b.scale && Math.abs(dz) < 2.3 * b.scale && c.hitCooldown <= 0) {
           if (c.slowTimer <= 0.05) totalHornHits++;
-          c.slowFactor = 0.22;
-          c.slowTimer = 1.9;
-          c.currentSpeed = Math.min(c.currentSpeed, c.baseSpeed * 0.25);
-          c.hitCooldown = 0.85;
-          c.knockVelX = dx >= 0 ? 18.0 : -18.0;
+          c.slowFactor = 0.42;
+          c.slowTimer = 1.1;
+          c.currentSpeed = Math.min(c.currentSpeed, c.baseSpeed * 0.45);
+          c.hitCooldown = 1.6;
           spawnDust(b.x, heightAt(b.x, b.z), b.z);
-          if (ci > 0 && rng() < 0.22) totalWrecks++;
+          if (ci > 0 && rng() < 0.18) totalWrecks++;
         }
       }
 
@@ -552,7 +557,7 @@ export function createBuffaloWorld(seed = 1) {
       defaultCamMode: "drive",
       controls: [
         { key: "speed", label: "Runner Speed", min: 0.3, max: 2.0, step: 0.05, default: 1.0, unit: "x" },
-        { key: "herdSize", label: "Herd Density", min: 24, max: 72, step: 2, default: 58, unit: "" },
+        { key: "herdSize", label: "Herd Density", min: 16, max: 72, step: 2, default: 38, unit: "" },
         { key: "stampedeSpeed", label: "Charge Speed", min: 0.5, max: 2.0, step: 0.05, default: 1.0, unit: "x" }
       ],
       defaultCamera: { offset: new THREE.Vector3(0, 4.6, -12.5), lookOffset: new THREE.Vector3(0, 2.2, 8.0) }

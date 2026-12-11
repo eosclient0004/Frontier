@@ -457,22 +457,24 @@ if (envNames.size !== 8) {
   );
 }
 
-// Detailed Savanna Buffalo Stampede (Cubefield incoming charging herd + straight +Z runner)
+// Detailed Savanna Buffalo Stampede (Cubefield incoming charging herd + smooth drivable corridor)
 {
   const bufWorld = createBuffaloWorld(1);
-  const bp = { speed: 1.0, herdSize: 58, stampedeSpeed: 1.0 };
+  const bp = { speed: 1.0, herdSize: 38, stampedeSpeed: 1.0 };
   let sumAhead = 0;
   let sumVelZ = 0;
   let finalZ = 0;
-  let hornHits = 0;
+  let maxSteerLeftX = 0;
   for (let f = 0; f < 900; f++) {
     if (f === 240) bufWorld.onTriggerAction();
-    const out = bufWorld.update(1 / 60, bp, null, null);
+    // Test manual left-steering (steer = -1 must move screen-left = +X)
+    const testDrive = (f >= 60 && f < 110) ? { throttle: 1, steer: -1 } : null;
+    const out = bufWorld.update(1 / 60, bp, null, testDrive);
     const db = out.debugBuffalo;
     sumAhead += db.aheadCount;
     sumVelZ += db.avgVelZ;
     finalZ = db.playerZ;
-    hornHits = db.totalHornHits;
+    if (f === 109) maxSteerLeftX = out.leadCar.pos.x;
   }
   const avgAhead = sumAhead / 900;
   const avgVelZ = sumVelZ / 900;
@@ -480,11 +482,11 @@ if (envNames.size !== 8) {
   const meanX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
   const stdX = Math.sqrt(pts.reduce((s, p) => s + (p.x - meanX) ** 2, 0) / pts.length);
   bufWorld.dispose();
-  if (finalZ < 180 || avgVelZ > -14.0 || avgAhead < 20 || stdX < 8.0 || hornHits < 1) {
-    throw new Error(`Buffalo stampede check failed: finalZ=${finalZ.toFixed(1)} avgVelZ=${avgVelZ.toFixed(1)} avgAhead=${avgAhead.toFixed(1)} stdX=${stdX.toFixed(1)} hits=${hornHits}`);
+  if (finalZ < 300 || avgVelZ > -14.0 || avgAhead < 14 || stdX < 10.0 || maxSteerLeftX < 8.0) {
+    throw new Error(`Buffalo stampede check failed: finalZ=${finalZ.toFixed(1)} avgVelZ=${avgVelZ.toFixed(1)} avgAhead=${avgAhead.toFixed(1)} stdX=${stdX.toFixed(1)} steerLeftX=${maxSteerLeftX.toFixed(1)}`);
   }
   console.log(
-    `[OK] Savanna Buffalo Stampede | dist=${finalZ.toFixed(0)}m | avgAhead=${avgAhead.toFixed(0)}/58 | chargeVz=${avgVelZ.toFixed(1)}m/s | spreadStdX=${stdX.toFixed(1)}m | hornRams=${hornHits}`
+    `[OK] Savanna Buffalo Stampede | dist=${finalZ.toFixed(0)}m | avgAhead=${avgAhead.toFixed(0)}/38 | chargeVz=${avgVelZ.toFixed(1)}m/s | spreadStdX=${stdX.toFixed(1)}m | leftSteerX=+${maxSteerLeftX.toFixed(1)}m`
   );
 }
 console.log("ALL 8 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
