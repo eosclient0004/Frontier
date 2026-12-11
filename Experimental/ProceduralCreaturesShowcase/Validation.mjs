@@ -23,7 +23,6 @@ const { createKrakenWorld } = await import("./src/worlds/kraken.js");
 const { createSwarmWorld } = await import("./src/worlds/swarm.js");
 const { createScorpionWorld } = await import("./src/worlds/scorpion.js");
 const { createMechanicalScorpion } = await import("./src/scorpion/mechaScorpion.js");
-const { posePalpFrame } = await import("./src/scorpion/kinematics.js");
 
 const FACTORIES = [
   createCentipedeWorld,
@@ -98,33 +97,15 @@ if (envNames.size !== 6) {
   throw new Error(`Expected 6 unique environment names, got ${envNames.size}`);
 }
 
-// Detailed Mecha Emperor Scorpion biomechanical & anti-vehicle validation
+// Detailed Mecha Emperor Scorpion biomechanical, tail-smoothness & winch-pull validation
 {
   const testRig = createMechanicalScorpion();
-  testRig.root.scale.setScalar(3.8);
-  testRig.root.rotation.set(0, 1.15, 0);
-  testRig.root.updateMatrixWorld(true);
-  const fwd = new THREE.Vector3(Math.sin(1.15), 0, Math.cos(1.15));
-  const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
-  for (const p of testRig.pedipalps) {
-    const contact = new THREE.Vector3()
-      .addScaledVector(fwd, 2.6 * 3.8)
-      .addScaledVector(right, p.side * 1.3 * 3.8)
-      .add(new THREE.Vector3(0, 0.85 * 3.8, 0));
-    posePalpFrame(p, testRig, { contact, yaw: 1.15 - p.side * 0.25, pitch: 0.04, roll: 0, jawAngle: -0.25 });
-  }
-  testRig.root.updateMatrixWorld(true);
-  const mL = testRig.body.worldToLocal(testRig.pedipalps[0].muzzle.getWorldPosition(new THREE.Vector3()));
-  const mR = testRig.body.worldToLocal(testRig.pedipalps[1].muzzle.getWorldPosition(new THREE.Vector3()));
-  if (Math.abs(mL.x + mR.x) > 0.02 || Math.abs(mL.y - mR.y) > 0.02 || Math.abs(mL.z - mR.z) > 0.02) {
-    throw new Error(`Pedipalp mirror asymmetry detected at rotated yaw: L=${mL.toArray()} R=${mR.toArray()}`);
+  if (!testRig.winchDrum) throw new Error("Expected tail-tip winchDrum on mechanical scorpion");
+  if (testRig.pedipalps.length !== 0 || testRig.root.getObjectByName("Chela_Gripper_L") || testRig.root.getObjectByName("Chela_Gripper_R")) {
+    throw new Error("Expected pincer claws to be removed from mechanical scorpion");
   }
 
   const scorpWorld = createScorpionWorld(1);
-  if (!testRig.winchDrum) throw new Error("Expected tail-tip winchDrum on mechanical scorpion");
-  if (testRig.root.getObjectByName("Harpoon_rail_barrel")) {
-    throw new Error("Pedipalp grippers should not contain harpoon gun barrel");
-  }
   const p = { speed: 1.0, winchReach: 1.0, tailReach: 1.0 };
   let maxSlide = 0;
   let maxTipErr = 0;
@@ -132,8 +113,11 @@ if (envNames.size !== 6) {
   let stoppedFrames = 0;
   let attachedFrames = 0;
   let movedWhileAttached = 0;
-  let grabbedFrames = 0;
+  let backwardFrames = 0;
+  let sidewaysFrames = 0;
+  let maxTailJointStep = 0;
   let prevScorpPos = null;
+  let prevTailRot = null;
   let prev = null;
   const tipPos = new THREE.Vector3();
   for (let f = 0; f < 1200; f++) {
@@ -157,14 +141,19 @@ if (envNames.size !== 6) {
     }
     prev = cur;
     minPlanted = Math.min(minPlanted, planted);
-    if (out.carSummaries.some(c => c.state === "STOPPED" || c.state === "CLAMPED")) stoppedFrames++;
-    if (out.carSummaries.some(c => c.state === "CLAMPED")) grabbedFrames++;
+    if (out.carSummaries.some(c => c.state === "STOPPED")) stoppedFrames++;
     if (out.debugWinch?.state === "attached") {
       attachedFrames++;
-      if (prevScorpPos && out.focus.distanceTo(prevScorpPos) > 0.05) {
-        movedWhileAttached++;
+      if (prevScorpPos && out.focus.distanceTo(prevScorpPos) > 0.05) movedWhileAttached++;
+      if (out.debugMotion.fwdVel < -3.0) backwardFrames++;
+      if (Math.abs(out.debugMotion.rightVel) > 3.0) sidewaysFrames++;
+    }
+    if (prevTailRot) {
+      for (let j = 0; j < 6; j++) {
+        maxTailJointStep = Math.max(maxTailJointStep, Math.abs(out.debugMotion.tailRot[j] - prevTailRot[j]));
       }
     }
+    prevTailRot = out.debugMotion.tailRot;
     prevScorpPos = out.focus.clone();
   }
   scorpWorld.dispose();
@@ -172,11 +161,16 @@ if (envNames.size !== 6) {
   if (maxTipErr > 0.5) throw new Error(`Scorpion leg IK tip error too large: ${maxTipErr.toFixed(3)}m`);
   if (minPlanted < 4) throw new Error(`Scorpion gait stability violated: minPlanted=${minPlanted}`);
   if (stoppedFrames < 60) throw new Error(`Scorpion did not stop vehicles enough: stoppedFrames=${stoppedFrames}`);
-  if (grabbedFrames < 20) throw new Error(`Pincers did not physically grab/hoist vehicles enough: grabbedFrames=${grabbedFrames}`);
   if (attachedFrames < 60) throw new Error(`Tail winch did not attach long enough: attachedFrames=${attachedFrames}`);
   if (movedWhileAttached < 20) throw new Error(`Scorpion did not move while attached to winch: movedWhileAttached=${movedWhileAttached}`);
+  if (backwardFrames < 30 || sidewaysFrames < 30) {
+    throw new Error(`Expected backwards (${backwardFrames}f) & sideways (${sidewaysFrames}f) hauling while attached`);
+  }
+  if (maxTailJointStep > 0.12) {
+    throw new Error(`Tail joint step snapped too fast: maxTailJointStep=${maxTailJointStep.toFixed(3)} rad/frame`);
+  }
   console.log(
-    `[OK] Scorpion Tail-Winch & Grippers | stanceSlide=${maxSlide.toFixed(3)}m | maxTipErr=${maxTipErr.toFixed(3)}m | minPlanted=${minPlanted}/8 | attached=${attachedFrames}f (moved=${movedWhileAttached}f) | grabbed=${grabbedFrames}f | stopped=${stoppedFrames}f`
+    `[OK] Scorpion Omni-Gait & Smooth Tail-Winch | stanceSlide=${maxSlide.toFixed(3)}m | maxTipErr=${maxTipErr.toFixed(3)}m | maxTailStep=${maxTailJointStep.toFixed(3)}rad | back=${backwardFrames}f side=${sidewaysFrames}f | stopped=${stoppedFrames}f`
   );
 }
 console.log("ALL 6 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");

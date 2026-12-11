@@ -303,8 +303,8 @@ export function createTetrapodGait(rig, scale, heightAt, startPos, startYaw) {
       else rightY += y;
     }
     const avgFootY = sumY / 8;
-    const terrainPitch = Math.atan2((rearY - frontY) * 0.25, 2.2 * scale);
-    const terrainRoll = Math.atan2((leftY - rightY) * 0.25, 3.8 * scale);
+    const terrainPitch = Math.atan2((rearY - frontY) * 0.25, 1.5 * scale);
+    const terrainRoll = Math.atan2((rightY - leftY) * 0.25, 2.15 * scale);
 
     return {
       legStates,
