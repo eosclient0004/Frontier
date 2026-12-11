@@ -590,10 +590,11 @@ if (envNames.size !== 13) {
   const dsp = spiOut.debugSpider;
   spi.dispose();
   if (dsp.legCount !== 8 || dsp.legSegmentsPerLeg !== 4 || dsp.pincerAttacks !== 0 || dsp.webBoltsShot !== 0 ||
-      dsp.webCount < 10 || dsp.totalWebsWoven < 2 || dsp.totalWebTraps < 2 ||
+      dsp.webCount < 10 || dsp.totalWebsWoven < 2 || dsp.totalSilkSegmentsBuilt < 30 ||
+      dsp.totalLegThreadPins < 15 || dsp.totalWebTraps < 2 ||
       dsp.totalChases < 1 || dsp.playerZ < 200 || maxLeftSteerX < 4.0) {
     throw new Error(`Spider check failed: ${JSON.stringify({ ...dsp, maxLeftSteerX })}`);
   }
-  console.log(`[OK] Eerie Web-Weaving Spider | dist=${dsp.playerZ.toFixed(0)}m | legs=${dsp.legCount}x${dsp.legSegmentsPerLeg}seg | pincerAttacks=${dsp.pincerAttacks} webBoltsShot=${dsp.webBoltsShot} | woven=${dsp.totalWebsWoven} traps=${dsp.totalWebTraps} chases=${dsp.totalChases}`);
+  console.log(`[OK] Eerie Leg-Weaving Spider | dist=${dsp.playerZ.toFixed(0)}m | legs=${dsp.legCount}x${dsp.legSegmentsPerLeg}seg | pins=${dsp.totalLegThreadPins} segs=${dsp.totalSilkSegmentsBuilt} | pincers=${dsp.pincerAttacks} bolts=${dsp.webBoltsShot} | traps=${dsp.totalWebTraps} chases=${dsp.totalChases}`);
 }
 console.log("ALL 13 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
