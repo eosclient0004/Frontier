@@ -426,27 +426,32 @@ if (envNames.size !== 7) {
   );
 }
 
-// Detailed Coastal Venom-Stingray (benthic floor-hugging, sand burrowing & barbed tail strikes)
+// Detailed Coastal Venom-Stingray (Jet flyovers dropping payloads to slow & stop rovers)
 {
   const stingWorld = createStingrayWorld(1);
-  const sp = { speed: 1.0, rippleFreq: 3.4, rippleAmp: 0.95 };
-  let minAlt = Infinity;
-  let maxBurrows = 0;
-  let maxStrikes = 0;
+  const sp = { speed: 1.0, dropRate: 1.2, rippleFreq: 4.2 };
+  let totalDropped = 0;
+  let maxStoppedSeen = 0;
+  let maxSlowedSeen = 0;
+  let sumJetSpeed = 0;
   for (let f = 0; f < 900; f++) {
     if (f === 240) stingWorld.onTriggerAction();
     const out = stingWorld.update(1 / 60, sp, null, null);
     const ds = out.debugStingray;
-    minAlt = Math.min(minAlt, ds.altitudeAboveFloor);
-    maxBurrows = Math.max(maxBurrows, ds.totalBurrows);
-    maxStrikes = Math.max(maxStrikes, ds.totalStrikes);
+    totalDropped = ds.totalBombsDropped;
+    sumJetSpeed += ds.avgSpeed;
+    const stopped = out.carSummaries.filter(c => c.state === "STOPPED" || c.pct === 0).length;
+    const slowed = out.carSummaries.filter(c => c.pct < 90).length;
+    maxStoppedSeen = Math.max(maxStoppedSeen, stopped);
+    maxSlowedSeen = Math.max(maxSlowedSeen, slowed);
   }
+  const avgJetSpeed = sumJetSpeed / 900;
   stingWorld.dispose();
-  if (minAlt > 2.2 || maxBurrows < 1 || maxStrikes < 1) {
-    throw new Error(`Stingray benthic/burrow/strike check failed: minAlt=${minAlt.toFixed(2)}m burrows=${maxBurrows} strikes=${maxStrikes}`);
+  if (totalDropped < 10 || avgJetSpeed < 22 || maxSlowedSeen < 1 || maxStoppedSeen < 1) {
+    throw new Error(`Stingray jet-drop check failed: dropped=${totalDropped} avgJetSpd=${avgJetSpeed.toFixed(1)} maxSlowed=${maxSlowedSeen} maxStopped=${maxStoppedSeen}`);
   }
   console.log(
-    `[OK] Coastal Venom-Stingray | benthicMinAlt=${minAlt.toFixed(2)}m | burrows=${maxBurrows} | tailWhipStrikes=${maxStrikes}`
+    `[OK] Jet-Squadron Stingrays (4) | avgSpeed=${avgJetSpeed.toFixed(1)}m/s | payloadsDropped=${totalDropped} | maxStopped=${maxStoppedSeen} maxSlowed=${maxSlowedSeen}`
   );
 }
 console.log("ALL 7 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
