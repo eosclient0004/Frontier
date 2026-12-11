@@ -269,6 +269,7 @@ export function createCarConvoy(scene, {
   const _dir = new THREE.Vector3();
   const _look = new THREE.Vector3();
   const _pullDir = new THREE.Vector3();
+  const _avoidRight = new THREE.Vector3();
 
   let totalSlowHits = 0;
   let totalWrecks = 0;
@@ -355,7 +356,7 @@ export function createCarConvoy(scene, {
     return best;
   }
 
-  function update(dt, playerDriveInput = null, cameraPos = null) {
+  function update(dt, playerDriveInput = null, cameraPos = null, obstacles = null) {
     const nowSec = performance.now() * 0.001;
 
     for (let i = 0; i < cars.length; i++) {
@@ -446,10 +447,48 @@ export function createCarConvoy(scene, {
           c.pos.z *= rMax / rNow;
         }
       } else {
+        // Compute obstacle / scorpion avoidance so AI cars swerve & brake instead of blindly running into scorpions
+        let avoidLat = 0;
+        let evadeSlow = 1.0;
+        let maxUrgency = 0;
+        if (obstacles && obstacles.length > 0) {
+          _avoidRight.set(-c.forward.z, 0, c.forward.x);
+          for (let oi = 0; oi < obstacles.length; oi++) {
+            const obs = obstacles[oi];
+            const rad = obs.radius ?? 10.5;
+            const dx = obs.pos.x - c.pos.x;
+            const dz = obs.pos.z - c.pos.z;
+            const fwdProj = dx * c.forward.x + dz * c.forward.z;
+            const latProj = dx * _avoidRight.x + dz * _avoidRight.z;
+            const safeCorridor = rad + 7.5;
+            if (fwdProj > -4.0 && fwdProj < 42.0 && Math.abs(latProj) < safeCorridor) {
+              const fwdU = 1.0 - THREE.MathUtils.clamp(Math.max(0, fwdProj) / 42.0, 0, 1);
+              const latU = 1.0 - Math.abs(latProj) / safeCorridor;
+              const urgency = fwdU * (0.35 + 0.65 * latU);
+              const outDot = c.pos.x * _avoidRight.x + c.pos.z * _avoidRight.z;
+              const evadeSide = Math.abs(latProj) > 1.4 ? (latProj > 0 ? -1 : 1) : (outDot >= 0 ? 1 : -1);
+              avoidLat += evadeSide * (1.2 + 3.4 * urgency);
+              maxUrgency = Math.max(maxUrgency, urgency);
+              if (fwdProj > 0 && fwdProj < 26.0 && Math.abs(latProj) < rad + 3.2) {
+                evadeSlow = Math.min(evadeSlow, 0.50 + 0.38 * (fwdProj / 26.0));
+              }
+            }
+            const distSq = dx * dx + dz * dz;
+            const minClear = rad + 1.8;
+            if (c.slowReason !== "TAIL WINCH" && distSq < minClear * minClear && distSq > 1e-4) {
+              const dist = Math.sqrt(distSq);
+              const push = (minClear - dist) * 1.8;
+              c.pos.x -= (dx / dist) * push * dt * 8.0;
+              c.pos.z -= (dz / dist) * push * dt * 8.0;
+            }
+          }
+        }
+
+        const effectiveTargetSpd = targetSpd * evadeSlow;
         // Asymmetric braking vs engine recovery acceleration
-        const accelRate = targetSpd < c.currentSpeed ? (activeMult < 0.15 ? 8.5 : 6.0) : 2.6;
-        c.currentSpeed += (targetSpd - c.currentSpeed) * Math.min(1, dt * accelRate);
-        if (targetSpd === 0 && c.currentSpeed < 0.35) c.currentSpeed = 0;
+        const accelRate = effectiveTargetSpd < c.currentSpeed ? (activeMult < 0.15 ? 8.5 : 6.0) : 2.6;
+        c.currentSpeed += (effectiveTargetSpd - c.currentSpeed) * Math.min(1, dt * accelRate);
+        if (effectiveTargetSpd === 0 && c.currentSpeed < 0.35) c.currentSpeed = 0;
 
         const estCirc = Math.PI * (trackRadiusX + trackRadiusZ);
         c.trackU = (c.trackU + (c.currentSpeed * dt) / estCirc) % 1;
@@ -459,8 +498,12 @@ export function createCarConvoy(scene, {
         _dir.y = 0;
         if (_dir.lengthSq() > 1e-4) {
           _dir.normalize();
-          const steerAuthority = THREE.MathUtils.clamp(c.currentSpeed / c.baseSpeed, 0.05, 1.0);
-          c.forward.lerp(_dir, Math.min(1, dt * 4.8 * steerAuthority)).normalize();
+          if (Math.abs(avoidLat) > 0.01) {
+            _dir.addScaledVector(_avoidRight, THREE.MathUtils.clamp(avoidLat, -3.6, 3.6)).normalize();
+          }
+          const steerAuthority = THREE.MathUtils.clamp(c.currentSpeed / c.baseSpeed, 0.08, 1.0);
+          const turnGain = 4.8 + maxUrgency * 6.5;
+          c.forward.lerp(_dir, Math.min(1, dt * turnGain * steerAuthority)).normalize();
         }
         c.pos.addScaledVector(c.forward, c.currentSpeed * dt);
       }
