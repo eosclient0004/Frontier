@@ -81,6 +81,23 @@ for (const createFn of FACTORIES) {
     }
     prevFocus = out.focus.clone();
   }
+  if (world.meta.id === "swarm") {
+    const visMetric = lastOut.metrics.find(([k]) => k.toLowerCase().includes("visibility"));
+    if (!visMetric) {
+      throw new Error(`Expected visibility metric in swarm, got ${JSON.stringify(lastOut.metrics)}`);
+    }
+    if (lastOut.carSummaries.some(c => c.state !== "RACING" || c.pct < 99)) {
+      throw new Error(`Swarm must NOT attack or slow vehicles, got ${JSON.stringify(lastOut.carSummaries)}`);
+    }
+    world.dispose();
+    if (maxMove > 1.5) {
+      throw new Error(`Motion snap detected in ${world.meta.id}: maxFocusStep=${maxMove.toFixed(2)}m`);
+    }
+    console.log(
+      `[OK] ${world.meta.name.padEnd(32)} | env="${world.meta.environmentName}" | maxStep=${maxMove.toFixed(2)}m | ${visMetric[0]}=${visMetric[1]} | All Cars 100% Racing`
+    );
+    continue;
+  }
   const slowMetric = lastOut.metrics.find(([k]) => k.toLowerCase().includes("slow"));
   const wreckMetric = lastOut.metrics.find(([k]) => k.toLowerCase().includes("wreck"));
   if (!slowMetric || slowMetric[1].includes("(0 hits)")) {
@@ -297,6 +314,9 @@ if (envNames.size !== 6) {
   for (let f = 0; f < 900; f++) {
     if (f === 180) swarmWorld.onTriggerAction();
     const out = swarmWorld.update(1 / 60, sp, null, null);
+    if (out.carSummaries.some(c => c.state !== "RACING" || c.pct < 99)) {
+      throw new Error(`Swarm attacked or slowed a car at frame ${f}: ${JSON.stringify(out.carSummaries)}`);
+    }
     const ds = out.debugSwarm;
     sumFront += ds.frontBlockingCount;
     minClear = Math.min(minClear, ds.minVehicleClearance);

@@ -266,6 +266,7 @@ export function createSwarmWorld(seed = 1) {
     carGroup.add(g);
     const sx = laneStarts[i];
     const sz = zOffsets[i];
+    const baseSpd = i === 0 ? 32 : 30 + (i % 3) * 2.2;
     cars.push({
       id: i,
       group: g,
@@ -277,20 +278,15 @@ export function createSwarmWorld(seed = 1) {
       tailGlowMat,
       laneTargetX: sx,
       pos: new THREE.Vector3(sx, heightAt(sx, sz) + 0.12, sz),
-      vel: new THREE.Vector3(0, 0, 32),
+      vel: new THREE.Vector3(0, 0, baseSpd),
       forward: new THREE.Vector3(0, 0, 1),
-      baseSpeed: i === 0 ? 32 : 30 + (i % 3) * 2.2,
-      currentSpeed: 32,
+      baseSpeed: baseSpd,
+      currentSpeed: baseSpd,
       phase: "racing",
-      wakeTimer: 0,
-      wakeFactor: 1.0,
       pitchBias: 0,
       rollBias: 0
     });
   }
-
-  let totalWakeHits = 0;
-  let totalWrecks = 0;
 
   // ============================================================================
   // RANDOM VIEW-BLOCKING & NON-TOUCHING SPLITTING CLOCKWORK RAZOR-SWARM
@@ -368,15 +364,10 @@ export function createSwarmWorld(seed = 1) {
     simTime += dt;
     if (surgeTimer > 0) surgeTimer = Math.max(0, surgeTimer - dt);
 
-    // 1. Update Straight-Track Runner Convoy (+Z direction)
+    // 1. Update Straight-Track Runner Convoy (+Z direction, full speed — swarm NEVER slows or attacks cars!)
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i];
-      if (c.wakeTimer > 0) {
-        c.wakeTimer -= dt;
-        if (c.wakeTimer <= 0) c.wakeFactor = 1.0;
-      }
-
-      const targetSpd = c.baseSpeed * c.wakeFactor;
+      const targetSpd = c.baseSpeed;
       if (i === 0 && driveInput && (driveInput.throttle !== 0 || driveInput.steer !== 0)) {
         // Player drives Car #1 along the straight highway!
         const driveGoal = driveInput.throttle >= 0
@@ -421,13 +412,13 @@ export function createSwarmWorld(seed = 1) {
       c.chassis.rotation.set(0, 0, c.rollBias);
 
       for (const w of c.wheels) w.rotation.x += c.currentSpeed * dt * 1.4;
-      c.tailGlowMat.emissive.setHex(c.wakeTimer > 0 ? 0xff4400 : 0x550800);
-      c.tailGlowMat.emissiveIntensity = c.wakeTimer > 0 ? 2.2 : 0.9;
+      c.tailGlowMat.emissive.setHex(0x550800);
+      c.tailGlowMat.emissiveIntensity = 0.9;
 
       const pct = THREE.MathUtils.clamp(c.currentSpeed / c.baseSpeed, 0, 1);
       c.barFill.scale.x = Math.max(0.05, pct);
       c.barFill.position.x = -(1 - Math.max(0.05, pct)) * 1.5;
-      c.barFillMat.color.setHex(pct < 0.85 ? 0x38e8ff : 0x4de88c);
+      c.barFillMat.color.setHex(0x4de88c);
       if (cameraPos) c.barBg.lookAt(cameraPos);
     }
 
@@ -490,7 +481,6 @@ export function createSwarmWorld(seed = 1) {
     const frontWindowSpanZ = surgeTimer > 0 ? 22.0 : 40.0;
 
     let frontBlockingCount = 0;
-    const carWakeHits = new Int32Array(cars.length);
     const leftSplitCounts = new Int32Array(cars.length);
     const rightSplitCounts = new Int32Array(cars.length);
     _swarmFrontCenter.set(0, 0, 0);
@@ -581,12 +571,6 @@ export function createSwarmWorld(seed = 1) {
           _acc.y += (dy >= 0 ? 52.0 : 28.0) * splitStrength;
           if (latSign < 0) leftSplitCounts[ci]++;
           else rightSplitCounts[ci]++;
-        }
-
-        // Turbulence wake count (cars experience mild wind-shear drag blasting through dense parted swarm, 0 contact!)
-        const distSq = dx * dx + dy * dy + dz * dz;
-        if (distSq < 121.0) {
-          carWakeHits[ci]++;
         }
       }
 
@@ -691,38 +675,30 @@ export function createSwarmWorld(seed = 1) {
     wingRightInst.instanceMatrix.needsUpdate = true;
     _swarmFrontCenter.divideScalar(activeCount);
 
-    // Mild aerodynamic wake turbulence when blasting straight through a thick wall of parted wasps (no touching!)
-    for (let ci = 0; ci < cars.length; ci++) {
-      const cnt = carWakeHits[ci];
-      if (cnt >= 10) {
-        const c = cars[ci];
-        if (c.wakeTimer <= 0.05) totalWakeHits++;
-        c.wakeFactor = Math.max(0.76, 1.0 - cnt * 0.008);
-        c.wakeTimer = 0.65;
-      }
-    }
-
     sky.material.uniforms.uTime.value = simTime;
-    const slowedNow = cars.filter(c => c.wakeTimer > 0).length;
     const isSplitting = leftSplitCounts.some(v => v >= 2) && rightSplitCounts.some(v => v >= 2);
+    const visPct = Math.max(12, Math.round(100 - (frontBlockingCount / Math.max(1, activeCount)) * 115));
+
+    // Gently increase fog density when swarm wall is dense in front of windshield to reinforce visibility occlusion
+    scene.fog.density = 0.0020 + (1.0 - visPct / 100) * 0.0038;
 
     const statusLabel =
-      surgeTimer > 0 ? `Swarm Curtain Blocking View (${frontBlockingCount} ahead)!` :
-      isSplitting ? `Swarm Splitting Around Vehicles (${frontBlockingCount} blocking view)` :
-      `Swarm Ahead on Straight Runner Track (${frontBlockingCount} blocking)`;
+      surgeTimer > 0 ? `Swarm Curtain Obscuring View (${visPct}% visibility)!` :
+      isSplitting ? `Swarm Splitting Around Vehicles (${visPct}% visibility)` :
+      `View-Blocking Swarm Ahead (${visPct}% visibility)`;
 
     return {
       status: statusLabel,
       metrics: [
-        ["Swarm Ahead", `${frontBlockingCount}/${activeCount} blocking view`],
-        ["Slowed (Wake)", `${slowedNow} (${totalWakeHits} hits)`],
-        ["Wrecks", `${totalWrecks} (Non-Touching)`],
+        ["Forward Visibility", `${visPct}% Clear (${frontBlockingCount} ahead)`],
+        ["Swarm Behavior", "Non-Attacking · Splits Around Cars"],
+        ["Vehicle Damage", "0 (No Contact)"],
         ["Runner Dist", `${Math.round(pZ)} m`]
       ],
       carSummaries: cars.map(c => ({
         id: c.id + 1,
         pct: Math.round((c.currentSpeed / c.baseSpeed) * 100),
-        state: c.wakeTimer > 0 ? "WAKE DRAG" : "RACING"
+        state: "RACING"
       })),
       focus: playerCar.pos.clone().add(new THREE.Vector3(0, 2.2, 8.0)),
       leadCar: playerCar,
