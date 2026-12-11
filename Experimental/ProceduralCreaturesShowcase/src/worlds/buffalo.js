@@ -116,6 +116,53 @@ export function createBuffaloWorld(seed = 1) {
   }
 
   // ============================================================================
+  // SHELTER BOULDERS ON THE ROAD (Cars can shelter behind them; bulls go around!)
+  // ============================================================================
+  const ROCK_COUNT = 16;
+  const ROCK_SPAN = 320;
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x6f6254, roughness: 0.92, metalness: 0.05, flatShading: true });
+  const rockAccentMat = new THREE.MeshStandardMaterial({ color: 0x574c41, roughness: 0.94, flatShading: true });
+  const shelterHaloMat = new THREE.MeshBasicMaterial({
+    color: 0x66e8a8,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const rocks = [];
+  for (let i = 0; i < ROCK_COUNT; i++) {
+    const grp = new THREE.Group();
+    const rad = 3.6 + rng() * 1.1;
+    const main = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), rockMat);
+    main.scale.set(1.15, 0.78, 1.05);
+    main.position.y = rad * 0.45;
+    main.castShadow = true;
+    main.receiveShadow = true;
+    grp.add(main);
+
+    const sub = new THREE.Mesh(new THREE.DodecahedronGeometry(rad * 0.65, 0), rockAccentMat);
+    sub.position.set((rng() - 0.5) * rad * 0.9, rad * 0.35, (rng() - 0.5) * rad * 0.6);
+    sub.castShadow = true;
+    grp.add(sub);
+
+    // Subtle shelter zone marker right behind the rock (-Z side facing incoming bulls)
+    const halo = new THREE.Mesh(new THREE.RingGeometry(rad * 0.9, rad * 1.3, 20), shelterHaloMat);
+    halo.rotation.x = -Math.PI / 2;
+    halo.position.set(0, 0.25, -rad * 1.6);
+    grp.add(halo);
+
+    scene.add(grp);
+    const rx = (rng() - 0.5) * (CORRIDOR_HALF_W * 1.5);
+    const rz = 42.0 + (i / ROCK_COUNT) * ROCK_SPAN;
+    rocks.push({
+      mesh: grp,
+      x: rx,
+      z: rz,
+      radius: rad * 1.08
+    });
+  }
+
+  // ============================================================================
   // PLAYER & RUNNER CONVOY (Weaving Through the Stampeding Buffalo Field!)
   // ============================================================================
   const carGroup = new THREE.Group();
@@ -211,14 +258,16 @@ export function createBuffaloWorld(seed = 1) {
   const humpMat = new THREE.MeshStandardMaterial({ color: 0x1a1513, roughness: 0.92, flatShading: true });
   const hornMat = new THREE.MeshStandardMaterial({ color: 0xd4c9b2, roughness: 0.38, metalness: 0.08, flatShading: true });
   const bossMat = new THREE.MeshStandardMaterial({ color: 0x423a32, roughness: 0.65, flatShading: true });
+  const chargerEyeMat = new THREE.MeshBasicMaterial({ color: 0xff3b1f });
 
-  // Torso barrel + hunched shoulder hump + head + boss + twin curved horns + 4 galloping legs
+  // Torso barrel + hunched shoulder hump + head + boss + twin curved horns + 4 galloping legs + charger eyes
   const torsoGeo = new THREE.BoxGeometry(2.15, 1.95, 4.1);
   const humpGeo = new THREE.DodecahedronGeometry(1.45, 0);
   const headGeo = new THREE.BoxGeometry(1.45, 1.35, 1.55);
   const bossGeo = new THREE.BoxGeometry(1.85, 0.58, 0.85);
   const hornGeo = new THREE.ConeGeometry(0.28, 1.55, 6);
   const legGeo = new THREE.CylinderGeometry(0.26, 0.18, 1.65, 6);
+  const eyeGeo = new THREE.SphereGeometry(0.24, 6, 6);
 
   const torsoInst = new THREE.InstancedMesh(torsoGeo, hideMat, MAX_BUFFALO);
   const humpInst = new THREE.InstancedMesh(humpGeo, humpMat, MAX_BUFFALO);
@@ -227,27 +276,41 @@ export function createBuffaloWorld(seed = 1) {
   const hornLInst = new THREE.InstancedMesh(hornGeo, hornMat, MAX_BUFFALO);
   const hornRInst = new THREE.InstancedMesh(hornGeo, hornMat, MAX_BUFFALO);
   const legInst = new THREE.InstancedMesh(legGeo, hideMat, MAX_BUFFALO * 4);
+  const chargerEyeInst = new THREE.InstancedMesh(eyeGeo, chargerEyeMat, MAX_BUFFALO * 2);
 
-  for (const im of [torsoInst, humpInst, headInst, bossInst, hornLInst, hornRInst, legInst]) {
-    im.castShadow = true;
+  for (const im of [torsoInst, humpInst, headInst, bossInst, hornLInst, hornRInst, legInst, chargerEyeInst]) {
+    im.castShadow = im !== chargerEyeInst;
     im.frustumCulled = false;
     scene.add(im);
   }
 
   const buffalos = [];
-  function spawnBuffalo(b, minZ, maxZ) {
-    // Cubefield-style random X scatter across wide 84m corridor, leaving generous drivable gaps
+  function spawnBuffalo(b, minZ, maxZ, idx) {
+    // ~30% are aggressive Player-Targeting Charger Bulls; ~70% are lane stampede bulls
+    b.isCharger = (idx % 3 === 0);
     b.x = (rng() - 0.5) * (CORRIDOR_HALF_W * 1.88);
     b.z = minZ + rng() * (maxZ - minZ);
-    b.scale = 0.88 + rng() * 0.28;
-    b.speed = 15.0 + rng() * 9.0;
+    b.scale = b.isCharger ? (1.08 + rng() * 0.22) : (0.86 + rng() * 0.26);
+    b.speed = b.isCharger ? (19.0 + rng() * 7.0) : (15.0 + rng() * 8.0);
+    b.vx = 0;
+    b.rockSide = rng() < 0.5 ? -1 : 1;
     b.phase = rng() * Math.PI * 2;
     b.freq = 9.5 + rng() * 3.5;
+
+    // Ensure initial spawn does not overlap a road rock
+    for (const rk of rocks) {
+      const dx = b.x - rk.x;
+      const dz = b.z - rk.z;
+      const minD = rk.radius + 3.0;
+      if (dx * dx + dz * dz < minD * minD) {
+        b.x = THREE.MathUtils.clamp(rk.x + (dx >= 0 ? 1 : -1) * (minD + 1.5), -(CORRIDOR_HALF_W - 2), CORRIDOR_HALF_W - 2);
+      }
+    }
   }
 
   for (let i = 0; i < MAX_BUFFALO; i++) {
-    const b = { x: 0, z: 0, scale: 1, speed: 19, phase: 0, freq: 10 };
-    spawnBuffalo(b, 48.0, 300.0);
+    const b = { x: 0, z: 0, vx: 0, isCharger: false, rockSide: 1, scale: 1, speed: 19, phase: 0, freq: 10 };
+    spawnBuffalo(b, 48.0, 300.0, i);
     buffalos.push(b);
   }
 
@@ -289,8 +352,30 @@ export function createBuffaloWorld(seed = 1) {
 
     const pZ = playerCar.pos.z;
 
-    // 1. Update Charging Buffalo Herd (-Z straight at the player along predictable lanes!)
+    // 0. Recycle & place road shelter rocks ahead along +Z
+    let maxRockZ = pZ + 60;
+    for (let i = 0; i < ROCK_COUNT; i++) {
+      if (rocks[i].z > maxRockZ) maxRockZ = rocks[i].z;
+    }
+    let playerSheltered = false;
+    for (let i = 0; i < ROCK_COUNT; i++) {
+      const rk = rocks[i];
+      if (rk.z < pZ - 26.0) {
+        rk.z = maxRockZ + 18.0 + rng() * 12.0;
+        maxRockZ = rk.z;
+        rk.x = (rng() - 0.5) * (CORRIDOR_HALF_W * 1.5);
+      }
+      rk.mesh.position.set(rk.x, heightAt(rk.x, rk.z), rk.z);
+      if (rk.z > pZ + 1.0 && rk.z < pZ + 18.0 && Math.abs(playerCar.pos.x - rk.x) < rk.radius + 1.4) {
+        playerSheltered = true;
+      }
+    }
+
+    // 1. Update Charging Buffalo Herd (Lane Stampede Bulls + Player-Targeting Charger Bulls; ALL go around rocks!)
     let aheadCount = 0;
+    let chargerCount = 0;
+    let chargerSteerEvents = 0;
+    let minBullRockClearance = Infinity;
     let sumVelZ = 0;
     const spawnMin = surgeTimer > 0 ? pZ + 120.0 : pZ + 180.0;
     const spawnMax = surgeTimer > 0 ? pZ + 250.0 : pZ + 320.0;
@@ -301,19 +386,66 @@ export function createBuffaloWorld(seed = 1) {
       b.z -= chargeV * dt;
 
       if (b.z < pZ - 22.0) {
-        spawnBuffalo(b, spawnMin, spawnMax);
+        spawnBuffalo(b, spawnMin, spawnMax, i);
       }
 
       const dz = b.z - pZ;
       if (dz > 4.0 && dz < 160.0) aheadCount++;
+      if (b.isCharger) chargerCount++;
       sumVelZ -= chargeV;
+
+      // Steering: Charger bulls aim at player unless blocked by a rock; ALL bulls detour smoothly around road rocks!
+      let targetVx = 0;
+      let blockedByRock = false;
+      for (let ri = 0; ri < ROCK_COUNT; ri++) {
+        const rk = rocks[ri];
+        const rdz = b.z - rk.z; // positive when rock is ahead of oncoming bull (-Z)
+        const rdx = b.x - rk.x;
+        const avoidW = rk.radius + 3.2;
+        if (rdz > -4.0 && rdz < 28.0 && Math.abs(rdx) < avoidW) {
+          blockedByRock = true;
+          const goSide = Math.abs(rdx) > 0.35 ? Math.sign(rdx) : b.rockSide;
+          const urgency = 1.0 - THREE.MathUtils.clamp(Math.max(0, rdz) / 28.0, 0, 1);
+          targetVx += goSide * (18.0 + 18.0 * urgency);
+        }
+      }
+
+      if (b.isCharger && !blockedByRock && dz > 5.0 && dz < 120.0) {
+        const toPlayerX = playerCar.pos.x - b.x;
+        if (Math.abs(toPlayerX) > 0.6) {
+          targetVx += THREE.MathUtils.clamp(toPlayerX * 0.9, -11.5, 11.5);
+          chargerSteerEvents++;
+        }
+      }
+
+      b.vx += (targetVx - b.vx) * Math.min(1, dt * 6.5);
+      b.x = THREE.MathUtils.clamp(b.x + b.vx * dt, -(CORRIDOR_HALF_W - 1.8), CORRIDOR_HALF_W - 1.8);
+
+      // Hard clearance around every road rock so bulls NEVER pass through shelter boulders!
+      for (let ri = 0; ri < ROCK_COUNT; ri++) {
+        const rk = rocks[ri];
+        const dx = b.x - rk.x;
+        const dzR = b.z - rk.z;
+        const minD = rk.radius + 2.0 * b.scale;
+        const distSq = dx * dx + dzR * dzR;
+        if (distSq < minD * minD) {
+          const dist = Math.sqrt(distSq) || 0.01;
+          const nx = Math.abs(dx) > 0.1 ? dx / dist : b.rockSide;
+          const nz = dzR / dist;
+          b.x = rk.x + nx * (minD + 0.15);
+          b.z = rk.z + nz * (minD + 0.15);
+        }
+        const clearD = Math.hypot(b.x - rk.x, b.z - rk.z) - rk.radius;
+        if (clearD < minBullRockClearance) minBullRockClearance = clearD;
+      }
 
       const gy = heightAt(b.x, b.z);
       const s = b.scale;
       const gallopCycle = simTime * b.freq * speedMult + b.phase;
       const bounce = Math.abs(Math.sin(gallopCycle)) * 0.48 * s;
       const pitch = Math.cos(gallopCycle) * 0.14;
-      const yaw = Math.PI; // Facing -Z straight toward player!
+      const steerYaw = Math.atan2(-b.vx, chargeV);
+      const yaw = Math.PI + THREE.MathUtils.clamp(steerYaw, -0.55, 0.55); // Facing -Z + steer angle!
 
       // Torso
       dummy.position.set(b.x, gy + 1.65 * s + bounce, b.z);
@@ -322,38 +454,65 @@ export function createBuffaloWorld(seed = 1) {
       dummy.updateMatrix();
       torsoInst.setMatrixAt(i, dummy.matrix);
 
-      // Shoulder hump (slightly forward toward head: local +Z -> world -Z)
-      dummy.position.set(b.x, gy + 2.35 * s + bounce, b.z - 0.85 * s);
+      // Shoulder hump
+      const fx = Math.sin(yaw);
+      const fz = Math.cos(yaw);
+      dummy.position.set(b.x + fx * 0.85 * s, gy + 2.35 * s + bounce, b.z + fz * 0.85 * s);
       dummy.rotation.set(pitch, yaw, 0);
       dummy.scale.set(1.05 * s, 0.95 * s, 1.25 * s);
       dummy.updateMatrix();
       humpInst.setMatrixAt(i, dummy.matrix);
 
       // Lowered charging head + central horn boss
-      dummy.position.set(b.x, gy + 1.42 * s + bounce, b.z - 2.35 * s);
+      dummy.position.set(b.x + fx * 2.35 * s, gy + 1.42 * s + bounce, b.z + fz * 2.35 * s);
       dummy.rotation.set(0.32 + pitch, yaw, 0);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       headInst.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(b.x, gy + 2.02 * s + bounce, b.z - 2.55 * s);
+      dummy.position.set(b.x + fx * 2.55 * s, gy + 2.02 * s + bounce, b.z + fz * 2.55 * s);
       dummy.rotation.set(0.28 + pitch, yaw, 0);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       bossInst.setMatrixAt(i, dummy.matrix);
 
       // Wide sweeping Cape Buffalo Horns
-      dummy.position.set(b.x - 1.05 * s, gy + 2.05 * s + bounce, b.z - 2.48 * s);
-      dummy.rotation.set(0.15, 0, 1.05);
+      const rx = fz;
+      const rz = -fx;
+      dummy.position.set(b.x + fx * 2.48 * s - rx * 1.05 * s, gy + 2.05 * s + bounce, b.z + fz * 2.48 * s - rz * 1.05 * s);
+      dummy.rotation.set(0.15, yaw - Math.PI, 1.05);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       hornLInst.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(b.x + 1.05 * s, gy + 2.05 * s + bounce, b.z - 2.48 * s);
-      dummy.rotation.set(0.15, 0, -1.05);
+      dummy.position.set(b.x + fx * 2.48 * s + rx * 1.05 * s, gy + 2.05 * s + bounce, b.z + fz * 2.48 * s + rz * 1.05 * s);
+      dummy.rotation.set(0.15, yaw - Math.PI, -1.05);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       hornRInst.setMatrixAt(i, dummy.matrix);
+
+      // Glowing crimson eyes on Player-Targeting Charger Bulls so players spot them coming!
+      if (b.isCharger) {
+        for (let ei = 0; ei < 2; ei++) {
+          const es = ei === 0 ? -1 : 1;
+          dummy.position.set(
+            b.x + fx * 2.95 * s + rx * es * 0.56 * s,
+            gy + 1.65 * s + bounce,
+            b.z + fz * 2.95 * s + rz * es * 0.56 * s
+          );
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar(s);
+          dummy.updateMatrix();
+          chargerEyeInst.setMatrixAt(i * 2 + ei, dummy.matrix);
+        }
+      } else {
+        for (let ei = 0; ei < 2; ei++) {
+          dummy.position.set(0, -300, 0);
+          dummy.scale.setScalar(0.001);
+          dummy.updateMatrix();
+          chargerEyeInst.setMatrixAt(i * 2 + ei, dummy.matrix);
+        }
+      }
 
       // 4 Galloping Legs
       const legOffsets = [
@@ -392,8 +551,9 @@ export function createBuffaloWorld(seed = 1) {
       hornLInst.setMatrixAt(i, dummy.matrix);
       hornRInst.setMatrixAt(i, dummy.matrix);
       for (let li = 0; li < 4; li++) legInst.setMatrixAt(i * 4 + li, dummy.matrix);
+      for (let ei = 0; ei < 2; ei++) chargerEyeInst.setMatrixAt(i * 2 + ei, dummy.matrix);
     }
-    for (const im of [torsoInst, humpInst, headInst, bossInst, hornLInst, hornRInst, legInst]) {
+    for (const im of [torsoInst, humpInst, headInst, bossInst, hornLInst, hornRInst, legInst, chargerEyeInst]) {
       im.instanceMatrix.needsUpdate = true;
     }
 
@@ -436,6 +596,14 @@ export function createBuffaloWorld(seed = 1) {
               if (scoreDist < clearance) clearance = scoreDist;
             }
           }
+          // Avoid colliding directly into road rocks (while still allowing cars to tuck behind them!)
+          for (let ri = 0; ri < ROCK_COUNT; ri++) {
+            const rk = rocks[ri];
+            const dz = rk.z - c.pos.z;
+            if (dz > -1.5 && dz < 26.0 && Math.abs(cand - rk.x) < rk.radius + 1.9) {
+              clearance = Math.min(clearance, Math.abs(cand - rk.x) * 0.4);
+            }
+          }
           // Slightly prefer staying near current X & lane home to prevent jittery lane hopping
           const travelCost = Math.abs(cand - c.pos.x) * 0.18 + Math.abs(cand - c.laneHomeX) * 0.04;
           const totalScore = Math.min(clearance, 14.0) - travelCost;
@@ -456,6 +624,22 @@ export function createBuffaloWorld(seed = 1) {
           const dzRel = c.pos.z - pZ;
           if (dzRel < -36) c.pos.z = pZ + 95 + ci * 12;
           else if (dzRel > 125) c.pos.z = pZ - 22;
+        }
+      }
+
+      // Smooth slide around road shelter rocks so cars NEVER get stuck or clip inside boulders!
+      for (let ri = 0; ri < ROCK_COUNT; ri++) {
+        const rk = rocks[ri];
+        const dxR = c.pos.x - rk.x;
+        const dzR = c.pos.z - rk.z;
+        const minCarD = rk.radius + 1.65;
+        const dSq = dxR * dxR + dzR * dzR;
+        if (dSq < minCarD * minCarD) {
+          const d = Math.sqrt(dSq) || 0.01;
+          const pushX = Math.abs(dxR) > 0.1 ? dxR / d : (ci % 2 === 0 ? 1 : -1);
+          const pushZ = dzR / d;
+          c.pos.x = THREE.MathUtils.clamp(rk.x + pushX * (minCarD + 0.05), -(CORRIDOR_HALF_W - 2.0), CORRIDOR_HALF_W - 2.0);
+          c.pos.z = rk.z + pushZ * (minCarD + 0.05);
         }
       }
 
@@ -521,17 +705,17 @@ export function createBuffaloWorld(seed = 1) {
 
     const slowedNow = cars.filter(c => c.slowTimer > 0).length;
     return {
-      status: surgeTimer > 0 ? "MASSIVE BUFFALO STAMPEDE SURGE!" : "Dodging Charging Buffalo Herd",
+      status: surgeTimer > 0 ? "MASSIVE BUFFALO STAMPEDE SURGE!" : playerSheltered ? "Sheltered Behind Rock — Bulls Splitting Around!" : "Dodging Stampede & Player-Charging Bulls",
       metrics: [
-        ["Charging Herd", `${aheadCount}/${activeCount} incoming`],
+        ["Charging Herd", `${aheadCount}/${activeCount} (${chargerCount} chargers)`],
         ["Slowed (Horn Ram)", `${slowedNow} (${totalHornHits} hits)`],
-        ["Runner Dist", `${Math.round(pZ)} m`],
-        ["Cars Wrecked", `${totalWrecks}`]
+        ["Shelter Rocks", playerSheltered ? "IN COVER" : `${ROCK_COUNT} on road`],
+        ["Runner Dist", `${Math.round(pZ)} m`]
       ],
       carSummaries: cars.map(c => ({
         id: c.id + 1,
         pct: Math.round((c.currentSpeed / c.baseSpeed) * 100),
-        state: c.slowTimer > 0 ? "HORN RAM" : "RACING"
+        state: c.slowTimer > 0 ? "HORN RAM" : (c.id === 0 && playerSheltered) ? "SHELTERED" : "RACING"
       })),
       focus: playerCar.pos.clone().add(new THREE.Vector3(0, 2.2, 8.0)),
       leadCar: playerCar,
@@ -539,6 +723,10 @@ export function createBuffaloWorld(seed = 1) {
       debugBuffalo: {
         activeCount,
         aheadCount,
+        chargerCount,
+        chargerSteerEvents,
+        rockCount: ROCK_COUNT,
+        minBullRockClearance,
         avgVelZ: sumVelZ / activeCount,
         playerZ: pZ,
         totalHornHits
@@ -550,9 +738,9 @@ export function createBuffaloWorld(seed = 1) {
     meta: {
       id: "buffalo",
       name: "8 · Savanna Buffalo Stampede",
-      subtitle: "Cubefield-Style Stampede · Incoming Charging Cape Buffalos",
+      subtitle: "Cubefield Stampede · Player-Charging Bulls & Road Shelter Rocks",
       environmentName: "Golden Sunlit Savanna Stampede Gorge",
-      howItWorks: "Endless straight runner corridor: a thundering herd of Cape Buffalos charges straight toward you (-Z). Use Arrow keys in Drive mode to weave through the gaps and avoid horn-ram slowdowns!",
+      howItWorks: "Endless straight runner corridor: dodge lane-charging buffalos and red-eyed Charger Bulls that steer toward you. Pull behind large road rocks for shelter—all bulls detour cleanly around the boulders!",
       actionLabel: "Stampede Surge (Space)",
       defaultCamMode: "drive",
       controls: [

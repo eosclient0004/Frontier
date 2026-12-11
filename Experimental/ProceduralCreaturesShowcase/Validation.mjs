@@ -128,8 +128,9 @@ for (const createFn of FACTORIES) {
   if (maxMove > 1.5) {
     throw new Error(`Motion snap detected in ${world.meta.id}: maxFocusStep=${maxMove.toFixed(2)}m`);
   }
+  const extraMetric = wreckMetric || lastOut.metrics[2];
   console.log(
-    `[OK] ${world.meta.name.padEnd(32)} | env="${world.meta.environmentName}" | maxStep=${maxMove.toFixed(2)}m | ${slowMetric[0]}=${slowMetric[1]} | ${wreckMetric?.[0]}=${wreckMetric?.[1]}`
+    `[OK] ${world.meta.name.padEnd(32)} | env="${world.meta.environmentName}" | maxStep=${maxMove.toFixed(2)}m | ${slowMetric[0]}=${slowMetric[1]} | ${extraMetric?.[0]}=${extraMetric?.[1]}`
   );
 }
 
@@ -457,7 +458,7 @@ if (envNames.size !== 8) {
   );
 }
 
-// Detailed Savanna Buffalo Stampede (Cubefield incoming charging herd + smooth drivable corridor)
+// Detailed Savanna Buffalo Stampede (Player-charging bulls, shelter rocks, bulls go around rocks)
 {
   const bufWorld = createBuffaloWorld(1);
   const bp = { speed: 1.0, herdSize: 38, stampedeSpeed: 1.0 };
@@ -465,6 +466,10 @@ if (envNames.size !== 8) {
   let sumVelZ = 0;
   let finalZ = 0;
   let maxSteerLeftX = 0;
+  let chargerSteerTotal = 0;
+  let minBullRockClear = Infinity;
+  let rockCount = 0;
+  let chargerCount = 0;
   for (let f = 0; f < 900; f++) {
     if (f === 240) bufWorld.onTriggerAction();
     // Test manual left-steering (steer = -1 must move screen-left = +X)
@@ -474,6 +479,10 @@ if (envNames.size !== 8) {
     sumAhead += db.aheadCount;
     sumVelZ += db.avgVelZ;
     finalZ = db.playerZ;
+    chargerSteerTotal += db.chargerSteerEvents;
+    minBullRockClear = Math.min(minBullRockClear, db.minBullRockClearance);
+    rockCount = db.rockCount;
+    chargerCount = db.chargerCount;
     if (f === 109) maxSteerLeftX = out.leadCar.pos.x;
   }
   const avgAhead = sumAhead / 900;
@@ -482,11 +491,12 @@ if (envNames.size !== 8) {
   const meanX = pts.reduce((s, p) => s + p.x, 0) / pts.length;
   const stdX = Math.sqrt(pts.reduce((s, p) => s + (p.x - meanX) ** 2, 0) / pts.length);
   bufWorld.dispose();
-  if (finalZ < 300 || avgVelZ > -14.0 || avgAhead < 14 || stdX < 10.0 || maxSteerLeftX < 8.0) {
-    throw new Error(`Buffalo stampede check failed: finalZ=${finalZ.toFixed(1)} avgVelZ=${avgVelZ.toFixed(1)} avgAhead=${avgAhead.toFixed(1)} stdX=${stdX.toFixed(1)} steerLeftX=${maxSteerLeftX.toFixed(1)}`);
+  if (finalZ < 300 || avgVelZ > -14.0 || avgAhead < 14 || stdX < 10.0 || maxSteerLeftX < 8.0 ||
+      rockCount < 12 || minBullRockClear < 1.2 || chargerCount < 8 || chargerSteerTotal < 100) {
+    throw new Error(`Buffalo stampede check failed: finalZ=${finalZ.toFixed(1)} avgVelZ=${avgVelZ.toFixed(1)} avgAhead=${avgAhead.toFixed(1)} stdX=${stdX.toFixed(1)} steerLeftX=${maxSteerLeftX.toFixed(1)} rocks=${rockCount} bullRockClear=${minBullRockClear.toFixed(2)} chargers=${chargerCount} steerEvents=${chargerSteerTotal}`);
   }
   console.log(
-    `[OK] Savanna Buffalo Stampede | dist=${finalZ.toFixed(0)}m | avgAhead=${avgAhead.toFixed(0)}/38 | chargeVz=${avgVelZ.toFixed(1)}m/s | spreadStdX=${stdX.toFixed(1)}m | leftSteerX=+${maxSteerLeftX.toFixed(1)}m`
+    `[OK] Savanna Buffalo Stampede | dist=${finalZ.toFixed(0)}m | avgAhead=${avgAhead.toFixed(0)}/38 | chargers=${chargerCount} steerEv=${chargerSteerTotal} | rocks=${rockCount} bullClear=${minBullRockClear.toFixed(2)}m | leftSteerX=+${maxSteerLeftX.toFixed(1)}m`
   );
 }
 console.log("ALL 8 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
