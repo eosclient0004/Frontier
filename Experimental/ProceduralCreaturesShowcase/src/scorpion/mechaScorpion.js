@@ -123,8 +123,8 @@ function buildLegs(body, m) {
 
 /**
  * Pedipalps keep the exact sculpted Femur & Patella arms from Pandinus imperator,
- * while replacing the biological pincers with sculpted Electromagnetic Rail-Grapple & Harpoon-Winch Pods
- * built 100% with shellSurface + sweep organic-mecha surfacing (zero crude cylinders/boxes!).
+ * fitted with heavy articulated Mechanical Crusher Pincer Grippers (Chelae) with
+ * interlocking serrated gripper teeth (no gun/harpoon barrels inside the claws!).
  */
 function buildPedipalps(body, m, landmarks) {
   return [-1, 1].map(side => {
@@ -157,82 +157,88 @@ function buildPedipalps(body, m, landmarks) {
     scatterDetails(patella, pSurf, m.ridge, m.setae, { seed: 856, grains: 105, hairs: 0, size: 0.014 });
     ellipsoid(patella, "Patellar_joint_drum", [0, 0, 0.009], [0.103, 0.094, 0.064], m.membrane);
 
-    // PINCER REPLACEMENT: Sculpted Electromagnetic Rail-Grapple & Harpoon-Winch Pod
-    const hand = makeGroup(patella, `Harpoon_Grapple_${label}`, [0, 0, 0.84]);
+    // TRUE SCORPION GRIPPER PINCER (CHELA): Broad armored manus + serrated crusher jaws
+    const hand = makeGroup(patella, `Chela_Gripper_${label}`, [0, 0, 0.84]);
     const palm = shellSurface({
       length: 1.06,
-      widths: [0.11, 0.29, 0.42, 0.44, 0.28, 0.12],
-      heights: [0.09, 0.23, 0.28, 0.26, 0.17, 0.10],
-      centerX: [0, 0, 0, 0.02, 0.10, 0.20],
+      widths: [0.11, 0.29, 0.43, 0.44, 0.29, 0.12],
+      heights: [0.09, 0.23, 0.29, 0.26, 0.17, 0.10],
+      centerX: [0, 0, 0, 0.03, 0.11, 0.20],
       centerY: [0, 0.018, 0.016, 0, -0.012, -0.012],
-      square: 0.90,
-      detail: 0.011,
+      square: 0.88,
+      detail: 0.012,
       seed: 101
     });
-    mesh(hand, "Grapple_manus_armor", surfaceGeometry(palm, 64, 64), m.chela);
+    mesh(hand, "Chela_manus_armor", surfaceGeometry(palm, 64, 64), m.chela);
     scatterDetails(hand, palm, m.ridge, m.setae, { seed: 924, grains: 260, hairs: 0, size: 0.011 });
     ellipsoid(hand, "Wrist_rotary_collar", [0, 0, 0.006], [0.105, 0.085, 0.055], m.membrane);
 
-    // Sculpted lower magnetic rail-jaw + keel + induction ribs (replaces biological fixed finger)
-    mesh(hand, "Lower_mag_rail_jaw", sweep(
-      [[0.21, -0.010, 0.74], [0.27, -0.026, 1.04], [0.23, -0.038, 1.38], [0.10, -0.032, 1.68], [0.01, -0.018, 1.76]],
-      [0.145, 0.118, 0.084, 0.044, 0.014],
+    // Sculpted lower fixed crusher finger + bronze carina + inner grip teeth
+    mesh(hand, "Lower_crusher_finger", sweep(
+      [[0.21, -0.010, 0.74], [0.27, -0.024, 1.04], [0.23, -0.034, 1.38], [0.09, -0.028, 1.68], [-0.01, -0.014, 1.77]],
+      [0.148, 0.120, 0.086, 0.046, 0.012],
       0.80,
       16,
       44
     ), m.chela);
-    mesh(hand, "Lower_rail_bronze_keel", sweep(
-      [[0.33, 0.045, 0.70], [0.35, 0.035, 1.02], [0.26, 0.008, 1.40], [0.08, -0.012, 1.71]],
+    mesh(hand, "Lower_finger_bronze_keel", sweep(
+      [[0.33, 0.045, 0.70], [0.35, 0.035, 1.02], [0.26, 0.008, 1.40], [0.06, -0.010, 1.72]],
       [0.022, 0.019, 0.014, 0.005],
       0.7,
       8,
       24
     ), m.ridge);
-
-    // Sculpted center-line Harpoon Accelerator Barrel & Glowing Induction Coils inside grapple housing
-    mesh(hand, "Harpoon_rail_barrel", sweep(
-      [[0.02, 0.0, 0.80], [0.02, 0.0, 1.18], [0.02, 0.0, 1.54]],
-      [0.088, 0.072, 0.056],
-      0.92,
-      14,
-      20
-    ), m.sting);
-    for (const rz of [0.96, 1.24, 1.48]) {
-      const ringPts = [];
-      for (let k = 0; k <= 24; k++) {
-        const a = (k / 24) * Math.PI * 2;
-        ringPts.push([0.02 + Math.cos(a) * 0.095, Math.sin(a) * 0.095, rz]);
-      }
-      mesh(hand, "Harpoon_coil_collar", sweep(ringPts, [0.018, 0.018], 0.9, 6, 24), rz > 1.35 ? m.furnaceGlow : m.ridge);
+    for (let ti = 0; ti < 6; ti++) {
+      const tz = 0.92 + ti * 0.13;
+      const tx = 0.18 - ti * 0.024;
+      mesh(hand, "Fixed_jaw_grip_tooth", sweep(
+        [[tx, -0.012, tz], [tx - 0.055, -0.012, tz + 0.018]],
+        [0.022 - ti * 0.002, 0.004],
+        0.75,
+        6,
+        5
+      ), m.sting);
     }
 
-    // Rotating articulated Upper Magnetic Clamp Jaw + Mounted Steel Harpoon Dart
-    const finger = makeGroup(hand, `Upper_Rail_Jaw_${label}`, [-0.21, -0.02, 0.82]);
-    ellipsoid(finger, "Jaw_servo_condyle", [0, 0, 0.025], [0.095, 0.09, 0.095], m.membrane);
-    mesh(finger, "Upper_mag_rail_jaw", sweep(
-      [[0, 0, 0], [0.11, -0.002, 0.30], [0.22, -0.004, 0.62], [0.21, 0.002, 0.86], [0.16, 0.006, 0.96]],
-      [0.125, 0.095, 0.058, 0.028, 0.012],
+    // Rotating articulated Upper Movable Crusher Finger + interlocking grip teeth
+    const finger = makeGroup(hand, `Movable_Gripper_Jaw_${label}`, [-0.21, -0.02, 0.82]);
+    ellipsoid(finger, "Jaw_servo_condyle", [0, 0, 0.025], [0.105, 0.095, 0.105], m.membrane);
+    mesh(finger, "Upper_crusher_finger", sweep(
+      [[0, 0, 0], [0.10, -0.002, 0.30], [0.21, -0.004, 0.62], [0.21, 0.002, 0.86], [0.16, 0.006, 0.97]],
+      [0.128, 0.096, 0.060, 0.030, 0.010],
       0.78,
       16,
       44
     ), m.sting);
-    mesh(finger, "Upper_rail_bronze_ridge", sweep(
+    mesh(finger, "Upper_finger_bronze_ridge", sweep(
       [[-0.08, 0.03, 0.14], [0.03, 0.04, 0.45], [0.13, 0.03, 0.78]],
       [0.018, 0.016, 0.006],
       0.75,
       6,
       18
     ), m.ridge);
+    for (let ti = 0; ti < 5; ti++) {
+      const tz = 0.18 + ti * 0.13;
+      const tx = 0.06 + ti * 0.026;
+      mesh(finger, "Movable_jaw_grip_tooth", sweep(
+        [[tx, 0, tz], [tx + 0.048, 0, tz + 0.015]],
+        [0.020 - ti * 0.002, 0.004],
+        0.75,
+        6,
+        5
+      ), m.ridge);
+    }
 
-    const muzzle = makeGroup(hand, `Harpoon_Muzzle_${label}`, [0.02, 0, 1.56]);
-    if (side === 1) landmarks.pincers = makeGroup(hand, "Harpoon_label", [0.20, 0.35, 0.55]);
+    const muzzle = makeGroup(hand, `Gripper_Tip_${label}`, [0.02, 0, 1.52]);
+    if (side === 1) landmarks.pincers = makeGroup(hand, "Gripper_label", [0.20, 0.35, 0.55]);
     return { side, base, femur, patella, hand, finger, muzzle };
   });
 }
 
 /**
  * 5 Exact Sculpted Metasoma Tail Segments with 6 Bronze Carinae + 360 Carinal Armor Spines,
- * replacing the venom telson/aculeus with a sculpted Seismic Mag-Lock Mortar Bulb (NOT ice!).
+ * replacing the stinger/aculeus with a proper Mechanical Cable Winch Assembly
+ * (armored winch yoke, rotating wound-steel spool drum, hydraulic motor caps & fairlead nozzle).
  */
 function buildTail(attachment, m, landmarks) {
   const lengths = [0.60, 0.70, 0.79, 0.87, 0.97];
@@ -274,46 +280,85 @@ function buildTail(attachment, m, landmarks) {
     parent = g;
   }
 
-  // TAIL TIP REPLACEMENT: Sculpted Seismic Mag-Lock Mortar & EMP Disruptor Bulb (zero crude primitives!)
-  const telson = makeGroup(parent, "MagLock_Mortar_Head", [0, 0, lengths[4]]);
-  const bulb = shellSurface({
-    length: 0.50,
-    widths: [0.10, 0.19, 0.23, 0.19, 0.08],
-    heights: [0.09, 0.18, 0.22, 0.18, 0.08],
-    centerY: [0, -0.022, -0.044, -0.056, -0.052],
+  // TAIL TIP REPLACEMENT: Sculpted Heavy Cable Winch Assembly (replaces biological stinger!)
+  const telson = makeGroup(parent, "Tail_Winch_Head", [0, 0, lengths[4]]);
+
+  // Armored winch housing & twin side-yoke cheek arms cradling the cable drum
+  const housing = shellSurface({
+    length: 0.36,
+    widths: [0.12, 0.22, 0.26, 0.24, 0.18],
+    heights: [0.10, 0.18, 0.20, 0.16, 0.11],
+    centerY: [0, -0.01, -0.02, -0.02, -0.02],
     square: 0.85,
-    detail: 0.006
+    detail: 0.007
   });
-  mesh(telson, "Mortar_armor_vesicle", surfaceGeometry(bulb, 40, 40), m.telson);
-  scatterDetails(telson, bulb, m.ridge, m.setae, { seed: 1601, grains: 24, hairs: 0, size: 0.007 });
+  mesh(telson, "Winch_gearbox_housing", surfaceGeometry(housing, 32, 32), m.tail);
+  ellipsoid(telson, "Winch_wrist_collar", [0, 0, 0.01], [0.14, 0.13, 0.07], m.membrane, 16);
 
-  // Sculpted curved Mag-Lock launcher barrel + 4 radial bronze capacitor ribs
-  mesh(telson, "MagLock_mortar_barrel", sweep(
-    [[0, -0.047, 0.415], [0, -0.085, 0.54], [0, -0.18, 0.675], [0, -0.31, 0.755], [0, -0.427, 0.758]],
-    [0.088, 0.076, 0.068, 0.064, 0.060],
-    0.92,
-    16,
-    40
-  ), m.sting);
-
-  for (let f = 0; f < 4; f++) {
-    const a = (f / 4) * Math.PI * 2 + Math.PI * 0.25;
-    const cx = Math.cos(a) * 0.16, cy = Math.sin(a) * 0.16 - 0.03;
-    mesh(telson, "Mortar_capacitor_fin", sweep(
-      [[cx * 0.72, cy * 0.72, 0.12], [cx * 1.28, cy * 1.28, 0.30], [cx * 1.05, cy * 1.05, 0.48]],
-      [0.018, 0.028, 0.012],
-      0.55,
-      6,
-      12
-    ), m.ridge);
+  for (const sx of [-1, 1]) {
+    mesh(telson, "Winch_yoke_cheek", sweep(
+      [[sx * 0.18, -0.01, 0.18], [sx * 0.24, -0.04, 0.34], [sx * 0.23, -0.11, 0.50], [sx * 0.14, -0.24, 0.64]],
+      [0.055, 0.068, 0.056, 0.040],
+      0.72,
+      10,
+      20
+    ), m.telson);
+    ellipsoid(telson, "Winch_motor_cap", [sx * 0.27, -0.06, 0.38], [0.055, 0.105, 0.105], m.ridge, 14);
+    ellipsoid(telson, "Winch_tension_lamp", [sx * 0.30, -0.06, 0.38], [0.028, 0.045, 0.045], m.furnaceGlow, 10);
   }
 
-  const stingTip = makeGroup(telson, "Mortar_emitter_tip", [0, -0.427, 0.758]);
-  ellipsoid(stingTip, "Mortar_emitter_core", [0, 0, 0], [0.062, 0.062, 0.062], m.furnaceGlow, 14);
-  landmarks.telson = makeGroup(telson, "Mortar_label", [0.18, 0.02, 0.30]);
+  // Rotating horizontal Steel Winch Drum + Coiled Wire Cable Wraps
+  const winchDrum = makeGroup(telson, "Winch_Spool_Drum", [0, -0.06, 0.38]);
+  mesh(winchDrum, "Winch_spool_core", sweep(
+    [[-0.21, 0, 0], [0, 0, 0], [0.21, 0, 0]],
+    [0.10, 0.10, 0.10],
+    1.0,
+    18,
+    8
+  ), m.ventral);
+  // Twin bronze spool flanges
+  for (const fx of [-0.18, 0.18]) {
+    mesh(winchDrum, "Winch_spool_flange", sweep(
+      [[fx - 0.018, 0, 0], [fx + 0.018, 0, 0]],
+      [0.17, 0.17],
+      1.0,
+      20,
+      4
+    ), m.ridge);
+  }
+  // Wound braided-steel cable coils around the drum (rotates visibly when reeling!)
+  const coilPts = [];
+  const COIL_TURNS = 7;
+  const COIL_STEPS = 84;
+  for (let k = 0; k <= COIL_STEPS; k++) {
+    const t = k / COIL_STEPS;
+    const ang = t * COIL_TURNS * Math.PI * 2;
+    const cx = -0.15 + t * 0.30;
+    coilPts.push([cx, Math.cos(ang) * 0.132, Math.sin(ang) * 0.132]);
+  }
+  mesh(winchDrum, "Winch_wound_cable", sweep(coilPts, [0.017, 0.017], 1.0, 6, COIL_STEPS), m.sting);
+
+  // Sculpted Fairlead Roller Guide + Hawse Nozzle extending down/forward at the exact IK tip
+  mesh(telson, "Winch_fairlead_neck", sweep(
+    [[0, -0.09, 0.44], [0, -0.20, 0.60], [0, -0.34, 0.72], [0, -0.427, 0.758]],
+    [0.095, 0.082, 0.074, 0.068],
+    0.88,
+    14,
+    24
+  ), m.telson);
+  const fairleadPts = [];
+  for (let k = 0; k <= 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    fairleadPts.push([Math.cos(a) * 0.092, -0.41 + Math.sin(a) * 0.055, 0.745 + Math.sin(a) * 0.065]);
+  }
+  mesh(telson, "Fairlead_roller_collar", sweep(fairleadPts, [0.022, 0.022], 1.0, 8, 24), m.ridge);
+
+  const stingTip = makeGroup(telson, "Winch_fairlead_tip", [0, -0.427, 0.758]);
+  ellipsoid(stingTip, "Winch_emitter_core", [0, 0, 0], [0.056, 0.056, 0.056], m.furnaceGlow, 14);
+  landmarks.telson = makeGroup(telson, "Winch_label", [0.22, 0.02, 0.36]);
   landmarks.metasoma = makeGroup(tail[2], "Metasoma_label", [0.26, 0.13, 0.38]);
 
-  return { tail, telson, stingTip };
+  return { tail, telson, stingTip, winchDrum };
 }
 
 export function createMechanicalScorpion() {
@@ -325,7 +370,7 @@ export function createMechanicalScorpion() {
   const mesosoma = buildTorso(body, materials, landmarks);
   const legs = buildLegs(body, materials);
   const pedipalps = buildPedipalps(body, materials, landmarks);
-  const { tail, telson, stingTip } = buildTail(mesosoma.socket, materials, landmarks);
+  const { tail, telson, stingTip, winchDrum } = buildTail(mesosoma.socket, materials, landmarks);
 
   consolidate(root);
 
@@ -377,6 +422,7 @@ export function createMechanicalScorpion() {
     tail,
     telson,
     stingTip,
+    winchDrum,
     nodes,
     materials,
     landmarks,

@@ -121,16 +121,24 @@ if (envNames.size !== 6) {
   }
 
   const scorpWorld = createScorpionWorld(1);
+  if (!testRig.winchDrum) throw new Error("Expected tail-tip winchDrum on mechanical scorpion");
+  if (testRig.root.getObjectByName("Harpoon_rail_barrel")) {
+    throw new Error("Pedipalp grippers should not contain harpoon gun barrel");
+  }
   const p = { speed: 1.0, winchReach: 1.0, tailReach: 1.0 };
   let maxSlide = 0;
   let maxTipErr = 0;
   let minPlanted = 8;
   let stoppedFrames = 0;
+  let attachedFrames = 0;
+  let movedWhileAttached = 0;
+  let prevScorpPos = null;
   let prev = null;
   const tipPos = new THREE.Vector3();
   for (let f = 0; f < 1200; f++) {
     if (f === 180 || f === 520) scorpWorld.onTriggerAction();
-    const out = scorpWorld.update(1 / 60, p, null, null);
+    const playerDrive = (f >= 240 && f < 600) ? { throttle: 1, steer: 0 } : null;
+    const out = scorpWorld.update(1 / 60, p, null, playerDrive);
     const g = out.debugGait;
     let planted = 0;
     const cur = [];
@@ -149,14 +157,23 @@ if (envNames.size !== 6) {
     prev = cur;
     minPlanted = Math.min(minPlanted, planted);
     if (out.carSummaries.some(c => c.state === "STOPPED" || c.state === "CLAMPED")) stoppedFrames++;
+    if (out.debugWinch?.state === "attached") {
+      attachedFrames++;
+      if (prevScorpPos && out.focus.distanceTo(prevScorpPos) > 0.05) {
+        movedWhileAttached++;
+      }
+    }
+    prevScorpPos = out.focus.clone();
   }
   scorpWorld.dispose();
   if (maxSlide > 0.01) throw new Error(`Scorpion stance foot slide too large: ${maxSlide.toFixed(3)}m`);
   if (maxTipErr > 0.5) throw new Error(`Scorpion leg IK tip error too large: ${maxTipErr.toFixed(3)}m`);
   if (minPlanted < 4) throw new Error(`Scorpion gait stability violated: minPlanted=${minPlanted}`);
   if (stoppedFrames < 60) throw new Error(`Scorpion did not stop vehicles enough: stoppedFrames=${stoppedFrames}`);
+  if (attachedFrames < 60) throw new Error(`Tail winch did not attach long enough: attachedFrames=${attachedFrames}`);
+  if (movedWhileAttached < 20) throw new Error(`Scorpion did not move while attached to winch: movedWhileAttached=${movedWhileAttached}`);
   console.log(
-    `[OK] Scorpion Biomechanics & Stop | stanceSlide=${maxSlide.toFixed(3)}m | maxTipErr=${maxTipErr.toFixed(3)}m | minPlanted=${minPlanted}/8 | stoppedFrames=${stoppedFrames}/1200`
+    `[OK] Scorpion Tail-Winch & Grippers | stanceSlide=${maxSlide.toFixed(3)}m | maxTipErr=${maxTipErr.toFixed(3)}m | minPlanted=${minPlanted}/8 | attached=${attachedFrames}f (moved=${movedWhileAttached}f) | stopped=${stoppedFrames}f`
   );
 }
 console.log("ALL 6 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");

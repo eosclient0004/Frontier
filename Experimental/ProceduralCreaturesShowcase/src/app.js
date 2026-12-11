@@ -346,7 +346,8 @@ const _flyGoalVel = new THREE.Vector3();
 const _delta = new THREE.Vector3();
 
 function getDriveInput() {
-  if (camMode !== "drive") return null;
+  const hasArrow = keysDown.has("ArrowUp") || keysDown.has("ArrowDown") || keysDown.has("ArrowLeft") || keysDown.has("ArrowRight");
+  if (camMode !== "drive" && !hasArrow) return null;
   let throttle = 0;
   let steer = 0;
   if (keysDown.has("ArrowUp")) throttle += 1;

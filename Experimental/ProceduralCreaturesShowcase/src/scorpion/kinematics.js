@@ -196,9 +196,9 @@ export function createTetrapodGait(rig, scale, heightAt, startPos, startYaw) {
     // Velocity lead places foot target ahead by ~half-stride so body smoothly overtakes it during stance
     const halfStride = 0.42 * scale;
     const stepLead = braceMode ? 0.04 : (effectiveVel > 0.5 ? Math.min(0.16, halfStride / effectiveVel) : 0.0);
-    const baseThreshold = (braceMode ? 0.24 : (moving ? 0.36 : 0.20)) * scale;
-    const maxEmergencyDist = 1.45 * scale;
-    const stepDurationBase = clamp(halfStride * 1.35 / Math.max(4.5, effectiveVel), 0.065, 0.23);
+    const baseThreshold = (braceMode ? 0.20 : (moving ? 0.28 : 0.17)) * scale;
+    const maxEmergencyDist = 1.32 * scale;
+    const stepDurationBase = clamp(halfStride * 1.25 / Math.max(4.5, effectiveVel), 0.065, 0.21);
 
     // 1. Update ideal targets & advance active swing legs
     let activeSwings = 0;
@@ -266,14 +266,17 @@ export function createTetrapodGait(rig, scale, heightAt, startPos, startYaw) {
     for (const c of candidates) {
       if (activeSwings >= 4) break;
       const st = c.st;
-      if (c.err < baseThreshold) continue;
+      const legScale = 0.85 + st.leg.index * 0.08;
+      const thresh = baseThreshold * legScale;
+      if (c.err < thresh) continue;
+
+      const urgent = c.err > thresh * 1.85;
 
       const opp = findState(-st.leg.side, st.leg.index);
       const prevN = st.leg.index > 0 ? findState(st.leg.side, st.leg.index - 1) : null;
       const nextN = st.leg.index < 3 ? findState(st.leg.side, st.leg.index + 1) : null;
 
       // Never lift contralateral pair or adjacent ipsilateral neighbor unless severely stretched
-      const urgent = c.err > baseThreshold * 1.65;
       if (!urgent) {
         if (opp && opp.stepping && opp.stepT < 0.65) continue;
         if (prevN && prevN.stepping && prevN.stepT < 0.60) continue;

@@ -313,11 +313,14 @@ export function createCarConvoy(scene, {
     if (dist < 1e-4) return;
     _pullDir.divideScalar(dist);
 
-    // Pull velocity & slight yaw twist toward the cable
+    // Pull velocity & lateral yaw/roll tug toward the winch cable
     car.tetherVel.addScaledVector(_pullDir, pullStrength * dt);
+    const fwdDot = car.forward.x * _pullDir.x + car.forward.z * _pullDir.z;
     const sideCross = car.forward.x * _pullDir.z - car.forward.z * _pullDir.x;
-    car.rollBias = THREE.MathUtils.clamp(car.rollBias - sideCross * pullStrength * 0.018 * dt, -0.22, 0.22);
-    const angleTurn = THREE.MathUtils.clamp(sideCross * pullStrength * 0.045 * dt, -1.6 * dt, 1.6 * dt);
+    car.rollBias = THREE.MathUtils.clamp(car.rollBias - sideCross * pullStrength * 0.008 * dt, -0.22, 0.22);
+    // Gentle fishtail when pulled obliquely (doesn't flip 180 when pulled straight from behind)
+    const yawFactor = sideCross * (0.35 + 0.65 * Math.max(0, fwdDot));
+    const angleTurn = THREE.MathUtils.clamp(yawFactor * pullStrength * 0.015 * dt, -1.3 * dt, 1.3 * dt);
     const cos = Math.cos(angleTurn), sin = Math.sin(angleTurn);
     const fx = car.forward.x * cos - car.forward.z * sin;
     const fz = car.forward.x * sin + car.forward.z * cos;
@@ -398,7 +401,11 @@ export function createCarConvoy(scene, {
       if (c.phase === "grabbed") {
         c.currentSpeed = 0;
         c.vel.set(0, 0, 0);
+        c.tetherVel.set(0, 0, 0);
         c.group.position.copy(c.pos);
+        _look.set(c.pos.x + c.forward.x * 4, c.pos.y, c.pos.z + c.forward.z * 4);
+        c.group.lookAt(_look);
+        c.chassis.rotation.set(Math.sin(nowSec * 36) * 0.03, 0, Math.cos(nowSec * 29) * 0.04);
         c.barBg.visible = false;
         c.lockRing.visible = false;
         c.tailGlowMat.emissive.setHex(0xff2200);
