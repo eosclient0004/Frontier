@@ -156,7 +156,7 @@ scene.background = new THREE.Color(0xd7d2be);
 scene.fog = new THREE.Fog(0xd7d2be, 110, 260);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.3, 600);
-camera.position.set(-22, 30, 34);
+camera.position.set(-16, 29, 34);
 
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
@@ -186,16 +186,15 @@ function makeNoiseTextures() {
   const cArmor = document.createElement("canvas");
   cArmor.width = cArmor.height = 256;
   const ctxA = cArmor.getContext("2d");
-  ctxA.fillStyle = "#7b828c";
+  ctxA.fillStyle = "#818892";
   ctxA.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 4200; i++) {
     const x = Math.random() * 256, y = Math.random() * 256;
-    const v = 104 + Math.floor(Math.random() * 44);
+    const v = 108 + Math.floor(Math.random() * 44);
     ctxA.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
     ctxA.fillRect(x, y, 2 + Math.random() * 4, 1 + Math.random() * 3);
   }
-  // Subtle grime edge shading
-  ctxA.strokeStyle = "rgba(35,38,44,0.16)";
+  ctxA.strokeStyle = "rgba(35,38,44,0.14)";
   for (let i = 0; i < 16; i++) {
     ctxA.strokeRect(i * 16, 0, 16, 256);
   }
@@ -203,16 +202,15 @@ function makeNoiseTextures() {
   armorTex.wrapS = armorTex.wrapT = THREE.RepeatWrapping;
   armorTex.colorSpace = THREE.SRGBColorSpace;
 
-  // Procedural Winged Aquila / Imperial Eagle Relief Texture for corner armor plates
+  // Procedural Winged Aquila / Imperial Eagle Relief Texture
   const cEagle = document.createElement("canvas");
   cEagle.width = 256; cEagle.height = 128;
   const ctxE = cEagle.getContext("2d");
-  ctxE.fillStyle = "#767d87";
+  ctxE.fillStyle = "#7c838d";
   ctxE.fillRect(0, 0, 256, 128);
-  ctxE.fillStyle = "#9198a3";
-  ctxE.strokeStyle = "#525861";
+  ctxE.fillStyle = "#9aa1ac";
+  ctxE.strokeStyle = "#4d535c";
   ctxE.lineWidth = 3;
-  // Twin swept wings
   for (const s of [-1, 1]) {
     ctxE.save();
     ctxE.translate(128, 70);
@@ -229,7 +227,6 @@ function makeNoiseTextures() {
     }
     ctxE.restore();
   }
-  // Central eagle body & twin heads
   ctxE.beginPath();
   ctxE.moveTo(128, 36); ctxE.lineTo(142, 62); ctxE.lineTo(136, 98); ctxE.lineTo(120, 98); ctxE.lineTo(114, 62);
   ctxE.closePath();
@@ -241,7 +238,7 @@ function makeNoiseTextures() {
   const cBag = document.createElement("canvas");
   cBag.width = cBag.height = 128;
   const ctxB = cBag.getContext("2d");
-  ctxB.fillStyle = "#8a785c";
+  ctxB.fillStyle = "#8e7b5e";
   ctxB.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 128; y += 3) {
     ctxB.fillStyle = y % 6 === 0 ? "rgba(60,50,35,0.18)" : "rgba(180,165,135,0.12)";
@@ -278,7 +275,6 @@ function makeNoiseTextures() {
 }
 const textures = makeNoiseTextures();
 
-// Reference-matched sculpted miniature plastic / concrete grey palette
 const armorMat = new THREE.MeshStandardMaterial({
   map: textures.armorTex,
   color: 0x9aa3ae,
@@ -325,7 +321,6 @@ const grateMat = new THREE.MeshStandardMaterial({
   metalness: 0.45
 });
 
-// Tabletop / Battlefield Ground Plane
 const groundMat = new THREE.MeshStandardMaterial({ color: 0xded9c5, roughness: 0.88, metalness: 0.02 });
 const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(280, 280), groundMat);
 groundPlane.rotation.x = -Math.PI / 2;
@@ -352,7 +347,70 @@ const H_WALL = 1.92;
 const H_FLOOR = 0.24;
 const BAY_LEN = 2.45;
 
-// Cross-section points from Left Outer Foot -> Floor -> Right Outer Foot (10 points)
+// Exact buttress rib geometry built in 2D shape lying flush along the 48.5° glacis slope!
+function createSlopedButtressGeo() {
+  const s = new THREE.Shape();
+  // Local 2D: X runs outward from trench center (1.45 -> 3.72), Y runs up (0 -> 2.25)
+  s.moveTo(1.88, 1.92);
+  s.lineTo(1.70, 2.22); // Pointed top tooth crest
+  s.lineTo(1.98, 2.22);
+  s.lineTo(3.72, 0.02); // Flush down along the sloped outer glacis!
+  s.lineTo(3.38, 0.02);
+  s.lineTo(1.92, 1.88);
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.26, bevelEnabled: false });
+  geo.translate(0, 0, -0.13);
+  return geo;
+}
+const BUTTRESS_GEO = createSlopedButtressGeo();
+
+/**
+ * Creates a true thick-walled hollow curved parapet wall (NOT a solid pie-wedge!)
+ * spanning angles [angStart, angEnd] in XZ around local (0,0), with sloped outer armor!
+ */
+function createHollowArcWallGeo(rInner, rOuterTop, rOuterFoot, height, angStart, angEnd, segs = 12) {
+  const positions = [];
+  const uvs = [];
+  const ringPts = (ang) => {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    return [
+      new THREE.Vector3(c * rOuterFoot, 0.0, s * rOuterFoot),
+      new THREE.Vector3(c * rOuterTop, height, s * rOuterTop),
+      new THREE.Vector3(c * rInner, height, s * rInner),
+      new THREE.Vector3(c * rInner, 0.24, s * rInner),
+      new THREE.Vector3(c * rOuterFoot, 0.0, s * rOuterFoot)
+    ];
+  };
+  const pushTri = (a, b, c) => {
+    positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    uvs.push(0, 0, 1, 0, 0, 1);
+  };
+  let prev = ringPts(angStart);
+  for (let i = 1; i <= segs; i++) {
+    const ang = THREE.MathUtils.lerp(angStart, angEnd, i / segs);
+    const cur = ringPts(ang);
+    for (let k = 0; k < 4; k++) {
+      // Outward winding around arc
+      pushTri(prev[k], prev[k + 1], cur[k + 1]);
+      pushTri(prev[k], cur[k + 1], cur[k]);
+    }
+    prev = cur;
+  }
+  // Seal start and end cross-section caps cleanly
+  const capA = ringPts(angStart);
+  pushTri(capA[0], capA[2], capA[1]);
+  pushTri(capA[0], capA[3], capA[2]);
+  const capB = ringPts(angEnd);
+  pushTri(capB[0], capB[1], capB[2]);
+  pushTri(capB[0], capB[2], capB[3]);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+
 const PROFILE = [
   [-W_OUTER, 0.0],
   [-W_TOP_OUT, H_WALL],
@@ -365,13 +423,11 @@ const PROFILE = [
 ];
 
 function buildLoftedQuadStrip(ptsA, ptsB, mat, targetGroup) {
-  // Connects two 3D cross-section arrays of length 8 cleanly with quads + crisp normals
   const positions = [];
   const uvs = [];
   for (let i = 0; i < ptsA.length - 1; i++) {
     const a0 = ptsA[i], a1 = ptsA[i + 1];
     const b0 = ptsB[i], b1 = ptsB[i + 1];
-    // Outward / upward facing winding
     positions.push(
       a0.x, a0.y, a0.z,  a1.x, a1.y, a1.z,  b1.x, b1.y, b1.z,
       a0.x, a0.y, a0.z,  b1.x, b1.y, b1.z,  b0.x, b0.y, b0.z
@@ -401,8 +457,12 @@ function makeSectionPoints(origin, rightVec) {
 }
 
 /**
- * Builds a single modular Straight Trench Bay detail kit (buttress teeth,
- * inner bulkhead ribs, floor duckboard grating, optional overhead girder & razor wire).
+ * Builds a single modular Straight Trench Bay detail kit:
+ * - Ribbed metal floor duckboards
+ * - Flush sloped armored buttress ribs & top battlement teeth
+ * - Recessed inner bulkhead lockers
+ * - Overhead trench-spanning steel girder struts
+ * - Coiled silver razor wire outside forward glacis
  */
 function buildStraightBayDetails(p0, p1, fwd, right, group, options, bayIdx) {
   const len = p0.distanceTo(p1);
@@ -415,14 +475,13 @@ function buildStraightBayDetails(p0, p1, fwd, right, group, options, bayIdx) {
     const cx = p0.x + fwd.x * (b + 0.5) * stepLen;
     const cz = p0.z + fwd.z * (b + 0.5) * stepLen;
 
-    // 1. Ribbed Floor Grating Plate (matching sunken rectangular duckboard panels)
+    // 1. Ribbed Floor Grating Plate
     const plate = new THREE.Mesh(new THREE.BoxGeometry(W_FLOOR * 1.88, 0.14, stepLen * 0.84), floorSteelMat);
     plate.position.set(cx, H_FLOOR + 0.04, cz);
     plate.rotation.y = yaw;
     plate.receiveShadow = true;
     group.add(plate);
 
-    // Cross slats on the duckboard plate
     for (let s = -2; s <= 2; s++) {
       const slat = new THREE.Mesh(new THREE.BoxGeometry(W_FLOOR * 1.72, 0.06, 0.14), armorDarkMat);
       slat.position.set(cx + fwd.x * s * stepLen * 0.16, H_FLOOR + 0.12, cz + fwd.z * s * stepLen * 0.16);
@@ -430,34 +489,26 @@ function buildStraightBayDetails(p0, p1, fwd, right, group, options, bayIdx) {
       group.add(slat);
     }
 
-    // 2. Left & Right Sloped Triangular Buttress Fins + Inner Bulkhead Pilasters
+    // 2. Flush Sloped Outer Buttress Ribs & Inner Bulkhead Lockers
     for (const side of [-1, 1]) {
-      // Outer angled buttress rib sitting along the 42-deg glacis slope!
+      // Orientation aligning BUTTRESS_GEO (+X local) along right * side:
+      // Rotation Y = atan2(-dir.z, dir.x) aligns local +X to (dir.x, 0, dir.z)!
+      const dirX = right.x * side;
+      const dirZ = right.z * side;
+      const ribYaw = Math.atan2(-dirZ, dirX);
+
       for (const offFrac of [-0.26, 0.26]) {
-        const bx = cx + fwd.x * offFrac * stepLen + right.x * side * 2.58;
-        const bz = cz + fwd.z * offFrac * stepLen + right.z * side * 2.58;
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.42, 0.26), armorDarkMat);
-        fin.position.set(bx, 1.08, bz);
-        fin.rotation.order = "YXZ";
-        fin.rotation.y = yaw;
-        fin.rotation.z = side * -0.82;
+        const bx = cx + fwd.x * offFrac * stepLen;
+        const bz = cz + fwd.z * offFrac * stepLen;
+        const fin = new THREE.Mesh(BUTTRESS_GEO, armorDarkMat);
+        fin.position.set(bx, 0, bz);
+        fin.rotation.y = ribYaw;
         fin.castShadow = true;
         fin.receiveShadow = true;
         group.add(fin);
-
-        // Top pointed battlement tooth rising above the rim
-        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.45, 4), armorMat);
-        tooth.position.set(
-          cx + fwd.x * offFrac * stepLen + right.x * side * 1.72,
-          H_WALL + 0.16,
-          cz + fwd.z * offFrac * stepLen + right.z * side * 1.72
-        );
-        tooth.rotation.y = yaw + Math.PI / 4;
-        tooth.castShadow = true;
-        group.add(tooth);
       }
 
-      // Inner vertical bulkhead locker & vertical pilasters
+      // Inner vertical bulkhead locker panel
       const lx = cx + right.x * side * 1.33;
       const lz = cz + right.z * side * 1.33;
       const locker = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.25, stepLen * 0.72), armorDarkMat);
@@ -482,23 +533,20 @@ function buildStraightBayDetails(p0, p1, fwd, right, group, options, bayIdx) {
       }
     }
 
-    // 4. Coiled Razor-Wire Entanglement outside the right (forward-facing) glacis slope!
+    // 4. Coiled Razor-Wire Entanglement outside the right glacis slope
     if (options.showWire && (b + bayIdx) % 2 === 1) {
       const wirePts = [];
       const coils = 10;
       const wireLen = stepLen * 0.85;
-      const rad = 0.46;
+      const rad = 0.44;
       for (let k = 0; k <= coils * 16; k++) {
         const t = k / (coils * 16);
         const ang = t * coils * Math.PI * 2;
-        const localZ = (t - 0.5) * wireLen;
-        const localX = Math.cos(ang) * rad;
-        const localY = rad + Math.sin(ang) * rad + 0.04;
-        wirePts.push(new THREE.Vector3(localX, localY, localZ));
+        wirePts.push(new THREE.Vector3(Math.cos(ang) * rad, rad + Math.sin(ang) * rad + 0.04, (t - 0.5) * wireLen));
       }
       const wCurve = new THREE.CatmullRomCurve3(wirePts);
       const wMesh = new THREE.Mesh(new THREE.TubeGeometry(wCurve, 96, 0.032, 5, false), wireMat);
-      wMesh.position.set(cx + right.x * 4.35, 0, cz + right.z * 4.35);
+      wMesh.position.set(cx + right.x * -4.25, 0, cz + right.z * -4.25);
       wMesh.rotation.y = yaw;
       wMesh.castShadow = true;
       group.add(wMesh);
@@ -508,10 +556,7 @@ function buildStraightBayDetails(p0, p1, fwd, right, group, options, bayIdx) {
 
 /**
  * Exact Mitered & Chamfered Corner Junction Builder:
- * Works seamlessly for ANY turn angle, left OR right!
- * - Concave side: clean chamfered inner corner wall with vertical pilasters (ZERO overlap!)
- * - Convex side: either a Wide Eagle-Embossed Corner Bastion Apron ("bend")
- *                OR a Projecting Twin-Autocannon Gun-Pit Emplacement ("gun")!
+ * Works cleanly for ANY turn angle, left OR right!
  */
 function buildCornerMesh({
   cornerPt,
@@ -520,58 +565,44 @@ function buildCornerMesh({
   tIn,
   tOut,
   turnAngle,
-  crossY,
   cornerType,
   group
 }) {
-  // Determine which lateral side (+1 Right or -1 Left) is the CONVEX (outer) vs CONCAVE (inner) side!
-  // With right = (-fwd.z, 0, fwd.x) in XZ where Y is up:
-  // crossY = tIn.x * tOut.z - tIn.z * tOut.x.
-  // If crossY > 0 (turn clockwise in XZ looking from +Y -> right-hand turn): Left (-1) is outer convex, Right (+1) is inner!
-  // Let's verify using dot product with outward bisector!
   const rIn = new THREE.Vector3(-tIn.z, 0, tIn.x);
   const rOut = new THREE.Vector3(-tOut.z, 0, tOut.x);
 
-  // Outward bisector pointing toward the CONVEX apex of the corner
   const bisect = new THREE.Vector3().subVectors(tIn, tOut);
   if (bisect.lengthSq() < 1e-6) bisect.copy(rIn);
   bisect.normalize();
 
-  // Check which side of tIn aligns with the convex bisector!
   const convexSign = rIn.dot(bisect) >= 0 ? 1 : -1;
-  const concaveSign = -convexSign;
-
-  // Build exact cross-sections at inEnd and outStart
   const secA = makeSectionPoints(inEnd, rIn);
   const secB = makeSectionPoints(outStart, rOut);
 
-  // Compute an exact intermediate chamfer/bastion cross-section aligned along the bisector!
-  // Note: indices 0..3 correspond to side=-1, indices 4..7 correspond to side=+1.
-  // To map seamlessly from secA -> secMid -> secB, compute secMid per profile vertex!
-  const cosHalf = Math.max(0.40, Math.cos(turnAngle * 0.5));
-  const apronExtra = cornerType === "gun" ? 2.45 : 1.05;
-
-  // Lateral normal along the exact bisector (never degenerates even at ultra-sharp acute angles!)
+  const cosHalf = Math.max(0.45, Math.cos(turnAngle * 0.5));
+  const apronExtra = cornerType === "gun" ? 0.35 : 0.85;
   const midRight = bisect.clone().multiplyScalar(convexSign);
 
   const secMid = PROFILE.map(([px, py]) => {
     const isConvexSide = (px * convexSign) > 0;
     const radialReach = isConvexSide
-      ? Math.abs(px) / cosHalf + (Math.abs(px) > 1.8 ? apronExtra : apronExtra * 0.45)
-      : Math.abs(px) * Math.min(1.15, 0.85 / cosHalf);
+      ? Math.abs(px) / cosHalf + (Math.abs(px) > 1.8 ? apronExtra : apronExtra * 0.32)
+      : Math.abs(px) * Math.min(1.12, 0.85 / cosHalf);
     const sideDir = px >= 0 ? 1 : -1;
+    // For "gun" corners, open the central apex down to floor height so the trench feeds directly into the gun pit!
+    const yOut = (cornerType === "gun" && isConvexSide) ? H_FLOOR : py;
     return new THREE.Vector3(
       cornerPt.x + midRight.x * sideDir * radialReach,
-      py,
+      yOut,
       cornerPt.z + midRight.z * sideDir * radialReach
     );
   });
 
-  // Loft smooth watertight corner shell: secA -> secMid -> secB
+  // Loft smooth watertight corner shell
   buildLoftedQuadStrip(secA, secMid, armorMat, group);
   buildLoftedQuadStrip(secMid, secB, armorMat, group);
 
-  // Add crisp Triangular / Diamond Floor Deck Plate inside the corner hub (matching reference photo!)
+  // Corner Triangular / Diamond Steel Floor Deck Plate
   const floorPoly = new THREE.Shape();
   const cPts = [secA[3], secMid[3], secB[3], secB[4], secMid[4], secA[4]];
   floorPoly.moveTo(cPts[0].x, -cPts[0].z);
@@ -584,41 +615,48 @@ function buildCornerMesh({
   deckMesh.receiveShadow = true;
   group.add(deckMesh);
 
-  // Corner Yaw facing straight out along the outward convex bisector
   const bisectYaw = Math.atan2(bisect.x, bisect.z);
 
-  // Wide Flat Armored Shoulder Aprons with Winged Aquila Relief & Rivets (just like the photo!)
+  // Wide Flat Armored Shoulder Wings with Winged Aquila Relief & Rivets (on bend shoulders)
+  // On "gun" corners, secMid[5..7] slopes down to open the gun pit into the trench, so place
+  // angled flank cheek-plates on the outer parapet edge instead of floating horizontal plaques!
   for (const flankSign of [-1, 1]) {
-    const flankDir = flankSign < 0 ? rIn : rOut;
-    const flankEnd = flankSign < 0 ? inEnd : outStart;
-    const fFwd = flankSign < 0 ? tIn : tOut;
-    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.24, 1.55), armorMat);
-    const sx = THREE.MathUtils.lerp(flankEnd.x, cornerPt.x, 0.45) + flankDir.x * convexSign * 2.25;
-    const sz = THREE.MathUtils.lerp(flankEnd.z, cornerPt.z, 0.45) + flankDir.z * convexSign * 2.25;
-    shoulder.position.set(sx, H_WALL - 0.04, sz);
-    shoulder.rotation.y = Math.atan2(fFwd.x, fFwd.z);
-    shoulder.castShadow = true;
-    shoulder.receiveShadow = true;
-    group.add(shoulder);
+    const topOutIdx = convexSign > 0 ? 6 : 1;
+    const topInIdx = convexSign > 0 ? 5 : 2;
+    const pEdgeA = flankSign < 0 ? secA[topOutIdx] : secB[topOutIdx];
+    const pEdgeM = secMid[topOutIdx];
+    const pInA = flankSign < 0 ? secA[topInIdx] : secB[topInIdx];
+    const pInM = secMid[topInIdx];
 
-    // Embossed Winged Aquila Insignia Plaque on top of the flat shoulder apron!
-    const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.06, 0.72), eaglePlaqueMat);
-    plaque.position.set(sx, H_WALL + 0.10, sz);
-    plaque.rotation.y = Math.atan2(fFwd.x, fFwd.z);
-    group.add(plaque);
+    if (cornerType === "bend") {
+      const sx = (pEdgeA.x + pEdgeM.x + pInA.x + pInM.x) * 0.25;
+      const sz = (pEdgeA.z + pEdgeM.z + pInA.z + pInM.z) * 0.25;
+      const wingTan = new THREE.Vector3().subVectors(pEdgeM, pEdgeA);
+      const wingLen = Math.max(1.1, wingTan.length() * 0.86);
+      const wingYaw = Math.atan2(wingTan.x, wingTan.z);
 
-    // Corner bolt rivets
-    for (const rx of [-0.65, 0.65]) {
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 6), armorDarkMat);
-      bolt.position.set(sx + fFwd.x * 0.55 + flankDir.x * rx * 0.7, H_WALL + 0.11, sz + fFwd.z * 0.55 + flankDir.z * rx * 0.7);
-      group.add(bolt);
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, wingLen), eaglePlaqueMat);
+      plaque.position.set(sx, H_WALL + 0.04, sz);
+      plaque.rotation.y = wingYaw;
+      plaque.castShadow = true;
+      group.add(plaque);
+    } else {
+      // Flush parapet cheek cap at secA / secB shoulder before the gun-pit drop
+      const sx = (pEdgeA.x + pInA.x) * 0.5;
+      const sz = (pEdgeA.z + pInA.z) * 0.5;
+      const flankTan = new THREE.Vector3().subVectors(pEdgeM, pEdgeA);
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.72), eaglePlaqueMat);
+      cheek.position.set(sx, H_WALL + 0.05, sz);
+      cheek.rotation.y = Math.atan2(flankTan.x, flankTan.z);
+      cheek.castShadow = true;
+      group.add(cheek);
     }
   }
 
   // Concave inner corner chamfered bulkhead pilaster
   const concX = secMid[convexSign > 0 ? 2 : 5].x;
   const concZ = secMid[convexSign > 0 ? 2 : 5].z;
-  const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.55, H_WALL + 0.2, 0.55), armorDarkMat);
+  const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.52, H_WALL + 0.16, 0.52), armorDarkMat);
   pilaster.position.set(concX, H_WALL * 0.5, concZ);
   pilaster.rotation.y = bisectYaw;
   pilaster.castShadow = true;
@@ -626,9 +664,9 @@ function buildCornerMesh({
 
   if (cornerType === "gun") {
     // ========================================================================
-    // PROJECTING TWIN-AUTOCANNON GUN-PIT EMPLACEMENT (Rightmost corner in photo!)
+    // PROJECTING HOLLOW TWIN-AUTOCANNON GUN-PIT EMPLACEMENT
     // ========================================================================
-    const gunDist = 2.15;
+    const gunDist = 1.65 / cosHalf + 0.55;
     const gx = cornerPt.x + bisect.x * gunDist;
     const gz = cornerPt.z + bisect.z * gunDist;
 
@@ -636,49 +674,48 @@ function buildCornerMesh({
     gunBay.position.set(gx, 0, gz);
     gunBay.rotation.y = bisectYaw;
 
-    // Armored octagonal firing-step parapet jutting outward
-    const bunkerWalls = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 3.05, H_WALL * 0.94, 6, 1, false, -Math.PI * 0.55, Math.PI * 1.1), armorMat);
-    bunkerWalls.position.y = H_WALL * 0.47;
+    // True Hollow C-Shaped Sloped Parapet Wall facing forward (+Z local -> bisect)!
+    const wallGeo = createHollowArcWallGeo(2.05, 2.60, 3.85, H_WALL * 0.90, -Math.PI * 0.06, Math.PI * 1.06, 10);
+    const bunkerWalls = new THREE.Mesh(wallGeo, armorMat);
     bunkerWalls.castShadow = true;
     bunkerWalls.receiveShadow = true;
     gunBay.add(bunkerWalls);
 
-    // Gun-pit deck platform + armored turret pedestal
-    const pitFloor = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.85, 0.35, 8), floorSteelMat);
-    pitFloor.position.y = 0.38;
+    // Recessed Octagonal Gun-Pit Deck Floor & Turret Pedestal
+    const pitFloor = new THREE.Mesh(new THREE.CylinderGeometry(2.10, 2.15, 0.28, 8), floorSteelMat);
+    pitFloor.position.y = 0.26;
+    pitFloor.receiveShadow = true;
     gunBay.add(pitFloor);
 
-    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 1.25, 8), armorDarkMat);
-    pedestal.position.set(0, 1.0, 0.25);
+    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 1.15, 8), armorDarkMat);
+    pedestal.position.set(0, 0.92, 0.25);
     gunBay.add(pedestal);
 
-    // Twin-Barrel Heavy Autocannon Turret pointing outward along bisect!
+    // Twin-Barrel Heavy Autocannon Turret pointing straight out along +Z (bisect!)
     const turret = new THREE.Group();
-    turret.position.set(0, 1.72, 0.32);
+    turret.position.set(0, 1.62, 0.35);
 
-    const gunShield = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 0.16), armorMat);
-    gunShield.position.set(0, 0.15, 0.48);
+    const gunShield = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.68, 0.14), armorMat);
+    gunShield.position.set(0, 0.14, 0.45);
     gunShield.rotation.x = -0.18;
     turret.add(gunShield);
 
-    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 1.15), gunMetalMat);
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.42, 1.10), gunMetalMat);
     turret.add(receiver);
 
-    // Side ammo drum magazines
     for (const s of [-1, 1]) {
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.26, 10), armorDarkMat);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.24, 10), armorDarkMat);
       drum.rotation.z = Math.PI / 2;
-      drum.position.set(s * 0.46, 0.05, 0);
+      drum.position.set(s * 0.44, 0.05, 0);
       turret.add(drum);
 
-      // Long dual gun barrels + muzzle brakes
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 2.55, 8), gunMetalMat);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.45, 8), gunMetalMat);
       barrel.rotation.x = Math.PI / 2;
-      barrel.position.set(s * 0.16, 0.05, 1.45);
+      barrel.position.set(s * 0.16, 0.05, 1.40);
       barrel.castShadow = true;
-      const brake = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.26, 8), armorDarkMat);
+      const brake = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.24, 8), armorDarkMat);
       brake.rotation.x = Math.PI / 2;
-      brake.position.set(s * 0.16, 0.05, 2.75);
+      brake.position.set(s * 0.16, 0.05, 2.65);
       turret.add(barrel, brake);
     }
     gunBay.add(turret);
@@ -687,24 +724,23 @@ function buildCornerMesh({
     // ========================================================================
     // CHAMFERED ANGLE BASTION HUB (Upper bend corner in photo!)
     // ========================================================================
-    const capX = cornerPt.x + bisect.x * 1.45;
-    const capZ = cornerPt.z + bisect.z * 1.45;
-    const capPlate = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.85, 0.28, 6), armorDarkMat);
-    capPlate.position.set(capX, H_WALL - 0.05, capZ);
+    const topIn = secMid[convexSign > 0 ? 5 : 2];
+    const topOut = secMid[convexSign > 0 ? 6 : 1];
+    const capX = (topIn.x + topOut.x) * 0.5;
+    const capZ = (topIn.z + topOut.z) * 0.5;
+    const capPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.10, 0.22, 6), armorDarkMat);
+    capPlate.position.set(capX, H_WALL - 0.02, capZ);
     capPlate.rotation.y = bisectYaw;
     capPlate.castShadow = true;
     group.add(capPlate);
 
-    const hubBeam = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 0.34), armorDarkMat);
-    hubBeam.position.set(cornerPt.x, H_WALL + 0.05, cornerPt.z);
+    const hubBeam = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 0.30), armorDarkMat);
+    hubBeam.position.set(cornerPt.x, H_WALL + 0.04, cornerPt.z);
     hubBeam.rotation.y = bisectYaw + Math.PI / 2;
     group.add(hubBeam);
   }
 }
 
-/**
- * Seals open ends (Start & End) of an open polyline with an armored bulkhead stairwell cap.
- */
 function buildEndCap(pt, tangent, isStart, group) {
   const dir = isStart ? tangent.clone().negate() : tangent.clone();
   const yaw = Math.atan2(dir.x, dir.z);
@@ -712,35 +748,33 @@ function buildEndCap(pt, tangent, isStart, group) {
   capGrp.position.set(pt.x, 0, pt.z);
   capGrp.rotation.y = yaw;
 
-  const endBlock = new THREE.Mesh(new THREE.BoxGeometry(W_OUTER * 1.15, H_WALL * 0.96, 1.1), armorDarkMat);
-  endBlock.position.set(0, H_WALL * 0.48, 0.55);
+  const endBlock = new THREE.Mesh(new THREE.BoxGeometry(W_TOP_OUT * 2.0, H_WALL * 0.96, 0.95), armorDarkMat);
+  endBlock.position.set(0, H_WALL * 0.48, 0.45);
   endBlock.castShadow = true;
   endBlock.receiveShadow = true;
   capGrp.add(endBlock);
 
   for (const s of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.55, H_WALL * 0.92, 0.95), armorMat);
-    wing.position.set(s * 2.25, H_WALL * 0.44, 0.4);
-    wing.rotation.z = s * -0.45;
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.5, H_WALL * 0.88, 0.85), armorMat);
+    wing.position.set(s * 2.25, H_WALL * 0.42, 0.35);
+    wing.rotation.z = s * -0.52;
     capGrp.add(wing);
   }
-  // Trench entry steps
   for (let st = 0; st < 4; st++) {
-    const step = new THREE.Mesh(new THREE.BoxGeometry(W_FLOOR * 1.8, 0.22, 0.45), floorSteelMat);
-    step.position.set(0, 0.35 + st * 0.24, -0.35 - st * 0.35);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(W_FLOOR * 1.8, 0.22, 0.42), floorSteelMat);
+    step.position.set(0, 0.32 + (3 - st) * 0.24, -0.35 - st * 0.34);
     capGrp.add(step);
   }
   group.add(capGrp);
 }
 
 // ============================================================================
-// FLANKING SANDBAG CIRCULAR GUN-PIT BUNKER (Left diorama piece in photo!)
+// FLANKING SANDBAG CIRCULAR GUN-PIT BUNKER (Hollow Casemate + Sandbag Ring)
 // ============================================================================
 function buildSandbagBunker(x, z) {
   const grp = new THREE.Group();
   grp.position.set(x, 0, z);
 
-  // Rubble & Mossy Mound Base
   const mound = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.6, 0.55, 22), new THREE.MeshStandardMaterial({ color: 0x525750, roughness: 0.94 }));
   mound.position.y = 0.26;
   mound.receiveShadow = true;
@@ -751,50 +785,45 @@ function buildSandbagBunker(x, z) {
   mossRim.position.y = 0.18;
   grp.add(mossRim);
 
-  // Perforated Steel Grating Deck inside the bunker pit
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 0.14, 18), grateMat);
   deck.position.y = 0.56;
   deck.receiveShadow = true;
   grp.add(deck);
 
-  // Armored rear casemate shield + turret hatch
-  const rearArc = new THREE.Mesh(new THREE.CylinderGeometry(4.9, 5.3, 2.35, 14, 1, false, Math.PI * 0.75, Math.PI * 0.9), armorMat);
-  rearArc.position.y = 1.65;
+  // True Hollow Rear Armored Casemate Wall (NOT a solid pie wedge!)
+  const rearCasemateGeo = createHollowArcWallGeo(4.45, 5.05, 5.65, 2.35, Math.PI * 0.95, Math.PI * 1.95, 14);
+  const rearArc = new THREE.Mesh(rearCasemateGeo, armorMat);
+  rearArc.position.y = 0.55;
   rearArc.castShadow = true;
+  rearArc.receiveShadow = true;
   grp.add(rearArc);
 
-  const hatch = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.15, 0.35, 8), armorDarkMat);
-  hatch.position.set(-2.2, 2.95, -2.5);
+  const hatch = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.32, 8), armorDarkMat);
+  hatch.position.set(-1.6, 3.02, -4.4);
   grp.add(hatch);
 
-  // Heavy Gun Carriage / Mortar Breech inside the sandbag pit
-  const mount = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 3.2), armorDarkMat);
-  mount.position.set(-0.6, 1.45, -0.4);
-  mount.rotation.y = 0.5;
+  const mount = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.7, 3.0), armorDarkMat);
+  mount.position.set(-0.4, 1.4, -0.4);
+  mount.rotation.y = 0.45;
   mount.castShadow = true;
   grp.add(mount);
 
-  const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 3.8, 12), gunMetalMat);
+  const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.55, 3.7, 12), gunMetalMat);
   cannon.rotation.x = Math.PI * 0.34;
   cannon.rotation.z = -0.35;
-  cannon.position.set(0.3, 2.25, 0.5);
+  cannon.position.set(0.4, 2.2, 0.5);
   cannon.castShadow = true;
   grp.add(cannon);
 
-  // Stacked Tan Burlap Sandbag Ring around the forward perimeter (just like photo!)
   const bagGeo = new THREE.SphereGeometry(0.55, 8, 6);
   bagGeo.scale(1.65, 0.62, 0.95);
   for (let row = 0; row < 3; row++) {
     const count = 18 - row * 2;
     const rad = 5.45 - row * 0.28;
     for (let i = 0; i < count; i++) {
-      const ang = -Math.PI * 0.35 + (i / (count - 1)) * Math.PI * 1.25;
+      const ang = -Math.PI * 0.15 + (i / (count - 1)) * Math.PI * 1.15;
       const bag = new THREE.Mesh(bagGeo, sandbagMat);
-      bag.position.set(
-        Math.cos(ang) * rad,
-        0.78 + row * 0.48,
-        Math.sin(ang) * rad
-      );
+      bag.position.set(Math.cos(ang) * rad, 0.78 + row * 0.48, Math.sin(ang) * rad);
       bag.rotation.y = -ang + Math.PI / 2 + (i % 2 === 0 ? 0.06 : -0.06);
       bag.rotation.z = (i % 3 - 1) * 0.08;
       bag.castShadow = true;
@@ -803,7 +832,6 @@ function buildSandbagBunker(x, z) {
     }
   }
 
-  // Scrap steel spoked wheel rim resting at front sandbag edge (exact photo detail!)
   const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 7, 14), armorDarkMat);
   wheelRim.position.set(1.2, 1.15, 5.85);
   wheelRim.rotation.x = 0.25;
@@ -818,11 +846,10 @@ function buildSandbagBunker(x, z) {
 // ============================================================================
 const PRESETS = {
   reference: [
-    new THREE.Vector3(-12, 0, -16),
-    new THREE.Vector3(2, 0, -13),
-    new THREE.Vector3(10, 0, -1),
-    new THREE.Vector3(17, 0, 1),
-    new THREE.Vector3(3, 0, 15)
+    new THREE.Vector3(-19, 0, -17),
+    new THREE.Vector3(2, 0, -14),
+    new THREE.Vector3(14, 0, 0),
+    new THREE.Vector3(-3, 0, 18)
   ],
   zigzag: [
     new THREE.Vector3(-22, 0, -14),
@@ -852,7 +879,7 @@ const PRESETS = {
 
 let polyline = PRESETS.reference.map(v => v.clone());
 let closedLoop = false;
-let cornerMode = "auto"; // "auto" | "gun" | "bend"
+let cornerMode = "auto";
 let cornerGunThreshDeg = 62;
 let showBunker = true;
 let showWire = true;
@@ -878,12 +905,11 @@ const statsGrid = document.getElementById("statsGrid");
 function rebuildFortification() {
   while (fortGroup.children.length > 0) {
     const c = fortGroup.children.pop();
-    c.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    c.traverse(o => { if (o.geometry && o.geometry !== BUTTRESS_GEO) o.geometry.dispose(); });
   }
   while (handleGroup.children.length > 0) handleGroup.children.pop();
   handles.length = 0;
 
-  // Draggable yellow corner handles for every polyline vertex
   for (let i = 0; i < polyline.length; i++) {
     const h = new THREE.Mesh(handleGeo, handleMat);
     h.position.set(polyline[i].x, 2.55, polyline[i].z);
@@ -897,12 +923,21 @@ function rebuildFortification() {
     return;
   }
 
-  const n = polyline.length;
+  const pts = [];
+  for (const p of polyline) {
+    if (pts.length === 0 || pts[pts.length - 1].distanceTo(p) >= 0.6) pts.push(p);
+  }
+  if (pts.length < 2) {
+    statsGrid.innerHTML = `<div>Vertices: <b>${polyline.length}</b></div><div>Need 2+ pts</div>`;
+    return;
+  }
+
+  const n = pts.length;
   const segCount = closedLoop ? n : n - 1;
   const segs = [];
   for (let i = 0; i < segCount; i++) {
-    const a = polyline[i];
-    const b = polyline[(i + 1) % n];
+    const a = pts[i];
+    const b = pts[(i + 1) % n];
     const d = new THREE.Vector3().subVectors(b, a);
     d.y = 0;
     const len = d.length();
@@ -916,17 +951,16 @@ function rebuildFortification() {
   let bendCorners = 0;
   const corners = [];
 
-  // Compute exact corner miter setbacks & classify every corner mesh!
-  const cornerStart = closedLoop ? 0 : 1;
-  const cornerEnd = closedLoop ? segs.length : segs.length - 1;
-  for (let k = cornerStart; k < cornerEnd; k++) {
-    const sIn = segs[(k - 1 + segs.length) % segs.length];
-    const sOut = segs[k];
+  if (segs.length >= 2) {
+    const cornerStart = closedLoop ? 0 : 1;
+    const cornerEnd = segs.length;
+    for (let k = cornerStart; k < cornerEnd; k++) {
+      const sIn = segs[(k - 1 + segs.length) % segs.length];
+      const sOut = segs[k];
     const dot = THREE.MathUtils.clamp(sIn.fwd.dot(sOut.fwd), -1, 1);
     const turnAngle = Math.acos(dot);
-    if (turnAngle < 0.04) continue; // Nearly colinear
+    if (turnAngle < 0.04) continue;
 
-    const crossY = sIn.fwd.x * sOut.fwd.z - sIn.fwd.z * sOut.fwd.x;
     const rawSetback = W_OUTER * Math.tan(turnAngle * 0.5) + 0.55;
     const setback = THREE.MathUtils.clamp(rawSetback, 1.8, Math.min(sIn.len * 0.44, sOut.len * 0.44));
     sIn.cutEnd = Math.max(sIn.cutEnd, setback);
@@ -941,25 +975,27 @@ function rebuildFortification() {
     if (cType === "gun") gunCorners++;
     else bendCorners++;
 
-    corners.push({
-      cornerPt: sOut.a,
-      sIn,
-      sOut,
-      setback,
-      turnAngle,
-      crossY,
-      cType
-    });
+      corners.push({ cornerPt: sOut.a, sIn, sOut, turnAngle, cType });
+    }
   }
 
-  // Build straight trimmed trench bays
+  // Clamp combined cutStart + cutEnd on every segment so straight bays never invert!
+  for (const s of segs) {
+    const sumCut = s.cutStart + s.cutEnd;
+    if (sumCut > s.len - 0.6 && sumCut > 1e-4) {
+      const scale = Math.max(0, (s.len - 0.6) / sumCut);
+      s.cutStart *= scale;
+      s.cutEnd *= scale;
+    }
+  }
+
   let totalLen = 0;
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
     totalLen += s.len;
     const p0 = s.a.clone().addScaledVector(s.fwd, s.cutStart);
     const p1 = s.b.clone().addScaledVector(s.fwd, -s.cutEnd);
-    if (p0.distanceTo(p1) > 0.6) {
+    if (p0.distanceTo(p1) > 0.4) {
       buildLoftedQuadStrip(
         makeSectionPoints(p0, s.right),
         makeSectionPoints(p1, s.right),
@@ -970,7 +1006,6 @@ function rebuildFortification() {
     }
   }
 
-  // Build exact Corner Bastion / Gun-Pit Meshes at every corner!
   for (const c of corners) {
     const inEnd = c.sIn.b.clone().addScaledVector(c.sIn.fwd, -c.sIn.cutEnd);
     const outStart = c.sOut.a.clone().addScaledVector(c.sOut.fwd, c.sOut.cutStart);
@@ -981,13 +1016,11 @@ function rebuildFortification() {
       tIn: c.sIn.fwd,
       tOut: c.sOut.fwd,
       turnAngle: c.turnAngle,
-      crossY: c.crossY,
       cornerType: c.cType,
       group: fortGroup
     });
   }
 
-  // Seal open endpoints cleanly
   if (!closedLoop && segs.length > 0) {
     buildEndCap(segs[0].a, segs[0].fwd, true, fortGroup);
     const last = segs[segs.length - 1];
@@ -1066,7 +1099,6 @@ window.addEventListener("pointerup", (e) => {
   }
 });
 
-// UI Wiring
 document.getElementById("presetBtns").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-preset]");
   if (!btn) return;
