@@ -429,11 +429,11 @@ export function createSwarmWorld(seed = 1) {
           ? targetSpd * (0.55 + 0.65 * driveInput.throttle)
           : 12.0;
         c.currentSpeed += (driveGoal - c.currentSpeed) * Math.min(1, dt * 4.5);
-        const steerX = driveInput.steer * 15.5;
+        const steerX = -driveInput.steer * 15.5;
         c.pos.x = THREE.MathUtils.clamp(c.pos.x + steerX * dt, -(ROAD_HALF_W - 2.2), ROAD_HALF_W - 2.2);
         c.pos.z += c.currentSpeed * dt;
         c.forward.set(THREE.MathUtils.clamp(steerX * 0.025, -0.32, 0.32), 0, 1).normalize();
-        c.rollBias += (THREE.MathUtils.clamp(-driveInput.steer * 0.09, -0.1, 0.1) - c.rollBias) * Math.min(1, dt * 8);
+        c.rollBias += (THREE.MathUtils.clamp(driveInput.steer * 0.09, -0.1, 0.1) - c.rollBias) * Math.min(1, dt * 8);
       } else {
         // Auto-cruise straight runner AI (gentle lane weaving through the splitting swarm)
         c.currentSpeed += (targetSpd - c.currentSpeed) * Math.min(1, dt * 3.5);
