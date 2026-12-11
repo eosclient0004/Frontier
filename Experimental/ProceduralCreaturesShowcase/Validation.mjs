@@ -576,19 +576,24 @@ if (envNames.size !== 13) {
   }
   console.log(`[OK] Mechanical Heron-Pelican | blockMeshes=${dh.boxMeshCount} feathers=${dh.featherCount} neckJoints=${dh.neckSegs} | maxPouch=${(maxPouch * 100).toFixed(0)}% scoops=${dh.totalScoops}`);
 
-  // 13 · Funnel-Web & Giant Spider
+  // 13 · Eerie Dark Straight-Lane Web-Weaving Giant Spider (No pincers!)
   const spi = createSpiderWorld(1);
-  const spp = { speed: 1.0, silkDrag: 1.2, strikeRate: 1.0 };
+  const spp = { speed: 1.0, webDensity: 1.1, silkDrag: 1.2 };
   let spiOut = null;
+  let maxLeftSteerX = -Infinity;
   for (let f = 0; f < 900; f++) {
     if (f === 180) spi.onTriggerAction();
-    spiOut = spi.update(1 / 60, spp, null, null);
+    const testDrive = (f >= 40 && f < 90) ? { throttle: 1, steer: -1 } : null;
+    spiOut = spi.update(1 / 60, spp, null, testDrive);
+    if (f === 89) maxLeftSteerX = spiOut.leadCar.pos.x;
   }
   const dsp = spiOut.debugSpider;
   spi.dispose();
-  if (dsp.legCount !== 8 || dsp.funnelCount < 3 || dsp.totalBites < 1 || dsp.totalSilkSnares < 1) {
-    throw new Error(`Funnel-Web Spider check failed: ${JSON.stringify(dsp)}`);
+  if (dsp.legCount !== 8 || dsp.legSegmentsPerLeg !== 4 || dsp.pincerAttacks !== 0 ||
+      dsp.webCount < 10 || dsp.totalWebsWoven < 2 || dsp.totalWebTraps < 2 ||
+      dsp.totalChases < 1 || dsp.playerZ < 200 || maxLeftSteerX < 4.0) {
+    throw new Error(`Spider check failed: ${JSON.stringify({ ...dsp, maxLeftSteerX })}`);
   }
-  console.log(`[OK] Funnel-Web & Giant Spider | legs=${dsp.legCount} funnels=${dsp.funnelCount} | snares=${dsp.totalSilkSnares} bites=${dsp.totalBites}`);
+  console.log(`[OK] Eerie Web-Weaving Spider | dist=${dsp.playerZ.toFixed(0)}m | legs=${dsp.legCount}x${dsp.legSegmentsPerLeg}seg | pincerAttacks=${dsp.pincerAttacks} | woven=${dsp.totalWebsWoven} traps=${dsp.totalWebTraps} chases=${dsp.totalChases}`);
 }
 console.log("ALL 13 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");
