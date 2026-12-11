@@ -123,8 +123,9 @@ function buildLegs(body, m) {
 
 /**
  * Pedipalps keep the exact sculpted Femur & Patella arms from Pandinus imperator,
- * fitted with heavy articulated Mechanical Crusher Pincer Grippers (Chelae) with
- * interlocking serrated gripper teeth (no gun/harpoon barrels inside the claws!).
+ * fitted with sculpted heavy Crusher Pincer Grippers (Chelae):
+ * convex armored manus with dorsal bronze carinae, bowed opposing crusher fingers
+ * with molar + incisor teeth, hooked tips, and hydraulic jaw actuator linkage.
  */
 function buildPedipalps(body, m, landmarks) {
   return [-1, 1].map(side => {
@@ -157,79 +158,137 @@ function buildPedipalps(body, m, landmarks) {
     scatterDetails(patella, pSurf, m.ridge, m.setae, { seed: 856, grains: 105, hairs: 0, size: 0.014 });
     ellipsoid(patella, "Patellar_joint_drum", [0, 0, 0.009], [0.103, 0.094, 0.064], m.membrane);
 
-    // TRUE SCORPION GRIPPER PINCER (CHELA): Broad armored manus + serrated crusher jaws
+    // REALISTIC CRAB / SCORPION CRUSHER PINCER (CHELA)
     const hand = makeGroup(patella, `Chela_Gripper_${label}`, [0, 0, 0.84]);
     const palm = shellSurface({
-      length: 1.06,
-      widths: [0.11, 0.29, 0.43, 0.44, 0.29, 0.12],
-      heights: [0.09, 0.23, 0.29, 0.26, 0.17, 0.10],
-      centerX: [0, 0, 0, 0.03, 0.11, 0.20],
-      centerY: [0, 0.018, 0.016, 0, -0.012, -0.012],
-      square: 0.88,
-      detail: 0.012,
+      length: 1.02,
+      widths: [0.11, 0.28, 0.44, 0.46, 0.34, 0.16],
+      heights: [0.09, 0.22, 0.29, 0.27, 0.19, 0.11],
+      centerX: [0, 0, 0.01, 0.04, 0.08, 0.12],
+      centerY: [0, 0.018, 0.016, 0.004, -0.008, -0.010],
+      square: 0.86,
+      detail: 0.013,
       seed: 101
     });
     mesh(hand, "Chela_manus_armor", surfaceGeometry(palm, 64, 64), m.chela);
-    scatterDetails(hand, palm, m.ridge, m.setae, { seed: 924, grains: 260, hairs: 0, size: 0.011 });
-    ellipsoid(hand, "Wrist_rotary_collar", [0, 0, 0.006], [0.105, 0.085, 0.055], m.membrane);
+    scatterDetails(hand, palm, m.ridge, m.setae, { seed: 924, grains: 280, hairs: 0, size: 0.011 });
+    ellipsoid(hand, "Wrist_rotary_collar", [0, 0, 0.006], [0.115, 0.092, 0.060], m.membrane);
 
-    // Sculpted lower fixed crusher finger + bronze carina + inner grip teeth
-    mesh(hand, "Lower_crusher_finger", sweep(
-      [[0.21, -0.010, 0.74], [0.27, -0.024, 1.04], [0.23, -0.034, 1.38], [0.09, -0.028, 1.68], [-0.01, -0.014, 1.77]],
-      [0.148, 0.120, 0.086, 0.046, 0.012],
-      0.80,
-      16,
-      44
-    ), m.chela);
-    mesh(hand, "Lower_finger_bronze_keel", sweep(
-      [[0.33, 0.045, 0.70], [0.35, 0.035, 1.02], [0.26, 0.008, 1.40], [0.06, -0.010, 1.72]],
-      [0.022, 0.019, 0.014, 0.005],
+    // Dorsal & outer bronze carinae sculpting the broad armored palm
+    mesh(hand, "Manus_dorsal_carina", sweep(
+      [[0.02, 0.15, 0.14], [0.06, 0.27, 0.44], [0.12, 0.23, 0.76], [0.22, 0.11, 0.96]],
+      [0.016, 0.026, 0.024, 0.016],
+      0.65,
+      8,
+      24
+    ), m.ridge);
+    mesh(hand, "Manus_outer_flange", sweep(
+      [[0.20, 0.02, 0.18], [0.42, 0.01, 0.48], [0.38, -0.01, 0.78], [0.24, -0.01, 0.96]],
+      [0.018, 0.028, 0.024, 0.015],
       0.7,
       8,
       24
     ), m.ridge);
-    for (let ti = 0; ti < 6; ti++) {
-      const tz = 0.92 + ti * 0.13;
-      const tx = 0.18 - ti * 0.024;
+
+    // Hydraulic actuator barrel mounted on the inner palm driving the movable jaw
+    mesh(hand, "Jaw_hydraulic_cylinder", sweep(
+      [[-0.14, 0.04, 0.34], [-0.20, 0.03, 0.56], [-0.23, 0.02, 0.74]],
+      [0.052, 0.054, 0.046],
+      0.95,
+      10,
+      14
+    ), m.membrane);
+
+    // Bowed outer Fixed Crusher Finger with curved hooking tip + molar & serrated teeth
+    mesh(hand, "Lower_crusher_finger", sweep(
+      [
+        [0.21, -0.010, 0.74],
+        [0.31, -0.020, 1.04],
+        [0.30, -0.026, 1.38],
+        [0.16, -0.020, 1.66],
+        [0.02, -0.012, 1.81]
+      ],
+      [0.155, 0.124, 0.088, 0.048, 0.011],
+      0.78,
+      18,
+      44
+    ), m.chela);
+    mesh(hand, "Lower_finger_bronze_keel", sweep(
+      [[0.33, 0.045, 0.72], [0.39, 0.030, 1.06], [0.34, 0.008, 1.42], [0.10, -0.008, 1.76]],
+      [0.022, 0.020, 0.015, 0.005],
+      0.7,
+      8,
+      24
+    ), m.ridge);
+
+    // Base crushing molars + sharp distal teeth along inner edge of fixed finger
+    const fixedTeeth = [
+      { z: 0.94, x: 0.21, r: 0.034, l: 0.048 },
+      { z: 1.08, x: 0.24, r: 0.030, l: 0.054 },
+      { z: 1.22, x: 0.24, r: 0.024, l: 0.058 },
+      { z: 1.36, x: 0.22, r: 0.022, l: 0.062 },
+      { z: 1.50, x: 0.18, r: 0.018, l: 0.056 },
+      { z: 1.63, x: 0.12, r: 0.014, l: 0.044 }
+    ];
+    for (const t of fixedTeeth) {
       mesh(hand, "Fixed_jaw_grip_tooth", sweep(
-        [[tx, -0.012, tz], [tx - 0.055, -0.012, tz + 0.018]],
-        [0.022 - ti * 0.002, 0.004],
-        0.75,
-        6,
+        [[t.x, -0.012, t.z], [t.x - t.l, -0.010, t.z + 0.024]],
+        [t.r, 0.004],
+        0.8,
+        7,
         5
       ), m.sting);
     }
 
-    // Rotating articulated Upper Movable Crusher Finger + interlocking grip teeth
-    const finger = makeGroup(hand, `Movable_Gripper_Jaw_${label}`, [-0.21, -0.02, 0.82]);
-    ellipsoid(finger, "Jaw_servo_condyle", [0, 0, 0.025], [0.105, 0.095, 0.105], m.membrane);
+    // Articulated Bowed Movable Crusher Finger (Tarsus/Dactylus) with interlocking teeth & hooked tip
+    const finger = makeGroup(hand, `Movable_Gripper_Jaw_${label}`, [-0.21, -0.015, 0.80]);
+    ellipsoid(finger, "Jaw_servo_condyle", [0, 0, 0.025], [0.118, 0.105, 0.118], m.membrane);
+    mesh(finger, "Jaw_piston_rod", sweep(
+      [[-0.02, 0.03, -0.08], [-0.07, 0.02, 0.14]],
+      [0.024, 0.022],
+      1.0,
+      8,
+      6
+    ), m.sting);
     mesh(finger, "Upper_crusher_finger", sweep(
-      [[0, 0, 0], [0.10, -0.002, 0.30], [0.21, -0.004, 0.62], [0.21, 0.002, 0.86], [0.16, 0.006, 0.97]],
-      [0.128, 0.096, 0.060, 0.030, 0.010],
-      0.78,
-      16,
+      [
+        [0, 0, 0],
+        [-0.08, 0.004, 0.30],
+        [-0.05, 0.006, 0.62],
+        [0.09, 0.004, 0.86],
+        [0.19, 0.002, 1.00]
+      ],
+      [0.132, 0.098, 0.064, 0.034, 0.010],
+      0.76,
+      18,
       44
     ), m.sting);
     mesh(finger, "Upper_finger_bronze_ridge", sweep(
-      [[-0.08, 0.03, 0.14], [0.03, 0.04, 0.45], [0.13, 0.03, 0.78]],
+      [[-0.08, 0.032, 0.14], [-0.11, 0.036, 0.45], [0.04, 0.026, 0.82]],
       [0.018, 0.016, 0.006],
       0.75,
       6,
       18
     ), m.ridge);
-    for (let ti = 0; ti < 5; ti++) {
-      const tz = 0.18 + ti * 0.13;
-      const tx = 0.06 + ti * 0.026;
+
+    const movTeeth = [
+      { z: 0.18, x: 0.02, r: 0.030, l: 0.045 },
+      { z: 0.32, x: 0.01, r: 0.026, l: 0.052 },
+      { z: 0.46, x: 0.02, r: 0.022, l: 0.056 },
+      { z: 0.60, x: 0.04, r: 0.019, l: 0.054 },
+      { z: 0.74, x: 0.09, r: 0.015, l: 0.044 }
+    ];
+    for (const t of movTeeth) {
       mesh(finger, "Movable_jaw_grip_tooth", sweep(
-        [[tx, 0, tz], [tx + 0.048, 0, tz + 0.015]],
-        [0.020 - ti * 0.002, 0.004],
-        0.75,
-        6,
+        [[t.x, 0, t.z], [t.x + t.l, 0, t.z + 0.020]],
+        [t.r, 0.004],
+        0.8,
+        7,
         5
       ), m.ridge);
     }
 
-    const muzzle = makeGroup(hand, `Gripper_Tip_${label}`, [0.02, 0, 1.52]);
+    const muzzle = makeGroup(hand, `Gripper_Tip_${label}`, [0.02, 0, 1.48]);
     if (side === 1) landmarks.pincers = makeGroup(hand, "Gripper_label", [0.20, 0.35, 0.55]);
     return { side, base, femur, patella, hand, finger, muzzle };
   });

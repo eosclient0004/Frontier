@@ -132,6 +132,7 @@ if (envNames.size !== 6) {
   let stoppedFrames = 0;
   let attachedFrames = 0;
   let movedWhileAttached = 0;
+  let grabbedFrames = 0;
   let prevScorpPos = null;
   let prev = null;
   const tipPos = new THREE.Vector3();
@@ -157,6 +158,7 @@ if (envNames.size !== 6) {
     prev = cur;
     minPlanted = Math.min(minPlanted, planted);
     if (out.carSummaries.some(c => c.state === "STOPPED" || c.state === "CLAMPED")) stoppedFrames++;
+    if (out.carSummaries.some(c => c.state === "CLAMPED")) grabbedFrames++;
     if (out.debugWinch?.state === "attached") {
       attachedFrames++;
       if (prevScorpPos && out.focus.distanceTo(prevScorpPos) > 0.05) {
@@ -170,10 +172,11 @@ if (envNames.size !== 6) {
   if (maxTipErr > 0.5) throw new Error(`Scorpion leg IK tip error too large: ${maxTipErr.toFixed(3)}m`);
   if (minPlanted < 4) throw new Error(`Scorpion gait stability violated: minPlanted=${minPlanted}`);
   if (stoppedFrames < 60) throw new Error(`Scorpion did not stop vehicles enough: stoppedFrames=${stoppedFrames}`);
+  if (grabbedFrames < 20) throw new Error(`Pincers did not physically grab/hoist vehicles enough: grabbedFrames=${grabbedFrames}`);
   if (attachedFrames < 60) throw new Error(`Tail winch did not attach long enough: attachedFrames=${attachedFrames}`);
   if (movedWhileAttached < 20) throw new Error(`Scorpion did not move while attached to winch: movedWhileAttached=${movedWhileAttached}`);
   console.log(
-    `[OK] Scorpion Tail-Winch & Grippers | stanceSlide=${maxSlide.toFixed(3)}m | maxTipErr=${maxTipErr.toFixed(3)}m | minPlanted=${minPlanted}/8 | attached=${attachedFrames}f (moved=${movedWhileAttached}f) | stopped=${stoppedFrames}f`
+    `[OK] Scorpion Tail-Winch & Grippers | stanceSlide=${maxSlide.toFixed(3)}m | maxTipErr=${maxTipErr.toFixed(3)}m | minPlanted=${minPlanted}/8 | attached=${attachedFrames}f (moved=${movedWhileAttached}f) | grabbed=${grabbedFrames}f | stopped=${stoppedFrames}f`
   );
 }
 console.log("ALL 6 PROCEDURAL CREATURE WORLDS VALIDATED SUCCESSFULLY!");

@@ -232,7 +232,11 @@ export function createScorpionWorld(seed = 1) {
   let focusCooldown = 0;
   let clampedCar = null;
   let clampTimer = 0;
+  let clampDuration = 1.75;
   let clampCooldown = 0;
+  let slamRecoverTimer = 0;
+  const _clawTipL = new THREE.Vector3();
+  const _clawTipR = new THREE.Vector3();
 
   // Tail Winch State Machine: "ready" | "windup" | "firing" | "attached" | "retracting"
   let winchState = "ready";
@@ -300,6 +304,7 @@ export function createScorpionWorld(seed = 1) {
     convoy.update(dt, driveInput, cameraPos);
 
     if (clampCooldown > 0) clampCooldown = Math.max(0, clampCooldown - dt);
+    if (slamRecoverTimer > 0) slamRecoverTimer = Math.max(0, slamRecoverTimer - dt);
     if (focusCooldown > 0) focusCooldown = Math.max(0, focusCooldown - dt);
     if (winchSurgeTimer > 0) winchSurgeTimer = Math.max(0, winchSurgeTimer - dt);
 
@@ -450,113 +455,166 @@ export function createScorpionWorld(seed = 1) {
 
     gait.applyLegsToRig();
 
-    // 6. Close-Range Mechanical Gripper Clamp (grabs focused car to 0% DEAD STOP!)
+    // 6. Realistic Mechanical Gripper Grab, Hoist, Crush & Slam State Machine
     if (clampedCar) {
-      clampTimer -= dt;
+      const playerStruggling = (clampedCar.id === 0 && driveInput && (driveInput.throttle !== 0 || driveInput.steer !== 0));
+      clampTimer -= dt * (playerStruggling ? 1.45 : 1.0);
       if (clampedCar.phase !== "grabbed" && clampedCar.phase !== "racing") {
         clampedCar = null;
       } else {
         clampedCar.phase = "grabbed";
-        const pinPos = pos.clone().addScaledVector(_fwd, 2.85 * SCORP_SCALE);
-        pinPos.y = heightAt(pinPos.x, pinPos.z) + 0.25;
-        clampedCar.pos.lerp(pinPos, Math.min(1, dt * 12));
-        clampedCar.forward.lerp(_right, Math.min(1, dt * 6)).normalize();
+        const elapsed = clampDuration - clampTimer;
+        const hoistPhase = clampRange(elapsed / 0.38, 0, 1);
+        const slamPhase = clampRange((0.28 - clampTimer) / 0.28, 0, 1);
+
+        // Hoist vehicle up off the desert floor & pull inward toward chelicerae, then slam down!
+        const liftY = Math.sin(hoistPhase * Math.PI * 0.5) * 1.15 * (1.0 - slamPhase * 0.95);
+        const reachDist = THREE.MathUtils.lerp(3.05, 2.52, hoistPhase) + slamPhase * 0.65;
+        const pinPos = pos.clone().addScaledVector(_fwd, reachDist * SCORP_SCALE);
+        const groundY = heightAt(pinPos.x, pinPos.z) + 0.22;
+        pinPos.y = groundY + liftY;
+
+        clampedCar.pos.lerp(pinPos, Math.min(1, dt * 14));
+        // Orient vehicle cleanly broadside between the two pincer jaws with shake while hoisted
+        const shake = playerStruggling ? Math.sin(simTime * 38) * 0.14 : Math.sin(simTime * 16) * 0.05;
+        const targetForward = _right.clone().addScaledVector(_fwd, shake).normalize();
+        clampedCar.forward.lerp(targetForward, Math.min(1, dt * 7)).normalize();
 
         if (clampTimer <= 0) {
           const released = clampedCar;
           clampedCar = null;
-          clampCooldown = 3.5;
+          clampCooldown = 3.6;
+          slamRecoverTimer = 0.34;
           if (released.hp <= 42) {
             convoy.wreckCar(released, _fwd.clone().multiplyScalar(22));
-            spawnShockwave(released.pos.x, released.pos.y, released.pos.z, 14, 0xff5a22);
+            spawnShockwave(released.pos.x, groundY, released.pos.z, 15, 0xff5a22);
+            spawnDust(released.pos.x, groundY + 0.3, released.pos.z, 1.5, 1.6);
             focusedCar = null;
           } else {
             released.phase = "racing";
-            convoy.applyStun(released, 2.6, "CLAW CRUSHED");
+            released.pos.y = groundY;
+            convoy.applyStun(released, 2.8, "CLAW CRUSHED");
             released.hp = Math.max(15, released.hp - 30);
-            spawnShockwave(released.pos.x, released.pos.y, released.pos.z, 11, 0xff9b3a);
+            spawnShockwave(released.pos.x, groundY, released.pos.z, 12, 0xff9b3a);
+            spawnDust(released.pos.x, groundY + 0.3, released.pos.z, 1.3, 1.4);
           }
           winchCooldown = 1.1;
         }
       }
     } else if (clampCooldown <= 0 && quarry && quarry.phase === "racing") {
+      rig.root.updateMatrixWorld(true);
+      rig.pedipalps[0].muzzle.getWorldPosition(_clawTipL);
+      rig.pedipalps[1].muzzle.getWorldPosition(_clawTipR);
+      const dL = _clawTipL.distanceTo(quarry.pos);
+      const dR = _clawTipR.distanceTo(quarry.pos);
       const toCar = quarry.pos.clone().sub(pos);
       const dist = toCar.length();
       const fwdDot = toCar.dot(_fwd) / Math.max(0.01, dist);
-      if (dist < 14.0 && fwdDot > 0.30) {
+      // Only grab once at least one reaching pincer physically contacts the vehicle hull!
+      if ((Math.min(dL, dR) < 5.6 && dist < 17.5 && fwdDot > 0.25) || (dist < 11.8 && fwdDot > 0.40)) {
         clampedCar = quarry;
         clampedCar.phase = "grabbed";
-        clampTimer = 1.65;
+        clampDuration = 1.75;
+        clampTimer = clampDuration;
+        spawnDust(quarry.pos.x, quarry.pos.y + 0.6, quarry.pos.z, 1.1, 1.2);
         if (winchState === "attached" || winchState === "firing") {
           releaseWinch(1.6);
         }
       }
     }
 
-    // 7. Proper Mechanical Gripper Arms (Pedipalps) — NO gun barrels, pure crusher pincers!
+    // 7. Articulated Crab/Scorpion Pincer Grippers (Pronation Roll + Hull-Hugging Flank Grab)
     for (let pi = 0; pi < rig.pedipalps.length; pi++) {
       const p = rig.pedipalps[pi];
       const cs = claws[pi];
-      let desiredYaw, desiredPitch, desiredJaw;
+      let desiredYaw, desiredPitch, desiredRoll, desiredJaw;
+      const rollSmooth = cs.rollSmooth ?? (p.side * 0.55);
 
       if (clampedCar) {
-        // Both gripper claws wrap around & clamp the pinned vehicle's flanks!
+        // Left claw grips the Left end/flank of the hoisted car; Right claw grips the Right end/flank (no arm crossing!)
+        const elapsed = clampDuration - clampTimer;
+        const slamPhase = clampRange((0.28 - clampTimer) / 0.28, 0, 1);
+
         _desiredContact.copy(clampedCar.pos)
-          .addScaledVector(_fwd, -0.4)
-          .addScaledVector(_right, p.side * 1.32)
-          .add(new THREE.Vector3(0, 1.30, 0));
-        desiredYaw = yaw - p.side * 0.28;
-        desiredPitch = 0.08;
-        desiredJaw = 0.08; // Serrated jaws snapped shut!
-      } else if (quarry && quarry.phase === "racing" && bestD < 23.0) {
-        // Closing in to grab: arms reach out toward the focused vehicle, serrated jaws flaring open!
-        const toCar = quarry.pos.clone().sub(pos);
-        const carYaw = Math.atan2(toCar.x, toCar.z);
-        let relYaw = carYaw - yaw;
-        while (relYaw > Math.PI) relYaw -= Math.PI * 2;
-        while (relYaw < -Math.PI) relYaw += Math.PI * 2;
-        const reachYaw = yaw + THREE.MathUtils.clamp(relYaw, -0.75, 0.75);
+          .addScaledVector(_right, p.side * 1.48)
+          .addScaledVector(_fwd, -0.55)
+          .add(new THREE.Vector3(0, 1.05 - slamPhase * 0.48, 0));
+        // Point claws cleanly inward from each side onto the car's hood & rear fenders
+        const toHull = clampedCar.pos.clone().add(new THREE.Vector3(0, 1.05 - slamPhase * 0.48, 0)).sub(_desiredContact);
+        desiredYaw = Math.atan2(toHull.x, toHull.z);
+        desiredPitch = 0.08 + slamPhase * 0.42;
+        desiredRoll = p.side * 0.88; // Tilted vertically so upper/lower crusher teeth bite top & bottom!
+        // Open gap ~1.35m (-0.25 rad) so jaws grip the hull cleanly without clipping through!
+        desiredJaw = elapsed < 0.16 ? -0.58 : -0.25 + 0.03 * Math.sin(simTime * 28 + pi);
+      } else if (slamRecoverTimer > 0) {
+        // Follow-through slam pose right after releasing/throwing the car
         _desiredContact.copy(pos)
-          .addScaledVector(_fwd, 2.88 * SCORP_SCALE)
-          .addScaledVector(_right, p.side * 1.18 * SCORP_SCALE)
-          .add(new THREE.Vector3(0, 0.78 * SCORP_SCALE, 0));
-        desiredYaw = reachYaw - p.side * 0.14;
-        desiredPitch = 0.02;
-        desiredJaw = -0.68 + 0.12 * Math.sin(simTime * 10 + pi);
+          .addScaledVector(_fwd, 2.75 * SCORP_SCALE)
+          .addScaledVector(_right, p.side * 1.15 * SCORP_SCALE)
+          .add(new THREE.Vector3(0, 0.45 * SCORP_SCALE, 0));
+        desiredYaw = yaw - p.side * 0.18;
+        desiredPitch = 0.35;
+        desiredRoll = p.side * 0.60;
+        desiredJaw = -0.52;
+      } else if (quarry && quarry.phase === "racing" && bestD < 25.0) {
+        // Reaching lunge: Left claw reaches left side of car, Right claw reaches right side, jaws flared wide!
+        const flankTarget = quarry.pos.clone()
+          .addScaledVector(_right, p.side * 1.55)
+          .add(new THREE.Vector3(0, 1.12, 0));
+
+        // Clamp reach within physical arm radius (~2.95 * SCORP_SCALE from shoulder)
+        const shoulder = pos.clone()
+          .addScaledVector(_fwd, 1.15 * SCORP_SCALE)
+          .addScaledVector(_right, p.side * 0.47 * SCORP_SCALE)
+          .add(new THREE.Vector3(0, 0.77 * SCORP_SCALE, 0));
+        const reachVec = flankTarget.clone().sub(shoulder);
+        const maxArm = 2.95 * SCORP_SCALE;
+        if (reachVec.length() > maxArm) reachVec.setLength(maxArm);
+        _desiredContact.copy(shoulder).add(reachVec);
+
+        const toTarget = flankTarget.clone().sub(shoulder);
+        desiredYaw = Math.atan2(toTarget.x, toTarget.z);
+        desiredPitch = clampRange(-toTarget.y / Math.max(1, reachVec.length()), -0.35, 0.35);
+        desiredRoll = p.side * 0.82;
+        desiredJaw = -0.76 + 0.10 * Math.sin(simTime * 11 + pi);
       } else {
-        // Menacing scorpion gripper guard posture swaying with stride
-        const sway = Math.sin(simTime * 2.4 + pi * 1.1);
-        const bob = Math.cos(simTime * 2.4 + pi * 1.1);
+        // Organic pronated scorpion/crab threat posture (tilted armor outward, rhythmic jaw clack)
+        const sway = Math.sin(simTime * 2.3 + pi * 1.2);
+        const bob = Math.cos(simTime * 2.3 + pi * 1.2);
         _desiredContact.copy(pos)
-          .addScaledVector(_fwd, (2.55 + 0.14 * sway) * SCORP_SCALE)
-          .addScaledVector(_right, p.side * (1.28 + 0.09 * bob) * SCORP_SCALE)
-          .add(new THREE.Vector3(0, (0.82 + 0.07 * sway) * SCORP_SCALE, 0));
-        desiredYaw = yaw - p.side * 0.28 + 0.08 * sway;
+          .addScaledVector(_fwd, (2.48 + 0.14 * sway) * SCORP_SCALE)
+          .addScaledVector(_right, p.side * (1.28 + 0.08 * bob) * SCORP_SCALE)
+          .add(new THREE.Vector3(0, (0.84 + 0.06 * sway) * SCORP_SCALE, 0));
+        desiredYaw = yaw - p.side * 0.26 + 0.08 * sway;
         desiredPitch = -0.06 + 0.05 * bob;
-        desiredJaw = -0.26 + 0.12 * sway;
+        desiredRoll = p.side * (0.56 + 0.08 * sway);
+        desiredJaw = -0.22 - 0.14 * Math.abs(Math.sin(simTime * 1.8 + pi * 0.9));
       }
 
       if (!cs.initialized) {
         cs.contactSmooth.copy(_desiredContact);
         cs.yawSmooth = desiredYaw;
         cs.pitchSmooth = desiredPitch;
+        cs.rollSmooth = desiredRoll;
         cs.jawSmooth = desiredJaw;
         cs.initialized = true;
       } else {
-        cs.contactSmooth.lerp(_desiredContact, Math.min(1, dt * 11));
+        const lerpRate = clampedCar ? 16 : 11;
+        cs.contactSmooth.lerp(_desiredContact, Math.min(1, dt * lerpRate));
         let dy = desiredYaw - cs.yawSmooth;
         while (dy > Math.PI) dy -= Math.PI * 2;
         while (dy < -Math.PI) dy += Math.PI * 2;
-        cs.yawSmooth += dy * Math.min(1, dt * 11);
-        cs.pitchSmooth += (desiredPitch - cs.pitchSmooth) * Math.min(1, dt * 11);
-        cs.jawSmooth += (desiredJaw - cs.jawSmooth) * Math.min(1, dt * 14);
+        cs.yawSmooth += dy * Math.min(1, dt * lerpRate);
+        cs.pitchSmooth += (desiredPitch - cs.pitchSmooth) * Math.min(1, dt * lerpRate);
+        cs.rollSmooth = rollSmooth + (desiredRoll - rollSmooth) * Math.min(1, dt * lerpRate);
+        cs.jawSmooth += (desiredJaw - cs.jawSmooth) * Math.min(1, dt * 16);
       }
 
       posePalpFrame(p, rig, {
         contact: cs.contactSmooth,
         yaw: cs.yawSmooth,
         pitch: cs.pitchSmooth,
-        roll: 0.0,
+        roll: cs.rollSmooth,
         jawAngle: cs.jawSmooth
       });
     }
