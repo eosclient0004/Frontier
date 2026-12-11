@@ -199,6 +199,9 @@ if (envNames.size !== 6) {
         }
       }
       curTailRots.push(sc.motion.tailRot);
+      if (sc.clamped && (sc.winch?.state === "attached" || sc.winch?.state === "firing")) {
+        throw new Error(`Scorpion ${si} pincer grabbed while tail winch was ${sc.winch.state}`);
+      }
       if (sc.winch?.state === "attached") {
         attachedFrames++;
         if (sc.motion.fwdVel < -3.0) backwardFrames++;

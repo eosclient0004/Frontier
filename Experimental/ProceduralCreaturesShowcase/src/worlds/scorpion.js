@@ -382,8 +382,8 @@ export function createScorpionWorld(seed = 1) {
         _desiredVel.multiplyScalar(haulSpd);
         lastLocomotionLabel = Math.abs(strafeOsc) > 0.42 ? "Back-Strafing & Hauling" : "Walking Backwards (Pulling)";
       } else if (quarry && quarry.phase === "racing") {
-        // Alternate between pincer-grab rush (when clamp ready & close) and backpedaling/strafing winch pull-back
-        const wantsPincerGrab = clampCooldown <= 0 && bestD < 22.0;
+        // Only rush for a pincer grab when tail is NOT pulling and vehicle is close; otherwise backpedal/strafe!
+        const wantsPincerGrab = winchState !== "attached" && winchState !== "firing" && clampCooldown <= 0 && bestD < 16.5 * (scale / 3.8);
         if (wantsPincerGrab) {
           _desiredVel.copy(_fwd).multiplyScalar(17.5 * speedMult);
           lastLocomotionLabel = "Closing for Pincer Grab";
@@ -529,7 +529,7 @@ export function createScorpionWorld(seed = 1) {
             winchCooldown = 1.0;
           }
         }
-      } else if (clampCooldown <= 0 && quarry && quarry.phase === "racing") {
+      } else if (winchState !== "attached" && winchState !== "firing" && clampCooldown <= 0 && quarry && quarry.phase === "racing") {
         rig.root.updateMatrixWorld(true);
         rig.pedipalps[0].muzzle.getWorldPosition(_clawTipL);
         rig.pedipalps[1].muzzle.getWorldPosition(_clawTipR);
@@ -538,15 +538,14 @@ export function createScorpionWorld(seed = 1) {
         const toCar = quarry.pos.clone().sub(pos);
         const dist = toCar.length();
         const fwdDot = toCar.dot(_fwd) / Math.max(0.01, dist);
-        if ((Math.min(dL, dR) < 5.6 && dist < 17.0 && fwdDot > 0.25) || (dist < 11.4 && fwdDot > 0.42)) {
+        const unitScaleRatio = scale / 3.8;
+        // Never grab while tail is pulling or vehicle is far — only when physically right between the claws!
+        if (Math.min(dL, dR) < 3.6 * unitScaleRatio && dist < 13.0 * unitScaleRatio && fwdDot > 0.50) {
           clampedCar = quarry;
           clampedCar.phase = "grabbed";
           clampDuration = 1.7;
           clampTimer = clampDuration;
           spawnDust(quarry.pos.x, quarry.pos.y + 0.6, quarry.pos.z, 1.1, 1.2);
-          if (winchState === "attached" || winchState === "firing") {
-            releaseWinch(1.5);
-          }
         }
       }
 
@@ -578,7 +577,7 @@ export function createScorpionWorld(seed = 1) {
           desiredPitch = 0.35;
           desiredRoll = p.side * 0.60;
           desiredJaw = -0.52;
-        } else if (quarry && quarry.phase === "racing" && bestD < 25.0) {
+        } else if (winchState !== "attached" && winchState !== "firing" && quarry && quarry.phase === "racing" && bestD < 15.5 * (scale / 3.8)) {
           const flankTarget = quarry.pos.clone()
             .addScaledVector(_right, p.side * 1.55)
             .add(new THREE.Vector3(0, 1.12, 0));
