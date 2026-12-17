@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>FRONTIER // CITY FORGE</title>
+    <meta name="description" content="Procedural AAA city generator with full structural, MEP, construction sequence and post-nuclear ruin simulation." />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="view"></canvas>
+      <div id="grade"></div>
+      <div id="vignette"></div>
+    </div>
+
+    <!-- ============ TOP BAR ============ -->
+    <header id="topbar" class="ui">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <path d="M4 27V13l6-4v18M13 27V6l7 4v17M23 27V11l5 3v13" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M2 27h28" stroke="currentColor" stroke-width="1.6" />
+        </svg>
+        <div>
+          <div class="brand-title">FRONTIER</div>
+          <div class="brand-sub">CITY FORGE <span class="dim">/ procedural build system</span></div>
+        </div>
+      </div>
+
+      <div id="modes" class="seg" role="tablist" aria-label="Simulation mode">
+        <button data-mode="final" class="on">FINISHED</button>
+        <button data-mode="build">CONSTRUCTION</button>
+        <button data-mode="ruin">APOCALYPSE</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span id="fps">--</span><em>FPS</em></div>
+        <div class="stat"><span id="tris">--</span><em>TRIS</em></div>
+        <div class="stat"><span id="draws">--</span><em>MESH</em></div>
+        <button id="togglePanel" class="icon-btn" title="Toggle panel (H)">≡</button>
+      </div>
+    </header>
+
+    <!-- ============ LEFT PANEL ============ -->
+    <aside id="panel" class="ui">
+      <div class="panel-scroll">
+        <section class="grp" data-grp="program">
+          <h2><span class="dot"></span>Building Program</h2>
+          <div class="row">
+            <label>Floors <b id="floorsVal">24</b></label>
+            <input id="floors" type="range" min="8" max="58" step="1" value="24" />
+          </div>
+          <div class="row two">
+            <div><label>Width <b id="bwVal">38</b>m</label><input id="bw" type="range" min="24" max="54" step="1" value="38" /></div>
+            <div><label>Depth <b id="bdVal">30</b>m</label><input id="bd" type="range" min="20" max="46" step="1" value="30" /></div>
+          </div>
+          <div class="row">
+            <label>Facade System</label>
+            <div class="seg small" id="facadeSeg">
+              <button data-facade="fin" class="on">FIN</button>
+              <button data-facade="curtain">CURTAIN</button>
+              <button data-facade="ribbon">RIBBON</button>
+            </div>
+          </div>
+          <div class="row">
+            <label>Fin Depth <b id="finVal">0.55</b>m</label>
+            <input id="fin" type="range" min="0.15" max="1.1" step="0.05" value="0.55" />
+          </div>
+          <div class="row">
+            <label>Glass Tint</label>
+            <div class="swatches" id="tintSeg">
+              <button data-tint="0" class="on" style="--c:#22333d"></button>
+              <button data-tint="1" style="--c:#2c3b32"></button>
+              <button data-tint="2" style="--c:#3a3128"></button>
+              <button data-tint="3" style="--c:#31343d"></button>
+            </div>
+          </div>
+          <div class="row checks">
+            <label class="chk"><input id="podium" type="checkbox" checked /><span>Podium + plaza</span></label>
+            <label class="chk"><input id="lounge" type="checkbox" checked /><span>Sky lounge</span></label>
+          </div>
+        </section>
+
+        <section class="grp" data-grp="city">
+          <h2><span class="dot"></span>City</h2>
+          <div class="row two">
+            <div>
+              <label>Seed</label>
+              <div class="seedrow">
+                <input id="seed" type="number" value="20261217" min="1" max="99999999" />
+                <button id="seedRnd" class="mini" title="Randomize">↻</button>
+              </div>
+            </div>
+            <div><label>Blocks <b id="blocksVal">5</b></label><input id="blocks" type="range" min="3" max="7" step="1" value="5" /></div>
+          </div>
+          <div class="row">
+            <label>Skyline Density <b id="densVal">70</b>%</label>
+            <input id="dens" type="range" min="10" max="100" step="1" value="70" />
+          </div>
+          <div class="row">
+            <label>Context Detail</label>
+            <div class="seg small" id="lodSeg">
+              <button data-lod="low">LOW</button>
+              <button data-lod="med" class="on">MED</button>
+              <button data-lod="high">HIGH</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="grp" data-grp="view">
+          <h2><span class="dot"></span>Environment &amp; Render</h2>
+          <div class="row">
+            <label>Time of Day <b id="todVal">18:20</b></label>
+            <input id="tod" type="range" min="0" max="24" step="0.05" value="18.35" />
+          </div>
+          <div class="row">
+            <label>Sun Azimuth <b id="azVal">215°</b></label>
+            <input id="az" type="range" min="0" max="360" step="1" value="215" />
+          </div>
+          <div class="row checks">
+            <label class="chk"><input id="ao" type="checkbox" checked /><span>GTAO</span></label>
+            <label class="chk"><input id="bloom" type="checkbox" checked /><span>Bloom</span></label>
+            <label class="chk"><input id="shadows" type="checkbox" checked /><span>Shadows</span></label>
+            <label class="chk"><input id="gradeOn" type="checkbox" checked /><span>Grade</span></label>
+          </div>
+        </section>
+
+        <section class="grp" data-grp="ruin">
+          <h2><span class="dot ruin"></span>Apocalypse</h2>
+          <div class="row">
+            <label>Destruction <b id="dmgVal">65</b>%</label>
+            <input id="dmg" type="range" min="0" max="100" step="1" value="65" />
+          </div>
+          <div class="row two">
+            <div><label>Blast X <b id="bxVal">20</b></label><input id="bx" type="range" min="-180" max="180" step="1" value="20" /></div>
+            <div><label>Blast Z <b id="bzVal">-40</b></label><input id="bz" type="range" min="-180" max="180" step="1" value="-40" /></div>
+          </div>
+          <div class="row">
+            <label>Blast Radius <b id="brVal">95</b>m</label>
+            <input id="br" type="range" min="25" max="220" step="1" value="95" />
+          </div>
+          <div class="row checks">
+            <label class="chk"><input id="fire" type="checkbox" checked /><span>Fires</span></label>
+            <label class="chk"><input id="ashfall" type="checkbox" checked /><span>Ash fall</span></label>
+            <label class="chk"><input id="flora" type="checkbox" checked /><span>Overgrowth</span></label>
+          </div>
+        </section>
+
+        <section class="grp" data-grp="layers">
+          <h2><span class="dot"></span>Layers</h2>
+          <div class="row checks layers">
+            <label class="chk"><input id="lyFacade" type="checkbox" checked /><span>Facade</span></label>
+            <label class="chk"><input id="lyStructure" type="checkbox" checked /><span>Structure</span></label>
+            <label class="chk"><input id="lyRebar" type="checkbox" checked /><span>Rebar</span></label>
+            <label class="chk"><input id="lyMep" type="checkbox" checked /><span>MEP / Pipes</span></label>
+            <label class="chk"><input id="lyInterior" type="checkbox" checked /><span>Interiors</span></label>
+            <label class="chk"><input id="lyContext" type="checkbox" checked /><span>Context city</span></label>
+            <label class="chk"><input id="lyProps" type="checkbox" checked /><span>Site &amp; props</span></label>
+            <label class="chk"><input id="lyEnv" type="checkbox" checked /><span>Environment</span></label>
+          </div>
+          <div class="row">
+            <label>Section Cut <b id="cutVal">off</b></label>
+            <input id="cut" type="range" min="0" max="100" step="1" value="0" />
+          </div>
+          <button id="regen" class="wide-btn">REGENERATE DISTRICT</button>
+        </section>
+      </div>
+      <div class="panel-foot">
+        <span id="buildMeta">procedural · no external assets</span>
+      </div>
+    </aside>
+
+    <!-- ============ TIMELINE ============ -->
+    <footer id="timeline" class="ui">
+      <div class="tl-head">
+        <div class="tl-title">CONSTRUCTION SEQUENCE</div>
+        <div id="stageName" class="tl-stage">Structure · Level 12</div>
+        <div class="tl-actions">
+          <button id="play" class="play" title="Play / pause (space)">▶</button>
+          <button id="speed" class="mini" title="Playback speed">1×</button>
+        </div>
+      </div>
+      <div class="tl-track">
+        <div id="stageMarks" class="tl-marks"></div>
+        <input id="scrub" type="range" min="0" max="1000" step="1" value="0" />
+      </div>
+      <div id="stageList" class="tl-list"></div>
+    </footer>
+
+    <!-- ============ VIEW PRESETS ============ -->
+    <nav id="presets" class="ui">
+      <button data-cam="street" title="Street level">STREET</button>
+      <button data-cam="aerial" title="Aerial">AERIAL</button>
+      <button data-cam="lobby" title="Lobby">LOBBY</button>
+      <button data-cam="crown" title="Crown &amp; roof">CROWN</button>
+      <button data-cam="core" title="Section into services">SECTION</button>
+    </nav>
+
+    <div id="tooltip" class="ui"></div>
+
+    <!-- ============ LOADER ============ -->
+    <div id="loader">
+      <div class="ld-inner">
+        <div class="ld-mark">
+          <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true">
+            <path d="M4 27V13l6-4v18M13 27V6l7 4v17M23 27V11l5 3v13" fill="none" stroke="currentColor" stroke-width="1.4" />
+            <path d="M2 27h28" stroke="currentColor" stroke-width="1.4" />
+          </svg>
+        </div>
+        <h1>FRONTIER</h1>
+        <div class="ld-sub">CITY FORGE · GENERATIVE URBAN SIMULATOR</div>
+        <div class="ld-bar"><i id="loadbar"></i></div>
+        <div id="loadtext" class="ld-text">initializing renderer</div>
+      </div>
+    </div>
+
+    <div id="err" class="ui"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
