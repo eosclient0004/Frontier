@@ -360,8 +360,20 @@ export class RenderSystem {
     this.controls.update();
   }
 
+  private composerBroken = false;
+
   render() {
-    this.composer.render();
+    if (!this.composerBroken) {
+      try {
+        this.composer.render();
+        return;
+      } catch (e) {
+        // A post-processing pass failing must never leave a black screen behind.
+        this.composerBroken = true;
+        console.error('[render] post-processing disabled after error', e);
+      }
+    }
+    this.renderer.render(this.scene, this.camera);
   }
 
   dispose() {
